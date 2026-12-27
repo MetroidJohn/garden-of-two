@@ -637,7 +637,7 @@
   /* Whoever lies there when the others run is taken in, and locked in. */
   function caught(t, q, w) {
     var f = t.fight, at = town(t.to), from = town(t.home), l; if (!f || f.won !== 'd' || !at || !from || !G.chance(0.5)) return; l = f.a.map(person).filter(function (p) { return p && f.hp[p.id] === 0 && p.town === at.id && !p.at && !(G.friendsHome && G.friendsHome(p)); }).slice(0, 2); if (!l.length || t.crew.length - l.length < 1) return;
-    l.forEach(function (p) { delete p.armed; delete p.took; f.a = f.a.filter(function (id) { return id !== p.id; }); if (p.act) G.release(p); stay('captive', p, from, at, { war: w.name, x: w.name }, t); }); tell('war', fill(one('held', W.life.held), { l: names(l), a: low(from.name), b: low(at.name) }), l, true); G.emit('post', { post: null, what: 'captive', town: at });
+    l.forEach(function (p) { if (G.layDown) G.layDown(p, at); p.armed = undefined; p.took = undefined; f.a = f.a.filter(function (id) { return id !== p.id; }); if (p.act) G.release(p); stay('captive', p, from, at, { war: w.name, x: w.name }, t); }); tell('war', fill(one('held', W.life.held), { l: names(l), a: low(from.name), b: low(at.name) }), l, true); G.emit('post', { post: null, what: 'captive', town: at });
   }
   function wins(f, id) { return (f || NONE).filter(function (z) { return z.won === id; }).length; }
   /* It is over. Somebody has to talk: at a table in a third town, or in the house of the one who has won. */
