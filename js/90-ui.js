@@ -1905,7 +1905,7 @@
     on() { const s = G.sound; return s.enabled ? s.enabled() : s.on !== undefined && typeof s.on !== 'function' ? !!s.on : true; },
     set(v) { const s = G.sound; if (s.setEnabled) s.setEnabled(v); else if (s.set) s.set(v); else s.on = v; }
   };
-  const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
+  const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['B', 'borders and countries on the map, on or off'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
 
   function openMenu() {
     if (ui.querySelector('dialog')) return;
