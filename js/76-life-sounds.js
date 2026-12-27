@@ -437,14 +437,14 @@
   }
 
   /* ---- the moment. js/70-view.js shows the pictures of a person by this clock: a foot comes down every 270 milliseconds, a tool lands 340 after it was lifted, a bite every 600, two feet after every jump ---- */
-  function moment(p, pose, t) { return pose === 'walk' || pose === 'carry' ? Math.floor(t / (G.rides && G.rides(p) ? 450 : 270)) : pose === 'work' ? Math.floor((t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600); }
+  function moment(p, pose, t, r) { return pose === 'walk' || pose === 'carry' ? (G.rides && G.rides(p) ? Math.floor(t / 450) : r && r.leg !== undefined && !(G.game && G.game.speed > 3) ? Math.floor(r.leg / 2) : Math.floor(t / 270)) : pose === 'work' ? Math.floor((t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600); }
   var AT_ONCE = { walk: 1, carry: 1, work: 1, dance: 1, eat: 1 };
   /* Talk without words: a syllable every time the mouth opens. A question goes up at the end, a quarrel gets louder, a secret is whispered. */
   function mouthOpen(id, w) { return G.hash(w, id, 4) >= 0.5; }
   function phrase(p, t, n, voice, mood) {
     var w = Math.floor(t / 260), pace = (G.view && G.view.kit && G.view.kit.clock.pace) || 1, i = 0, k, at, z = place(p.x, p.y), base = pitchOf(p), l = [], u, v; if (!z) return 0;
     function one(at) { u = n > 1 ? i / (n - 1) : 1; v = start(voice, { more: true, who: p.id, at: at / 1000 / pace, g: z.g * (mood === 'angry' ? 1 + 0.7 * u : 1) * (0.8 + 0.2 * G.hash(w + i, p.id, 14)), pan: z.pan, r: z.r, rate: base * (mood === 'angry' ? 1.08 + 0.2 * u : 1.07 - 0.15 * u) * (0.95 + 0.1 * G.hash(w + i, p.id, 13)), to: mood === 'ask' && i === n - 1 ? 1.3 : 0.95 }); if (v) l.push(v.h); i++; }
-    for (k = 1; i < n && k < 18; k++) { if (!mouthOpen(p.id, w + k)) continue; at = (w + k) * 260 - t; one(at); if (i < n && G.hash(w + k, p.id, 11) < 0.55) one(at + 128); }
+    for (k = 1; i < n && k < 18; k++) { if (!mouthOpen(p.id, w + k) || (pace > 2 && k & 1)) continue; at = (w + k) * 260 - t; one(at); if (i < n && G.hash(w + k, p.id, 11) < 0.55) one(at + 128); }
     if (l.length) live.push({ id: 'say', who: p.id, r: z.r, until: now + at + 300, h: { stop: function (x) { l.forEach(function (h) { h.stop(x); }); } } }); return at || 0;
   }
   function speak(p, q, t) {
@@ -474,9 +474,9 @@
     var all = K.all || [], life = K.clock.life, i, r, p, a, q, t, b, id, z; if (now - rankedAt > 230 || rankedAt > now) choose(all);
     for (i = 0; i < all.length; i++) {
       r = all[i]; q = r.ear; if (!q) continue; p = r.p; a = p.act; if (q.a !== a || (a && q.i !== a.i)) { if (q.heard && r.out !== false) passed(p, q, a); q.a = a; q.i = a ? a.i : 0; } if (!q.heard) continue;
-      t = life + r.off; if (q.pose !== p.pose) { q.pose = p.pose; q.n = moment(p, p.pose, t); q.win = 0; continue; } if (p.pose === 'talk') { speak(p, q, t); continue; }
+      t = life + r.off; if (q.pose !== p.pose) { q.pose = p.pose; q.n = moment(p, p.pose, t, r); q.win = 0; continue; } if (p.pose === 'talk') { speak(p, q, t); continue; }
       if (!AT_ONCE[p.pose]) { b = Math.floor((t + p.id * 977) / 2600); if (b !== q.n && (id = G.soundOf(p, b)) && (r.out !== false || INSIDE[id])) slow(p, q, t, id, 2600); q.n = b; continue; }
-      b = moment(p, p.pose, t); if (b === q.n) continue; q.n = b; id = G.soundOf(p, b); if (!id || !(z = place(p.x, p.y))) continue;
+      b = moment(p, p.pose, t, r); if (b === q.n) continue; q.n = b; id = G.soundOf(p, b); if (!id || !(z = place(p.x, p.y))) continue;
       if (q.half && b & 1 && (p.pose === 'walk' || p.pose === 'carry' || p.pose === 'work')) continue;
       start(id, { g: z.g * (a && a.type === 'sneak' ? 0.35 : a && (a.type === 'Running' || a.type === 'war') ? 1.35 : r.stage === 'baby' ? 0.4 : r.stage === 'child' ? 0.75 : 1) * (r.out === false ? 0.5 : 1) * (AT_ONCE[p.pose] && b & 1 && (p.pose === 'walk' || p.pose === 'carry') ? 0.8 : 1), pan: z.pan, r: z.r, who: p.id, how: ownOf(id, p), rate: voiced(id) ? 0.5 + pitchOf(p) * 0.5 : p.pose === 'walk' || p.pose === 'carry' ? (b & 1 ? 0.96 : 1.03) * (r.stage === 'child' ? 1.15 : 1) : 1 });
     }

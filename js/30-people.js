@@ -21,12 +21,13 @@
   var LOVE = 60, FRIENDS = 40;             // the bond at which two people pair up, and the most a child has with anyone outside the family
   var CLOSE = 1 / 16;                      // relatives from here on never pair up: half cousins, or a cousin's child
   var LAST_CHILD = 43 - 0.75;              // a baby is born by 43, so it has to be on its way nine months earlier
-  var CROWD = 185;                          // no births and no travelers from here on, whatever G.roomToGrow() says
+  var CROWD = G.CROWD = 260;                // no births and no travelers from here on, whatever G.roomToGrow() says. What a computer can carry, not what the planet could: js/48-voyage.js looks at it too
   /* How fast the village grows. tests/people-life.js shows what these lead to over hundreds of years. */
   var PACE = {
     first: 0.3, child: 0.07,               // the chance per day that a couple who wish for a child will have one when everything is right: the very first child in the garden, and any other
     turn: [2.4, 1.3, 0.7, 0.45, 0.35, 0.3],  // times this for a couple with none yet, with one, with two...
     young: 0.11, room: 0.06, pull: 2.5,    // the share of children a full village is content with, how much more when there is room, and how firmly it keeps to that
+    twins: 0.1, alike: 0.35,               // one pregnancy in ten brings two, more than in our world, and a third of those look the same to the last hair
     visit: 0.06, more: 0.03, wait: 19      // the chance per day of a traveler when someone is lonely, more for each further one, and the age from which that counts
   };
 
@@ -545,7 +546,16 @@
   var TWINS = [
     'Twins. {m} and {d} have {c} and {e}, and not enough arms.',
     '{c} and {e} were born to {m} and {d} on the same morning.',
-    '{m} and {d} had one name ready and needed two. {c} and {e} are here.'
+    '{m} and {d} had one name ready and needed two. {c} and {e} are here.',
+    'One came, and then another one. {m} and {d} have twins: {c} and {e}.',
+    '{m} counted twice to be sure. {c} and {e} are both hers.',
+    '{d} went out for water and came back to two children, {c} and {e}.',
+    'The cradle is too small. {c} and {e} were born to {m} and {d}, minutes apart.'
+  ];
+  var TWINS_ALIKE = [
+    'Twins, and nobody can tell them apart. {m} tied a red thread around the wrist of {c}. The other one is {e}.',
+    '{c} and {e} were born to {m} and {d}. They have one face between them.',
+    '{m} and {d} have twins. {c} is the one who cries first, {e} the one who cries louder. There is no other difference.'
   ];
   var FIRST_ARRIVAL = [
     'Someone walked out of the wild today. {His} name is {p}, and there are other people in the world after all.',
@@ -648,22 +658,21 @@
       c: c.name, e: kids[1] && kids[1].name, m: mom.name, d: dad.name, daughter: daughter(c), girl: c.sex === 'f' ? 'girl' : 'boy', a_c: an(c.name), s: s && s.name, sibling: s && (s.sex === 'f' ? 'sister' : 'brother'),
       theirs: whose(c, mom, dad), nth: mom.kids.length > 2 && NTH[mom.kids.length], g: g && g.name, grand: (namesake || g || c).sex === 'f' ? 'grandmother' : 'grandfather', round: ROUND[S.people.length], season: G.date().season, people: S.people.length
     });
-    if (kids.length > 1) return sentence('birth', TWINS, d);
+    if (kids.length > 1) return sentence('birth', kids[0].same ? TWINS_ALIKE : TWINS, d);
     if (ever) return sentence('birth', S.people.length === 3 ? FIRST_BIRTH : FIRST_BIRTH.slice(0, 1), d);
     return sentence('birth', namesake ? BIRTHS_NAMED : d.round ? BIRTHS_ROUND : g && G.chance(0.6) ? BIRTHS_GRAND : BIRTHS, d);
   }
   /* The child is born where its mother is. Returns the child, the first of the two if they are twins, or null. */
   G.birth = function (mom) {
     mom = one(mom);
-    var S = G.S, dad = mom && G.person(mom.preg ? mom.preg.dad : mom.mate), kids = [], namesake = null, n, i, sex, named, child;
+    var S = G.S, dad = mom && G.person(mom.preg ? mom.preg.dad : mom.mate), kids = [], namesake = null, n, i, sex, named, child, same;
     if (!mom || !dad || mom.died !== undefined || mom.sex !== 'f' || dad.sex !== 'm' || G.age(mom) < ADULT || G.age(dad) < ADULT) return null;
-    mom.preg = null; mom.lastBirth = S.tick;
-    n = G.chance(0.012) ? 2 : 1;
+    n = mom.preg && mom.preg.n || (G.chance(PACE.twins) ? 2 : 1); same = n > 1 && G.chance(PACE.alike); mom.preg = null; mom.lastBirth = S.tick;
     for (i = 0; i < n; i++) {
-      sex = G.chance(0.5) ? 'f' : 'm'; named = forGrandparent(mom, dad, sex);
+      sex = same && i ? kids[0].sex : G.chance(0.5) ? 'f' : 'm'; named = forGrandparent(mom, dad, sex);
       child = G.newPerson({ name: named ? named.name : (G.oldName && G.oldName(G.townOf(mom), sex)) || undefined, sex: sex, age: 0, mom: mom, dad: dad, x: G.wrapX(mom.x + (i ? 0.4 : 0)), y: mom.y, from: 'born' });
       child.home = mom.home; child.in = mom.in || null; child.pose = mom.pose === 'sleep' ? 'sleep' : 'sit';
-      kids.push(child); if (i === 0) namesake = named;
+      kids.push(child); if (i === 0) namesake = named; else { if (same) { child.look = JSON.parse(JSON.stringify(kids[0].look)); child.same = kids[0].same = 1; } child.twin = kids[0].id; kids[0].twin = child.id; child.bond[kids[0].id] = kids[0].bond[child.id] = Math.max(74, child.bond[kids[0].id] || 0); }
     }
     tell('birth', birthText(kids, mom, dad, namesake), kids.concat(mom, dad).map(function (p) { return p.id; }), true);
     hearts(mom); G.fx('star', mom.x, mom.y - 1.6);
@@ -833,7 +842,7 @@
       if (p.from === 'traveler') last = Math.max(last, p.arrived || 0);
       if (p.from === 'born' && G.age(p) >= ADULT - 1) grownHere = true;
     });
-    if ((last > -1e9 && G.since(last) < 0.75) || (S.lastGuest && G.since(S.lastGuest) < 0.37) || S.people.length > 145) return;       // the road is not that busy
+    if ((last > -1e9 && G.since(last) < 0.75) || (S.lastGuest && G.since(S.lastGuest) < 0.37) || S.people.length > CROWD * 0.78) return;       // the road is not that busy
     if (!hopeful()) {                                                      // the village would die out
       if (G.chance(0.3)) { waiting = lonely().filter(function (p) { return G.age(p) < 42 && drawnTo(p) !== p.sex; }); G.arrive(waiting.length ? undefined : 'f', waiting[0]); }
       return;
@@ -969,7 +978,7 @@
   }
   function begin(w, m) {
     var S = G.S, s = littleOne(w, []), due = G.inYears(0.75), ever = !everyone().some(function (p) { return origin(p) === 'born'; });
-    w.preg = { due: due, dad: m.id };
+    w.preg = { due: due, dad: m.id }; if (G.chance(PACE.twins)) w.preg.n = 2; else w.preg.n = 1;
     tell('note', sentence('note', ever && S.people.length === 2 ? FIRST_EXPECTING : EXPECTING, { m: w.name, d: m.name, s: s && s.name, sibling: s && (s.sex === 'f' ? 'sister' : 'brother'), due: SEASON[G.dateAt(due).season], people: S.people.length }), [w.id, m.id]);
     hearts(w); say(w, 'ui_heart');
   }

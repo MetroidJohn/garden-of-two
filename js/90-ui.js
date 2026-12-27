@@ -1576,7 +1576,7 @@
     if (!k) return null;
     const line = (word, who) => { who = (who || []).filter(Boolean); if (who.length) rows.push(el('div', 'kin-row', el('span', 'dim', word), tiles(who.map(q => faceTile(q)), 'small'))); };
     line(k.partner && k.partner.died ? 'Was with' : 'With', [k.partner]);
-    line('Children', k.children); line('Parents', k.parents); line('Brothers and sisters', k.siblings); line('Grandchildren', k.grandchildren); line('Grandparents', k.grandparents);
+    line('Children', k.children); line('Parents', k.parents); line('Twin', k.siblings.filter(q => q.id === p.twin)); line('Brothers and sisters', k.siblings.filter(q => q.id !== p.twin)); line('Grandchildren', k.grandchildren); line('Grandparents', k.grandparents);
     return rows.length ? part('Family', add(box, rows)) : null;
   }
   function madePart(p) {
@@ -1597,7 +1597,8 @@
   /* A child is on the way: whose, and how long it will still take. Told in weeks and months, as people do. */
   function childLine(p) {
     if (!p.preg) return ''; const days = Math.max(0, (p.preg.due - G.cal()) / G.C.DAY), dad = G.person(p.preg.dad), n = days < 14 ? Math.round(days) : days < 63 ? Math.round(days / 7) : Math.round(days / 30.4);
-    return 'Expecting a child' + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? 'It can be any moment now.' : 'It is due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
+    const two = p.preg.n > 1 && days < 130;                    // for the first months nobody can tell
+    return (two ? 'Expecting twins' : 'Expecting a child') + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? (two ? 'They' : 'It') + ' can be here any moment now.' : (two ? 'They are' : 'It is') + ' due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
   }
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);

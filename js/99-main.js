@@ -132,7 +132,7 @@
     else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) keepSoon(); }
     else if (game.state === 'playing' && game.speed > 0) {
       owed += dt / 1000 * C.TPS * game.speed;
-      owed = Math.min(owed, 60); start = performance.now(); n = 0; until = start + (game.speed >= 10 ? Math.max(13, Math.min(42, dt * 0.6)) : 9);                          // the speeds keep their word as long as the computer can; a slow one gets a slower world, never a stuttering one
+      owed = Math.min(owed, 60); start = performance.now(); n = 0; until = start + (game.speed >= 30 ? Math.max(24, Math.min(46, dt * 0.8)) : game.speed >= 10 ? Math.max(13, Math.min(42, dt * 0.7)) : 9);                          // the speeds keep their word as long as the computer can, and at 30x four fifths of its time go into that; a slow one gets a slower world, never a stuttering one
       while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
       if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
       soon = saveSoon && now > saveSoon;
