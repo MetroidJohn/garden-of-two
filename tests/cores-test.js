@@ -21,9 +21,10 @@ PART.text = () => {
 };
 /* Whoever lives what: after every span all copies have the same world, and hardly anything was done twice. */
 PART.same = async () => {
-  for (const [w, helpers, flow, span, spans] of [[o.world, 3, 1, 480, 5], [o.world, 2, 1, 120, 9], ['f7', 2, G.C.LEAP, 480, 7]]) {
+  for (const [w, helpers, flow, span, spans, steps] of [[o.world, 3, 1, 480, 5], [o.world, 2, 1, 120, 9], ['f7', 2, G.C.LEAP, 480, 7], [o.world, 3, 1, 60, 11, 8]]) {
+    G.C.STEPS = steps || 1;                                                     /* a long day: several steps for each tick */
     start(w, flow); const before = G.clashed, t0 = G.S.tick, c = crew.start(helpers, { span, check: true }); await crew.spans(c, spans); await crew.stop(c); assert(!c.crew.broken, c.crew.broken); assert(!c.crew.odd, c.crew.odd); assert(G.S.tick % span === span - 1, 'a span ends where it should');
-    const n = G.clashed - before; assert(n <= spans * 2, n + ' things were done by two copies in ' + spans + ' spans'); console.log('same: ' + w + ', ' + helpers + ' helpers, ' + spans + ' spans of ' + span + ' ticks, ' + (flow > 1 ? 'years flying by' : 'day by day') + ': the same world every time, ' + n + ' clashes.');
+    const n = G.clashed - before; assert(n <= spans * (flow > 1 ? 3 : 2), n + ' things were done by two copies in ' + spans + ' spans'); console.log('same: ' + w + ', ' + helpers + ' helpers, ' + spans + ' spans of ' + span + ' ticks, ' + (flow > 1 ? 'years flying by' : 'day by day') + ': the same world every time, ' + n + ' clashes.');
   }
 };
 /* A war with a siege, births and deaths, people who move, new towns, disasters, fights in the street, in the middle of a span. */

@@ -102,8 +102,9 @@
     if (G.woeSteps && S.woe && S.woe.length) G.woeSteps();
     G.living = G.steps();
     for (j = 0; j < S.towns.length; j++) {
-      town = S.towns[j]; if (M && !M.towns[town.id]) continue;
+      town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
       G.enterTown(town); G.animalsTick(); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) G.live(p); }
+      if (M && M.end) M.end(town);
     }
     G.living = 0; G.enterTown(G.town(G.focus));
   }

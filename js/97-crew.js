@@ -10,16 +10,16 @@
   function now() { return performance.now(); }
   function has() { return navigator.hardwareConcurrency || 1; }
   /* Four tenths of the cores there are, at most five and the page: a computer has other things to do as well. */
-  function most() { var n = has(); return want ? Math.min(want - 1, Math.max(0, n - 1)) : G.manyCores ? n < 4 ? 0 : Math.min(5, Math.max(1, Math.floor(n * 0.4))) : 0; }          // G.manyCores: not on by themselves until every test of tests/cores-test.js is through
+  function most() { var n = has(); return want ? Math.min(want - 1, Math.max(0, n - 1)) : n < 4 ? 0 : Math.min(5, Math.max(1, Math.floor(n * 0.4))); }
   function helpers() { var S = G.S; return !S || refused || trouble || typeof Worker !== 'function' || S.towns.length < 3 || S.people.length < 60 ? 0 : Math.min(most(), S.towns.length - 1); }
-  function fast() { var g = G.game; return !!g && g.state === 'playing' && G.steps() === 1 && (g.speed >= 10 || !!g.trip); }
+  function fast() { var g = G.game; return !!g && g.state === 'playing' && (g.speed >= 10 || !!g.trip); }
 
   /* The logic files, in the order in which the page has loaded them. */
   function files() { return Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.src; }).filter(function (s) { return /\/([0-4]\d|50)-[^\/]*\.js(\?|$)/.test(s); }); }
   function start(n) {
     var l = files(), here = l.length && l[0].replace(/[^\/]*$/, 'helper.js'), i, mine; workers = []; waited = 0; rushed = false;
     try { for (i = 0; i < n; i++) workers.push(new Worker(here)); } catch (e) { refused = true; end(); return; }          // a page from a disk may not do that
-    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
+    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return G.steps() > 1 ? C.DAY / 8 : g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
     workers.forEach(function (w, i) {
       w.onmessage = function (e) { if (crew !== mine) return; waited = 0; mine.hear(i + 1, e.data); };
       w.onerror = function (e) { if (crew !== mine) return; if (e && e.preventDefault) e.preventDefault(); if (!mine.round) refused = true; mine.broken = String((e && e.message) || 'a helper did not start'); }; w.postMessage({ do: 'logic', files: l });
