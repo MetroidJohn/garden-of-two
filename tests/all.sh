@@ -11,6 +11,7 @@ lands|node tests/lands-test.js
 settle|node tests/settle-test.js part=reasons,walk,fail
 settle2|node tests/settle-test.js part=again,names,limits,save
 settle3|node tests/settle-test.js part=words,many,old
+names|node tests/names-test.js
 diplomacy|node tests/diplomacy-test.js part=terms,talks,war,word,post
 diplomacy2|node tests/diplomacy-test.js part=border,house
 diplomacy3|node tests/diplomacy-test.js part=later,old

@@ -227,14 +227,12 @@
       q = all().filter(function (o) { return !o.done && !o.left && P.dist(o.ends[0][0], o.ends[0][1], l.a[0], l.a[1]) < 160; })[0]; n = q && G.workById(q.work); if (!n) l = plan(G.town(w.town), w.k, (w.to && w.to.town) || null);
       if (n || !l) { if (n) { n.friends.push(p.id); G.note(p, 'feeling', 'dig', 'The others are digging there already. ' + G.cap(p.name) + ' took a pick and went to help.', '', null); } G.workGiveUp(w); return null; } w.line = l; w.parts = G.passParts(w);
     } dx = l.up ? 0 : P.dx(l.a[0], l.b[0]) > 0 ? 1 : -1; dy = l.up ? (l.b[1] > l.a[1] ? 1 : -1) : 0;
-    q = { id: G.id(), k: l.k, name: naming(l.k, p), town: w.town, by: w.by, byName: w.byName, since: G.S.tick, done: null, work: w.id, to: l.to || (w.to && w.to.town) || (w.need && w.need.to) || null, up: l.up, tiles: [], ends: [l.a, l.b], now: [0, 0], next: [0, 0], stone: 0, used: 0, story: [] }; n = Math.abs(l.up ? l.b[1] - l.a[1] : P.dx(l.a[0], l.b[0]));
+    q = { id: G.id(), k: l.k, name: naming(l.k, p, l.to || (w.to && w.to.town) || (w.need && w.need.to)), town: w.town, by: w.by, byName: w.byName, since: G.S.tick, done: null, work: w.id, to: l.to || (w.to && w.to.town) || (w.need && w.need.to) || null, up: l.up, tiles: [], ends: [l.a, l.b], now: [0, 0], next: [0, 0], stone: 0, used: 0, story: [] }; n = Math.abs(l.up ? l.b[1] - l.a[1] : P.dx(l.a[0], l.b[0]));
     for (i = 1; i < n; i++) { x = P.wrap(l.a[0] + dx * i); y = l.a[1] + dy * i; q.tiles.push([x, y, rock(x, y) ? 0 : 3]); }
     all().push(q); w.pass = q.id; w.title = q.name; delete w.line; fresh(); return q;
   };
-  function naming(k, p) {
-    var used = all().map(function (q) { return q.name; }), l = (k === 'pass' ? ['the Narrow Door', 'the Windgap', 'the Goat Stair', 'the Whistling Cut', 'the Long Step', 'the Split Loaf', 'Hold-Your-Hat Pass', 'the Elbow', 'the Shortcut', p.name + '\u2019s Gap', 'the Sideways Pass', 'the Cold Doorway', 'Stonecomb Pass']
-      : ['the Long Dark', 'the Mole\u2019s Way', 'the Cold Door', 'the Underway', p.name + '\u2019s Burrow', 'the Candle Road', 'the Quiet Mile', 'the Echo', 'the Needle\u2019s Eye', 'the Stone Sleeve', 'the Humming Way', 'the Inside']).filter(function (n) { return used.indexOf(n) < 0; }); return l.length ? G.pick(l) : p.name + '\u2019s ' + (k === 'pass' ? 'Pass' : 'Tunnel');
-  }
+  /* After whoever thought of it, the wind in it, a mule, or the town behind the mountain: js/28-names.js. */
+  function naming(k, p, to) { to = to && G.byId(G.S.towns, to); return G.naming.way(k, [p.name], G.rnd(), to && to.name); }
   /* How a mouth is seen from above: 0 the way leads up into the rock, 1 down, 2 to the right, 3 to the left. s: which end. */
   function facing(q, s) { var a = q.ends[s], b = q.ends[1 - s]; return q.up ? (b[1] < a[1] ? 0 : 1) : P.dx(a[0], b[0]) > 0 ? 2 : 3; }
   /* The mouths that lie out in the wild, on one of the lands of js/15-planet.js, for the view: [{k, s, x, y}]. In a town they are buildings. */
