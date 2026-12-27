@@ -299,7 +299,7 @@
     else if (w.k === 'league') league(true);
   };
   function between(tie) {
-    var S = G.S, a = G.town(tie.a), b = G.town(tie.b), r = tie.row, gone = !G.byId(S.towns, tie.a) || !G.byId(S.towns, tie.b), busy, from, to, id, kin, slow;
+    var S = G.S, a = G.town(tie.a), b = G.town(tie.b), r = tie.row, gone = !G.byId(S.towns, tie.a) || !G.byId(S.towns, tie.b), busy, from, to, id, kin, slow, sh, soon;
     if (gone) return;
     if (tie.war) { G.warDaily(tie); return; }
     busy = S.trips.some(function (t) { return t.why === 'envoy' && ((t.home === a.id && t.to === b.id) || (t.home === b.id && t.to === a.id)); });
@@ -307,12 +307,13 @@
     if (!G.fitting) [a, b].forEach(function (t) { if (G.law('open', t)) warm(tie, 0.12 * slow); if (G.law('shut', t)) warm(tie, -0.16 * slow); if (G.law('secret', t)) warm(tie, -0.07 * slow); });
     if (G.today().newYear) { kin = S.people.filter(function (p) { return p.town === a.id && (p.kids.concat([p.mom, p.dad])).some(function (k) { var q = k && person(k); return q && q.town === b.id; }); }).length; warm(tie, Math.min(4, kin)); }        // family on the other side
     if (r) {
-      r.heat += G.range(-2.4, 2.6) + (0.5 - (kind(a) + kind(b)) / 2) * 3 - (has(tie, 'peace') ? (G.law('promise', a) && G.law('promise', b) ? 1.7 : 0.9) : 0) + (S.noWar ? 0 : ((r.deep || 0) - 0.34) * 3.2) + (G.hearts(a, 'war') ? 1.8 : 0) + (G.hearts(b, 'war') ? 1.8 : 0) - (G.hearts(a, 'peace') ? 1.2 : 0) - (G.hearts(b, 'peace') ? 1.2 : 0);
+      sh = Math.min(1, G.share()); r.heat += G.range(-2.4, 2.6) * Math.sqrt(sh) + sh * ((0.5 - (kind(a) + kind(b)) / 2) * 3 - (has(tie, 'peace') ? (G.law('promise', a) && G.law('promise', b) ? 1.7 : 0.9) : 0) + (S.noWar ? 0 : ((r.deep || 0) - 0.34) * 3.2) + (G.hearts(a, 'war') ? 1.8 : 0) + (G.hearts(b, 'war') ? 1.8 : 0) - (G.hearts(a, 'peace') ? 1.2 : 0) - (G.hearts(b, 'peace') ? 1.2 : 0));
       if (r.heat < 14) { settled(tie, 'In the end nobody could say what it had been about.'); return; }
       if (r.heat > (S.noWar ? 74 : 69) && !tie.closed) { tie.closed = true; warm(tie, -14); G.log('row', G.cap(names(tie).a) + ' and ' + names(tie).b + ' have stopped talking. No traders, no songs, not even bad news.', { who: [], big: true }); G.emit('row', { tie: tie }); }
-      if (G.knows(a, 'telephone') && G.knows(b, 'telephone') && G.chance(tie.press ? 0.015 : 0.05)) { settled(tie, 'Somebody simply picked up the telephone.'); return; }
+      if (G.knows(a, 'telephone') && G.knows(b, 'telephone') && G.rare(tie.press ? 0.015 : 0.05)) { settled(tie, 'Somebody simply picked up the telephone.'); return; }
       if (G.pressOn ? G.pressOn(tie) : tie.closed && G.mayWar(tie)) return; if (tie.row !== r) return;
-      if (!busy && S.tick - (r.sent || r.since) > C.DAY * (tie.closed ? 7 : 4) * (G.hearts(a, 'peace') || G.hearts(b, 'peace') ? 0.3 : 1) && G.chance(0.22 + Math.max(kind(a), kind(b)) * 0.25)) { from = kind(a) >= kind(b) ? a : b; to = from === a ? b : a; if (G.sendEnvoy(from, to, { k: 'row' })) { r.sent = S.tick; } else r.sent = S.tick - C.DAY * 2; }
+      soon = G.hearts(a, 'peace') || G.hearts(b, 'peace');                      // whoever has dreamed of it sets out within days. Everybody else thinks about it for some months
+      if (!busy && (soon ? S.tick - (r.sent || r.since) > C.DAY * 1.2 && G.chance(0.4) : G.since(r.sent || r.since) > (tie.closed ? 0.62 : 0.36) && G.rare(0.24 + Math.max(kind(a), kind(b)) * 0.28))) { from = kind(a) >= kind(b) ? a : b; to = from === a ? b : a; if (G.sendEnvoy(from, to, { k: 'row' })) { r.sent = S.tick; } else r.sent = S.tick; }
       return;
     }
     if (tie.met >= 1 && G.often((0.008 + (has(tie, 'peace') ? -0.003 : 0.003) + (tie.warmth < 45 ? 0.008 : 0) - (tie.warmth > 75 ? 0.003 : 0)) * (S.noWar ? 1 : 2.2))) { quarrel(tie); return; }
@@ -330,7 +331,7 @@
         var tie = o !== t && G.tie(o, t), n = {}, k, m, trip; if (!tie || !(has(tie, 'help') || (G.oneCountry && G.oneCountry(o, t))) || tie.closed) return false;
         ['grain', 'nut', 'fruit', 'bread', 'cheese'].forEach(function (f) { m = Math.floor((o.stock[f] || 0) * 0.3); if (m > 5) n[f] = Math.min(40, m); }); if (!Object.keys(n).length) return false;
         trip = G.sendEnvoy(o, t, { k: 'aid' }); if (!trip) return false;
-        for (k in n) { o.stock[k] -= n[k]; trip.cargo[k] = n[k]; } t.aid = S.tick + C.DAY * 10; warm(tie, 6);
+        for (k in n) { o.stock[k] -= n[k]; trip.cargo[k] = n[k]; } t.aid = S.tick + Math.round(C.DAY * Math.max(3, 10 / (G.tripDays ? G.tripDays() : 1))); warm(tie, 6);
         G.log('peace', G.cap(low(t.name)) + ' is short of food. ' + G.cap(low(o.name)) + ' did not wait to be asked twice, and sent what it had.', { who: trip.crew }); return true;
       });
     });

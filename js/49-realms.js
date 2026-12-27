@@ -663,7 +663,7 @@
       m = G.trip(w.with); if (m && m.st === 'stay' && m.to === t.to && m.fight && !m.fight.over && G.darkness() < 0.35) { inFight(t, m); return true; }
       if (m && (m.st === 'gather' || m.st === 'out')) { t.wait = true; return true; } turn(t); return true;
     }
-    if (tie && t.st === 'out' && S.trips.some(function (q) { return friend(q) && q.word.with === t.id && !q.wait && (q.st === 'gather' || q.st === 'out'); })) { if (t.came === undefined) t.came = S.tick; if (S.tick - t.came < DAY * 3.5) { t.wait = true; return true; } }
+    if (tie && t.st === 'out' && S.trips.some(function (q) { return friend(q) && q.word.with === t.id && !q.wait && (q.st === 'gather' || q.st === 'out'); })) { if (t.came === undefined) t.came = S.tick; if (S.tick - t.came < DAY * Math.max(1, 3.5 / (G.tripDays ? G.tripDays() : 1))) { t.wait = true; return true; } }
     return false;
   };
   function turn(t) { t.wait = false; t.st = 'stay'; t.until = G.S.tick; t.for = t.to; t.to = null; }                 // nobody goes in alone. They turn around where they stand
@@ -832,6 +832,6 @@
     minds = null;
   });
   G.on('loaded', function () { var S = G.S; minds = null; if (!S) return; if (!Array.isArray(S.realms)) S.realms = []; if (!Array.isArray(S.blocs)) S.blocs = []; });
-  G._realms = { ask: ask, said: said, give: give, sit: sit, holds: holds, dissolve: dissolve, helpers: helpers, away: away, found: found, enter: enter, out: out, end: end, pledge: pledge, dread: dread, kindred: kindred, feel: feel, parting: parting, union: union };      // for tests
+  G._realms = { mind: mind, remember: function (on) { minds = on ? {} : null; }, ask: ask, said: said, give: give, sit: sit, holds: holds, dissolve: dissolve, helpers: helpers, away: away, found: found, enter: enter, out: out, end: end, pledge: pledge, dread: dread, kindred: kindred, feel: feel, parting: parting, union: union };      // for tests
   G.PLEDGING = { pledge: pledge, dissolve: dissolve, sides: sides, good: good, bound: bound, words: PLEDGE };      // for js/49-scarce.js
 })();
