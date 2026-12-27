@@ -275,10 +275,17 @@
   /* ================================================================ what they see, and the names they give it */
   var KIND = { 3: 'desert', 7: 'mountains', 10: 'ice', 11: 'steppe', 12: 'jungle', 2: 'forest', 1: 'plain' };
   var MOST = { sea: 6, desert: 5, mountains: 5, ice: 4, steppe: 4, jungle: 4, forest: 5, plain: 4, shore: 6 };          // of one kind, that anybody bothers to name. The names themselves: js/28-names.js
+  /* One after the other: the second sea is not told like the first. js/49-goals.js looks for the salt, for the other side and for the mountains. */
   var SAID = {
-    sea: '{n} came to water with no other side. It tastes of salt and never stops moving. They call it {c}.', desert: '{n} found a country of nothing but sand, and named it {c}.', mountains: '{n} stood under mountains that keep their snow all summer. The name they brought home for them is {c}.',
-    ice: '{n} walked until the ground itself was ice, and turned back with blue fingers. They named it {c}.', steppe: '{n} crossed a dry, wide country where the ground cracks like an old pot. They call it {c}.', jungle: '{n} found a forest so thick that noon is green. They call it {c}.',
-    forest: '{n} walked for days, and there were trees all the way. They call it {c}.', plain: '{n} found grass that reaches to the sky on every side, and called it {c}.', shore: '{n} stepped ashore on a land nobody at home knew was there. They named it {c}.'
+    sea: ['{n} came to water with no other side. It tastes of salt and never stops moving. They call it {c}.', '{n} heard it for half a day before they saw it: water, and behind it more water, with no other side. Its name is {c} now.', 'The land simply stopped, and {n} stood in front of a great deal of salt water, with wet shoes. They have named it {c}.'],
+    desert: ['{n} found a country of nothing but sand, and named it {c}.', 'Behind the last bush {n} found sand, and behind the sand there was more of it. They call it {c}.', '{n} walked for two days without seeing anything that had leaves. It is all sand out there, and its name is {c}.'],
+    mountains: ['{n} stood under mountains that keep their snow all summer. The name they brought home for them is {c}.', '{n} wanted to know what is behind the hills. It was mountains, and behind those were bigger ones. They call the place {c}.', '{n} looked up until it hurt. Such mountains need a name, and theirs is {c}.'],
+    ice: ['{n} walked until the ground itself was ice, and turned back with blue fingers. They named it {c}.', 'It was so cold where {n} had been that the soup had to be carried in pieces. They have named the place {c}.', '{n} came to a country where nothing grows and nothing melts, and where one can hear the snow think. They call it {c}.'],
+    steppe: ['{n} crossed a dry, wide country where the ground cracks like an old pot. They call it {c}.', '{n} came through a country that belongs to the grass and the sky, half each, and where a tree is only a rumor. They call it {c}.', 'For days {n} met nobody but the wind. That dry, wide country is called {c} now.'],
+    jungle: ['{n} found a forest so thick that noon is green. They call it {c}.', '{n} needed a whole day for a distance that one can throw a stone, so thick is the forest there. They have named it {c}.', 'Where {n} went, it rains from the leaves even when it does not rain. That forest is called {c} now.'],
+    forest: ['{n} walked for days, and there were trees all the way. They call it {c}.', '{n} went into a wood one morning and came out of it three days later. It has a name now: {c}.', '{n} tried to count the trees and gave up before noon. They have named all of it {c}.'],
+    plain: ['{n} found grass that reaches to the sky on every side, and called it {c}.', '{n} came over a hill and saw grass, no end to it, and a great many birds that were in no hurry. They call it {c}.', '{n} lay down in the grass for a moment and woke up in the evening. A place like that ought to have a name, and now it has one: {c}.'],
+    shore: ['{n} stepped ashore on a land nobody at home knew was there. They named it {c}.', 'There was land after all. {n} waded ashore, sat down, and waited for the ground to stop moving. They named it {c}.', '{n} had seen nothing but water for so long that they said good morning to the first tree. The land over there is called {c} now.']
   };
   var A = { sea: 'the sea', desert: 'sand without end', mountains: 'mountains that keep their snow', ice: 'a land made of ice', steppe: 'a wide dry country', jungle: 'a forest as thick as soup', forest: 'woods that go on for days', plain: 'grass up to the sky', shore: 'a land across the water' };
   /* Where the name comes from, now and then. {p}: the one it is called after. */
@@ -301,7 +308,7 @@
     who = crewOf(t).map(function (p) { return p.name; }); called = G.naming.land(kind, who, G.rnd(), t.anchor ? 0 : daysFrom(t));
     var land = { id: G.id(), name: G.cap(called.name), x: t.x, y: t.y, tick: S.tick, by: who, kind: kind };
     S.lands.push(land); t.news.push(A[kind]);
-    G.log('discover', SAID[kind].replace('{n}', names(t)).replace('{c}', called.name) + why(called, land.id), { who: t.crew, big: c === 0 });
+    G.log('discover', SAID[kind][c % 3].replace('{n}', names(t)).replace('{c}', called.name) + why(called, land.id), { who: t.crew, big: c === 0 });
     G.emit('discover', { land: land });
   }
 
