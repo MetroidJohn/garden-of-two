@@ -940,8 +940,8 @@
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
   function speech(r) {
-    var s = r.p.say;
-    if (!s || G.S.tick > s.until) { r.sayId = null; r.sayText = ''; return; }
+    var s = r.p.say, m = V.aside ? V.aside(r) : null; r.soft = !!m; if (m) s = m.text ? m : null;          // what they say to themselves while nobody talks with them: js/78-chatter-view.js
+    if (!s || (!m && G.S.tick > s.until)) { r.sayId = null; r.sayText = ''; return; }
     if (s.icon === r.sayId && s.kind === r.sayKind && (s.text || '') === r.sayText) return;
     r.sayId = s.icon || 'ui_talk'; r.sayKind = s.kind; r.sayText = s.text || ''; r.sayPic = iconOf(r.sayId); r.sayAt = clock.now; r.fresh = true;
   }
@@ -1595,13 +1595,13 @@
     return (tails[key] = (flip ? p.flip() : p).canvas());
   }
 
-  /* Who is talking in view, the first to speak first. */
+  /* Who is talking in view, the first to speak first. Whoever only mutters (soft) comes after all of them and has to look for a place. */
   function gatherTalk() {
     var i, j, r, names = '';
     talking = 0;
     for (i = 0; i < moving; i++) { r = movers[i]; if (r.type === 'person' && wordy(r)) talkers[talking++] = r; }
     talkers.length = talking;
-    for (i = 1; i < talking; i++) { r = talkers[i]; for (j = i - 1; j >= 0 && talkers[j].sayAt > r.sayAt; j--) talkers[j + 1] = talkers[j]; talkers[j + 1] = r; }
+    for (i = 1; i < talking; i++) { r = talkers[i]; for (j = i - 1; j >= 0 && (!r.soft === !talkers[j].soft ? talkers[j].sayAt > r.sayAt : !r.soft); j--) talkers[j + 1] = talkers[j]; talkers[j + 1] = r; }
     for (i = 0; i < talking; i++) names += talkers[i].id + ':' + talkers[i].sayAt + ' ';
     if (talking && (names !== arrangedFor || clock.now - arrangedAt > 500)) { arrangedFor = names; arrangedAt = clock.now; arrange(); }
   }
@@ -1631,7 +1631,17 @@
       }
       if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
       o = wordSpot(r, r.leanTo, r.riseTo); l = laid[i] || (laid[i] = { x: 0, y: 0, w: 0, h: 0 }); l.x = o.x; l.y = o.y; l.w = o.w; l.h = o.h;
+      r.over = 0; if (r.soft) for (j = 0; j < i; j++) r.over += overlap(o, laid[j].x, laid[j].y, laid[j].w, laid[j].h);
     }
+  }
+  /* Would there be room for a few words over somebody? How much of other bubbles, of faces and of the edge it would cover at best, in CSS pixels, or 1e9 where there is no view of them. */
+  function room(r, text) {
+    var was = [r.sayText, r.sayKind], best = 1e9, i, k, l, o, n, q, gap = 4 * dpr; r.sayText = text; r.sayKind = 'say';
+    for (l = 0; l < 4 && best > 0; l++) for (k = 0; k < LEANS.length; k++) {
+      o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4;
+      for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
+    }
+    r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;
   }
   function drawWords(r) {
     var k = 1 - Math.exp(-clock.dt / 90), u = Math.max(1, Math.round(2 * dpr)), o, t, n, flip, x, age = clock.now - r.sayAt;
@@ -1706,7 +1716,7 @@
     var i, r, b;
     for (i = 0; i < moving; i++) { r = movers[i]; if (r.type === 'person' && r.sayId && !wordy(r)) drawBubble(r); }
     gatherTalk();
-    for (i = 0; i < talking; i++) drawWords(talkers[i]);
+    for (i = 0; i < talking; i++) if (talkers[i].soft && !talkers[i].over) drawWords(talkers[i]); for (i = 0; i < talking; i++) if (!talkers[i].soft) drawWords(talkers[i]);          // a real conversation is never covered
     b = whereIs(picked);
     if (b) {
       if (b.person) {
@@ -2075,5 +2085,6 @@
   G.on('fx', onFx);
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
-  V.kit.dice = dice; V.kit.held = heldPic;
+  V.kit.dice = dice; V.kit.held = heldPic; V.kit.room = room; V.kit.margin = margin;
+  V.kit.words = function () { return talkers.slice(0, talking).map(function (r, i) { var l = laid[i]; return { id: r.id, soft: !!r.soft, text: r.sayText, x: l.x, y: l.y, w: l.w, h: l.h, over: r.over || 0 }; }); };          // the bubbles in view, in device pixels, for tests
 })();
