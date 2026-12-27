@@ -80,7 +80,8 @@
      All of them are written against the same memory. They are added in the order of the copies, the page first. `own`: this is the difference this copy has written itself, and its world has it already.
      Two have changed the same number: both changes count. The same anything else: the first one is right, and it is counted (G.clashes). */
   var own = false, clashes = null, path = [];
-  function clash(k, what) { if (clashes) clashes(path.concat([k]), what); }
+  function clash(k, what) { if (path[0] === 'said' || path[0] === 'wornBy' || path[1] === 'told' || k === 'wornBy') return; G.clashed++; if (clashes) clashes(path.concat([k]), what); }          // which sentence was said last is nothing to quarrel about
+  G.clashed = 0;
   function open(w) { if (w.v2 === null) { w.v2 = w.k === 0 ? w.v : w.v.slice(); w.k2 = w.k; touched.push(w); } return w; }
   function same(a, b) { return a === b || (a !== a && b !== b); }
   function bare(x) { return x instanceof Was ? x.o : x; }
@@ -209,14 +210,14 @@
      of the next one with births, deaths and everything that a new day does to everybody. In which order js/50-sim.js does it in a day that one core lives alone. done: the day whose late chores are over. */
   var done = { S: null, day: -1 };
   G.on('day', function (d) { done.S = G.S; done.day = d.days; });
-  G.midnight = function* () {
-    var S = G.S, N = S.towns.length, day = Math.floor(S.tick / C.DAY), i; if (done.S !== S || done.day !== day) for (i = N + 1; i <= 2 * N + 7; i++) { G.chores(i, true); yield; }
-    S.tick++; G.turnPage(); try { G.chores(0); } finally { S.tick--; }
-  };
+  G.on('loaded', function () { done.S = G.S; done.day = G.S && G.canPart() ? Math.floor(G.S.tick / C.DAY) : -1; });          // somebody who lives alone has done them by then
+  G.owesChores = function () { return G.canPart() && (done.S !== G.S || done.day !== Math.floor(G.S.tick / C.DAY)); };
+  G.lateChores = function* () { var N = G.S.towns.length, i, d, l; for (i = N + 1; i <= 2 * N + 7; i++) { G.chores(i, true); yield; } d = G.date(); l = (G._ears.day || []).slice(); for (i = 0; i < l.length; i++) { l[i](d); yield; } };
+  G.firstChores = function () { G.S.tick++; G.turnPage(); try { G.chores(0); } finally { G.S.tick--; } };
   /* The last tick of the span that begins now: of the day, or of a quarter of it. */
   G.spanEnd = function (long) { var t = G.S.tick + 1; return Math.floor(t / long) * long + long - 1; };
   /* Not in the first moments of a day: there the chores of the morning are half done. */
-  G.canPart = function () { var S = G.S, t = S.tick % C.DAY; return t >= 2 * S.towns.length + 8; };
+  G.canPart = function () { return G.S.tick % C.DAY >= 2 * G.S.towns.length + 8; };
 
   /* ================================================================ who lives what
      Towns that may touch each other before the span is over stay together: towns with a war band on the way to them or in them, and whatever a great disaster falls on, stay with the page, which looks after
@@ -269,6 +270,80 @@
   G.readWritten = function (m) {
     var S = {}, i, k, t; for (i = 0; i < m.parts.length; i += 2) { k = m.parts[i]; if (k !== '+') { S[k] = JSON.parse(m.parts[i + 1]); continue; } t = JSON.parse(m.parts[i + 1]); for (k in t.map) if (t.map[k] && t.map[k].row !== undefined) t.map[k] = m.rows[t.map[k].row].slice(); S.towns.push(t); }
     G.S = S; t = S.towns[0]; S.map = t.map; S.nodes = t.nodes; S.animals = t.animals; S.stock = t.stock; S.projects = t.projects; if (t.sky) S.sky = t.sky; G.focus = m.focus; S.towns.forEach(function (t, i) { G.useLand(i); }); G.useLand(0); return S;
+  };
+
+  /* ================================================================ what is told
+     Panels, notices and pictures listen to events, and a helper has none of them. So it writes down what it has heard, with numbers in place of people and things, and the page tells it to its panels once
+     the world is put together. Whatever listens in the logic has done its part in the helper and does not hear it a second time. */
+  var LISTS = ['people', 'towns', 'gone', 'trips', 'builds', 'lands', 'faiths', 'sides', 'idols', 'causes', 'grudges', 'feuds', 'works', 'beasts', 'deals', 'realms', 'blocs', 'mines', 'woe', 'woes', 'cases', 'galleries', 'passes', 'wars', 'frays', 'meets'],
+    DEAF = { loaded: 1, patched: 1, focus: 1, fx: 1, day: 1, season: 1, sky: 1, sense: 1, made: 1, ground: 1, crash: 1, flash: 1, scar: 1, dug: 1, drained: 1, game: 1, saved: 1, trod: 1 }, mineEars = {}, heard = null;
+  function named(v, deep) {
+    var S = G.S, i, k, o; if (!thing(v)) return typeof v === 'function' ? null : v; if (v.a !== undefined && v.b !== undefined && S.ties) for (k in S.ties) if (S.ties[k] === v) return { '@': 'ties', id: k };
+    if (v.id !== undefined) for (i = 0; i < LISTS.length; i++) if (Array.isArray(S[LISTS[i]]) && S[LISTS[i]].indexOf(v) >= 0) return { '@': LISTS[i], id: v.id }; if (v.id !== undefined && v.gives === undefined && v.uses) return { '@': 'item', id: v.id };
+    if (deep > 3) return null; if (Array.isArray(v)) return v.slice(0, 40).map(function (x) { return named(x, deep + 1); }); if (ArrayBuffer.isView(v)) return null; o = {}; for (k in v) o[k] = named(v[k], deep + 1); return o;
+  }
+  function meant(v) { var k, o; if (!thing(v)) return v; if (Array.isArray(v)) return v.map(meant); if (v['@']) return v['@'] === 'ties' ? (G.S.ties || {})[v.id] : v['@'] === 'item' ? G.item(v.id) : G.byId(G.S[v['@']] || [], v.id) || (v['@'] === 'people' ? G.person(v.id) : null); o = {}; for (k in v) o[k] = meant(v[k]); return o; }
+  var emit = G.emit; G.emit = function (type, data) { emit(type, data); if (heard && !DEAF[type] && heard.length < 400) heard.push([type, named(data, 0)]); };
+  /* On the page: only those who have come after the logic. A line of the chronicle is there already; what listens to it gets the line itself. */
+  G.retell = function (list) { var S = G.S; list.forEach(function (q) { var l = G._ears[q[0]] || [], i, d = meant(q[1]), n; if (q[0] === 'log' && d) { for (n = S.log.length - 1; n >= 0 && n > S.log.length - 200; n--) if (S.log[n].t === d.t && S.log[n].text === d.text) { d = S.log[n]; break; } } for (i = mineEars[q[0]] || 0; i < l.length; i++) try { l[i](d); } catch (e) { if (typeof console !== 'undefined') console.error(e); } }); };
+  for (var type in G._ears) mineEars[type] = G._ears[type].length;
+
+  /* ================================================================ a helper
+     It is given messages and answers with send(). First the world, then one span after the other: live your towns for so many ticks, tell what has changed, and hear what everybody else has to tell. */
+  G.helper = function (send, watch) {
+    var parts = null, got = {}, next = null, copy = 0, copies = 1, now = watch || function () { return 0; }; G.partTime(watch || null);
+    function put() {                                                           // everybody has told: the world is whole again
+      var j; for (j = 0; j < copies; j++) if (j !== copy && got[j] === undefined) return false; for (j = 0; j < copies; j++) G.atOnce(G.adding(j === copy ? parts : JSON.parse(got[j]), j === copy)); G.agreed(); parts = null; got = {}; return true;
+    }
+    function live(m) {
+      var t0 = now(), n = m.ticks, t1, t2, e, q, same; if (m.between) { G.atOnce(G.adding(JSON.parse(m.between))); G.agreed(); } G.focus = m.focus; G.S.tick = m.tick; G.S.flow = m.flow; same = m.check ? G.sameness() : 0; G.refreshed(); t1 = now();
+      copy = m.copy; copies = m.copies; heard = []; G.partBegin(m); while (n-- > 0) G.tick(); e = G.partEnd(); t2 = now(); q = G.atOnce(G.changes(false)); parts = q.parts;
+      send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;
+    }
+    return function (m) {
+      var q; if (m.do === 'world') { parts = next = null; got = {}; G.readWritten(m); G.emit('loaded'); G.enterTown(G.town(G.focus)); G.atOnce(G.remember()); send({ is: 'ready', same: m.check ? G.sameness() : 0 }); return; }
+      if (m.do === 'part') got[m.copy] = m.text; else if (m.do === 'span') next = m; if (parts && !put()) return; if (next && !parts) { q = next; next = null; live(q); }
+    };
+  };
+
+  /* ================================================================ the page's side
+     ports: [post(message), ...], one for every helper. o: {long(): ticks of a span; shares(copies, cost, busy): who lives what; page: how much slower the page is because it has to draw as well;
+     before(): the world is whole, and whatever has to be decided for the next span is decided now; hold(): true as long as the world has to stay as it is, because it is being saved; told(list); check()}.
+     step(until, now) goes on with whatever there is to do until that moment. It gives 'alone' (live ticks as if there were no helpers), 'live' (one tick of this span may be lived: left is how many there are, and
+     lived(ms) has to be called for each), 'wait' (a helper has not told yet), 'whole' (being saved), 'work' (there is more to do) or 'end' (somebody has broken, and the page goes on alone). */
+  G.crew = function (ports, o) {
+    var copies = ports.length + 1, parts = {}, cost = null, took = 0, busy = 0, ready = 0, alone = true, work, crew = { copies: copies, left: 0, round: 0, state: 'new', rest: false, whole: true, broken: null, back: false, ms: [], share: null };
+    function all(m) { ports.forEach(function (p) { p(m); }); }
+    crew.hear = function (i, m) {                                              // i: from which helper, 1 is the first
+      if (m.is === 'ready') { ready++; if (o.check && m.same !== crew.same) crew.odd = 'a helper has read another world'; } else if (m.is === 'broken') crew.broken = m.why || 'broken';
+      else if (m.is === 'part' && m.round === crew.round) { parts[i] = m; crew.ms[i] = m.ms; ports.forEach(function (p, j) { if (j + 1 !== i) p({ do: 'part', copy: i, text: m.text }); }); if (o.check && m.same !== crew.same) crew.odd = 'span ' + m.round + ': helper ' + i + ' began in another world'; }
+    };
+    crew.lived = function (ms) { crew.left--; took += ms || 0; };
+    crew.step = function (until, now) { var r; do { r = work.next(); if (r.done) return (crew.state = 'end'); if (r.value) return (crew.state = r.value); } while (!until || now() < until); return (crew.state = 'work'); };
+    function* life() {
+      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G.remember(); w = yield* G.written(); w.do = 'world'; w.check = !!o.check; if (o.check) crew.same = o.check(); all(w); w = null;
+      while (ready < ports.length && !crew.broken) yield 'alone';
+      while (!crew.broken) {
+        /* the world is whole, and only the page touches it */
+        if (G.owesChores()) yield* G.lateChores(); if (o.before) o.before(); while (o.hold && o.hold()) yield 'whole'; if (crew.rest || !G.canPart()) { alone = true; yield 'alone'; continue; }
+        if (S.tick % C.DAY === C.DAY - 1) { G.firstChores(); yield; } if ((S.trips || []).some(function (t) { return t.knock; })) G.letIn(); G.enterTown(G.town(G.focus)); q = yield* G.changes(true); G.agreed(); text = q.text === '[]' ? '' : q.text; G.refreshed(alone); alone = false;
+        crew.round++; parts = {}; share = crew.share = (o.shares || G.shareOut)(copies, cost, busy, o.page); streams = G.streams(null); crew.left = n = G.spanEnd(o.long()) - S.tick; if (o.check) crew.same = o.check();
+        ports.forEach(function (p, j) { p({ do: 'span', round: crew.round, copy: j + 1, copies: copies, towns: share[j + 1], tick: S.tick, ticks: n, flow: S.flow, focus: G.focus, streams: streams, between: text, check: !!o.check }); });
+        crew.whole = false; crew.from = S.tick; took = 0; G.partBegin({ towns: share[0], copy: 0, copies: copies, streams: streams }); while (crew.left > 0) yield 'live'; ends = G.partEnd(); cost = ends.spent; busy = took; for (j in cost) { busy -= cost[j]; cost[j] /= n; } busy = Math.max(0, busy / n);
+        /* everybody tells, the page first */
+        q = yield* G.changes(true); all({ do: 'part', copy: 0, text: q.text }); q = null; while (!crew.broken) { for (j = 1; j < copies && parts[j]; j++); if (j === copies) break; yield 'wait'; } if (crew.broken) break;
+        for (most = [ends.next, ends.beasts], j = 1; j < copies; j++) { q = parts[j]; yield* G.adding(JSON.parse(q.text)); for (w in q.spent) cost[w] = q.spent[w] / n; most[0] = Math.max(most[0], q.next); if (q.beasts) most[1] = Math.max(most[1], q.beasts); }
+        G.agreed(); streams = G.streams(null); streams[3] = most[0]; streams[4] = most[1]; G.streams(streams); G.refreshed(); crew.whole = true; for (j = 1; j < copies; j++) if (parts[j].told.length) (o.told || G.retell)(parts[j].told); yield;
+      }
+      /* Somebody has broken or says nothing. What they did not tell the page lives itself, from the beginning of the span, and then it goes on alone. */
+      if (!crew.whole) {
+        for (n = S.tick, j = 1; j < copies; j++) if (parts[j]) { yield* G.adding(JSON.parse(parts[j].text)); S.next = Math.max(S.next, parts[j].next); if (S.herds) S.herds.next = Math.max(S.herds.next, parts[j].beasts || 0); } G.agreed();
+        for (w = {}, j = 1; j < copies; j++) if (!parts[j]) for (q in share[j]) w[q] = 1; crew.back = true; S.tick = crew.from; G.mine = { towns: w, world: false, first: S.towns.filter(function (t) { return w[t.id]; })[0] }; G.refreshed();
+        try { while (S.tick < n) { G.tick(); yield; } } finally { G.mine = null; S.tick = n; crew.back = false; } G.refreshed(true); crew.whole = true;
+      }
+      G.forgetWorld(); if (G.owesChores()) yield* G.lateChores();
+    }
+    work = life(); return crew;
   };
 
   G._together = { Was: Was, was: was, diff: diff, add: add, settle: settle, memory: function () { return memory; }, swap: function (m) { memory = m; } };

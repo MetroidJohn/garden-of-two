@@ -119,7 +119,7 @@
       S.asks = S.asks.filter(function (q) { var p = G.byId(S.people, q.who); return q.answer || (p && S.tick - q.since < C.DAY * 26 && (S.tick - q.since < C.DAY * 5 || (p.bother[q.want] || 0) > 22)); });
       if (S.log.length > 1400) { t = S.log.length - 700; S.log = S.log.filter(function (e, i) { return e.big || i >= t; }); }          // of the older days only what mattered
       now = S.towns.map(G.eraOf).sort(function (a, b) { return b.id - a.id; })[0]; if (S.eraWas !== undefined && now.id !== S.eraWas) G.emit('era', { era: now }); S.eraWas = now.id;          // the age of the town that is furthest ahead
-      G.enterTown(G.town(G.focus)); G.emit('day', d); return;
+      G.enterTown(G.town(G.focus)); if (!between) G.emit('day', d); return;
     } else return;
     G.enterTown(G.town(G.focus));
   }
