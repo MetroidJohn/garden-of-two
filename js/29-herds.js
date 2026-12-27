@@ -561,11 +561,13 @@
       }
       if (!r.ids.length && horses.length * 2 >= crew.length && crew.every(function (p) { return G.age(p) >= 6; })) { horses = horses.slice(0, crew.length); horses.forEach(function (b, i) { r.who[crew[i].id] = b.id; r.ids.push(b.id); }); r.v = pace(home, horses, crew.length); }
     }
+    if (walk && G.hitchUp) G.hitchUp(t, r, home, crew, work);                    // in a carriage, a chariot, a sleigh: js/29-wheels.js
     book().out.push(r); return r;
   }
   function pace(home, l, n) { var f = l.reduce(function (s, b) { return s + b.g.fast; }, 0) / l.length, K = home.stock; return r2((1.95 + 0.9 * f + (K.saddle >= 1 ? 0.15 : 0) + (K.bridle >= 1 ? 0.1 : 0)) * (l.length < n ? 0.85 : 1)); }          // two on one horse are slower
   /* js/48-voyage.js, G.leaveAct: first to the horses, and then to the edge of the town. */
   function saddleUp(p, a) {
+    var w = G.boardUp ? G.boardUp(p, a) : null; if (w) return w;                 // they have a place in something on wheels: js/29-wheels.js
     var t = G.trip(p.leaving), r, b, i, more; if (!t || t.why === 'fray' || !a.steps.length || a.beasts || !Array.isArray(G.S.beasts)) return a; r = party(t.id) || (t.st === 'gather' ? fitOut(t) : null); if (!r || !r.ids.length || G.age(p) < 6) return a; r.tries = r.tries || {}; if ((r.tries[p.id] = (r.tries[p.id] || 0) + 1) > 2) return a;
     b = r.who[p.id] && G.beast(r.who[p.id]); if (b) { if (b.land !== p.town || (b.with && b.with !== p.id)) return a; if (b.with !== p.id) a.steps.unshift(toBeast(b), ['do', 'herd', 'saddle', b.id]); return a; }
     i = r.crew.map(person).filter(function (q) { return q && !r.who[q.id] && G.age(q) >= 12; })[0]; if (!i || i.id !== p.id) return a; more = r.ids.map(G.beast).filter(function (x) { return x && !x.with && x.land === p.town && x.st !== 'ridden'; }); if (more.length) a.steps.unshift(toBeast(more[0]), ['do', 'herd', 'gather', t.id]); return a;
@@ -672,7 +674,7 @@
     var q = bandOf(b.band), z = t.herd && t.herd.tame, l, i, p, d, a, x, y; if (!q) return; l = G.folk(); for (i = 0; i < l.length; i++) { p = l[i]; if (p.in || (z && z.by === p.id && z.band === q.id && !(q.shy > now))) continue; d = G.dist(p.x, p.y, b.x, b.y); if (d < 3.6 || (q.shy > now && d < 9)) break; p = null; } if (!p || i >= l.length) return;
     a = Math.atan2(b.y - p.y, G.dx(p.x, b.x)) + (G.hash(b.id, now, 5) - 0.5); x = G.wrapX(b.x + Math.cos(a) * 5); y = b.y + Math.sin(a) * 4; if (G.canStand(Math.floor(x), Math.floor(y))) { g.x = r2(x); g.y = r2(y); g.run = 1; }
   }
-  function holds(b) { var p = person(b.with), r; if (!p) return false; r = (p.at || p.leaving) && party(p.at || p.leaving); return !!(r && r.ids.indexOf(b.id) >= 0) || !!(p.act && p.act.beasts && p.act.beasts.indexOf(b.id) >= 0); }
+  function holds(b) { var p = person(b.with), r; if (!p) return false; if (G.carHolds && G.carHolds(b)) return true; r = (p.at || p.leaving) && party(p.at || p.leaving); return !!(r && r.ids.indexOf(b.id) >= 0) || !!(p.act && p.act.beasts && p.act.beasts.indexOf(b.id) >= 0); }
   /* Nobody is lost: whoever let go of the rope, for whatever reason, the animal finds its way home. */
   function audit() {
     index().busy.slice().forEach(function (b) { var r, q; if (!G.owns(b.land) || holds(b)) return; if (b.land) { free(b); return; } r = ((G.S.herds && G.S.herds.out) || NONE).filter(function (r) { return r.ids.indexOf(b.id) >= 0; })[0]; q = r && r.crew.map(person).filter(function (p) { return p && p.at === r.trip; })[0]; if (q) { if (b.st === 'ridden') b.st = 'away'; b.with = q.id; touch(); } else if (!r) home(b); });
