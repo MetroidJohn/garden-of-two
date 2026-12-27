@@ -329,7 +329,7 @@
   G.fraysTick = function () {
     var S = G.S, l = S.frays, i, t, w, c, q; if (S.tick % 8 === 3) due(); if (!l || !l.length) return;
     for (i = l.length - 1; i >= 0; i--) {
-      t = l[i]; w = t.fight; if (w.over) { if (S.tick > t.until) l.splice(i, 1); continue; }
+      t = l[i]; if (!G.owns(t.to)) continue; w = t.fight; if (w.over) { if (S.tick > t.until) l.splice(i, 1); continue; }
       if (w.hold && S.tick < w.hold) continue;
       if (w.lower && S.tick >= w.lower.at && !struck(w)) { w.how = 'lower'; G.endFight(t, null); continue; }
       G.fightTick(t); if (w.over || !w.by || S.tick < w.part) continue;
@@ -792,12 +792,12 @@
   function due() {
     var S = G.S, d = G.date().t;
     (S.grudges || NONE).slice().forEach(function (g) {
-      var p, q, t, plan = g.plan; if ((plan !== 'blows' && plan !== 'duel') || S.tick < g.at || S.grudges.indexOf(g) < 0) return; p = person(g.a); q = person(g.b); t = p && G.town(p.town);
+      var p, q, t, plan = g.plan; if ((plan !== 'blows' && plan !== 'duel') || S.tick < g.at || S.grudges.indexOf(g) < 0) return; p = person(g.a); q = person(g.b); if (!G.owns(p && !p.at ? p.town : 0)) return; t = p && G.town(p.town);
       if (!p || !q || p.town !== q.town || p.at || q.at || S.noWar || (plan === 'blows' ? d > 340 : S.tick > g.at + 60) || frayAt(t.id) || G.fightIn(t)) { g.plan = null; return; }          // the moment has passed
       if (plan === 'duel') { g.plan = null; inTown(t, function () { duel(g, p, q, t); }); } else if (free(p) && free(q) && G.dist(p.x, p.y, q.x, q.y) < 42) { g.plan = null; toBlows(g, p, q, t); }
     });
     (S.feuds || NONE).slice().forEach(function (f) {
-      var t, w, x, y; if (!f.at || S.tick < f.at || S.feuds.indexOf(f) < 0) return; t = G.byId(S.towns, f.town); if (!t || G.fightIn(t) || G.warOf(t)) { f.at = 0; return; } if (frayAt(t.id)) return;
+      var t, w, x, y; if (!f.at || S.tick < f.at || S.feuds.indexOf(f) < 0 || !G.owns(f.town)) return; t = G.byId(S.towns, f.town); if (!t || G.fightIn(t) || G.warOf(t)) { f.at = 0; return; } if (frayAt(t.id)) return;
       if (f.revolt) { rise(f, t); return; } f.at = 0; if (f.state !== 'arms' || S.noWar) return;
       w = folks(f, t); f.arms = f.arms || { since: S.tick, left: 1, a: 0, b: 0 }; x = fighters(w.a, w.b, f, t, 6, f.a); y = fighters(w.b, w.a, f, t, 6, f.b).filter(function (p) { return x.indexOf(p) < 0; });
       if (x.length < 2 || y.length < 2) { f.next = S.tick + DAY * 2; if (--f.arms.left < 1) closeUp(f, t, 'tired', null, w); return; }                    // they called, and nobody came
@@ -808,7 +808,7 @@
   /* They run into each other between the houses. It does not take more than that. */
   function pass() {
     var S = G.S, l = S.grudges || NONE, day = G.date().days, f = pace();
-    l.forEach(function (g) { var p, q; if (g.saw === day) return; p = person(g.a); q = person(g.b); if (!p || !q || p.town !== q.town || !free(p) || !free(q) || G.dist(p.x, p.y, q.x, q.y) > 3) return; g.saw = day; warm(g, 0.8 * f); if (!p.say && g.heat > 20) p.say = { icon: 'ui_grudge', until: S.tick + 26, kind: 'think' }; });
+    l.forEach(function (g) { var p, q; if (g.saw === day) return; p = person(g.a); q = person(g.b); if (!p || !q || !G.owns(p.town) || p.town !== q.town || !free(p) || !free(q) || G.dist(p.x, p.y, q.x, q.y) > 3) return; g.saw = day; warm(g, 0.8 * f); if (!p.say && g.heat > 20) p.say = { icon: 'ui_grudge', until: S.tick + 26, kind: 'think' }; });
   }
   /* Two proud people, two weapons and a few friends who would rather be in bed. */
   function duel(g, p, q, t) {

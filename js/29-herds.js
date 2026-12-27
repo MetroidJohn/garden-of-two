@@ -43,6 +43,7 @@
   /* ================================================================ small things */
   function book() { var S = G.S; return S.herds || (S.herds = { rng: ((S.seed || 1) ^ 0x3c6ef372) | 0, next: 900001, first: {}, bands: [], out: [], past: {}, told: {} }); }
   function R() { var o = book(), a = o.rng = (o.rng + 0x6D2B79F5) | 0; a = Math.imul(a ^ (a >>> 15), 1 | a); a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a; return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+  function fresh() { var o = book(), n = o.next; o.next += G.idStep; return n; }          // several copies of the world may be at work: js/50-together.js
   function chance(p) { return R() < p; }
   function range(a, b) { return a + R() * (b - a); }
   function int(a, b) { return a + Math.floor(R() * (b - a + 1)); }
@@ -121,7 +122,7 @@
   /* How it will be with somebody: what it was born with, and what it has learned about people. */
   function calm(b) { return clamp(b.g.calm * 0.65 + (b.trust || 0) * 0.45, 0, 1); }
   function make(k, o) {
-    var b = { id: book().next++, k: k, sex: R() < 0.5 ? 'f' : 'm', born: G.back(range(1, 5)), mom: 0, dad: 0, coat: null, g: null, town: 0, own: 0, land: 0, x: 0, y: 0, st: 'wild', trust: 0 };
+    var b = { id: fresh(), k: k, sex: R() < 0.5 ? 'f' : 'm', born: G.back(range(1, 5)), mom: 0, dad: 0, coat: null, g: null, town: 0, own: 0, land: 0, x: 0, y: 0, st: 'wild', trust: 0 };
     Object.assign(b, o); if (!b.coat) b.coat = coat(k); if (!b.g) b.g = genes(k); if (!b.thin) delete b.thin; G.S.beasts.push(b); touch(); return b;
   }
   /* What is left of a mother or a father that is dead, for as long as one of its children is alive: enough for a small picture. */
@@ -157,7 +158,7 @@
   function band(id, but) { var q = id && bandOf(id), l, n; if (!q) return; l = members(q); if (l.some(function (b) { return b.id === q.lead; })) return; n = best(l, function (b) { return (b.sex === 'f' ? 4 : 0) + age(b); }); if (n) q.lead = n.id; else book().bands.splice(book().bands.indexOf(q), 1); }
   function newBand(k, t) {
     return inTown(t, function () {
-      var s = haunt(k, t), q, i, n, b; if (!s) return null; q = { id: book().next++, k: k, land: t.id, x: s.x, y: s.y, lead: 0 }; book().bands.push(q); n = K[k].flock ? 1 : Math.max(3, K[k].band - int(0, 1));
+      var s = haunt(k, t), q, i, n, b; if (!s) return null; q = { id: fresh(), k: k, land: t.id, x: s.x, y: s.y, lead: 0 }; book().bands.push(q); n = K[k].flock ? 1 : Math.max(3, K[k].band - int(0, 1));
       for (i = 0; i < n; i++) { b = make(k, { sex: i === 0 || (i > 1 && chance(0.65)) ? 'f' : 'm', born: G.back(i === 0 ? range(5, 8) * K[k].life / 20 + 2 : i === 2 ? range(0.2, 0.8) : range(1, 0.6 * K[k].life)), land: t.id, band: q.id, x: r2(s.x + range(-2, 2)), y: r2(s.y + range(-2, 2)) }); if (K[k].flock) b.n = int(6, 9); if (!i) q.lead = b.id; } return q;
     });
   }
@@ -572,7 +573,7 @@
   /* Where the parties are. Five times in a while is enough. */
   function parties() {
     var l = (G.S.herds && G.S.herds.out) || NONE, i, r, t, crew, p, on; for (i = l.length - 1; i >= 0; i--) {
-      r = l[i]; t = G.trip(r.trip); crew = r.crew.map(person).filter(Boolean); if (!t) { l.splice(i, 1); over(r, crew); continue; } if (!crew.length) continue; on = crew.every(function (q) { return q.at === t.id; }); p = crew[0]; if (r.here && !on) r.ids.forEach(function (id) { var b = G.beast(id), q = b && b.land && person(b.with); if (q && q.at === t.id) { b.land = 0; touch(); } });          // they leave with whoever leads them
+      r = l[i]; t = G.trip(r.trip); if (G.mine && !G.owns(t ? G.tripAt(t) : 0)) continue; crew = r.crew.map(person).filter(Boolean); if (!t) { l.splice(i, 1); over(r, crew); continue; } if (!crew.length) continue; on = crew.every(function (q) { return q.at === t.id; }); p = crew[0]; if (r.here && !on) r.ids.forEach(function (id) { var b = G.beast(id), q = b && b.land && person(b.with); if (q && q.at === t.id) { b.land = 0; touch(); } });          // they leave with whoever leads them
       if (on && r.here) setOut(r, t, crew); else if (!r.here && !on && !crew.some(function (q) { return q.at === t.id; })) arrive(r, t, crew);
     }
   }
@@ -673,11 +674,11 @@
   function holds(b) { var p = person(b.with), r; if (!p) return false; r = (p.at || p.leaving) && party(p.at || p.leaving); return !!(r && r.ids.indexOf(b.id) >= 0) || !!(p.act && p.act.beasts && p.act.beasts.indexOf(b.id) >= 0); }
   /* Nobody is lost: whoever let go of the rope, for whatever reason, the animal finds its way home. */
   function audit() {
-    index().busy.slice().forEach(function (b) { var r, q; if (holds(b)) return; if (b.land) { free(b); return; } r = ((G.S.herds && G.S.herds.out) || NONE).filter(function (r) { return r.ids.indexOf(b.id) >= 0; })[0]; q = r && r.crew.map(person).filter(function (p) { return p && p.at === r.trip; })[0]; if (q) { if (b.st === 'ridden') b.st = 'away'; b.with = q.id; touch(); } else if (!r) home(b); });
+    index().busy.slice().forEach(function (b) { var r, q; if (!G.owns(b.land) || holds(b)) return; if (b.land) { free(b); return; } r = ((G.S.herds && G.S.herds.out) || NONE).filter(function (r) { return r.ids.indexOf(b.id) >= 0; })[0]; q = r && r.crew.map(person).filter(function (p) { return p && p.at === r.trip; })[0]; if (q) { if (b.st === 'ridden') b.st = 'away'; b.with = q.id; touch(); } else if (!r) home(b); });
   }
   function home(b) { var t = town(b.town) || G.S.towns[0]; free(b); delete b.tied; b.town = b.town && t.id; b.land = t.id; b.x = t.camp.x + 1; b.y = t.camp.y + 2; touch(); }
   function herdsTick(t) {
-    var S = G.S, now = S.tick, l, i, seen; if (!t || !Array.isArray(S.beasts)) return; if (now % 5 === 2 && t === S.towns[0]) { audit(); parties(); if (now % 10 === 2) { if (S.trips && S.trips.length) raiders(); wakers(); } } l = G.beastsAt(t); if (!l.length) return;
+    var S = G.S, now = S.tick, l, i, seen; if (!t || !Array.isArray(S.beasts)) return; if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) { audit(); parties(); if (now % 10 === 2) { if (S.trips && S.trips.length) raiders(); wakers(); } } l = G.beastsAt(t); if (!l.length) return;
     seen = t.id === G.focus; if (!seen && (now + t.id) % 40) return; for (i = 0; i < l.length; i++) { live(l[i]); if (seen) stride(l[i], t, now); else put(l[i], t, now); }
   }
   var plainTick = G.animalsTick; G.animalsTick = function () { plainTick(); herdsTick(G.hereTown()); };
@@ -724,7 +725,7 @@
   function heard(p, t) { return chance(clamp(0.3 + G.barks(t) * 0.36 + (G.law && G.law('watch', t) ? 0.18 : 0) - p.trait.careful * 0.2, 0.08, 0.88)); }
   function raiders() {
     G.S.trips.forEach(function (t) {
-      var z = t.rustle, p, o, b; if (!z || z.st) return; p = person(z.by); o = town(t.to); if (!p || !o) { delete t.rustle; return; } if (t.st !== 'stay' || p.at || p.town !== o.id) return; t.cargo = {}; t.until = Math.max(t.until, G.S.tick + 60);
+      var z = t.rustle, p, o, b; if (!z || z.st || !G.owns(t.to)) return; p = person(z.by); o = town(t.to); if (!p || !o) { delete t.rustle; return; } if (t.st !== 'stay' || p.at || p.town !== o.id) return; t.cargo = {}; t.until = Math.max(t.until, G.S.tick + 60);
       if (G.date().t < C.NIGHT + 14 || (p.act && p.act.rustle)) return; b = prey(o, z.k, z.own) || prey(o, z.k); if (!b) { z.st = 'none'; t.until = G.S.tick + 14; answer(p, z.sent, 'There was no ' + (z.k ? K[z.k].name : 'animal') + ' in ' + low(o) + ' to take. Is on the way home on foot.', 'now'); return; }
       inTown(o, function () { G.release(p); p.in = null; p.pose = 'stand'; p.act = act('sneak', 'Up, although everybody is asleep', [toPens(b), ['pose', 'think', 12], ['do', 'herd', 'rustle', b.id]], { busy: true, set: {}, rustle: 1 }); });
     });
@@ -733,7 +734,7 @@
   /* The same in their own town, when everybody is asleep but for one. js/49-thieves.js does it for bread. */
   function wakers() {
     var S = G.S, d = S.tick % DAY, day = Math.floor(S.tick / DAY); if (d < C.NIGHT + 22) return; S.people.forEach(function (p) {
-      var h = p.hint; if (!h || h.k !== 'rustle' || h.land || p.at || p.guest || p.sick || p.pose !== 'sleep' || h.up === day) return; h.up = day;
+      var h = p.hint; if (!h || !G.owns(p.town) || h.k !== 'rustle' || h.land || p.at || p.guest || p.sick || p.pose !== 'sleep' || h.up === day) return; h.up = day;
       inTown(G.townOf(p), function () { var a = G.HINTS.rustle.act(p, h, true); if (!a) return; G.release(p); p.in = null; p.pose = 'stand'; p.act = a; if (p.dream) answer(p, p.dream.sent, a.label + '.', 'now'); });
     });
   }

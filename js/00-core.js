@@ -148,7 +148,13 @@ G.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 G.dx = function (from, to) { if (!G.C.ROUND) return to - from; var W = G.C.W, d = (to - from) % W; return d > W / 2 ? d - W : d < -W / 2 ? d + W : d; };
 G.wrapX = function (x) { var W = G.C.W; return G.C.ROUND ? (x < 0 ? x + W : x >= W ? x - W : x) : x < 0 ? 0 : x > W - 0.01 ? W - 0.01 : x; };
 G.dist = function (ax, ay, bx, by) { var dx = G.dx(ax, bx), dy = ay - by; return Math.sqrt(dx * dx + dy * dy); };
-G.id = function () { return G.S.next++; };
+G.id = function () { var n = G.S.next; G.S.next = n + G.idStep; return n; };
+G.idStep = 1;                                                            // with several copies of the world at work, each of them hands out every so-manieth number: js/50-together.js
+/* ---- who lives what: design/CORES.md ----
+   Null: everything, as on one core. Otherwise {towns: {id: 1, ...}, world: is this the copy that looks after everything between the towns?}. Whatever runs every tick asks G.owns(town) before
+   it touches a town, and G.owns() before it touches anything that belongs to no town. */
+G.mine = null;
+G.owns = function (t) { var m = G.mine; return !m || (t === undefined || t === null || t === 0 ? !!m.world : !!m.towns[typeof t === 'object' ? t.id : t]); };
 G.byId = function (list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; };
 G.cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 /* "Ada", "Ada and Ben", "Ada, Ben and Cai" */

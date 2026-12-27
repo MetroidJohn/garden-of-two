@@ -198,7 +198,7 @@
   G.skies = function () {
     var S = G.S, i, t, s, was, k; everywhere();
     for (i = 0; i < S.towns.length; i++) {
-      t = S.towns[i]; s = skyOf(t);
+      t = S.towns[i]; if (!G.owns(t)) continue; s = skyOf(t);
       if (S.tick >= s.until) {
         soak(t); k = townKind(t, S.tick);
         if (k === s.kind) s.until = S.tick + 20; else t.sky = { kind: k, until: S.tick + LEAST[k] };

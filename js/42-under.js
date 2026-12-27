@@ -268,7 +268,7 @@
     });
   };
   var tickBelow = G.minesTick; G.minesTick = function () {
-    if (tickBelow) tickBelow(); var S = G.S, l = S.galleries, t = S.tick % DAY, i; if (!l || t !== 90 && t !== 408) return;
+    if (tickBelow) tickBelow(); var S = G.S, l = S.galleries, t = S.tick % DAY, i; if (!l || t !== 90 && t !== 408 || !G.owns()) return;
     for (i = 0; i < l.length; i++) if (l[i].k === 'siege' && !l[i].shut) { if (t === 90) siegeDay(l[i]); else if (l[i].done >= 1) surface(l[i]); }
     if (t === 90) strangers();
   };

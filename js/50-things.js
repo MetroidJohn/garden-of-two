@@ -625,12 +625,12 @@
   /* js/50-sim.js, every tick. d: the time of the day. */
   G.thingsTick = function (d) {
     var S = G.S, l = S.trips || NONE, i, t, deg; if (!S.more) return;
-    if (S.tick % 40 === 7) for (i = 0; i < l.length; i++) { t = l[i]; if (t.why === 'explore' && !t.sea && !t.far && t.st !== 'gather' && t.y !== undefined && degrees(t.y) < 24 && (deg = town(t.home)) && degrees((deg.cy || 0) * P.CH + deg.camp.y) > 24) t.far = 1; }
+    if (S.tick % 40 === 7 && G.owns()) for (i = 0; i < l.length; i++) { t = l[i]; if (t.why === 'explore' && !t.sea && !t.far && t.st !== 'gather' && t.y !== undefined && degrees(t.y) < 24 && (deg = town(t.home)) && degrees((deg.cy || 0) * P.CH + deg.camp.y) > 24) t.far = 1; }
     if (S.tick % 10 === 3) S.towns.forEach(function (t) {                      // it is time, and somebody has already gone to fetch the other one
-      var b = t.bout; if (!b || b.called || S.tick < b.from) return; b.called = 1; inTown(t, function () { [b.a, b.b].forEach(function (id) { var p = person(id); if (p && p.town === t.id && p.act && !p.act.busy && p.pose !== 'sleep' && !p.in && !p.carry) { G.release(p); p.pose = 'stand'; } }); });
+      var b = t.bout; if (!b || b.called || S.tick < b.from || !G.owns(t)) return; b.called = 1; inTown(t, function () { [b.a, b.b].forEach(function (id) { var p = person(id); if (p && p.town === t.id && p.act && !p.act.busy && p.pose !== 'sleep' && !p.in && !p.carry) { G.release(p); p.pose = 'stand'; } }); });
     });
     if (d === C.NIGHT + 58) S.towns.forEach(function (t) {                     // a hot day, and a night that is no better
-      if (t.hot !== G.date().days || has(t, 'air_conditioner')) return;
+      if (t.hot !== G.date().days || !G.owns(t) || has(t, 'air_conditioner')) return;
       folkOf(t).forEach(function (p) { if (p.pose !== 'sleep' || !p.act || p.act.type !== 'sleep' || G.age(p) < 3 || !G.chance(0.4)) return; p.need.rest = Math.max(20, p.need.rest - 9); G.bother(p, 'rest', 6); t.awake = (t.awake || 0) + 1; p.act = act('sleep', G.pick(HOT), [['pose', 'sit', G.int(24, 50)], ['sleep']]); p.pose = 'sit'; });
     });
   };
