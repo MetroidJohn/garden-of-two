@@ -940,7 +940,7 @@
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
   function speech(r) {
-    var s = r.p.say, m = V.aside ? V.aside(r) : null; r.soft = !!m; if (m) s = m.text ? m : null;          // what they say to themselves while nobody talks with them: js/78-chatter-view.js
+    var s = r.p.say, m = V.aside ? V.aside(r) : null; r.soft = !!m; r.way = m && m.way !== undefined ? m.way : 0.5; if (m) s = m.text ? m : null;          // what they say to themselves while nobody talks with them: js/78-chatter-view.js
     if (!s || (!m && G.S.tick > s.until)) { r.sayId = null; r.sayText = ''; return; }
     if (s.icon === r.sayId && s.kind === r.sayKind && (s.text || '') === r.sayText) return;
     r.sayId = s.icon || 'ui_talk'; r.sayKind = s.kind; r.sayText = s.text || ''; r.sayPic = iconOf(r.sayId); r.sayAt = clock.now; r.fresh = true;
@@ -1624,8 +1624,8 @@
       r = talkers[i]; best = 1e12; lift = r.sayKind === 'think' ? 26 : 20;
       for (l = 0; l < 6; l++) for (k = 0; k < LEANS.length; k++) {
         o = wordSpot(r, LEANS[k], l * lift * dpr);
-        cost = o.out * 60 * dpr + Math.abs(LEANS[k] - 0.5) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
-        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * 14;
+        cost = o.out * 60 * dpr + Math.abs(LEANS[k] - (r.way === undefined ? 0.5 : r.way)) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
+        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * 14 + (l ? overlap(laid[j], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 30 : 0);          // and its tail does not go through somebody else's words
         for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z) * 5; }
         if (cost < best) { best = cost; r.leanTo = LEANS[k]; r.riseTo = l * lift * dpr; }
       }
@@ -1638,7 +1638,7 @@
   function room(r, text) {
     var was = [r.sayText, r.sayKind], best = 1e9, i, k, l, o, n, q, gap = 4 * dpr; r.sayText = text; r.sayKind = 'say';
     for (l = 0; l < 4 && best > 0; l++) for (k = 0; k < LEANS.length; k++) {
-      o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4;
+      o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4 + (l ? overlap(laid[i], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 4 : 0);
       for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
     }
     r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;

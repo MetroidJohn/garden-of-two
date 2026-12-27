@@ -46,7 +46,8 @@
   V.aside = function (r) {
     var c = on.size ? on.get(r.id) : null; if (!c) return null; if (r.p.say && r.p.say.text && G.S.tick <= r.p.say.until) { on.delete(r.id); return null; } return c;          // somebody really talks with them: that comes first
   };
-  function show(r, text, ctx, ms) { on.set(r.id, { text: text, icon: 'ui_talk', kind: 'say', context: ctx, from: time, to: time + (ms || long(text)) }); quiet.set(r.id, time); }
+  /* way: to which side of them the bubble hangs, 0.5 is above. Two who talk in passing have theirs side by side. */
+  function show(r, text, ctx, ms, way) { on.set(r.id, { text: text, icon: 'ui_talk', kind: 'say', context: ctx, from: time, to: time + (ms || long(text)), way: way }); quiet.set(r.id, time); }
   function count() { var n = 0; on.forEach(function (c) { if (c.text) n++; }); return n; }
 
   /* ---- a star, a heart: what kind of line would say the same ---- */
@@ -65,19 +66,20 @@
   function most() { var d = at.dpr, big = at.W / d * at.H / d > 1.1e6; return big && crowd > 11 ? level.more : level.most; }
   var crowd = 0;
   function free(r) { return wake(r) && seen(r) && !on.has(r.id) && !talks(r.p); }
-  /* Those who have been quiet for the longest time first, and whoever one is following a little more often. */
+  /* Those who have been quiet for the longest time first, whoever one is following a little more often, and rather somebody at work or on a bench than somebody walking past: words that stand still are easier to read. */
+  var STILL = { work: 3, sit: 2, eat: 2, think: 2, dance: 1.4, stand: 1.4, walk: 0.8, carry: 1.2 };
   function turns(l) {
     var f = V.following && V.following(); return l.map(function (r) {
-      var q = quiet.has(r.id) ? time - quiet.get(r.id) : 90000, w = Math.min(1, 0.02 + q * q / 3.6e9) * (r.id === f ? 3 : 1) * (r.p.pose === 'work' || r.p.pose === 'sit' ? 1.5 : 1) * (r.stage === 'child' ? 0.55 : 1) * (r.p.say ? 0.3 : 1); return [-Math.log(1 - K.dice()) / w, r];
+      var q = quiet.has(r.id) ? time - quiet.get(r.id) : 90000, w = Math.min(1, 0.02 + q * q / 3.6e9) * (r.id === f ? 3 : 1) * (STILL[r.p.pose] || 1) * (r.stage === 'child' ? 0.55 : 1) * (r.p.say ? 0.3 : 1); return [-Math.log(1 - K.dice()) / w, r];
     }).sort(function (a, b) { return a[0] - b[0]; }).map(function (q) { return q[1]; });
   }
   function speak() {
     var l = [], i, j, r, q, c, best = null, two = most() - count() > 1, n; K.all.forEach(function (r) { if (free(r)) l.push(r); }); if (!l.length) return false; n = l.length; l = turns(l);
     for (i = 0; i < n && i < 6; i++) {
       r = l[i];
-      if (K.dice() < 0.42 && (two || (level.most < 2 && !count()))) for (j = 0; j < n; j++) {                     // two who are close to each other: one of them says something, and the other one has an answer
-        q = l[j]; if (q === r || Math.abs(q.x - r.x) > 62 || Math.abs(q.y - r.y) > 50) continue; c = B.meet(r.p, q.p, seed++); if (!c || c.again || K.room(r, c.text[0]) > 40) continue;
-        said(c); show(r, c.text[0], c.context, Math.max(long(c.text[0]), 3000)); quiet.set(q.id, time); later.push({ t: time + 1500, r: q, p: r, text: c.text[1], c: c.context }); return true;
+      if (K.dice() < 0.36 && (two || (level.most < 2 && !count()))) for (j = 0; j < n; j++) {                     // two who are close to each other: one of them says something, and the other one has an answer
+        q = l[j]; if (q === r || Math.abs(q.x - r.x) > 62 || Math.abs(q.y - r.y) > 50) continue; c = B.meet(r.p, q.p, seed++); if (!c && (c = B.meet(q.p, r.p, seed++))) { q = r; r = l[j]; } if (!c || c.again || K.room(r, c.text[0]) > 40) { r = l[i]; continue; }
+        said(c); show(r, c.text[0], c.context, Math.max(long(c.text[0]), 3000), r.x <= q.x ? 1 : 0); quiet.set(q.id, time); later.push({ t: time + 1500, r: q, p: r, text: c.text[1], c: c.context }); return true;
       }
       c = B.find(r.p, seed++); if (!c) continue; j = K.room(r, c.text); if (j > 40) continue; if (!c.again) { best = [r, c]; break; } if (!best || c.again > best[1].again) best = [r, c];
     }
@@ -91,7 +93,7 @@
     if (!fits()) { if (on.size || later.length) clear(); next = Math.max(next, time + 900); return; } if (!G.game.speed) return;          // everybody stands still, and so do the words
     time += dt;
     on.forEach(function (c, id) { var r = K.folk.get(id); if (!r || !wake(r)) return on.delete(id); if (!c.text) { if (!r.p.say || r.p.say.text || r.p.say.icon + r.p.say.until !== c.k) on.delete(id); return; } if (time > c.to || r.over > 0 || (r.p.act && r.p.act.type === 'fight')) on.delete(id); });
-    for (i = 0; i < later.length; i++) { a = later[i]; if (time < a.t) continue; later.splice(i--, 1); r = a.r; if (free(r) && on.has(a.p.id) && Math.abs(r.x - a.p.x) < 90 && Math.abs(r.y - a.p.y) < 70 && K.room(r, a.text) < 260) show(r, a.text, a.c); }
+    for (i = 0; i < later.length; i++) { a = later[i]; if (time < a.t) continue; later.splice(i--, 1); r = a.r; if (free(r) && on.has(a.p.id) && Math.abs(r.x - a.p.x) < 90 && Math.abs(r.y - a.p.y) < 70 && K.room(r, a.text) < 260) show(r, a.text, a.c, 0, r.x < a.p.x ? 1 : 0); }
     for (crowd = 0, i = 0; i < K.all.length; i++) { r = K.all[i]; if (!wake(r) || !seen(r)) continue; crowd++; if (r.p.say && !talks(r.p)) mood(r); }
     if (time < next) return; if (count() >= most() || later.length) { next = time + 350; return; }
     next = time + (speak() ? dice(level.gap[0], level.gap[1]) * 1000 : 800); if (quiet.size > 400) quiet.clear(); if (moods.size > 400) moods.clear();
