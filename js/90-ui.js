@@ -370,7 +370,7 @@
   /* How long a year takes just now, measured and not promised. */
   function tellPace() {
     if (!clock.pace) { clock.pace = attr(el('span', 'pace-say dim'), 'aria-hidden', 'true'); clock.age.after(clock.pace); }
-    const g = G.game, r = g && g.rate ? g.rate() : 0, s = r > 0 ? 365 / r : 0; put(clock.pace, !s || (g && !g.speed && !g.trip) ? '' : s > 5400 ? 'A day takes ' + time(1 / r) : 'A year takes ' + time(s));
+    const g = G.game, r = g && g.rate ? g.rate() : 0, s = r > 0 ? 365 / r : 0; put(clock.pace, !s || (g && !g.speed && !g.trip) ? '' : s > 5400 || (G.steps() > 1 && !g.trip) ? 'A day takes ' + time(1 / r) : 'A year takes ' + time(s));
   }
   function time(s) { return s < 2 ? 'a second' : s < 55 ? Math.round(s) + ' seconds' : s < 90 ? 'a minute' : s < 540 ? (Math.round(s / 30) / 2 + ' minutes').replace('.5', '\u00bd') : s < 5400 ? Math.round(s / 60) + ' minutes' : Math.round(s / 3600) + ' hours'; }
   function townInView() { return towns().find(t => t.id === G.focus) || towns()[0] || null; }
@@ -1932,6 +1932,7 @@
           button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
         el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
+        G.dayLength ? dayPart() : null,
         G.PACES && G.S ? pacePart() : null,
         G.chatty ? chatPart() : null,
         G.cores ? coresPart() : null,
@@ -1951,6 +1952,12 @@
           : 'From 10x on, other cores live some of the towns, so that a full world keeps up with the clock. This computer has ' + (X.has() === 1 ? 'one' : X.has()) + '. ' + (s.busy ? 'Right now ' + count(s.helpers + 1) + ' are at work.' : most > 1 ? 'This world would use ' + count(most) + '.' : G.S && (G.S.towns.length < 3 || G.S.people.length < 60) ? 'This world is still small enough for one.' : 'This world uses one.'));
     };
     words.forEach(q => row.append(button('plain', () => { X.choose(q[0]); tell(); }, q[1]))); tell(); const p = part('Cores', row, say), t = setInterval(() => { if (p.isConnected) tell(); else clearInterval(t); }, 1000); return p;
+  }
+  /* How long a day is while every day is lived: js/00-core.js, kept for this computer by js/99-main.js. */
+  const DAYS = [['short', 'Short', '48 seconds, as it used to be. The night is over in 14.'], ['long', 'Three minutes', 'A bit more than three minutes, almost one of them night.'], ['full', 'Six minutes', 'Six and a half minutes, almost two of them night.'], ['slow', 'Thirteen', 'Thirteen minutes, almost four of them night.']];
+  function dayPart() {
+    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => DAYS.forEach((q, i) => { const on = G.dayLength() === q[0]; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, 'At normal speed: ' + q[2].charAt(0).toLowerCase() + q[2].slice(1) + ' Everybody walks and works at the same speed either way, so the longer the day, the more they get done in it.'); });
+    DAYS.forEach(q => row.append(button('plain', () => { G.dayLength(q[0]); tell(); }, q[1]))); tell(); return part('How long a day is', row, say);
   }
   /* How fast history goes: js/28-history.js. */
   function pacePart() {

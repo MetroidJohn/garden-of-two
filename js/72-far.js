@@ -424,7 +424,7 @@
   /* How far a day's walk goes, or how long the way around is. */
   function drawScale() {
     var days = 1, w, x, y, c, text;
-    if (curl() > 0.5) { c = plate('365 days on foot, once around', true); cx.drawImage(c, Math.round(midX * dpr - c.width / 2), Math.round(Math.min(H - 34, midY + radius() + 22) * dpr)); return; }
+    if (curl() > 0.5) { c = plate(Math.round(P.W / P.STEP) + ' days on foot, once around', true); cx.drawImage(c, Math.round(midX * dpr - c.width / 2), Math.round(Math.min(H - 34, midY + radius() + 22) * dpr)); return; }
     if (P.STEP / eye.s > 170) days = P.STEP / eye.s > 400 ? 0.1 : 0.2;                                 // somebody walks about ten hours a day
     while (P.STEP * days / eye.s < 45 && days < 400) days *= days === 1 ? 5 : 2;
     w = P.STEP * days / eye.s; text = days === 0.1 ? 'One hour on foot' : days < 1 ? Math.round(days * 10) + ' hours on foot' : days === 1 ? 'One day on foot' : days + ' days on foot'; x = midX - w / 2; y = H - 26;
