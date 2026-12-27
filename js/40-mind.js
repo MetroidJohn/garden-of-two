@@ -960,9 +960,9 @@
     if (!r || r.key !== key) {
       var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
       if (!route) return -1;
-      r = X.paths[p.id] = { key: key, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null };
+      r = X.paths[p.id] = { key: key, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
     }
-    if (G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;                       // they have stopped, or something has come in between
+    m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
     p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);
     step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1);
     while (step > 0) {

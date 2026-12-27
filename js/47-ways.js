@@ -18,6 +18,7 @@
   var C = G.C, DAY = C.DAY, TAU = 6.2831853, NONE = [];
   function person(id) { return id ? G.byId(G.S.people, id) : null; }
   function lived() { return !(G.S.flow > 2); }
+  function today() { return Math.floor(G.S.tick / DAY); }
   function known(id) { return !!G.S.known[id]; }
   function fill(s, p, o) {
     var f = p.sex === 'f', w = Object.assign({ p: p.name, he: f ? 'she' : 'he', him: f ? 'her' : 'him', his: f ? 'her' : 'his', self: f ? 'herself' : 'himself' }, o);
@@ -48,10 +49,11 @@
   }
   /* 0 like a soldier, from the middle of one tile to the middle of the next: bands, and people in danger.   1 the shortest way, but with a soft line: the hungry, the sick, whoever carries somebody or goes to bed.
      2 as people walk.   3 the long way: children, and whoever has been told to take it. */
+  var STIFF = { war: 0, fight: 0, hide: 0, woe: 0, tug: 0, sneak: 0, part: 0, stare: 0, shelter: 0, sleep: 1, heal: 1, care: 1, leave: 1, watch: 1 };
   function manner(p) {
-    var a = p.act, n = p.need, k, age; if (!a || !lived() || p.armed || /^(war|fight|hide|woe|tug|sneak|part|stare|shelter)$/.test(k = a.type)) return 0;
+    var a = p.act, n = p.need, k, age; if (!a || !lived() || p.armed || STIFF[k = a.type] === 0) return 0;
     if (k === 'lost') return p.lost && (p.lost.st === 'sure' || p.lost.st === 'doubt') ? 3 : 1; if (k === 'seek') return p.seek && !p.seek.home ? 2 : 1;
-    if (a.busy || p.sick || (p.carry && p.carry.who) || /^(sleep|heal|care|leave|watch)$/.test(k) || n.food < 22 || n.water < 22 || n.warm < 28) return 1;
+    if (a.busy || p.sick || (p.carry && p.carry.who) || STIFF[k] === 1 || n.food < 22 || n.water < 22 || n.warm < 28) return 1;
     age = G.age(p); return (age >= 3 && age < 13) || p.round > G.S.tick ? 3 : 2;
   }
   var look = { sheet: null, x: 0, y: 0 }, AS = { as: look };
@@ -59,31 +61,31 @@
   G.wayFor = function (p, x, y, w, h, near) {
     var goal = { x: x, y: y, w: w || 1, h: h || 1, near: near || 0 }, cx = Math.floor(p.x), cy = Math.floor(p.y), m = manner(p), day, v, r, q;
     if (m < 2) return G.path(cx, cy, goal);
-    day = G.date().days; look.sheet = sheet(m === 3 ? 'wild' : p.trait.careful > 0.72 || G.age(p) > 62 ? 'calm' : 'plain'); look.x = Math.floor(G.hash(p.id, day, 21) * 64); look.y = Math.floor(G.hash(day, p.id, 22) * 64);
-    if (!astray(p) && (v = aside(p, cx, cy, goal, day, m === 3)) && (r = G.path(cx, cy, { x: v.x, y: v.y }, AS)) && r.length && (q = G.path(v.x, v.y, goal, AS)) && (r.length + q.length) / 2 < v.d * (m === 3 ? 2 : 1.45) + 5) return r.concat(q);
+    day = today(); look.sheet = sheet(m === 3 ? 'wild' : p.trait.careful > 0.72 || G.age(p) > 62 ? 'calm' : 'plain'); look.x = Math.floor(G.hash(p.id, day, 21) * 64); look.y = Math.floor(G.hash(day, p.id, 22) * 64);
+    if (!astray(p) && (v = aside(p, cx, cy, goal, day, m === 3)) && (r = G.path(cx, cy, { x: v.x, y: v.y }, AS)) && r.length && (q = G.path(v.x, v.y, goal, AS)) && (r.length + q.length) / 2 < v.d * (m === 3 ? 2 : 1.5) + 5) return r.concat(q);
     return G.path(cx, cy, goal, AS);
   };
   /* Somewhere beside the straight way: far for those who take the long one, a little for everybody else, and only where there is no trail to follow. */
   function aside(p, cx, cy, goal, day, wild) {
     var dx = G.dx(cx, goal.x + goal.w / 2), dy = goal.y + goal.h / 2 - cy, d = Math.sqrt(dx * dx + dy * dy), side = G.hash(p.id, day, goal.x) < 0.5 ? -1 : 1, o, x, y, i;
-    if (d < (wild ? 7 : 9) || (!(p.round > G.S.tick) && G.hash(p.id, goal.x + goal.y, day) > (wild ? 0.6 : 0.5)) || (!wild && G.wearAt(Math.floor(G.wrapX(cx + dx * 0.5)), Math.floor(cy + dy * 0.5)) >= 90)) return null;
-    for (o = wild ? G.clamp(d * 0.32, 2.5, 8) : G.clamp(d * (0.1 + 0.14 * G.hash(day, p.id, goal.y)), 1.5, 5), i = 0; i < 3; i++, o *= 0.6) { x = Math.floor(G.wrapX(cx + 0.5 + dx * 0.5 - dy / d * o * side)); y = Math.floor(cy + 0.5 + dy * 0.5 + dx / d * o * side); if (G.canStand(x, y)) return { x: x, y: y, d: d }; }
+    if (d < 7 || (!(p.round > G.S.tick) && G.hash(p.id, goal.x + goal.y, day) > (wild ? 0.75 : 0.66)) || (!wild && G.wearAt(Math.floor(G.wrapX(cx + dx * 0.5)), Math.floor(cy + dy * 0.5)) >= 90)) return null;
+    for (o = wild ? G.clamp(d * 0.36, 3, 9) : G.clamp(d * (0.14 + 0.2 * G.hash(day, p.id, goal.y)), 1.8, 6.5), i = 0; i < 3; i++, o *= 0.6) { x = Math.floor(G.wrapX(cx + 0.5 + dx * 0.5 - dy / d * o * side)); y = Math.floor(cy + 0.5 + dy * 0.5 + dx / d * o * side); if (G.canStand(x, y)) return { x: x, y: y, d: d }; }
     return null;
   }
 
   /* The line between the tiles: corners are cut, and they drift a little to one side and the other, wide on a meadow and narrow on a path. It never leaves the tiles of the way, and keeps clear of whatever
      stands beside them. The last step ends in a place of their own, so that two who want to stand in the same spot stand next to each other. */
   G.softWay = function (p, r) {
-    var n = r.length, m = manner(p), s, day, a, b, i, j, k, x, y, u, v, w, amp; if (!n || !m) return null;
-    s = new Array(n); day = G.date().days; a = G.hash(p.id, day, 24) * TAU; b = G.hash(p.id, day, 25) * TAU;
+    var n = r.length, m = manner(p), s, day, a, b, i, j, k, x, y, u, v, w, amp, f; if (!n || !m) return null;
+    s = new Array(n); day = today(); a = G.hash(p.id, day, 24) * TAU; b = G.hash(p.id, day, 25) * TAU;
     for (i = 0; i < n; i += 2) {
-      x = r[i]; y = r[i + 1]; k = Math.min(6, i, n - 2 - i);
+      x = r[i]; y = r[i + 1]; k = Math.min(6, i, n - 2 - i); f = G.sides(x, y);
       if (i === n - 2) { u = (G.hash(p.id, x, 26) - 0.5) * 0.56; v = (G.hash(p.id, y, 27) - 0.5) * 0.44; }
       else {
         for (u = v = 0, w = 1, j = 2; j <= k; j += 2) { u += G.dx(x, r[i - j]) + G.dx(x, r[i + j]); v += r[i - j + 1] + r[i + j + 1] - 2 * y; w += 2; }
-        amp = G.wearAt(x, y) >= 90 ? 0.12 : m === 1 ? 0.14 : 0.27; u = u / w + Math.sin(i * 0.31 + a) * amp; v = v / w + Math.sin(i * 0.23 + b) * amp;
+        amp = f & 16 ? 0.12 : m === 1 ? 0.14 : 0.27; u = u / w + Math.sin(i * 0.31 + a) * amp; v = v / w + Math.sin(i * 0.23 + b) * amp;
       }
-      s[i] = x + 0.5 + G.clamp(u, G.canStand(x - 1, y) ? -0.4 : -0.12, G.canStand(x + 1, y) ? 0.4 : 0.12); s[i + 1] = y + 0.5 + G.clamp(v, G.canStand(x, y - 1) ? -0.4 : -0.1, G.canStand(x, y + 1) ? 0.38 : 0.1);
+      s[i] = x + 0.5 + G.clamp(u, f & 2 ? -0.4 : -0.12, f & 1 ? 0.4 : 0.12); s[i + 1] = y + 0.5 + G.clamp(v, f & 8 ? -0.4 : -0.1, f & 4 ? 0.38 : 0.1);
     }
     return s;
   };
@@ -100,24 +102,25 @@
 
   /* ================================================================ how fast */
   var LEISURE = /^(stroll|play|idle|rest|flowers|fun|game|swim|music|explore|whisper|fireside|stars)$/;
-  function late(p) { var t = G.date().t, c = G.S.map.camp; return t > C.DUSK + 10 && G.dist(p.x, p.y, c.x, c.y) > 12; }
-  function steep(p) { var x = Math.floor(p.x), y = Math.floor(p.y), k = G.T.CLIFF; return G.tileAt(x, y - 1) === k || G.tileAt(x - 1, y) === k || G.tileAt(x + 1, y) === k; }
+  function late(p) { var c; return G.S.tick % DAY > C.DUSK + 10 && (c = G.S.map.camp, G.dist(p.x, p.y, c.x, c.y) > 12); }
+  function steep(p) { return !!(G.sides(Math.floor(p.x), Math.floor(p.y)) & 32); }
   function tempo(p, a) {
     var m = manner(p), n = p.need, f, l = p.lost; if (!m) return 1; if (a.type === 'lost' && m === 3) return l.st === 'sure' ? 0.96 : 0.8;
-    f = 0.98 + 0.16 * G.hash(p.id, G.date().days, 28 + (G.S.tick >> 6) % 8);          // good legs and heavy ones
+    f = 0.98 + 0.16 * G.hash(p.id, today(), 28 + (G.S.tick >> 6) % 8);          // good legs and heavy ones
     if (n.food < 30 || n.water < 30 || n.warm < 40 || late(p)) f *= 1.1; else if (LEISURE.test(a.type)) f *= 0.9; else if (a.with || m === 1) f *= 1.04;          // somebody is waiting
     if (steep(p)) f *= G.age(p) > 60 ? 0.8 : 0.9; if (p.round > G.S.tick) f *= 0.88; return f;
   }
-  /* js/40-mind.js asks this at every step: how fast they go right now. 0: they stand still, or do something else instead. r: {r: the tiles, s: the soft line, i: how far they are}. */
+  /* js/40-mind.js asks this at every step: how fast they go right now, or 0: they stand still, or do something else instead. Not before r.wake, and until then they keep their pace r.m: four ticks
+     out of five there is nothing to look at. r: {r: the tiles, s: the soft line, i: how far they are, m, wake, n: how often we have looked, stop: where something will come in between}. */
   G.onTheWay = function (p, a, r) {
-    var now = G.S.tick, h = a.halt, k, o; if (!lived()) { if (h) delete a.halt; return 1; }
-    if (h) { if (now < h.t) { stand(p, h); return 0; } delete a.halt; if (over(p, a, h)) return 0; }
-    if (!r.s) return 1;
-    if (r.m === undefined) { r.m = tempo(p, a); plan(p, a, r); if (p.act !== a) return 0; } else if ((now + p.id) % 24 === 0) r.m = tempo(p, a);
-    if ((now + p.id) % 4 === 0) passing(p, r);
-    if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G.sideways(p); if (o) { turnAside(p, a, o); return 0; } }
-    if ((now + p.id * 3) % 6 === 0 && strays(p, a)) return 0;
-    if (r.kid) { k = (now + p.id * 17) % 46; if (k < 17) return r.m * 1.4; if (k < 24 && r.i > 4 && r.i < r.r.length - 6) { p.pose = 'stand'; p.tool = null; if (k === 17) p.dir ^= 1; return 0; } }          // ahead, and back to see where everybody is
+    var now = G.S.tick, h, k, o;
+    h = a.halt; if (!lived()) { if (h) a.halt = undefined; r.m = 1; return 1; }
+    if (h) { if (now < h.t) { stand(p, h); return 0; } a.halt = undefined; if (over(p, a, h)) return 0; }
+    if (!r.s) { r.wake = now + 40; r.m = 1; return 1; }
+    r.wake = now + 5; if (r.n++ === 0) { plan(p, a, r); if (p.act !== a) return 0; r.m = r.pace = tempo(p, a); } else if (r.n % 5 === 0) r.pace = tempo(p, a);
+    if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G.sideways(p); if (o) { r.wake = -1; turnAside(p, a, o); return 0; } }
+    passing(p, r); if (r.n % 2 && strays(p, a)) return 0;
+    if (r.kid) { k = (now + p.id * 17) % 50; r.m = r.pace * (k < 18 ? 1.4 : 0.95); if (k >= 18 && k < 23 && r.i > 4 && r.i < r.r.length - 6 && r.k !== now) { a.halt = { k: 'back', s: now, t: now + 6 }; r.k = now; r.wake = -1; p.dir ^= 1; stand(p, a.halt); return 0; } } else r.m = r.pace;          // ahead, and back to see where everybody is
     return r.m;
   };
 
@@ -151,12 +154,12 @@
     function add(k, weight, o) { if (!(weight > 0)) return; o.k = k; l.push([weight, o]); sum += weight; }
     age = G.age(p); s = a.steps[a.i];
     for (i = 0; i < n.length; i++) {
-      q = n[i]; d = q.y - y; if (d > 4.5 || d < -5 || q.cut) continue; d = G.dist(x, y, q.x + 0.5, q.y + 0.5); if (d > 4.5) continue; if (q.have.flower >= 1 && d < fd) { fd = d; fl = q; }
+      q = n[i]; d = q.y - y; if (d > 4 || d < -5) continue; d = q.x - x; if (d > 4 || d < -5 || q.cut) continue; d = G.dist(x, y, q.x + 0.5, q.y + 0.5); if (d > 4.5) continue; if (q.have.flower >= 1 && d < fd) { fd = d; fl = q; }
       for (j = 0; j < SNACK.length; j++) if (q.have[SNACK[j]] >= 2 && d < bd) { bd = d; eat = q; item = SNACK[j]; }
     }
     if (fl) { add('flower', keen * 0.8, { x: fl.x + 0.5, y: fl.y + 0.5 }); w = age >= 12 && !p.carry && !p.posy && sweet(p); if (w && !w.in) add('posy', 0.6 + t.kind, { x: w.name, steps: [['go', fl.x, fl.y, 1, 1, 1], ['way', 'posy', 12, fl.id, w.id]] }); }
     if (eat && p.need.food < 90 && !(G.spared && G.spared(item))) add('berry', age < 13 ? 2.2 : 1.3, { x: item === 'fruit' ? 'fruit' : G.nameOf(item, 2).toLowerCase(), y: item === 'fruit' ? 'bite' : low(item), steps: [['go', eat.x, eat.y, 1, 1, 1], ['way', 'eat', 13, eat.id, item]] });
-    for (i = 0, n = S.animals; i < n.length; i++) if (BEASTS[n[i].k] && a.type !== 'hunt' && G.dist(x, y, n[i].x, n[i].y) < 6.5) { add('beast', keen, { x: n[i].x, y: n[i].y, of: BEASTS[n[i].k] }); break; }
+    for (i = 0, n = S.animals; i < n.length && a.type !== 'hunt'; i++) if (Math.abs(n[i].y - y) < 6.5 && BEASTS[n[i].k] && G.dist(x, y, n[i].x, n[i].y) < 6.5) { add('beast', keen, { x: n[i].x, y: n[i].y, of: BEASTS[n[i].k] }); break; }
     for (i = S.builds.length - 1, n = S.builds; i >= 0 && i > n.length - 12; i--) { q = n[i]; if (q.town === T.id && q.k !== 'site' && q.k !== 'field' && q.k !== 'stock' && q.by !== p.id && q.id !== p.sawNew && S.tick - q.tick < 3 * DAY && G.item(q.k) && (d = G.dist(x, y, q.x + q.w / 2, q.y + q.h)) < 9) { add('house', 2 * keen, { x: G.the(q.k), steps: [['go', q.x, q.y, q.w, q.h, 2], ['way', 'admire', 20, q.id]] }); break; } }
     for (i = 0, n = G.folk(); i < n.length; i++) { q = n[i]; if (q === p || q.in || q.pose === 'sleep' || q.id === a.with || !(p.bond[q.id] > 28) || (G.sour && G.sour(p, q) < 0)) continue; d = G.dist(x, y, q.x, q.y); if (d > 1.2 && d < 5.5) { add('wave', 0.5 + t.kind, { x: q.x, y: q.y, who: q.id, of: q.name }); break; } }
     q = G.waterNear(x, y); if (q && G.dist(x, y, q.x, q.y) < 5) add('water', keen * 0.6, { x: q.x + 0.5, y: q.y + 0.5 }); if (G.tileAt(x, y) === G.T.WOODS || G.tileAt(x, y) === G.T.JUNGLE) add('listen', keen * 0.5, {});
@@ -172,7 +175,7 @@
     a.halt = { k: o.k, s: S.tick, t: S.tick + o.n, w: o.w }; if (o.x !== undefined) { a.halt.x = Math.round(o.x * 10) / 10; a.halt.y = Math.round(o.y * 10) / 10; } if (o.who) a.halt.who = o.who;
     if (MOMENT[o.k][3]) say(p, MOMENT[o.k][3], Math.min(28, o.n)); if (o.k === 'wave' && (q = person(o.who))) { face(q, p.x, p.y); if (!q.say) say(q, 'ui_heart', 14); } stand(p, a.halt);
   }
-  function stand(p, h) { var n = G.S.tick - h.s; p.tool = null; p.pose = MOMENT[h.k] ? MOMENT[h.k][2] : 'stand'; if (h.k === 'blank') p.dir = [0, 2, 0, 3][(n >> 3) & 3]; else if (h.k === 'shoe' || h.k === 'thorn') p.dir = 0; else if (h.x !== undefined) face(p, h.x, h.y); }
+  function stand(p, h) { var n = G.S.tick - h.s; p.tool = null; p.pose = MOMENT[h.k] ? MOMENT[h.k][2] : 'stand'; if (h.k === 'back') return; if (h.k === 'blank') p.dir = [0, 2, 0, 3][(n >> 3) & 3]; else if (h.k === 'shoe' || h.k === 'thorn') p.dir = 0; else if (h.x !== undefined) face(p, h.x, h.y); }
   /* The moment is over. Now and then somebody who could not remember goes and does something else. */
   function over(p, a, h) {
     var q; up(p, 'joy', (MOMENT[h.k] || NONE)[4] || 0); if (h.k === 'breath') up(p, 'rest', 2); if (h.k === 'wave' && (q = person(h.who))) { up(p, 'company', 7); up(q, 'company', 7); G.bond(p, q, 0.8); }
@@ -197,8 +200,8 @@
   function small(p) { return (p.kids || NONE).some(function (id) { var k = person(id); return k && G.age(k) < 2.5; }); }
   function strays(p, a) {
     var T = G.hereTown(), due = T.stray, age, c, d, k, dark; if (!(due > 0.3) || !MAY.test(a.type) || a.busy || p.leaving || p.sick || p.seek || astray(p) || p.need.food < 25 || p.need.water < 25) return false;
-    c = T.camp; d = G.dist(p.x, p.y, c.x, c.y); if (d < 12 || d > 44) return false; age = G.age(p); if (age < 5 || age > 78) return false; k = G.knowsWay(p, p.x, p.y); if (k > 0.66) return false; dark = G.darkness();
-    if (!G.chance(0.006 * due * due * (1 - k) * (1 - k) * foul(T) * (dark > 0.5 ? 4 : 1) * (G.tileAt(p.x, p.y) === G.T.WOODS ? 1.8 : 1) * (age < 13 || p.guest ? 2 : 1))) return false;
+    c = T.camp; d = G.dist(p.x, p.y, c.x, c.y); if (d < 12 || d > 44) return false; age = G.age(p); if (age < 5 || age > 78) return false; dark = G.darkness();
+    if (!G.chance(0.011 * due * due * foul(T) * (dark > 0.5 ? 4 : 1) * (G.tileAt(p.x, p.y) === G.T.WOODS ? 1.8 : 1) * (age < 13 || p.guest ? 2 : 1))) return false; k = G.knowsWay(p, p.x, p.y); if (k > 0.66 || !G.chance((1 - k) * (1 - k))) return false;
     if (small(p) || danger(T) || wayThing(p) && G.chance(0.8)) return false; G.goAstray(p); return true;
   }
   /* Something in hand or on the belt that knows where north is. */
@@ -214,7 +217,7 @@
     var S = G.S, T = G.hereTown(), c = T.camp, l, old = p.lost && p.lost.id ? p.lost : null, a = Math.atan2(p.y - c.y, G.dx(c.x, p.x)), n; if (p.at || p.in || astray(p) || !lived()) return null;
     l = { since: S.tick, why: why || reason(p), went: 0, saw: saw || null, st: 'sure', n: 0, a: Math.round((a + G.range(-0.8, 0.8)) * 100) / 100, turn: G.chance(0.5) ? 1 : -1, tries: 0 }; if (old) l.thing = old;
     n = G.nearestNode('leaf', p.x, p.y, {}); if (n && G.dist(p.x, p.y, n.x, n.y) < 9) l.tree = [n.x, n.y];
-    G.release(p); p.pose = 'stand'; p.lost = l; T.stray = Math.max(0, (T.stray || 0) - 1); if (l.why === 'child' && l.saw) say(p, 'ui_joy', 26); G.emit('lost', { p: p, what: 'lost', by: null, town: T }); return l;
+    G.release(p); p.pose = 'stand'; p.lost = l; odd.add(p.id); T.stray = Math.max(0, (T.stray || 0) - 1); if (l.why === 'child' && l.saw) say(p, 'ui_joy', 26); G.emit('lost', { p: p, what: 'lost', by: null, town: T }); return l;
   };
   /* Somewhere in about that direction, where one can stand: not into the water, not off the map, and not farther than one can walk home from. */
   function leg(p, l, a, len) {
@@ -256,7 +259,7 @@
     var S = G.S, l = p.lost, t = G.date().t, day = G.date().days, T = G.hereTown(), out = S.tick - l.since, all, who, k, names, n, dusk = t > C.DUSK - 14 && t < C.NIGHT + 60; if (l.sent === day || out < 45 || G.S.sky.kind === 'blizzard') return;
     if (!(dusk || (t > 34 && t < C.DUSK && out > (G.age(p) < 13 ? 85 : 250))) || danger(T)) return; all = G.folk().filter(able); who = all.filter(function (q) { return !small(q); }); if (!who.length) who = all; if (!who.length) return;
     who = who.map(function (q) { return [(kin(p, q) ? 60 : 0) + (p.bond[q.id] || 0) * 0.4 + q.trait.hardy * 12 + q.trait.kind * 10 - G.dist(q.x, q.y, p.x, p.y) * 0.15 + G.rnd() * 6, q]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, G.clamp(Math.round(all.length / 4), 1, 3)).map(function (x) { return x[1]; });
-    l.sent = day; who.forEach(function (q) { G.release(q); q.pose = 'stand'; q.seek = { who: p.id, t: S.tick, n: 0 }; }); k = torch(); names = G.list(who.map(function (q) { return q.name; })); n = who.length > 1 ? 'have' : 'has';
+    l.sent = day; who.forEach(function (q) { G.release(q); q.pose = 'stand'; q.seek = { who: p.id, t: S.tick, n: 0 }; odd.add(q.id); }); k = torch(); names = G.list(who.map(function (q) { return q.name; })); n = who.length > 1 ? 'have' : 'has';
     G.log('note', fill(dusk ? G.pick(DUSK) : G.pick(NOON), p, { names: names, have: n, with: dusk && k ? ' with ' + (k === 'torch' ? who.length > 1 ? 'torches' : 'a torch' : 'a light') : '', since: since(l.since, 1) }), { who: [p.id].concat(who.map(function (q) { return q.id; })) }); G.emit('lost', { p: p, what: 'searched', by: who[0].id, town: T });
   }
   function torch() { return ['lantern', 'oil_lamp', 'torch'].filter(known)[0] || (known('campfire') ? 'torch' : null); }
@@ -269,7 +272,7 @@
   /* Somebody has heard somebody. */
   function found(p, q) {
     var l = p.lost, T = G.hereTown(), c = T.camp, who, sure = l.st === 'sure'; if (l.by) return; l.by = q.id; l.st = 'with'; l.tries = 0; l.at = place(p.x, p.y); who = G.folk().filter(function (o) { return o.seek && o.seek.who === p.id; }); if (who.indexOf(q) < 0) who.unshift(q);
-    who.forEach(function (o) { if (!o.seek) o.seek = { who: p.id, t: G.S.tick, n: 1 }; o.seek.home = 1; if (o !== q && o.act && o.act.type === 'seek') { G.release(o); o.pose = 'stand'; } }); who.sort(function (a, b) { return (a === q ? 0 : 1) - (b === q ? 0 : 1); });
+    who.forEach(function (o) { if (!o.seek) o.seek = { who: p.id, t: G.S.tick, n: 1 }; odd.add(o.id); o.seek.home = 1; if (o !== q && o.act && o.act.type === 'seek') { G.release(o); o.pose = 'stand'; } }); who.sort(function (a, b) { return (a === q ? 0 : 1) - (b === q ? 0 : 1); });
     G.release(p); p.pose = 'stand'; p.act = act('lost', 'Has heard somebody', [['way', 'wave', 130, q.id]]); G.release(q); q.pose = 'stand'; q.act = act('seek', 'Has found ' + p.name, [['meet', p.id], ['way', 'found', 26, p.id], go(c.x, c.y, 6)], { light: G.darkness() > 0.5 ? torch() : null });
     G.log('note', fill(G.pick(l.why === 'child' && l.saw ? FOUNDCHILD : sure ? SURE : FOUND), p, { names: G.list(who.map(function (o) { return o.name; })), at: l.at, when: when(), where: WHERE[l.why], since: since(l.since, 1), saw: l.saw }), { who: [p.id].concat(who.map(function (o) { return o.id; })) });
     G.emit('lost', { p: p, what: 'found', by: q.id, town: T }); if (q.hint && q.hint.k === 'find' && q.hint.who === p.id && G.hintDo) G.hintDo(q);
@@ -289,7 +292,7 @@
   /* ---- the moments of it, one tick each. js/40-mind.js calls this for the steps ['way', what, how long, ...]: 1 done, 0 goes on, -1 gives up ---- */
   var STEP = {
     eat: function (p, a, s) { var n = G.nodeById(s[3]), id = s[4]; if (a.n === 1) { if (!n || !(n.have[id] >= 1)) return 1; face(p, n.x + 0.5, n.y + 0.5); } p.pose = 'eat'; p.tool = p.carry ? null : id; if (a.n < s[2]) return 0; if (n && G.takeFrom(n, id, 1)) { up(p, 'food', G.RAW[id].food || 4); up(p, 'joy', 4); } return 1; },
-    posy: function (p, a, s) { var n = G.nodeById(s[3]); if (a.n === 1) { if (!n || !(n.have.flower >= 1)) return 1; face(p, n.x + 0.5, n.y + 0.5); } p.pose = 'work'; if (a.n < s[2]) return 0; if (n && G.takeFrom(n, 'flower', 1)) { p.posy = { who: s[4], t: G.S.tick }; say(p, 'flower', 20); up(p, 'joy', 3); } return 1; },
+    posy: function (p, a, s) { var n = G.nodeById(s[3]); if (a.n === 1) { if (!n || !(n.have.flower >= 1)) return 1; face(p, n.x + 0.5, n.y + 0.5); } p.pose = 'work'; if (a.n < s[2]) return 0; if (n && G.takeFrom(n, 'flower', 1)) { p.posy = { who: s[4], t: G.S.tick }; odd.add(p.id); say(p, 'flower', 20); up(p, 'joy', 3); } return 1; },
     admire: function (p, a, s) { var b = G.byId(G.S.builds, s[3]); if (!b) return 1; face(p, b.x + b.w / 2, b.y + b.h / 2); if (a.n === 3 && b.k !== 'site') say(p, b.k, 24); if (a.n < s[2]) return 0; p.sawNew = b.id; up(p, 'joy', 6); return 1; },
     forgot: function (p, a, s) { p.pose = 'think'; if (a.n === 2) say(p, 'ui_question', 16); return a.n >= s[2] ? 1 : 0; },
     pocket: function (p, a, s) { p.dir = 0; if (a.n === 3) say(p, 'ui_idea', 14); if (a.n < s[2]) return 0; a.turn = G.pick(['It was in the other hand', 'It was there the whole time', 'Never mind. On with it']); return 1; },
@@ -321,22 +324,24 @@
     var a; if (astray(p)) { if (!lived() || p.leaving) end(p); else if (!danger(G.hereTown()) && (a = lostAct(p))) return a; } else if (p.seek) { if (!lived() || p.leaving) delete p.seek; else if ((a = seekAct(p))) return a; }
     return choose(p);
   };
+  /* Asked for every person at every tick, so most of them have to be done with after one look: only those who are lost, look for somebody or carry a flower are in `odd`. */
+  var odd = new Set(), steps = new Map();
   G.live = function (p) {
-    var l = p.lost, q, n = p.need, now = G.S.tick;
+    var id = p.id, l, q, n, now; if (!odd.has(id)) { live(p); if ((G.S.tick + id) % 14 === 0) { if (astray(p) || p.seek || p.posy) odd.add(id); else if (lived() && !p.in && !p.at && p.pose !== 'sleep' && p.x === p.px && p.y === p.py) elbows(p); } return; }
+    l = p.lost; n = p.need; now = G.S.tick;
     if (l && l.why && l.on) { q = person(l.on); if (!lived()) end(p); else if (!q || q.at || q.in || q.town !== p.town || !q.seek || q.seek.on !== p.id || q.pose === 'sleep') { down(p); G.release(p); } else { G.feel(p); keep(n); p.pose = 'sit'; return; } }
     live(p);
     if (l && l.why && p.lost === l) { l.went = Math.round((l.went + G.dist(p.px, p.py, p.x, p.y)) * 10) / 10; keep(n); if ((now + p.id) % 10 === 0 && lived() && !p.at && (l.st === 'sure' || l.st === 'doubt')) missed(p); }
     if (p.seek && !p.at) { q = person(p.seek.who); if (p.seek.on) { if (q && q.lost && q.lost.on === p.id) { q.px = p.px; q.py = p.py - 0.72; q.x = p.x; q.y = p.y - 0.72; q.dir = p.dir; } } else if (!p.seek.home && (now + p.id) % 6 === 0 && q && astray(q) && !q.at && (q.lost.st === 'sure' || q.lost.st === 'doubt') && G.dist(p.x, p.y, q.x, q.y) < (G.S.sky.kind === 'fog' ? 6 : 9)) found(q, p); }
     if (p.posy && (now + p.id) % 8 === 0) hands(p);
-    if (steps.has(p.id)) sideStep(p); else if ((now + p.id) % 9 === 0 && lived() && !p.in && !p.at && p.pose !== 'sleep' && p.x === p.px && p.y === p.py) elbows(p);
+    if (steps.has(id)) sideStep(p); else if (!astray(p) && !p.seek && !p.posy) odd.delete(id);
   };
   /* Two who have come to stand in the very same spot: one of them takes half a step to the side. */
-  var steps = new Map();
   function elbows(p) {
     var l = G.folk(), i, q, k, x, y, u, v, s = p.act && p.act.steps && p.act.steps[p.act.i]; if (!s || s[0] === 'go' || s[0] === 'under') return;
     for (i = 0; i < l.length; i++) {
       q = l[i]; if (q.y - p.y > 0.24 || p.y - q.y > 0.24 || q === p || q.in || q.pose === 'sleep' || p.id < q.id || Math.abs(G.dx(p.x, q.x)) > 0.3 || (q.lost && q.lost.on)) continue;
-      for (k = 0; k < 6; k++) { u = [0.62, -0.62, 0.45, -0.45, 0.1, -0.1][(k + p.id) % 6]; v = [0, 0, 0.4, 0.4, 0.6, -0.6][(k + p.id) % 6]; x = G.wrapX(p.x + u); y = p.y + v; if (G.canStand(x, y) && !l.some(function (o) { return o !== p && !o.in && Math.abs(o.y - y) < 0.3 && Math.abs(G.dx(o.x, x)) < 0.35; })) { steps.set(p.id, [u / 6, v / 6, 6]); return; } } return;
+      for (k = 0; k < 6; k++) { u = [0.62, -0.62, 0.45, -0.45, 0.1, -0.1][(k + p.id) % 6]; v = [0, 0, 0.4, 0.4, 0.6, -0.6][(k + p.id) % 6]; x = G.wrapX(p.x + u); y = p.y + v; if (G.canStand(x, y) && !l.some(function (o) { return o !== p && !o.in && Math.abs(o.y - y) < 0.3 && Math.abs(G.dx(o.x, x)) < 0.35; })) { steps.set(p.id, [u / 6, v / 6, 6]); odd.add(p.id); return; } } return;
     }
   }
   function sideStep(p) { var s = steps.get(p.id); if (p.at || p.in || --s[2] < 0) { steps.delete(p.id); return; } if (p.x !== p.px || p.y !== p.py) { steps.delete(p.id); return; } p.x = G.wrapX(p.x + s[0]); p.y += s[1]; }
@@ -350,7 +355,7 @@
       t.stray = Math.round(Math.min(1.5, t.stray + n / 330 * (G.since(t.tick || 0) < 1.5 ? 2.2 : 1)) * 1000) / 1000;
     });
   });
-  G.on('loaded', function () { steps.clear(); G.S.people.forEach(function (p) { if (astray(p) && p.lost.on && !person(p.lost.on)) down(p); }); });
+  G.on('loaded', function () { steps.clear(); odd.clear(); G.S.people.forEach(function (p) { if (astray(p) || p.seek || p.posy) odd.add(p.id); }); G.S.people.forEach(function (p) { if (astray(p) && p.lost.on && !person(p.lost.on)) down(p); }); });
 
   /* ================================================================ words */
   var WHERE = { fog: 'in the fog', snow: 'in the snow', night: 'in the dark', woods: 'in the woods', far: 'a long way out', child: 'behind the last hill' };
@@ -423,7 +428,7 @@
 
   /* ================================================================ what a whisper can ask for: js/44-hints.js */
   G.wayWish = {
-    find: function (p, q, k) { var a; if (!q || q.at || q.town !== p.town) return null; if (astray(q) && (q.lost.st === 'sure' || q.lost.st === 'doubt')) { p.seek = { who: q.id, t: G.S.tick, n: 0 }; a = seekAct(p); return a; } return k ? null : G.acts.make('talk', 'Looking for ' + q.name, [['meet', q.id], ['do', 'greet', q.id], ['speak', q.id], ['do', 'talked', q.id], ['do', 'whisper']], { with: q.id, hint: 1 }); },
+    find: function (p, q, k) { var a; if (!q || q.at || q.town !== p.town) return null; if (astray(q) && (q.lost.st === 'sure' || q.lost.st === 'doubt')) { p.seek = { who: q.id, t: G.S.tick, n: 0 }; odd.add(p.id); a = seekAct(p); return a; } return k ? null : G.acts.make('talk', 'Looking for ' + q.name, [['meet', q.id], ['do', 'greet', q.id], ['speak', q.id], ['do', 'talked', q.id], ['do', 'whisper']], { with: q.id, hint: 1 }); },
     /* Once around: out to one side, a look, along, another look, and home. */
     walk: function (p, long) {
       var c = G.S.map.camp, a = G.rnd() * TAU, side = G.chance(0.5) ? 1 : -1, r = long ? 17 : 12, steps = [], i, j, x, y, s; for (i = 0; i < (long ? 4 : 3); i++) { for (j = 0, s = null; j < 5 && !s; j++) { x = c.x + Math.cos(a + side * i * 0.9) * (r - j * 2); y = c.y + Math.sin(a + side * i * 0.9) * (r - j * 2) * 0.75; s = G.acts.spot(x, y, 1); } if (s) steps.push(go(s.x, s.y), ['way', i % 2 ? 'look' : 'smell', G.int(20, 32)]); }

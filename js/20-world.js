@@ -144,6 +144,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
 
   G.canStand = function (x, y) { ready(); return cost[at(x, y)] > 0; };
+  /* What is around a tile, in one number: 1 east, 2 west, 4 south, 8 north can be stood on; 16 it is a trail; 32 a cliff stands beside it. js/47-ways.js asks this for every step of a way. */
+  G.sides = function (x, y) {
+    ready(); var k = at(x, y), b = k * 8, e, w, s, n; if (k === N) return 0; e = next[b]; w = next[b + 1]; s = next[b + 2]; n = next[b + 3];
+    return (cost[e] > 0 ? 1 : 0) | (cost[w] > 0 ? 2 : 0) | (cost[s] > 0 ? 4 : 0) | (cost[n] > 0 ? 8 : 0) | (map.wear[k] >= DIRT ? 16 : 0) | (map.t[n] === T.CLIFF || map.t[e] === T.CLIFF || map.t[w] === T.CLIFF ? 32 : 0);
+  };
   G.paceAt = function (x, y) {
     ready();
     var k = at(x, y);
