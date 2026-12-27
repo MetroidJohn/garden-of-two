@@ -549,7 +549,7 @@
     });
   }
   G.on('loaded', function () {
-    var S = G.S, id; touch(); cap = null; stuff = { n: -1, S: null }; for (id in SLOT) if (!base[id]) delete SLOT[id]; for (id in USE) if (!FORM[id] && !base[id]) delete USE[id]; nope = {}; if (!S || !S.towns) return;
+    var S = G.S, id; touch(); cap = null; stuff = { n: -1, S: null }; for (id in SLOT) if (!base[id]) delete SLOT[id]; for (id in USE) if (!FORM[id] && !base[id]) delete USE[id]; nope = {}; if (!S || !S.towns) return; S.towns.forEach(function (t) { if (t.kept && !Array.isArray(t.kept)) t.kept = undefined; });          // for a while js/50-things.js counted its feasts in the same place
     if (!S.geared) { S.geared = 1; if (S.tick > DAY) S.towns.forEach(stockUp); } for (id in S.custom) G.slotOf(id); more_();
   });
   G.on('patched', function () { touch(); cap = null; nope = {}; for (var id in G.S.custom) G.slotOf(id); });
