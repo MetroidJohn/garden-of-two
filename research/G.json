@@ -1,0 +1,218 @@
+{
+ "lantern": {
+  "uses": {
+   "glass": 1,
+   "iron": 1,
+   "candle": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": "forge",
+  "needs": [],
+  "makes": 1,
+  "spark": "I walked home with a candle, and the wind put it out at the first corner. It was laughing at me.",
+  "does": "Light that goes outside with you.",
+  "how": "Roman lanterns had a metal frame with thin sheets of horn or glass, so the wind could not reach the flame.",
+  "when": "about 2,000 years ago",
+  "src": []
+ },
+ "lens": {
+  "uses": {
+   "glass": 1,
+   "sand": 1
+  },
+  "with": [
+   "stone"
+  ],
+  "at": null,
+  "needs": [
+   "glass_window"
+  ],
+  "makes": 1,
+  "spark": "Through this drop of glass the ant is as big as my thumb. It has a face.",
+  "does": "Makes small things big.",
+  "how": "Clear rock crystal or glass was ground with wet sand until it curved smoothly and gathered the light.",
+  "when": "about 2,700 years ago",
+  "src": []
+ },
+ "spectacles": {
+  "uses": {
+   "lens": 2,
+   "iron": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "My eyes are fine. It is my arms that got too short to read with.",
+  "does": "Gives the old their eyes back.",
+  "how": "Two polished lenses were set in frames of wood or bone and joined by a rivet that sat on the nose.",
+  "when": "about 730 years ago",
+  "src": []
+ },
+ "compass": {
+  "uses": {
+   "iron": 1,
+   "bark": 1
+  },
+  "with": [
+   "pot"
+  ],
+  "at": null,
+  "needs": [
+   "sailboat"
+  ],
+  "makes": 1,
+  "spark": "My needle floats in the water bowl, and it always turns to the same wall. I moved the bowl. Same wall.",
+  "does": "Knows the way, even in fog.",
+  "how": "A needle rubbed on a natural magnet was floated in a bowl of water, where it turned to point north and south.",
+  "when": "about 1,000 years ago",
+  "src": []
+ },
+ "gears": {
+  "uses": {
+   "iron": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": "forge",
+  "needs": [
+   "wheel"
+  ],
+  "makes": 2,
+  "spark": "Two wheels rubbed together, and when one turned, so did the other. It only slipped because they were smooth.",
+  "does": "Passes movement from wheel to wheel.",
+  "how": "Even teeth were cut around the rims of wheels, so that each turning wheel pushed the next one along.",
+  "when": "about 2,300 years ago",
+  "src": []
+ },
+ "windmill": {
+  "uses": {
+   "plank": 6,
+   "cloth": 3,
+   "gears": 2,
+   "stone": 4
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [
+   "quern"
+  ],
+  "makes": 1,
+  "spark": "The wind blows all day and does nothing for it. My back would like to talk to the wind.",
+  "does": "Grinds grain while people rest.",
+  "how": "Sails of reeds or cloth turned an upright post, and the post spun one round stone on top of another.",
+  "when": "about 1,100 years ago",
+  "src": []
+ },
+ "clock_tower": {
+  "uses": {
+   "gears": 4,
+   "brick": 8,
+   "bell": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I said I would come at noon, and he waited since breakfast. We need one noon for everybody.",
+  "does": "One time, for the whole village.",
+  "how": "A falling weight pulled a row of iron wheels around, and a swinging bar let them go one tick at a time.",
+  "when": "about 700 years ago",
+  "src": []
+ },
+ "star_tower": {
+  "uses": {
+   "brick": 8,
+   "lens": 2,
+   "bronze": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": null,
+  "needs": [
+   "standing_stones",
+   "spectacles"
+  ],
+  "makes": 1,
+  "spark": "I held one glass in front of the other and the moon jumped at me. It has mountains.",
+  "does": "Brings the moon and stars close.",
+  "how": "Two lenses in a tube made far things look near, and in 1609 Galileo turned one on the moon.",
+  "when": "about 400 years ago",
+  "src": []
+ },
+ "printing_press": {
+  "uses": {
+   "plank": 4,
+   "iron": 2,
+   "ink": 1,
+   "paper": 2
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": null,
+  "needs": [
+   "book",
+   "gears"
+  ],
+  "makes": 1,
+  "spark": "I have copied this page forty times. My hand hurts, and I am starting to disagree with it.",
+  "does": "Makes a hundred books as easily as one.",
+  "how": "Metal letters were set in rows, inked, and pressed on paper by a wooden screw like the ones used for wine.",
+  "when": "about 1440, in Germany",
+  "src": []
+ },
+ "steam_engine": {
+  "uses": {
+   "iron": 5,
+   "copper": 3,
+   "coal": 3,
+   "gears": 2
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": "forge",
+  "needs": [
+   "clock_tower",
+   "barrel"
+  ],
+  "makes": 1,
+  "spark": "The lid of the kettle keeps lifting itself off. Something in there wants to work.",
+  "does": "Does the work of many hands, all day.",
+  "how": "Coal boiled water into steam, and its power moved a heavy beam that pumped water out of deep mines.",
+  "when": "1712, in England",
+  "src": []
+ },
+ "balloon": {
+  "uses": {
+   "cloth": 8,
+   "cord": 4,
+   "basket": 2,
+   "paper": 3
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": "campfire",
+  "needs": [
+   "steam_engine"
+  ],
+  "makes": 1,
+  "spark": "My shirt was drying over the fire, and it filled up and tried to leave. I would like to go with it.",
+  "does": "Sees the whole land from above.",
+  "how": "The Montgolfier brothers filled a huge bag of cloth and paper with hot air from a fire, and it rose into the sky.",
+  "when": "1783, in France",
+  "src": []
+ }
+}

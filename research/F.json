@@ -1,0 +1,377 @@
+{
+ "canoe": {
+  "uses": {
+   "log": 2,
+   "pitch": 1
+  },
+  "with": [
+   "stone_axe",
+   "torch"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I sat on a log and floated off with it. It would be better if I could sit in it.",
+  "does": "Carries people over deep water.",
+  "how": "A thick pine trunk was hollowed out with tools of flint or antler until one person could sit inside.",
+  "when": "about 10,000 years ago",
+  "src": []
+ },
+ "bellows": {
+  "uses": {
+   "hide": 2,
+   "stick": 2,
+   "clay": 1
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": null,
+  "needs": [
+   "charcoal"
+  ],
+  "makes": 1,
+  "spark": "Blowing on the fire makes it roar and makes me dizzy. A bag of air would not get dizzy.",
+  "does": "Makes a fire hotter than breath can.",
+  "how": "A skin bag was pressed with hand or foot, and pushed its air through a clay nozzle into the heart of the fire.",
+  "when": "at least 3,500 years ago",
+  "src": []
+ },
+ "crucible": {
+  "uses": {
+   "clay": 2,
+   "sand": 1
+  },
+  "with": [],
+  "at": "kiln",
+  "needs": [
+   "charcoal"
+  ],
+  "makes": 1,
+  "spark": "Whatever that shiny stuff was, it ran away into the ashes. I need a cup that does not mind the fire.",
+  "does": "Holds what is too hot for any pot.",
+  "how": "A thick little cup of clay mixed with sand was baked hard, so that it could stand in the coals and not crack.",
+  "when": "about 7,000 years ago",
+  "src": []
+ },
+ "smelter": {
+  "uses": {
+   "clay": 6,
+   "stone": 6,
+   "bellows": 1
+  },
+  "with": [
+   "digging_stick"
+  ],
+  "at": null,
+  "needs": [
+   "crucible"
+  ],
+  "makes": 1,
+  "spark": "The green stones around the fire are weeping something red. I want to make them weep more.",
+  "does": "Melts metal out of stone.",
+  "how": "Ore and charcoal were heated together while air was blown in, until beads of metal ran out of the rock.",
+  "when": "about 7,000 years ago",
+  "src": []
+ },
+ "copper": {
+  "uses": {
+   "copper_ore": 2,
+   "charcoal": 2
+  },
+  "with": [
+   "crucible"
+  ],
+  "at": "smelter",
+  "needs": [],
+  "makes": 2,
+  "spark": "It went in green and came out the color of sunset, and it is not a stone anymore.",
+  "does": "Metal that bends and can be hammered.",
+  "how": "Crushed green malachite gives up its copper when it is heated red hot with charcoal.",
+  "when": "about 7,000 years ago",
+  "src": []
+ },
+ "copper_axe": {
+  "uses": {
+   "copper": 1,
+   "stick": 1,
+   "leather": 1
+  },
+  "with": [
+   "stone"
+  ],
+  "at": null,
+  "needs": [
+   "stone_axe"
+  ],
+  "makes": 1,
+  "spark": "My stone axe chipped again, so I start over again. This red stuff only dents, and I can hammer that out.",
+  "does": "Bites deep, and can be mended.",
+  "how": "The iceman's axe has a cast copper blade, set in a handle of yew with birch tar and wrapped with leather.",
+  "when": "about 5,300 years ago",
+  "src": []
+ },
+ "bronze": {
+  "uses": {
+   "copper": 2,
+   "tin_ore": 1,
+   "charcoal": 1
+  },
+  "with": [
+   "crucible"
+  ],
+  "at": "smelter",
+  "needs": [],
+  "makes": 3,
+  "spark": "I dropped a gray stone in with the copper by mistake. The mistake is harder than the copper.",
+  "does": "Harder than copper, and easier to cast.",
+  "how": "About nine parts of copper melted with one part of tin make a new metal, stronger than either.",
+  "when": "about 5,300 years ago",
+  "src": []
+ },
+ "bronze_knife": {
+  "uses": {
+   "bronze": 1,
+   "stick": 1
+  },
+  "with": [
+   "stone"
+  ],
+  "at": "smelter",
+  "needs": [
+   "rock_knife"
+  ],
+  "makes": 1,
+  "spark": "My old rock knife has a nick for every year. This one I can sharpen until the edge disappears.",
+  "does": "Cuts cleaner and stays sharp longer.",
+  "how": "Molten bronze was poured into a mold of stone or clay, and the edge was hammered thin and rubbed on stone.",
+  "when": "about 5,000 years ago",
+  "src": []
+ },
+ "bronze_tools": {
+  "uses": {
+   "bronze": 2,
+   "stick": 2
+  },
+  "with": [
+   "stone"
+  ],
+  "at": "smelter",
+  "needs": [],
+  "makes": 1,
+  "spark": "If it can be a knife, it can be anything. I have a whole list of things it can be.",
+  "does": "Picks and chisels that open hard rock.",
+  "how": "Picks, chisels and adzes were cast in molds, hammered hard along the edge and fixed to wooden handles.",
+  "when": "about 5,000 years ago",
+  "src": []
+ },
+ "saw": {
+  "uses": {
+   "bronze": 1,
+   "stick": 1
+  },
+  "with": [
+   "bronze_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The nicked knife went through the branch faster than the good one. More nicks, then. In a row.",
+  "does": "Cuts logs into straight boards.",
+  "how": "Small teeth were cut along one edge of a thin metal blade, and the first saws only cut when pulled.",
+  "when": "about 5,000 years ago",
+  "src": []
+ },
+ "plank": {
+  "uses": {
+   "log": 1
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 2,
+  "spark": "Everything I build out of round things rolls away. I would like something flat, please.",
+  "does": "Flat, straight wood for building.",
+  "how": "The first planks were split from oak trunks with wedges, and later ones were sawn from end to end.",
+  "when": "about 7,000 years ago",
+  "src": []
+ },
+ "wheel": {
+  "uses": {
+   "plank": 2
+  },
+  "with": [
+   "bronze_tools"
+  ],
+  "at": null,
+  "needs": [
+   "sledge"
+  ],
+  "makes": 1,
+  "spark": "The sledge ran away from me over some round logs. It has never been so easy to push.",
+  "does": "Rolls where everything else drags.",
+  "how": "The oldest wooden wheel, found in Slovenia, is two planks of ash held together by crosspieces of oak.",
+  "when": "about 5,200 years ago",
+  "src": []
+ },
+ "cart": {
+  "uses": {
+   "wheel": 2,
+   "plank": 2,
+   "cord": 1
+  },
+  "with": [
+   "bronze_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "One wheel falls over. Two wheels with a stick between them follow me around like a goat.",
+  "does": "Brings home a whole harvest at once.",
+  "how": "Solid wooden wheels turned with an axle under a simple box, pulled along by oxen.",
+  "when": "about 5,500 years ago",
+  "src": []
+ },
+ "bell": {
+  "uses": {
+   "bronze": 2,
+   "clay": 1
+  },
+  "with": [
+   "crucible"
+  ],
+  "at": "smelter",
+  "needs": [],
+  "makes": 1,
+  "spark": "I dropped the bronze bowl, and everybody in the village looked up at the same moment.",
+  "does": "Calls everybody together with one stroke.",
+  "how": "Hot metal was poured between two shapes of clay, one for the outside and one for the hollow inside.",
+  "when": "about 4,000 years ago",
+  "src": []
+ },
+ "gold_ring": {
+  "uses": {
+   "gold": 1
+  },
+  "with": [
+   "crucible",
+   "stone"
+  ],
+  "at": "smelter",
+  "needs": [],
+  "makes": 1,
+  "spark": "This yellow stone is useless for everything. It never even gets dull. I want to give it to somebody.",
+  "does": "A promise you can wear.",
+  "how": "Soft gold was hammered and bent into rings and beads, like those from the graves at Varna in Bulgaria.",
+  "when": "about 6,500 years ago",
+  "src": []
+ },
+ "sailboat": {
+  "uses": {
+   "plank": 6,
+   "cloth": 3,
+   "cord": 3,
+   "pitch": 2
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [
+   "canoe"
+  ],
+  "makes": 1,
+  "spark": "I held up my cloak to dry it, and the canoe went without me paddling.",
+  "does": "Lets the wind do the rowing.",
+  "how": "A painted disc from Kuwait shows a boat with a mast, and a square of cloth or reed matting caught the wind.",
+  "when": "about 7,000 years ago",
+  "src": []
+ },
+ "forge": {
+  "uses": {
+   "brick": 6,
+   "stone": 4,
+   "bellows": 1
+  },
+  "with": [
+   "bronze_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The red rock only softens. It will not melt. Fine. Then I will hit it while it is soft.",
+  "does": "Works the metal that will not melt.",
+  "how": "Iron was heated in a bed of charcoal, blown bright with bellows, and hammered on a block while it glowed.",
+  "when": "about 3,200 years ago",
+  "src": []
+ },
+ "iron": {
+  "uses": {
+   "iron_ore": 2,
+   "charcoal": 2
+  },
+  "with": [
+   "stone"
+  ],
+  "at": "forge",
+  "needs": [],
+  "makes": 2,
+  "spark": "It came out of the fire an ugly black sponge. I hit it because I was angry, and it got better.",
+  "does": "Strong metal from the commonest red rock.",
+  "how": "Ore heated with charcoal left a spongy lump, which was hammered hot until the bits became solid iron.",
+  "when": "about 4,000 years ago",
+  "src": []
+ },
+ "iron_tools": {
+  "uses": {
+   "iron": 2,
+   "stick": 2
+  },
+  "with": [
+   "stone"
+  ],
+  "at": "forge",
+  "needs": [],
+  "makes": 1,
+  "spark": "I bent my bronze pick on that rock. The rock is still laughing.",
+  "does": "Better at nearly everything.",
+  "how": "Axes, hoes and picks were hammered from glowing bars, and a quick dip in water hardened the edge.",
+  "when": "about 3,000 years ago",
+  "src": []
+ },
+ "nails": {
+  "uses": {
+   "iron": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": "forge",
+  "needs": [],
+  "makes": 3,
+  "spark": "Every rope I tie works itself loose by spring. I want a knot that never changes its mind.",
+  "does": "Holds wood to wood for good.",
+  "how": "A thin rod was heated, pointed and cut, and its end was struck flat to make a head.",
+  "when": "about 5,400 years ago (in bronze)",
+  "src": []
+ },
+ "barrel": {
+  "uses": {
+   "plank": 3,
+   "iron": 1
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "Jars are heavy, and when they fall they stop being jars. A tub that rolls would forgive me.",
+  "does": "Rolls, stacks, and keeps things for months.",
+  "how": "Oak boards were warmed and bent, then pulled into a tight round by hoops of wood or iron.",
+  "when": "about 2,300 years ago",
+  "src": []
+ }
+}

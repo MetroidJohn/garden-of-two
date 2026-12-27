@@ -1,0 +1,304 @@
+{
+  "roast": {
+    "uses": {"fish|meat|root": 1},
+    "with": ["stick", "rock_knife"],
+    "at": "campfire",
+    "needs": [],
+    "makes": 1,
+    "spark": "My supper fell in the fire and came out smelling wonderful. Next time I will do it on purpose.",
+    "does": "Makes meat, fish and roots hot, soft and good to eat.",
+    "how": "Meat was sliced with flint blades and roasted over a hearth, and starchy roots were laid in the hot ash until they turned soft.",
+    "when": "about 300,000 years ago",
+    "src": [
+      "https://wis-wander.weizmann.ac.il/node/1505",
+      "https://www.journals.uchicago.edu/doi/10.1086/691211",
+      "https://www.wits.ac.za/news/latest-news/research-news/2020/2020-01/early-modern-humans-cooked-starchy-food-in-south-africa-170-000-years-ago.html"
+    ]
+  },
+  "fish_trap": {
+    "uses": {"stick": 6, "cord": 2},
+    "with": ["rock_knife"],
+    "at": null,
+    "needs": ["basket"],
+    "makes": 1,
+    "spark": "A fish swam into my basket and could not find its way out. A basket could fish while I sleep.",
+    "does": "Catches fish day and night with nobody watching.",
+    "how": "Thin rods of alder, birch or dogwood were cut with stone tools and tied with cord into a cone that fish could enter but not leave.",
+    "when": "about 8,000 years ago",
+    "src": [
+      "https://www.cambridge.org/core/product/5A369D414D231A844450162B300CD53D",
+      "https://www.museum.ie/en-ie/collections-research/collection/resilience/artefact/test-6/f979cde3-83d8-49a1-a7bb-6f1409aa8ff4",
+      "https://exarc.net/ark:/88735/10150"
+    ]
+  },
+  "net": {
+    "uses": {"cord": 3, "stone": 1},
+    "with": ["bone_needle"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "The spider hangs up threads and waits for her supper. I have cord, so why do I chase every fish?",
+    "does": "Catches many fish at once.",
+    "how": "Willow bark cord was worked into wide mesh, likely with a bone needle, then hung from bark floats and weighed down with stones.",
+    "when": "about 10,500 years ago",
+    "src": [
+      "https://en.wikipedia.org/wiki/Antrea_Net",
+      "https://journal.fi/iskos/article/view/110409/64902",
+      "https://universiteitleiden.nl/en/research/research-projects/archaeology/plant-fiber-processing-in-the-past"
+    ]
+  },
+  "drying_rack": {
+    "uses": {"stick": 5, "cord": 2},
+    "with": ["rock_knife"],
+    "at": null,
+    "needs": ["roast"],
+    "makes": 1,
+    "spark": "Everything on the ground went bad. The strip I left hanging in the smoke did not.",
+    "does": "Dries meat and fish so they keep for a long time.",
+    "how": "Meat was cut into thin strips and hung on a frame of tied poles, where sun, wind and smoke dried it before it could rot.",
+    "when": "about 19,000 years ago",
+    "src": [
+      "https://discovery-pp.ucl.ac.uk/id/eprint/10070404",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3280235",
+      "https://www.fao.org/4/x6932e/X6932E02.htm"
+    ]
+  },
+  "hoe": {
+    "uses": {"stone": 1, "stick": 1, "cord": 1},
+    "with": ["stone", "hand_axe"],
+    "at": null,
+    "needs": ["field"],
+    "makes": 1,
+    "spark": "One poke, one little hole, and my back aches. A wide stone on the stick could open a whole row.",
+    "does": "Breaks up soil faster than a digging stick.",
+    "how": "A broad stone blade was flaked to shape and tied across the end of a wooden handle with thongs, sometimes set in sticky bitumen.",
+    "when": "about 7,000 years ago",
+    "src": [
+      "https://www.grit.com/farm-and-garden/garden-hoe-still-a-basic-yet-useful-tool/",
+      "https://www.museum.state.il.us/OHIA/htmls/technology/hand_tools/tech_hand_na.html",
+      "https://museum.wales/collections/online/object/999dc227-de09-315a-b59c-b8d75a08ff7a?page=112"
+    ]
+  },
+  "sickle": {
+    "uses": {"flint": 2, "stick": 1, "pitch": 1},
+    "with": ["stone", "rock_knife"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "When I pull the stalks, half the grain drops in the dirt. A row of little teeth would cut clean.",
+    "does": "Cuts a whole handful of grain in one stroke.",
+    "how": "Small flint blades were set in a row in a groove cut along a wooden or bone handle, and stuck fast with bitumen, a natural tar.",
+    "when": "about 23,000 years ago",
+    "src": [
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5120854/",
+      "https://research.tudelft.nl/en/publications/between-novelty-and-variability-natufian-hunter-gatherers-c-15-11/",
+      "https://collections.penn.museum/collections/object/233758"
+    ]
+  },
+  "field": {
+    "uses": {"grain": 3},
+    "with": ["digging_stick"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "Grain is growing where I spilled some last time. The ground gives back more than I dropped.",
+    "does": "Grows grain close to home, season after season.",
+    "how": "Instead of eating all their wild wheat and barley, people sowed some of it in soil they had loosened with digging sticks.",
+    "when": "about 11,500 years ago",
+    "src": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC5150421",
+      "https://en.wikipedia.org/wiki/Hoe-farming",
+      "https://www.journals.uchicago.edu/doi/10.1086/658367"
+    ]
+  },
+  "quern": {
+    "uses": {"stone": 2},
+    "with": ["stone"],
+    "at": null,
+    "needs": ["hand_axe"],
+    "makes": 1,
+    "spark": "These seeds are so hard they hurt my teeth. Let the stones do the chewing.",
+    "does": "Grinds hard grain into something soft.",
+    "how": "A block of hard stone was flaked to shape with a hammerstone, then pecked all over its face so that it stayed rough enough to grind.",
+    "when": "about 32,000 years ago",
+    "src": [
+      "https://intarch.ac.uk/journal/issue26/19/3.html",
+      "https://pubmed.ncbi.nlm.nih.gov/26351674/",
+      "https://en.wikipedia.org/wiki/Quern-stone"
+    ]
+  },
+  "flour": {
+    "uses": {"grain": 2},
+    "with": ["quern"],
+    "at": null,
+    "needs": [],
+    "makes": 2,
+    "spark": "The longer I rub, the softer it gets. It is like dust, and it smells good enough to eat.",
+    "does": "Becomes dough, the start of every bread.",
+    "how": "Wild oats were dried with a little heat, then pounded and ground to powder with a stone that still carries their starch.",
+    "when": "about 32,000 years ago",
+    "src": [
+      "https://pubmed.ncbi.nlm.nih.gov/26351674/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4593080",
+      "https://pubmed.ncbi.nlm.nih.gov/20956317/"
+    ]
+  },
+  "flatbread": {
+    "uses": {"flour": 1},
+    "with": ["stone"],
+    "at": "campfire",
+    "needs": [],
+    "makes": 2,
+    "spark": "Some wet flour stuck to a hot stone by the fire. I peeled it off and ate it, and I want more.",
+    "does": "Fills the belly and keeps for days.",
+    "how": "Flour ground from wild wheat, barley and roots was mixed with water and baked in thin cakes on a hearth built of flat stones.",
+    "when": "about 14,400 years ago",
+    "src": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC6077754",
+      "https://www.ucl.ac.uk/news/2018/jul/bread-predates-agriculture-4000-years"
+    ]
+  },
+  "stew": {
+    "uses": {"root|mushroom": 1, "meat|fish": 1, "herb": 1},
+    "with": ["pot"],
+    "at": "campfire",
+    "needs": [],
+    "makes": 3,
+    "spark": "A bit of meat, a few roots, and not enough of either. Together in one pot it might be plenty.",
+    "does": "Feeds many from a little of everything.",
+    "how": "Fish or meat simmered with plants in a clay pot on the fire, and some Stone Age cooks added crushed garlic mustard seed for taste.",
+    "when": "about 15,000 years ago",
+    "src": [
+      "https://doi.org/10.1038/nature12109",
+      "https://www.york.ac.uk/news-and-events/news/2013/research/jomon/",
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3749173/"
+    ]
+  },
+  "pen": {
+    "uses": {"log": 4, "stick": 6, "cord": 2},
+    "with": ["stone_axe", "digging_stick"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "I chase the same goats up the same hill every day. They could live here, and I could sit down.",
+    "does": "Keeps animals close by for milk and wool.",
+    "how": "Posts were set in the ground and woven with branches, and the trampled dung inside shows that sheep and goats were kept there.",
+    "when": "about 10,000 years ago",
+    "src": [
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6469938/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4060719",
+      "https://news.arizona.edu/news/ancient-pee-reveals-earliest-stages-animal-domestication"
+    ]
+  },
+  "cheese": {
+    "uses": {"milk": 2, "flower": 1},
+    "with": ["pot", "basket"],
+    "at": null,
+    "needs": [],
+    "makes": 2,
+    "spark": "A thistle flower fell in the milk and it went thick. The lumps are the best part.",
+    "does": "Turns milk into food that keeps much longer.",
+    "how": "Milk was curdled in a pot with rennet, thistle flowers or fig sap, then drained in a basket or a clay sieve to leave the curd.",
+    "when": "about 7,000 years ago",
+    "src": [
+      "https://www.bristol.ac.uk/news/2012/9008.html",
+      "https://tavolamediterranea.com/2017/08/24/making-cheese-romans-columellas-cheese",
+      "https://journalofethnicfoods.biomedcentral.com/articles/10.1186/s42779-019-0007-5"
+    ]
+  },
+  "oven": {
+    "uses": {"clay": 6, "stone": 4, "fiber": 2},
+    "with": ["digging_stick"],
+    "at": null,
+    "needs": ["flatbread"],
+    "makes": 1,
+    "spark": "My bread burns on one side and stays raw on the other. It wants heat all around, like a hot little cave.",
+    "does": "Bakes bread evenly, with heat from every side.",
+    "how": "Clay kneaded with chopped straw was built up by hand into a dome over a floor of stones, then dried hard by a fire lit inside.",
+    "when": "about 9,500 years ago",
+    "src": [
+      "https://eprints.whiterose.ac.uk/213418/1/1-s2.0-S2352409X2300439X-main.pdf",
+      "https://en.wikipedia.org/wiki/Tabun_oven",
+      "https://www.biblicalarchaeology.org/daily/ancient-cultures/daily-life-and-practice/biblical-bread-baking-like-the-ancient-israelites/"
+    ]
+  },
+  "bread": {
+    "uses": {"flour": 2},
+    "with": ["pot"],
+    "at": "oven",
+    "needs": [],
+    "makes": 4,
+    "spark": "I forgot the dough overnight, and now it is twice as big and full of bubbles. I want to bake it.",
+    "does": "Feeds everyone with big, soft loaves.",
+    "how": "Flour and water stood in a clay bowl until wild yeast soured and raised the dough, then it was baked as a loaf in a hot clay oven.",
+    "when": "about 5,500 years ago",
+    "src": [
+      "https://www.swissinfo.ch/eng/science/stilt-villages/46715846",
+      "https://vitrine.palafittes.org/fundstelle-en.html?sid=128",
+      "https://link.springer.com/10.1038/s41598-024-78019-9"
+    ]
+  },
+  "granary": {
+    "uses": {"log": 4, "clay": 4, "stone": 3, "reed": 4},
+    "with": ["stone_axe"],
+    "at": null,
+    "needs": ["field", "hut"],
+    "makes": 1,
+    "spark": "The mice eat our grain before we do. A little house on legs would keep them out.",
+    "does": "Keeps grain dry and away from mice.",
+    "how": "Round walls of mud and stone held a floor of wooden beams raised on notched stones, so air moved under the grain and mice stayed out.",
+    "when": "about 11,000 years ago",
+    "src": [
+      "https://www.sciencenews.org/article/ancient-granaries-preceded-agricultural-revolution",
+      "https://www.arch.ox.ac.uk/node/3697931",
+      "https://www.sciencedaily.com/releases/2009/06/090623150619.htm"
+    ]
+  },
+  "water_channel": {
+    "uses": {"stone": 5, "clay": 4},
+    "with": ["hoe", "basket"],
+    "at": null,
+    "needs": ["field"],
+    "makes": 1,
+    "spark": "I carry water to the field all day while the river just runs past. It could walk here by itself.",
+    "does": "Waters the field even when no rain falls.",
+    "how": "Farmers dug a sloping ditch from a stream down to their fields, and some lined the bed with rough stones and burned clay.",
+    "when": "about 8,000 years ago",
+    "src": [
+      "https://en.wikipedia.org/wiki/Choga_Mami",
+      "https://sciencenews.org/article/gone-flow-ancient-andes-canals-irrigated-farmland"
+    ]
+  },
+  "plow": {
+    "uses": {"log": 2, "cord": 1, "bronze": 1},
+    "with": ["bronze_tools"],
+    "at": null,
+    "needs": ["pen", "hoe"],
+    "makes": 1,
+    "spark": "The big ram dragged me clear across the pen today. Next time he can drag my hoe.",
+    "does": "Lets animals turn the soil for bigger harvests.",
+    "how": "A bent tree limb was hewn into a wooden hook that oxen dragged through the soil, and later its tip was capped with cast bronze.",
+    "when": "about 6,000 years ago",
+    "src": [
+      "https://www.nature.com/articles/s41599-024-02837-5",
+      "https://en.wikipedia.org/wiki/Ard_(plough)",
+      "https://www.britishmuseum.org/collection/object/G_1897-0401-1478"
+    ]
+  },
+  "pie": {
+    "uses": {"flour": 1, "fruit|berry": 2, "egg|milk": 1},
+    "with": [],
+    "at": "oven",
+    "needs": [],
+    "makes": 3,
+    "spark": "The berries burst and ran into the crust, and nobody says a word. We are all licking our fingers.",
+    "does": "Makes an ordinary day feel like a feast.",
+    "how": "Babylonian cooks baked small birds in a crust of flour and milk, and by 1390 English cooks were filling a crust with apples and pears.",
+    "when": "about 3,700 years ago",
+    "src": [
+      "https://archive.aramcoworld.com/issue/198802/mesopotamian.menus.htm",
+      "https://www.csmc.uni-hamburg.de/publications/mesopotamia/2018-06-29.html",
+      "https://en.wikipedia.org/wiki/Apple_pie"
+    ]
+  }
+}

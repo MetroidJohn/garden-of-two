@@ -1,0 +1,335 @@
+{
+ "shell_necklace": {
+  "uses": {
+   "shell": 3,
+   "cord": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "This shell already has a hole in it. It wants to be worn. I can tell.",
+  "does": "Something pretty, for someone.",
+  "how": "Small sea snail shells were pierced, rubbed with red ochre and strung on a cord.",
+  "when": "about 142,000 years ago",
+  "src": []
+ },
+ "painted_rock": {
+  "uses": {
+   "clay": 1,
+   "berry|flower": 1
+  },
+  "with": [
+   "stone"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I leaned on the rock with muddy hands, and my hand is still there. It waved at me.",
+  "does": "Says that we were here.",
+  "how": "Red ochre was ground between stones and blown around a hand held on the rock, or painted on with fingers.",
+  "when": "at least 51,000 years ago",
+  "src": []
+ },
+ "bone_flute": {
+  "uses": {
+   "bone": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I blew the dust out of a bone and it answered me.",
+  "does": "The first music that is not a voice.",
+  "how": "A hollow wing bone of a vulture was scraped smooth, and finger holes were cut into it with a stone blade.",
+  "when": "about 40,000 years ago",
+  "src": []
+ },
+ "toy": {
+  "uses": {
+   "stick": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "She has been talking to that stick for days. It only needs a face.",
+  "does": "Makes small people very happy.",
+  "how": "A child's grave in Siberia held a little doll with a face carved from soft stone.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "drum": {
+  "uses": {
+   "log": 1,
+   "hide": 1,
+   "cord": 1
+  },
+  "with": [
+   "hand_axe"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The hollow log booms when I kick it. It would boom better with a skin on.",
+  "does": "Gets every foot in the village moving.",
+  "how": "A wet skin was stretched over a hollow log or clay pot and tied down, and pulled itself tight as it dried.",
+  "when": "about 7,000 years ago",
+  "src": []
+ },
+ "story_circle": {
+  "uses": {
+   "log": 3
+  },
+  "with": [
+   "hand_axe"
+  ],
+  "at": null,
+  "needs": [
+   "campfire"
+  ],
+  "makes": 1,
+  "spark": "Everybody stands around the fire getting smoke in their eyes. If we sat, somebody might tell something.",
+  "does": "A place to sit, listen and remember.",
+  "how": "In a cave in Israel the same big hearth was used again and again, with people eating and working around it.",
+  "when": "about 300,000 years ago",
+  "src": []
+ },
+ "tally_stick": {
+  "uses": {
+   "bone": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "How many nights since the moon was thin? I had it on my fingers, but I ran out of fingers.",
+  "does": "Remembers numbers, so nobody has to.",
+  "how": "Someone cut 29 neat notches into the leg bone of a baboon, perhaps to count the days.",
+  "when": "about 43,000 years ago",
+  "src": []
+ },
+ "standing_stones": {
+  "uses": {
+   "stone": 9,
+   "log": 2,
+   "cord": 2
+  },
+  "with": [
+   "digging_stick"
+  ],
+  "at": null,
+  "needs": [
+   "tally_stick",
+   "field"
+  ],
+  "makes": 1,
+  "spark": "On the longest day the sun comes up behind that one hill. Every time. I want to mark the spot.",
+  "does": "Shows when to sow and when to reap.",
+  "how": "Great stones were shaped with smaller ones, pulled with ropes and tipped into pits, in line with the midsummer sun.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "memorial": {
+  "uses": {
+   "stone": 2,
+   "flower": 2
+  },
+  "with": [
+   "hand_axe"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I am afraid I will forget where we laid them. I am more afraid the children will.",
+  "does": "A place to go when you miss someone.",
+  "how": "In a cave in Israel graves were lined with sage and mint before the dead were laid in them.",
+  "when": "about 13,000 years ago",
+  "src": []
+ },
+ "lyre": {
+  "uses": {
+   "log": 1,
+   "cord": 2,
+   "shell": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [
+   "bone_flute"
+  ],
+  "makes": 1,
+  "spark": "The bow hums when I let go of it. A small one hums higher. How many can I tie on one frame?",
+  "does": "Plays more than one note at a time.",
+  "how": "Strings were stretched from a wooden arm over a hollow box, which made their soft hum loud enough for a room.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "board_game": {
+  "uses": {
+   "clay": 1,
+   "shell": 2
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": "kiln",
+  "needs": [
+   "toy",
+   "tally_stick"
+  ],
+  "makes": 1,
+  "spark": "He says he is cleverer than me. We need some way to settle this without shouting.",
+  "does": "Makes long evenings short.",
+  "how": "Squares were scratched or painted on a board, and pebbles or carved pieces raced across it.",
+  "when": "about 5,000 years ago",
+  "src": []
+ },
+ "writing": {
+  "uses": {
+   "clay": 1,
+   "reed": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [
+   "tally_stick",
+   "pot"
+  ],
+  "makes": 1,
+  "spark": "I told him four baskets. He says I told him five. The clay would have remembered.",
+  "does": "Words that stay after the mouth is shut.",
+  "how": "A cut reed was pressed into damp clay, and its small wedge marks stayed when the tablet dried.",
+  "when": "about 5,400 years ago",
+  "src": []
+ },
+ "hide_map": {
+  "uses": {
+   "hide": 1,
+   "charcoal": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [
+   "painted_rock",
+   "writing"
+  ],
+  "makes": 1,
+  "spark": "I drew the river for her in the dust, and then it rained. Next time I will draw it on something.",
+  "does": "Shows the way to where you have never been.",
+  "how": "A slab carved in France seems to show a river valley from above, with its streams and hills.",
+  "when": "about 4,000 years ago",
+  "src": []
+ },
+ "school": {
+  "uses": {
+   "log": 4,
+   "brick": 4,
+   "reed": 4
+  },
+  "with": [
+   "stone_axe"
+  ],
+  "at": null,
+  "needs": [
+   "writing"
+  ],
+  "makes": 1,
+  "spark": "I have explained this eleven times to eleven children. They could all have been sitting here at once.",
+  "does": "Everyone learns, not only the lucky ones.",
+  "how": "In Sumer pupils copied signs onto clay tablets again and again, and thousands of their practice pieces survive.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "ink": {
+  "uses": {
+   "charcoal": 1,
+   "resin": 1
+  },
+  "with": [
+   "pot"
+  ],
+  "at": null,
+  "needs": [
+   "writing"
+  ],
+  "makes": 2,
+  "spark": "My sooty fingers leave marks on everything I touch. I should at least choose where.",
+  "does": "Writes on anything, not only on clay.",
+  "how": "Fine soot was ground with water and the gum of trees, so that it flowed smoothly and stayed where it was put.",
+  "when": "about 5,000 years ago",
+  "src": []
+ },
+ "paper": {
+  "uses": {
+   "bark": 1,
+   "cloth": 1
+  },
+  "with": [
+   "pot"
+  ],
+  "at": null,
+  "needs": [
+   "ink"
+  ],
+  "makes": 3,
+  "spark": "The wasps chew old wood and make the thinnest walls I have ever seen.",
+  "does": "Light sheets to write on, as many as you like.",
+  "how": "Bark, hemp and old rags were beaten to mush in water, lifted out on a fine screen, pressed and dried.",
+  "when": "about 2,000 years ago",
+  "src": []
+ },
+ "book": {
+  "uses": {
+   "paper": 3,
+   "leather": 1,
+   "ink": 1,
+   "yarn": 1
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The wind took page four. It is always page four. I am going to sew them to each other.",
+  "does": "Keeps a thousand thoughts in the right order.",
+  "how": "Folded sheets were sewn together along one edge and wrapped in a cover of leather or wood.",
+  "when": "about 1,900 years ago",
+  "src": []
+ },
+ "library": {
+  "uses": {
+   "plank": 6,
+   "brick": 6,
+   "book": 2
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [
+   "school"
+  ],
+  "makes": 1,
+  "spark": "Everyone has one book, and I have read it. If we put them all in one room, I would never come out.",
+  "does": "All that anyone knows, under one roof.",
+  "how": "At Ebla in Syria thousands of clay tablets stood sorted on wooden shelves in a palace room.",
+  "when": "about 4,300 years ago",
+  "src": []
+ }
+}

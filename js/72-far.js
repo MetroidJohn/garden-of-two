@@ -1,0 +1,521 @@
+/* Garden of Two — the view from far away: first the map of the planet, then the planet itself, turning in space among the stars.
+   js/70-view.js shows life close up; when somebody zooms out past its smallest size, this file takes over the same canvas, and gives it
+   back when they come down again. Everything here is made of dots two screen pixels wide, so that it stays an 8-bit world.
+
+   Places are tiles of the planet (js/15-planet.js). s is how many tiles one CSS pixel stands for. */
+(function () {
+  'use strict';
+  var F = G.far = { on: false }, P = G.P, TAU = Math.PI * 2, DOT = 2;
+  var cx = null, W = 1, H = 1, dpr = 1, midX = 0, midY = 0;                   // the canvas, its size and its visible middle, in CSS pixels
+  var eye = { x: 72, y: 40, s: 0.125 };                                      // the place in the middle, and the scale
+  var FLAT = [1 / 8, 1 / 4, 1 / 2, 1, 2, 4], CLOSE = 1 / 16;                  // where the zoom may rest on the map; CLOSE is where life takes over
+  var calm = false, clock = 0, sun = 0, dirty = true;
+
+  function near(a, b, v) { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function paper(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+  function rgba(c) { return (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }
+  function blend(a, b, k) { return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)]; }
+  function ballSize() { return 0.4 * Math.max(120, Math.min((W || innerWidth) - 60, (H || innerHeight) - 90)); }               // radius of the planet when all of it is in view; asked before the first picture, too
+  function scaleOf(radius) { return P.W / TAU / radius; }
+  function radius() { return P.W / TAU / eye.s; }
+  function stops() { var r = ballSize(); return FLAT.concat([scaleOf(r), scaleOf(r * 0.45)]); }
+  /* 0 on the map, 1 in space, in between while the land curls up into a ball. */
+  function curl() { return near(4.4, Math.min(8, scaleOf(ballSize()) * 0.8), eye.s); }
+
+  /* ================================================================ colors
+     Every kind of ground has a dark, a middle and a light tone for spring, summer, autumn and winter, the same as close up. */
+  var DARK = ['hgdo', 'iedo', 'gfbo', 'eeeo', '333o', 'nnnm', 'llll', '444o', 'fffa', 'hhho', 'oOoo', 'dcco', 'gfgf'];
+  var PLAIN = ['iheO', 'jjew', 'hgcO', 'EEEw', '222O', 'nnnn', 'mmmm', '333O', 'gggf', 'iiiO', 'OwOO', 'eedw', 'hhhh'];
+  var LIGHT = ['jixw', 'xxEw', 'ihdw', 'wwww', '111w', 'oooo', 'mmmm', '11Ow', 'hhhh', 'jjjw', 'wwww', 'EEew', 'iiii'];
+  var KINDS = PLAIN.length, HAZE = [52, 74, 92], paints = null, paintsFor = -1;
+  /* A color number is kind * 3 + tone, plus 39 for the warm belt, 78 for the far half, plus 117 where nobody has been. */
+  function mixPaints(season) {
+    var part, kind, tone, i, c, s;
+    if (paintsFor === season) return;
+    paintsFor = season; paints = { rgb: [], day: new Uint32Array(234), dusk: new Uint32Array(234), dim: new Uint32Array(234), night: new Uint32Array(234) };
+    for (part = 0; part < 3; part++) {
+      s = part === 0 ? season : part === 1 ? 1 : (season + 2) % 4;             // no winter at the equator, and the other way round in the south
+      for (kind = 0; kind < KINDS; kind++) for (tone = 0; tone < 3; tone++) {
+        i = part * 39 + kind * 3 + tone; c = G.rgb([DARK, PLAIN, LIGHT][tone][kind][s]);
+        paints.rgb[i] = c; paints.rgb[i + 117] = blend(c, HAZE, kind === 5 || kind === 6 ? 0.34 : 0.4);
+      }
+    }
+    for (i = 0; i < 234; i++) {
+      c = paints.rgb[i]; paints.day[i] = rgba(c); paints.dusk[i] = rgba(blend([c[0] * 0.8, c[1] * 0.66, c[2] * 0.76], [120, 60, 90], 0.12));
+      paints.dim[i] = rgba([c[0] * 0.42, c[1] * 0.4, c[2] * 0.62]); paints.night[i] = rgba([c[0] * 0.24 + 6, c[1] * 0.25 + 8, c[2] * 0.42 + 28]);
+    }
+    pieces.forEach(function (p) { p.painted = false; });
+  }
+  function partOf(y) { var l = P.lat(y); return l > 0.42 ? 0 : l > -0.42 ? 39 : 78; }
+
+  /* ================================================================ the map
+     Small square pieces, 64 dots wide, at eight scales. First a rough one, so that there is something to see at once, then the fine one. */
+  var N = 64, pieces = new Map(), count = 0, kinds = new Uint8Array((N + 1) * (N + 1)), highs = new Float32Array((N + 1) * (N + 1));
+  function rasterOf(s) { return Math.pow(2, G.clamp(Math.round(Math.log(s * DOT) / Math.LN2), -2, 3)); }       // tiles in one dot
+  function pieceAt(r, ix, iy) {
+    var key = r + ':' + ix + ':' + iy, p = pieces.get(key);
+    if (!p) {
+      p = { key: key, r: r, ix: ix, iy: iy, x: ix * N * r, y: P.TOP + iy * N * r, cv: paper(N, N), ink: new Uint8Array(N * N), fine: 0, painted: false, used: 0 };
+      pieces.set(key, p);
+      if (pieces.size > 900) { var old = Array.from(pieces.values()).sort(function (a, b) { return a.used - b.used; }); for (var i = 0; i < 200; i++) pieces.delete(old[i].key); }
+    }
+    p.used = ++count;
+    return p;
+  }
+  function tileKind(x, y, r) { return r <= 1 ? P.tile(x, y) : homeKind(x, y) || G.landAt(x, y, r); }
+  /* The garden keeps its real shape on the map, down to where a dot is four tiles wide. */
+  function homeKind(x, y) {
+    var h = P.home.map;
+    x = P.wrap(x); if (!h || x >= P.CW || y < 0 || y >= P.CH) return 0;
+    return h.t[Math.floor(y) * P.CW + Math.floor(x)] || 13;
+  }
+  function survey(p, fine) {                                                 // works out which color each dot of a piece has
+    var step = fine ? 1 : 4, r = p.r * step, n = N / step, M = n + 1, i, j, a, b, k, x, y, t, h, slope, part, been, ink = p.ink, q, u, wet;
+    for (j = 0; j <= n; j++) for (i = 0; i <= n; i++) {                        // one row and column more, to the west and north, for the shading
+      x = p.x + (i - 0.5) * r; y = p.y + (j - 0.5) * r; k = y < P.TOP || y >= P.TOP + P.H ? 10 : tileKind(x, y, r);
+      if (k === 13) k = 0;
+      kinds[j * M + i] = k; highs[j * M + i] = fine && k !== 6 ? P.lastHeight() : 0;
+    }
+    for (j = 0; j < n; j++) {
+      y = p.y + (j + 0.5) * r; part = partOf(y);
+      for (i = 0; i < n; i++) {
+        q = (j + 1) * M + i + 1; k = kinds[q]; t = 1; x = p.x + (i + 0.5) * r; wet = k === 5 || k === 6;
+        if (fine) {
+          h = highs[q]; slope = (h - highs[q - 1] + h - highs[q - M]) / Math.sqrt(p.r) * 60; u = G.hash(p.ix * N + i, p.iy * N + j, 3) - 0.5;
+          if (k === 7) t = peak(p.ix * N + i, p.iy * N + j);
+          else if (k === 2 || k === 12) { a = Math.floor(x / Math.max(1, p.r)); b = Math.floor(y / Math.max(1, p.r)); t = p.r < 1 ? crown(x, y) : G.hash(a, b, 8) < 0.3 ? 0 : G.hash(a, b, 9) < 0.16 ? 2 : 1; }
+          else if (!wet) t = slope + u * 0.9 > 0.62 ? 2 : slope + u * 0.9 < -0.62 ? 0 : 1;
+          else if (k === 6) t = G.hash(p.ix * N + i, p.iy * N + j, 4) < 0.004 ? 2 : 1;
+          a = kinds[q - 1]; b = kinds[q - M];                                  // a light line of surf, and a dark one where land drops to the water
+          if (wet && ((a !== 5 && a !== 6) || (b !== 5 && b !== 6))) { k = 5; t = 2; } else if (!wet && k !== 3 && (a === 5 || a === 6 || b === 5 || b === 6)) t = 0;
+        }
+        been = P.been(x, y) ? 0 : 117;
+        q = part + k * 3 + t + been;
+        for (b = 0; b < step; b++) for (a = 0; a < step; a++) ink[(j * step + b) * N + i * step + a] = q;
+      }
+    }
+    p.fine = fine ? 2 : 1; p.painted = false;
+  }
+  /* Mountains: rows of small peaks, light on the left and dark on the right. */
+  function peak(x, y) {
+    var line = Math.floor(y / 5), c, u, v = y - line * 5, h;
+    x += (line & 1) * 4; c = Math.floor(x / 8); u = x - c * 8 - 3.5 + (G.hash(c, line, 5) - 0.5) * 3; h = 0.7 + G.hash(c, line, 6) * 0.5;
+    return Math.abs(u) > v * 0.8 * h + 0.6 ? (G.hash(x, y, 7) < 0.2 ? 0 : 1) : u < -0.2 ? 2 : 0;
+  }
+  /* Woods up close: a round crown on every tile or two, light from the upper left. */
+  function crown(x, y) {
+    var u = (x * 0.8) % 1, v = (y + Math.floor(x * 0.8) * 0.5) % 1; if (u < 0) u += 1; if (v < 0) v += 1;
+    u -= 0.5; v -= 0.45; return u * u + v * v > 0.19 ? 0 : u + v < -0.18 ? 2 : 1;
+  }
+  function lay(p) {
+    var g = p.cv.getContext('2d'), im = g.createImageData(N, N), out = new Uint32Array(im.data.buffer), i;
+    for (i = 0; i < out.length; i++) out[i] = paints.day[p.ink[i]];
+    if (F.dye) F.dye(p, out);                                                // whose land it is: js/77-lands-view.js
+    g.putImageData(im, 0, 0); p.painted = true;
+  }
+  function drawMap(alpha) {
+    var r = rasterOf(eye.s), size = N * r / eye.s, x0 = eye.x - midX * eye.s, y0 = eye.y - midY * eye.s, a0 = Math.floor(x0 / (N * r)), a1 = Math.floor((x0 + W * eye.s) / (N * r)), b0 = Math.floor((y0 - P.TOP) / (N * r)), b1 = Math.floor((y0 + H * eye.s - P.TOP) / (N * r));
+    var a, b, p, end = performance.now() + 9, todo = [], sx, sy, ex, ey, last = Math.ceil(P.H / (N * r));
+    cx.globalAlpha = alpha;
+    for (b = b0; b <= b1; b++) for (a = a0; a <= a1; a++) {
+      sx = Math.round((a * N * r - x0) / eye.s * dpr); sy = Math.round((b * N * r + P.TOP - y0) / eye.s * dpr); ex = Math.round(((a + 1) * N * r - x0) / eye.s * dpr); ey = Math.round(((b + 1) * N * r + P.TOP - y0) / eye.s * dpr);
+      if (b < 0 || b >= last) { cx.fillStyle = '#d3f3f7'; cx.fillRect(sx, sy, ex - sx, ey - sy); continue; }
+      p = pieceAt(r, a, b);
+      if (!p.fine) { if (performance.now() < end) survey(p, false); else { cx.fillStyle = '#2f5376'; cx.fillRect(sx, sy, ex - sx, ey - sy); todo.push([1e9, p]); continue; } }
+      if (!p.painted) lay(p);
+      cx.drawImage(p.cv, sx, sy, ex - sx, ey - sy);
+      if (p.fine < 2) todo.push([Math.abs((a + 0.5) * N * r - eye.x) + Math.abs((b + 0.5) * N * r + P.TOP - eye.y), p]);
+    }
+    cx.globalAlpha = 1;
+    if (fly.on || hand.down) end = Math.min(end, performance.now() + 3);
+    todo.sort(function (p, q) { return p[0] - q[0]; });
+    for (a = 0; a < todo.length && performance.now() < end; a++) survey(todo[a][1], true);
+  }
+
+  /* ================================================================ life on the map: houses, people, travelers */
+  function toScreen(x, y) {
+    var k = curl(), q;
+    if (k > 0.5) { q = onBall(x, y); return { x: midX + q.x, y: midY + q.y, seen: q.z > 0.08, z: q.z }; }
+    return { x: midX + P.dx(P.wrap(eye.x), x) / eye.s, y: midY + (y - eye.y) / eye.s, seen: true, z: 1 };
+  }
+  function box(x, y, w, h, c) { cx.fillStyle = c; cx.fillRect(Math.round(x * dpr), Math.round(y * dpr), Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr))); }
+  function drawLife() {
+    var S = G.S, u = 1 / eye.s, i, b, q, p, o, w, h, home;
+    if (u < 3.5 || !S) return;
+    for (i = 0; i < S.builds.length; i++) {
+      b = S.builds[i]; o = P.originOf(b.town); q = toScreen(o.x + b.x, o.y + b.y); w = b.w * u; h = b.h * u;
+      if (q.x < -40 || q.y < -40 || q.x > W + 40 || q.y > H + 40) continue;
+      home = G.item(b.k); home = home && home.beds;
+      if (b.k === 'field') { box(q.x, q.y, w, h, G.PAL[b.state > 1 ? 'v' : 'd']); continue; }
+      if (G.PART && G.PART[b.k]) { box(q.x, q.y - (G.PART[b.k].wall ? u * 0.4 : 0), w, h + (G.PART[b.k].wall ? u * 0.4 : 0), G.PAL[G.liesFlat && G.liesFlat(b) ? '2' : /_w\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
+      if (b.k === 'campfire') { box(q.x + u * 0.2, q.y + u * 0.2, u * 0.6, u * 0.6, G.PAL.u); continue; }
+      box(q.x - 1, q.y - u * 0.5 - 1, w + 2, h + u * 0.5 + 2, G.PAL.k); box(q.x, q.y - u * 0.5, w, h * 0.55 + u * 0.5, G.PAL[home ? (b.k === 'brick_house' || b.k === 'timber_house' ? 'q' : b.k === 'modern_house' ? '3' : 'e') : 'c']); box(q.x, q.y + h * 0.55, w, h * 0.45, G.PAL[home ? 'E' : 'd']);
+    }
+    for (i = 0; i < S.people.length; i++) {
+      p = S.people[i]; if (p.in || p.at) continue;
+      o = P.originOf(p.town); q = toScreen(o.x + p.x, o.y + p.y); w = Math.max(2, u * 0.45);
+      box(q.x - w / 2 - 1, q.y - w * 2 - 1, w + 2, w * 2 + 2, G.PAL.k); box(q.x - w / 2, q.y - w * 2, w, w, G.PAL.c); box(q.x - w / 2, q.y - w, w, w, G.PAL[p.sex === 'f' ? 's' : 'F']);
+    }
+  }
+
+  /* ================================================================ the planet
+     A flat picture of the whole planet, 30 tiles to a dot, is wrapped around a ball. It is made in four rounds, each finer than the last, whenever
+     there is a moment to spare, so it is ready long before anybody has zoomed out that far. */
+  var TW = 912, TH = 456, TEX = P.W / TW, skin = new Uint8Array(TW * TH), skinFor = null, round = 0, row = 0, cloud = null, CW = 256, CH = 128;
+  function restart() { skinFor = G.S; round = 0; row = 0; pieces.clear(); ball.r = -1; }
+  function weave(ms) {                                                       // goes on with the picture until the time is up
+    var end = performance.now() + ms, step, i, j, a, b, x, y, k, t, q, part, last = 0, h;
+    if (!G.S || !P.home.map) return;
+    if (skinFor !== G.S) restart();
+    while (round < 4 && performance.now() < end) {
+      step = 8 >> round; j = row * step; y = P.TOP + (j + step / 2) * TEX; part = partOf(y); last = 0;
+      for (i = 0; i < TW; i += step) {
+        x = (i + step / 2) * TEX;
+        if (round && !((i / step) & 1) && !((j / step) & 1) && 0) continue;
+        k = G.landAt(x, y, TEX * Math.max(1, step / 2)); h = P.lastHeight(); t = k === 6 ? 1 : k === 7 ? (h > last ? 2 : 1) : h - last > 0.014 ? 2 : h - last < -0.014 ? 0 : 1; last = h;
+        q = part + k * 3 + t + (P.beenNear(x, y, TEX * step) ? 0 : 117);
+        for (b = 0; b < step && j + b < TH; b++) for (a = 0; a < step; a++) skin[(j + b) * TW + i + a] = q;
+      }
+      if (++row * step >= TH) { row = 0; round++; }
+      dirty = true;
+    }
+    if (!cloud && performance.now() < end) blow();
+  }
+  function blow() {                                                          // clouds: soft patches that close up around the planet
+    var x, y, lon, lat, c, i = 0, n, a, f, v, q;
+    cloud = new Uint8Array(CW * CH);
+    for (y = 0; y < CH; y++) for (x = 0; x < CW; x++, i++) {
+      lon = x / CW * TAU; lat = (0.5 - (y + 0.5) / CH) * Math.PI; c = Math.cos(lat); v = 0; a = 1;
+      for (n = 0, f = 2.2; n < 4; n++, f *= 2.1, a *= 0.55) v += (P.soft(c * Math.cos(lon) * f + 3, c * Math.sin(lon) * f + 9, Math.sin(lat) * f * 1.7 + 5, 400 + n) - 0.5) * a;
+      q = v + 0.13 * Math.cos(lat * 6); cloud[i] = q > 0.3 ? 2 : q > 0.2 ? 1 : 0;
+    }
+  }
+  /* Where a place lies on the ball as it is turned now: x, y in CSS pixels from its middle, z above 0 on the side we see. */
+  function onBall(x, y) {
+    var lat = P.lat(y), lon = P.lon(x) - P.lon(eye.x), a = P.lat(eye.y), c = Math.cos(lat), r = radius();
+    return { x: r * c * Math.sin(lon), y: -r * (Math.cos(a) * Math.sin(lat) - Math.sin(a) * c * Math.cos(lon)), z: Math.sin(a) * Math.sin(lat) + Math.cos(a) * c * Math.cos(lon) };
+  }
+  var ball = { r: -1, lat: 9, w: 0, cv: null, g: null, im: null, out: null, tex: null, rows: null, nx: null, ny: null, nz: null };
+  /* For every dot of the ball: which row of the picture it shows, how far around from the middle, and which way it faces. */
+  function shape(r, lat) {
+    var w = r * 2 + 9, m = r + 4, i, j, o = 0, x, y, z, s, c = Math.cos(lat), sn = Math.sin(lat), d;
+    if (ball.w !== w) { ball.w = w; ball.cv = paper(w, w); ball.g = ball.cv.getContext('2d'); ball.im = ball.g.createImageData(w, w); ball.out = new Uint32Array(ball.im.data.buffer); ball.tex = new Int32Array(w * w); ball.rows = new Int32Array(w * w); ball.nx = new Float32Array(w * w); ball.ny = new Float32Array(w * w); ball.nz = new Float32Array(w * w); }
+    ball.r = r; ball.lat = lat;
+    for (j = 0; j < w; j++) for (i = 0; i < w; i++, o++) {
+      x = (i - m) / r; y = (m - j) / r; d = x * x + y * y;
+      if (d > 1) { ball.rows[o] = d < (1 + 3.2 / r) * (1 + 3.2 / r) ? -2 : -1; z = 0; d = Math.sqrt(d); ball.nx[o] = x / d; ball.ny[o] = y / d; ball.nz[o] = 0; ball.tex[o] = Math.round((d - 1) * r); continue; }
+      z = Math.sqrt(1 - d); s = y * c + z * sn; ball.nx[o] = x; ball.ny[o] = y; ball.nz[o] = z;
+      ball.rows[o] = Math.min(TH - 1, Math.floor((0.5 - Math.asin(s) / Math.PI) * TH)) * TW;
+      ball.tex[o] = Math.round(Math.atan2(x, z * c - y * sn) / TAU * TW);
+    }
+  }
+  var RIM = [rgba([150, 214, 255]), rgba([84, 146, 214]), rgba([46, 84, 148]), rgba([28, 48, 98])];
+  function drawBall(alpha) {
+    var R = radius(), dot = R > ballSize() * 1.15 ? 4 : DOT, r = Math.round(R / dot), lat = P.lat(eye.y), w, o, n, u, q, l, day, dusk, dim, night, out, sx, sy, sz, a, b, e, drift, c, shift, cl, x0, y0, size, lamps;
+    if (ball.r !== r || Math.abs(ball.lat - lat) > 0.0005) shape(r, lat);
+    /* the sun, as seen from here: overhead at noon where the garden is, higher in summer */
+    e = sunAt(); a = e.lon - P.lon(eye.x); c = Math.cos(e.lat); sx = c * Math.sin(a); u = Math.sin(e.lat); q = c * Math.cos(a);
+    sy = Math.cos(lat) * u - Math.sin(lat) * q; sz = Math.sin(lat) * u + Math.cos(lat) * q;
+    w = ball.w; n = w * w; out = ball.out; day = paints.day; dusk = paints.dusk; dim = paints.dim; night = paints.night; shift = mod(Math.round(P.wrap(eye.x) / P.W * TW), TW); drift = clock / 900;
+    for (o = 0; o < n; o++) {
+      b = ball.rows[o];
+      if (b === -1) { out[o] = 0; continue; }
+      l = ball.nx[o] * sx + ball.ny[o] * sy + ball.nz[o] * sz;
+      if (b === -2) { q = ball.tex[o]; out[o] = l > -0.05 ? RIM[Math.min(3, q)] : q < 2 && l > -0.3 ? RIM[3] : 0; continue; }
+      u = ball.tex[o] + shift; if (u < 0) u += TW; else if (u >= TW) u -= TW;
+      q = skin[b + u]; a = (o % w + ((o / w) | 0)) & 1;                        // a chequerboard, for soft edges between light and dark
+      cl = cloud ? cloud[((b / TW * CH / TH) | 0) * CW + ((u / TW * CW + drift) & (CW - 1))] : 0;
+      if (cl === 2 || (cl === 1 && a)) { out[o] = l > 0.1 ? 0xfffffbf4 : l > 0 ? 0xffd8b8cc : l > -0.12 ? 0xff7a5a62 : 0xff40282c; continue; }
+      out[o] = l > 0.14 ? day[q] : l > 0.06 ? (a ? day[q] : dusk[q]) : l > 0 ? dusk[q] : l > -0.07 ? (a ? dusk[q] : dim[q]) : l > -0.14 ? dim[q] : l > -0.2 ? (a ? dim[q] : night[q]) : night[q];
+    }
+    lamps = cityLights();
+    for (o = 0; o < lamps.length; o++) {
+      q = onBall(lamps[o].x, lamps[o].y); if (q.z < 0.05) continue;
+      l = q.x / R * sx - q.y / R * sy + q.z * sz; if (l > -0.02) continue;
+      a = Math.round(q.x / dot) + r + 4; b = Math.round(q.y / dot) + r + 4; u = lamps[o].n;
+      for (c = 0; c < u; c++) { e = (b + ((G.hash(c, o, 1) * 5) | 0) - 2) * w + a + ((G.hash(c, o, 2) * 5) | 0) - 2; if (e > 0 && e < n && ball.rows[e] >= 0) out[e] = c % 3 ? 0xff7ae3fd : 0xffc0f6ff; }
+    }
+    if (F.tint) F.tint(ball, out, shift, TW);                                // the same from space
+    ball.g.putImageData(ball.im, 0, 0);
+    size = w * dot; x0 = midX - size / 2; y0 = midY - size / 2;
+    cx.globalAlpha = alpha; cx.drawImage(ball.cv, Math.round(x0 * dpr), Math.round(y0 * dpr), Math.round(size * dpr), Math.round(size * dpr)); cx.globalAlpha = 1;
+  }
+  function cityLights() {
+    var list = [];
+    (G.S.towns || []).forEach(function (t) { var book = t.known || G.S.known, o; if (!book.light_bulb && !book.lantern) return; o = P.originOf(t.id);          // some towns are still dark at night
+      var n = G.S.people.filter(function (p) { return p.town === t.id; }).length; list.push({ x: o.x + t.camp.x, y: o.y + t.camp.y, n: Math.min(22, 2 + Math.round(n / (book.light_bulb ? 3 : 9))) }); });
+    return list;
+  }
+  /* Where the sun stands overhead: a day turns it once around, and the seasons move it north and south. In a rushing world it only glides. */
+  function sunAt() { var d = (G.S ? G.cal() : 0) / G.C.DAY; return { lon: P.lon(72) - sun, lat: 0.38 * Math.cos(((d / G.C.YEAR) % 1 - 0.375) * TAU) }; }
+  function turnSun(dt) {
+    var t = ((G.S.tick % G.C.DAY) - (G.C.DAWN + G.C.DUSK) / 2) / G.C.DAY * TAU, d = mod(t - sun + Math.PI, TAU) - Math.PI, most = dt * TAU / 16000;
+    sun = Math.abs(d) < most * 2 || sun === 0 ? t : sun + G.clamp(d, -most, most);
+    if (d > 0 && Math.abs(d) >= most * 2) sun += 0;
+  }
+
+  /* ================================================================ space */
+  var sky = null, SKYW = 720, SKYH = 480, bright = [];
+  function lightStars() {
+    var r = G.seeded(77), g, i, x, y, n, b, c;
+    sky = paper(SKYW, SKYH); g = sky.getContext('2d'); g.fillStyle = '#0d0a1f'; g.fillRect(0, 0, SKYW, SKYH);
+    for (i = 0; i < 5200; i++) {                                               // a river of faint stars and dust across the sky
+      x = r() * SKYW; b = (r() + r() + r() - 1.5) * 74; y = mod(SKYH * 0.5 + Math.sin(x / SKYW * TAU) * 110 + b, SKYH); n = Math.abs(b) / 110;
+      g.fillStyle = r() < 0.5 - n * 0.5 ? '#2a1a44' : r() < 0.6 ? '#1c1436' : '#3a2350'; g.fillRect(x | 0, y | 0, 1 + (r() < 0.4 ? 1 : 0), 1);
+    }
+    for (i = 0; i < 1500; i++) { x = r() * SKYW; y = r() * SKYH; c = r(); g.fillStyle = c < 0.6 ? '#4a4270' : c < 0.85 ? '#7d79a8' : c < 0.95 ? '#c9c6e4' : '#fff6c0'; g.fillRect(x | 0, y | 0, 1, 1); }
+    for (i = 0; i < 70; i++) bright.push({ x: r() * SKYW, y: r() * SKYH, c: ['#fdf8e8', '#d3f3f7', '#fde37a', '#fcc4a5', '#edb4dc'][(r() * 5) | 0], t: r() * 9, big: r() < 0.3 });
+  }
+  function drawSpace() {
+    var ox, oy, x, y, i, b, u = DOT * dpr, on;
+    if (!sky) lightStars();
+    ox = mod(-P.wrap(eye.x) / P.W * SKYW * 2, SKYW); oy = mod((eye.y - 40) / P.H * SKYH * 0.8, SKYH);
+    for (y = -oy; y * DOT < H; y += SKYH) for (x = -SKYW + ox; x * DOT < W; x += SKYW) cx.drawImage(sky, Math.round(x * u), Math.round(y * u), Math.round(SKYW * u), Math.round(SKYH * u));
+    for (i = 0; i < bright.length; i++) {
+      b = bright[i]; x = mod(b.x + ox, SKYW); y = mod(b.y - oy, SKYH); on = calm || Math.sin(clock / 700 + b.t * 7) > -0.5;
+      for (; x * DOT < W; x += SKYW) for (oy = 0, y = mod(y, SKYH); y * DOT < H; y += SKYH) {
+        cx.fillStyle = b.c; cx.fillRect(Math.round(Math.floor(x) * u), Math.round(Math.floor(y) * u), u, u);
+        if (b.big && on) { cx.globalAlpha = 0.5; cx.fillRect(Math.round((Math.floor(x) - 1) * u), Math.round(Math.floor(y) * u), u * 3, u); cx.fillRect(Math.round(Math.floor(x) * u), Math.round((Math.floor(y) - 1) * u), u, u * 3); cx.globalAlpha = 1; }
+      }
+    }
+  }
+  /* The moon goes around once in a month, sometimes in front, sometimes behind. */
+  var moon = null;
+  function drawMoon(front) {
+    var R = radius(), a = ((G.S.tick / G.C.DAY) % 29.5) / 29.5 * TAU + 0.8, z = Math.cos(a), k = Math.min(1, ballSize() / R), far = R * (1.45 + 0.35 * k), x = midX + Math.sin(a) * far, y = midY - Math.sin(a) * far * 0.32 - R * 0.35, r = Math.max(4, Math.round(R * 0.13 / DOT)), i, j, d, u, e, l;
+    if ((z > 0) !== front || R > ballSize() * 1.3) return;
+    if (!moon || moon.r !== r) { moon = { r: r, cv: paper(r * 2 + 1, r * 2 + 1) }; }
+    var g = moon.cv.getContext('2d'), sunLon = sunAt().lon - P.lon(eye.x), lx = Math.sin(sunLon), lz = Math.cos(sunLon);
+    g.clearRect(0, 0, r * 2 + 1, r * 2 + 1);
+    for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) {
+      d = (i * i + j * j) / (r + 0.4) / (r + 0.4); if (d > 1) continue;
+      u = i / r; l = u * lx + Math.sqrt(Math.max(0, 1 - d)) * lz; e = G.hash(i >> 1, j >> 1, 44);
+      g.fillStyle = l > 0.05 ? (e < 0.2 ? '#b5b8c2' : e < 0.3 ? '#848a9c' : '#e4e2dc') : l > -0.1 ? '#5a5f75' : '#241f3c'; g.fillRect(i + r, j + r, 1, 1);
+    }
+    cx.drawImage(moon.cv, Math.round((x - r * DOT) * dpr), Math.round((y - r * DOT) * dpr), Math.round((r * 2 + 1) * DOT * dpr), Math.round((r * 2 + 1) * DOT * dpr));
+  }
+  /* The sun, when it is on the far side; otherwise it stands behind whoever is looking. */
+  function drawSun() {
+    var e = sunAt(), a = e.lon - P.lon(eye.x), z = Math.cos(a) * Math.cos(e.lat), R = Math.max(radius(), ballSize() * 0.45), x, y, i, s = DOT * dpr, r;
+    if (z > 0.35) return;
+    x = midX + Math.sin(a) * R * 2.1; y = midY - (Math.sin(e.lat) * Math.cos(P.lat(eye.y)) + 0.15) * R;
+    for (i = 4; i >= 0; i--) { r = 7 + i * i * 2.4; cx.globalAlpha = i ? 0.09 : 1; cx.fillStyle = i ? '#fde37a' : '#fffbe2'; disc(x, y, r, s); }
+    cx.globalAlpha = 1;
+  }
+  function disc(x, y, r, s) { for (var j = -Math.floor(r); j <= r; j++) { var w = Math.floor(Math.sqrt(r * r - j * j)); cx.fillRect(Math.round(x * dpr) - w * s, Math.round(y * dpr) + j * s, (w * 2 + 1) * s, s); } }
+  /* Once there are rockets, one circles the planet, leaving a thread of light. */
+  function drawOrbit(front) {
+    var R = radius(), i, a, z, x, y;
+    if (!(G.S.firsts || G.S.known).rocket || R > ballSize() * 1.3) return;
+    for (i = 26; i >= 0; i--) {
+      a = clock / 5200 - i * 0.035; z = Math.cos(a); if ((z > 0) !== front) continue;
+      x = midX + Math.sin(a) * R * 1.22; y = midY + Math.sin(a) * R * 0.38 - z * R * 0.3;
+      if (i) { cx.globalAlpha = (1 - i / 27) * 0.8; box(x - 1, y - 1, 2, 2, i < 4 ? '#f7b538' : '#edb4dc'); } else { cx.globalAlpha = 1; box(x - 3, y - 2, 7, 4, '#fdf8e8'); box(x + 4, y - 1, 2, 2, '#e5544e'); }
+    }
+    cx.globalAlpha = 1;
+  }
+
+  /* ================================================================ pins
+     A pin for every village, and a smaller one for everybody who is on a journey. */
+  var plates = new Map(), pins = [], PIN = ['..kkkkk..', '.krrrrsk.', 'krrkkkrsk', 'krkwwwkrk', 'krkwwwkrk', 'kqrkkkrrk', '.kqrrrrk.', '..kqrrk..', '...kqk...', '...kqk...', '....k....'], pinPic = null, pinTeal = null;
+  function plate(text, soft) {
+    var key = text + (soft ? 1 : 0) + dpr, c = plates.get(key), g, w, h = Math.round(24 * dpr);
+    if (c) return c;
+    if (plates.size > 120) plates.clear();
+    c = paper(1, 1); g = c.getContext('2d'); g.font = '400 ' + Math.round(15 * dpr) + 'px "Pixelify Sans", ui-monospace, monospace'; w = Math.ceil(g.measureText(text).width) + Math.round(16 * dpr);
+    c.width = w; c.height = h; g = c.getContext('2d'); g.fillStyle = '#1c1326'; g.fillRect(Math.round(2 * dpr), 0, w - Math.round(4 * dpr), h); g.fillRect(0, Math.round(2 * dpr), w, h - Math.round(4 * dpr));
+    g.fillStyle = soft ? '#35264a' : '#472560'; g.fillRect(Math.round(2 * dpr), Math.round(2 * dpr), w - Math.round(4 * dpr), h - Math.round(4 * dpr));
+    g.font = '400 ' + Math.round(15 * dpr) + 'px "Pixelify Sans", ui-monospace, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fdf8e8'; g.fillText(text, Math.round(8 * dpr), h / 2 + Math.round(0.5 * dpr));
+    plates.set(key, c); return c;
+  }
+  function listPins() {
+    var S = G.S, list = [];
+    (S.towns || []).forEach(function (t) {
+      var o = P.originOf(t.id), n = 0; S.people.forEach(function (p) { if (p.town === t.id && !p.at) n++; });
+      list.push({ x: o.x + t.camp.x + 0.5, y: o.y + t.camp.y + 0.5, name: t.name + ', ' + (n === 1 ? '1 person' : n + ' people'), town: t.id, war: !!G.warOf(t) });
+    });
+    (S.trips || []).forEach(function (t) { if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to)) return; list.push({ x: t.x, y: t.y, name: t.title || 'Travelers', small: true, trip: t.id, sail: t.sea, war: t.why === 'war' }); });
+    return list;
+  }
+  /* From space, towns close to each other share a pin. */
+  function gather(list) {
+    var out = [];
+    list.forEach(function (p) {
+      var q = toScreen(p.x, p.y), near = out.filter(function (o) { return Math.abs(o.gx - q.x) < 34 && Math.abs(o.gy - q.y) < 26; })[0];
+      if (!near) { p.gx = q.x; p.gy = q.y; p.more = 0; out.push(p); return; }
+      if (p.small) return;
+      if (near.small) { p.gx = q.x; p.gy = q.y; p.more = 0; out.splice(out.indexOf(near), 1, p); return; }
+      near.more++; if (p.town === G.focus) { near.x = p.x; near.y = p.y; near.town = p.town; near.name = p.name; }
+    });
+    out.forEach(function (p) { if (p.more) p.name = p.name.split(',')[0] + ' and ' + (p.more === 1 ? 'one more town' : p.more + ' more towns'); });
+    return out;
+  }
+  /* A way through the mountains: a thin line, light where it is open, broken where one walks under the rock. */
+  function drawPass(q) {
+    var a = toScreen(q.ends[0][0] + 0.5, q.ends[0][1] + 0.5), b = toScreen(q.ends[1][0] + 0.5, q.ends[1][1] + 0.5), n, i, w; if (!a.seen || !b.seen || q.left && !q.done) return; w = Math.max(1.5, Math.min(4, 1.2 / eye.s)); n = Math.max(1, Math.round(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / w));
+    for (i = 0; i <= n; i++) box(a.x + (b.x - a.x) * i / n - w / 2 - 1, a.y + (b.y - a.y) * i / n - w / 2 - 1, w + 2, w + 2, G.PAL.K); for (i = 0; i <= n; i++) if (q.k === 'pass' || i % 3 < 2) box(a.x + (b.x - a.x) * i / n - w / 2, a.y + (b.y - a.y) * i / n - w / 2, w, w, q.shut || !q.done ? G.PAL[3] : G.PAL.x);
+  }
+  function drawPins() {
+    var u = 2, bob, i, p, q, c, w, h, hot, named = [];
+    if (!pinPic) { pinPic = G.Px.rows(PIN).canvas(); pinTeal = G.Px.rows(PIN.map(function (r) { return r.replace(/r/g, 'F').replace(/q/g, 'D').replace(/s/g, 'H'); })).canvas(); }
+    pins = listPins();
+    if (curl() > 0.5) pins = gather(pins); else (G.S.passes || []).forEach(drawPass);
+    for (i = pins.length - 1; i >= 0; i--) {
+      p = pins[i]; q = toScreen(p.x, p.y); p.sx = q.x; p.sy = q.y; p.seen = q.seen && q.x > -30 && q.y > -30 && q.x < W + 30 && q.y < H + 40;
+      if (!p.seen) continue;
+      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small ? 1.5 : 3); u = p.small ? 1.5 : hot ? 2.5 : 2; w = 9 * u; h = 11 * u; c = p.small ? pinTeal : pinPic;
+      box(q.x - 4, q.y - 1, 8, 2, 'rgba(12,8,30,0.45)');
+      if (!(p.small && p.war)) cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
+      if (p.town !== undefined && G.flagPicOf && (c = G.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
+      if (p.war) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? -w / 2 : 7)) * dpr), Math.round((q.y - (p.small ? 24 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
+      if (((F.names !== false && (!p.small || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
+    }
+    writeNames(named);
+  }
+  /* The names of the pins. Two that would lie on each other step apart: below the pin, above it, or a line farther off. Near the edge a name moves in until all of it can be read, and a name is as good to click as its pin. */
+  function writeNames(list) {
+    var taken = pins.filter(function (p) { return p.seen; }).map(function (p) { return { x: p.sx - 9, y: p.sy - 22, w: 18, h: 22, p: p }; }), right = Math.min(W, midX * 2);
+    list.sort(function (a, b) { return (a.small ? 1 : 0) - (b.small ? 1 : 0); }).forEach(function (p) {
+      var c = plate(p.name, p.small), w = c.width / dpr, h = c.height / dpr, x = p.sx - w / 2, at = [5, -h - 32, h + 8, -h * 2 - 35, h * 2 + 11], i, y;
+      if (p.sx < right) x = Math.max(6, Math.min(right - w - 6, x));
+      for (i = 0; i < at.length; i++) { y = p.sy + at[i]; if (y > 4 && y + h < H - 4 && !taken.some(function (q) { return q.p !== p && x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h; })) break; }
+      if (i === at.length) y = p.sy + 5;
+      p.tag = { x: x, y: y, w: w, h: h, p: p }; taken.push(p.tag); cx.drawImage(c, Math.round(x * dpr), Math.round(y * dpr));
+    });
+  }
+  /* The line around the middle of the planet: fine dots that keep their places on the land, and its name once somebody has given it one. The key N hides both. */
+  function drawLine() {
+    var y = G.EQUATOR, k = curl(), step, i, q, n, best = null, l = G.S.line, c;
+    function dot(x, y, i) { box(x - 1.5, y - 0.5, 3, 3, 'rgba(28,19,38,0.62)'); box(x - 1, y - 1, 2, 2, i & 1 ? '#f7b538' : '#fde37a'); }
+    if (k > 0.5) { for (i = 0; i < 150; i++) { q = onBall(i / 150 * P.W, y); if (q.z < 0.03) continue; dot(midX + q.x, midY + q.y, i); if (!best || q.x > best.x) best = q; } if (best) { c = plate(l ? G.cap(l.name) : 'The equator', true); cx.drawImage(c, Math.round(Math.min((midX + best.x + 12) * dpr, W * dpr - c.width - 6)), Math.round((midY + best.y) * dpr - c.height / 2)); } return; }
+    step = Math.pow(2, Math.round(Math.log(9 * eye.s) / Math.LN2)); q = midY + (y - eye.y) / eye.s; if (q < -20 || q > H + 20) return; n = Math.ceil(W / (step / eye.s)) + 2; c = Math.floor((eye.x - midX * eye.s) / step);
+    for (i = 0; i < n; i++) dot(midX + ((c + i) * step - eye.x) / eye.s, q, c + i);
+    c = plate(l ? G.cap(l.name) + ', the equator' : 'The equator', true); cx.drawImage(c, Math.round(Math.max(12, midX - W * 0.36) * dpr), Math.round((q + 7) * dpr));
+  }
+  if (typeof window !== 'undefined') window.addEventListener('keydown', function (e) { if (F.on && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'n' || e.key === 'N') && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) F.names = F.names === false; });
+  /* How far a day's walk goes, or how long the way around is. */
+  function drawScale() {
+    var days = 1, w, x, y, c, text;
+    if (curl() > 0.5) { c = plate('365 days on foot, once around', true); cx.drawImage(c, Math.round(midX * dpr - c.width / 2), Math.round(Math.min(H - 34, midY + radius() + 22) * dpr)); return; }
+    if (P.STEP / eye.s > 170) days = P.STEP / eye.s > 400 ? 0.1 : 0.2;                                 // somebody walks about ten hours a day
+    while (P.STEP * days / eye.s < 45 && days < 400) days *= days === 1 ? 5 : 2;
+    w = P.STEP * days / eye.s; text = days === 0.1 ? 'One hour on foot' : days < 1 ? Math.round(days * 10) + ' hours on foot' : days === 1 ? 'One day on foot' : days + ' days on foot'; x = midX - w / 2; y = H - 26;
+    if (W < 820) y = H - 84;
+    box(x - 2, y - 2, w + 4, 8, '#1c1326'); box(x, y, w, 4, '#fdf8e8'); box(x, y - 4, 2, 12, '#fdf8e8'); box(x + w - 2, y - 4, 2, 12, '#fdf8e8');
+    c = plate(text, true); cx.drawImage(c, Math.round(midX * dpr - c.width / 2), Math.round((y - 32) * dpr));
+  }
+
+  /* ================================================================ moving about */
+  var fly = { on: false, t: 0, ms: 1, x0: 0, y0: 0, s0: 1, x1: 0, y1: 0, s1: 1, then: null }, spin = { x: 0, y: 0 };
+  var hand = { down: false, x: 0, y: 0, sx: 0, sy: 0, moved: false, at: 0 }, over = -1, old = null, wheelSum = 0, wheelAt = 0;
+  function aim(x, y, s, ms, then) {
+    fly.on = true; fly.t = 0; fly.ms = calm ? 1 : ms; fly.x0 = P.wrap(eye.x); fly.y0 = eye.y; fly.s0 = eye.s; fly.x1 = fly.x0 + P.dx(fly.x0, x); fly.y1 = y; fly.s1 = s; fly.then = then || null; spin.x = spin.y = 0;
+  }
+  function move(dt) {
+    var k, m, f;
+    if (fly.on) {
+      fly.t += dt; k = Math.min(1, fly.t / fly.ms); k = k * k * (3 - 2 * k); eye.s = fly.s0 * Math.pow(fly.s1 / fly.s0, k);
+      m = Math.abs(fly.s1 / fly.s0 - 1) < 0.02 ? k : (fly.s0 - eye.s) / (fly.s0 - fly.s1);           // so that the place under the pointer stays there
+      eye.x = P.wrap(fly.x0 + (fly.x1 - fly.x0) * m); eye.y = fly.y0 + (fly.y1 - fly.y0) * m;
+      if (fly.t >= fly.ms) { fly.on = false; f = fly.then; fly.then = null; if (f) f(); }
+    } else if (!hand.down && (Math.abs(spin.x) > 0.002 || Math.abs(spin.y) > 0.002)) {
+      eye.x = P.wrap(eye.x - spin.x * dt * eye.s); eye.y = hold(eye.y - spin.y * dt * eye.s); k = Math.exp(-dt / (curl() > 0.5 ? 700 : 220)); spin.x *= k; spin.y *= k;
+    }
+  }
+  function hold(y) { var e = curl() > 0.5 ? P.H * 0.06 : 40; return G.clamp(y, P.TOP + e, P.TOP + P.H - e); }
+  function turnBy(dx, dy) { eye.x = P.wrap(eye.x - dx * eye.s / (curl() > 0.5 ? Math.max(0.35, Math.cos(P.lat(eye.y))) : 1)); eye.y = hold(eye.y - dy * eye.s); }
+  function restAt() { var l = stops(), i, b = 0; for (i = 1; i < l.length; i++) if (Math.abs(Math.log(l[i] / (fly.on ? fly.s1 : eye.s))) < Math.abs(Math.log(l[b] / (fly.on ? fly.s1 : eye.s)))) b = i; return b; }
+  /* What place lies under a point of the screen? null beside the planet. */
+  function placeAt(px, py) {
+    var r, x, y, z, a, d;
+    if (curl() <= 0.5) return { x: P.wrap(eye.x + (px - midX) * eye.s), y: eye.y + (py - midY) * eye.s };
+    r = radius(); x = (px - midX) / r; y = (midY - py) / r; d = x * x + y * y; if (d >= 0.98) return null;
+    z = Math.sqrt(1 - d); a = P.lat(eye.y);
+    return P.at(P.lon(eye.x) + Math.atan2(x, z * Math.cos(a) - y * Math.sin(a)), Math.asin(y * Math.cos(a) + z * Math.sin(a)));
+  }
+
+  /* ---- what js/70-view.js calls; all places on the screen in CSS pixels ---- */
+  F.open = function (x, y, picture) {                                         // from close up out to the map
+    F.on = true; eye.x = P.wrap(x); eye.y = y; eye.s = CLOSE; hand.down = false; over = -1; refresh();
+    old = picture ? { cv: picture, t: 0, s: CLOSE } : null;
+    aim(x, hold(y), FLAT[0], 380);
+    G.emit('far', true);
+  };
+  function close(then) { F.on = false; old = null; G.emit('far', false); G.view.arrive(eye.x, eye.y, then); }
+  /* Comes down at a place; o.home: all the way to the usual size. */
+  F.land = function (x, y, o) { aim(x, y, CLOSE, G.clamp(500 + 260 * Math.log(eye.s / CLOSE), 500, 2600), function () { close(o); }); };
+  /* Up from here, across the planet, and down again at another place. */
+  F.land2 = function (x, y) {
+    var d = P.dist(eye.x, eye.y, x, y), s = G.clamp(d / Math.max(300, W * 0.7), 0.25, 3.6);
+    aim(eye.x + P.dx(eye.x, x) * 0.5, hold(eye.y + (y - eye.y) * 0.5), s, G.clamp(500 + d * 0.25, 700, 1500), function () { F.land(x, y, { home: true }); });
+  };
+  F.show = function (x, y) { aim(x, hold(y), Math.min(eye.s, 1), 900); };
+  F.zoomBy = function (steps, px, py) {
+    var l = stops(), i = restAt() + (steps < 0 ? 1 : -1) * Math.abs(steps), s, p, k;
+    if (px === undefined) { px = midX; py = midY; }
+    if (i >= l.length) i = l.length - 1;
+    p = placeAt(px, py) || { x: eye.x, y: eye.y };
+    if (i < 0) { k = CLOSE; aim(P.wrap(p.x - (px - midX) * k), p.y - (py - midY) * k, k, 420, function () { close(); }); return; }
+    s = l[i];
+    if (s > 4.4 || eye.s > 4.4) { if (steps > 0) aim(p.x, hold(p.y), s, 700); else aim(eye.x, G.clamp(eye.y, P.TOP + P.H * 0.2, P.TOP + P.H * 0.8), s, 800); }
+    else aim(P.wrap(p.x - (px - midX) * s), hold(p.y - (py - midY) * s), s, 260);
+  };
+  F.pan = function (dx, dy) { fly.on = false; turnBy(-dx, -dy); };
+  F.down = function (x, y) { hand.down = true; hand.moved = false; hand.x = hand.sx = x; hand.y = hand.sy = y; hand.at = performance.now(); if (!fly.then) fly.on = false; spin.x = spin.y = 0; };
+  F.drag = function (x, y) {
+    var now = performance.now(), dt;
+    if (!hand.down) { over = hit(x, y); return over >= 0 ? 'pointer' : 'grab'; }
+    if (!hand.moved && Math.abs(x - hand.sx) + Math.abs(y - hand.sy) < 6) return 'grab';
+    hand.moved = true; dt = Math.max(1, now - hand.at); hand.at = now; turnBy(x - hand.x, y - hand.y);
+    spin.x += ((x - hand.x) / dt - spin.x) * 0.4; spin.y += ((y - hand.y) / dt - spin.y) * 0.4; hand.x = x; hand.y = y;
+    return 'grabbing';
+  };
+  F.up = function (x, y) {
+    if (!hand.down) return;
+    hand.down = false; if (performance.now() - hand.at > 60) spin.x = spin.y = 0;
+    if (hand.moved) return;
+    var i = hit(x, y); spin.x = spin.y = 0;
+    if (i >= 0) { if (pins[i].trip && G.view.follow) G.view.follow(pins[i].trip); else F.land(pins[i].x, pins[i].y, { home: true, town: pins[i].town }); return; }
+    if (arguments[2] || (F.pick && F.pick(x, y))) return;                    // two fingers have come down, or somebody has clicked on a land
+    if (placeAt(x, y)) F.zoomBy(1, x, y);
+  };
+  F.wheel = function (d, x, y, at) {
+    if (d * wheelSum < 0 || at - wheelAt > 400) wheelSum = 0;
+    wheelSum += d; if (Math.abs(wheelSum) < 50 || at - wheelAt < 150) return;
+    F.zoomBy(wheelSum < 0 ? 1 : -1, x, y); wheelSum = 0; wheelAt = at;
+  };
+  F.pinch = function (from, to) { if (Math.abs(Math.log(to / from)) > 0.42) { F.zoomBy(to > from ? 1 : -1, midX, midY); return true; } return false; };
+  function hit(x, y) { for (var i = 0; i < pins.length; i++) if (pins[i].seen && Math.abs(x - pins[i].sx) < 15 && y > pins[i].sy - 28 && y < pins[i].sy + 30) return i; for (i = 0; i < pins.length; i++) { var t = pins[i].tag; if (t && x > t.x && x < t.x + t.w && y > t.y && y < t.y + t.h) return i; } return -1; }
+  function refresh() { pieces.forEach(function (p, key) { if (p.r <= 2 && P.dx(-200, P.wrap(p.x)) < 500 && P.dx(-200, P.wrap(p.x)) > -N * p.r && p.y < 300 && p.y > -300 - N * p.r) pieces.delete(key); }); }
+  G.on('trod', function (e) {                                                // somebody has seen something new: the map there is drawn again
+    var a = e.name.split(','), x = a[0] * P.CW, y = a[1] * P.CH;
+    pieces.forEach(function (p, key) { var size = N * p.r, dx = P.dx(P.wrap(p.x), x); if (dx > -P.CW && dx < size && y > p.y - P.CH && y < p.y + size) pieces.delete(key); });
+    skinAgain = true;
+  });
+  var skinAgain = false, skinAt = 0;
+  G.on('loaded', function () { skinFor = null; });
+
+  /* One frame of the far view. */
+  F.frame = function (ctx, w, h, ratio, dt, now, margin, season, still) {
+    var k;
+    cx = ctx; W = w / ratio; H = h / ratio; dpr = ratio; calm = still; clock += G.game && G.game.speed ? dt : dt * 0.3;
+    midX = W / 2 + (margin.left - margin.right) / 2; midY = H / 2 + (margin.top - margin.bottom) / 2;
+    mixPaints(G.yearQuarter ? G.yearQuarter() : season); turnSun(dt); move(dt); if (!F.on) return false;              // the season of the calendar, wherever the town in view may lie
+    if (skinAgain && now - skinAt > 6000 && round >= 4) { skinAgain = false; skinAt = now; round = 3; row = 0; }
+    k = curl(); cx.imageSmoothingEnabled = false;
+    weave(k > 0 ? 7 : 1.5);
+    if (k > 0) { drawSpace(); if (G.sky && G.sky.space) G.sky.space(cx, dpr, midX, midY, radius(), sunAt().lon - P.lon(eye.x)); drawSun(); drawMoon(false); drawOrbit(false); drawBall(1); if (G.sky && G.sky.shadow) G.sky.shadow(cx, dpr, midX, midY, radius(), toScreen); drawOrbit(true); drawMoon(true); }          // a comet and an eclipse can be seen from here, too: js/73-sky-view.js
+    if (k < 1) { drawMap(1 - k); if (k === 0) drawLife(); }
+    if (F.woe) F.woe(cx, { toScreen: toScreen, box: box, curl: k, dpr: dpr, W: W, H: H, clock: clock, eye: eye, sun: sunAt(), calm: calm });          // mountains that smoke: js/74-disaster-view.js
+    if (old) {                                                               // the last sight of life close up fades into the map
+      old.t += dt; if (old.t > 320) old = null;
+      else { var z = old.s / eye.s, a = 1 - old.t / 320; cx.globalAlpha = a; cx.drawImage(old.cv, Math.round(midX * dpr * (1 - z)), Math.round(midY * dpr * (1 - z)), Math.round(w * z), Math.round(h * z)); cx.globalAlpha = 1; }
+    }
+    if (G.EQUATOR !== undefined && F.names !== false) drawLine();
+    drawPins(); drawScale();
+    return true;
+  };
+  F.idle = function (ms) { mixPaints(G.yearQuarter ? G.yearQuarter() : G.date().season); weave(ms); };         // js/70-view.js lends its spare moments, so the planet is ready in time
+  F.eye = eye; F.placeAt = placeAt; F.pinAt = hit; F.aim = aim; F.pieces = pieces;          // for whoever paints on it: js/77-lands-view.js
+})();

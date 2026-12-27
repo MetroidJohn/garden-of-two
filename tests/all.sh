@@ -1,0 +1,62 @@
+#!/bin/bash
+# The full round: every test, a few at a time, the longest first. About ten minutes.
+#   bash tests/all.sh [folder for the logs] [how many at once, 3 without it] [only=part of a name]
+# Every test leaves <folder>/<name>.log and one line in <folder>/done. The script ends well only if all of them did.
+cd "$(dirname "$0")/.." || exit 1
+E=${1:-$(mktemp -d)}; N=${2:-3}; ONLY=${3#only=}; export WORLDS="$PWD/tests/worlds"; W=$WORLDS; mkdir -p "$E"; E=$(cd "$E" && pwd); rm -f "$E"/*.log "$E"/done; : > "$E/done"
+node tools/make-offline.js > "$E/make-offline.log" 2>&1
+one() { local n="$1" c="$2" t0=$(date +%s); timeout 240 bash -c "$c" > "$E/$n.log" 2>&1; echo "$n: exit $? ($(( $(date +%s) - t0 )) s)" >> "$E/done"; }
+while IFS='|' read -r n c; do [ -z "$n" ] && continue; [ -n "$ONLY" ] && [[ "$n" != *$ONLY* ]] && continue; while [ "$(jobs -rp | wc -l)" -ge "$N" ]; do wait -n; done; one "$n" "$c" < /dev/null & done <<LIST
+lands|node tests/lands-test.js
+lands-old|node tests/lands-test.js from=$W/y91a.txt
+heist|node tests/heist-test.js from=$W/w5.txt
+faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
+menu|node tests/menu-page.js $W/y91b.txt $E/menu.png
+gear|node tests/gear-test.js part=tools,carry,ways,leave,wait,old,save
+gear-sum|node tests/gear-test.js part=sum
+hints1|node tests/hints-test.js part=1/2 from=$W/y91b.txt
+hints2|node tests/hints-test.js part=2/2 from=$W/y91b.txt
+history|node tests/history-test.js years=36
+claude|node tests/claude-page.js
+town-tab|node tests/town-tab.js $W/y91b.txt $E/town.png
+grave|node tests/grave-page.js $W/y91b.txt $E/grave.png
+whisper|node tests/whisper-page.js $W/y91b.txt $E/whisper.png
+rest|node tests/rest-test.js from=$W/y91b.txt
+realms|node tests/realms-test.js seed=5 years=70 limit=45
+sky|node tests/sky-test.js
+switch|node tests/war-switch.js $W/f1.txt
+journey|node tests/year-jump.js $W/s2.txt 50 $E/journey
+idols|node tests/idols-test.js part=1
+causes|node tests/causes-test.js $W/s2.txt years=4 limit=25
+politics|node tests/politics-test.js seed=6 years=50 limit=45
+feuds|node tests/feuds-test.js from=$W/w5.txt years=6 limit=25 force=1
+ground|node tests/ground-test.js
+knowing|node tests/knowing-test.js from=$W/w5.txt years=8 limit=30
+w66|node tests/old-live.js $W/w66.txt
+speed|node tests/old-world.js $W/f7.txt $E/speed zoom=2
+trades-kinds|node tests/trades-test.js part=kinds world=$W/w5.txt
+trades-stops|node tests/trades-test.js part=stops,save world=$W/w5.txt
+scarce-old|node tests/scarce-test.js from=$W/w1.txt
+culture|node tests/culture-test.js from=$W/s7.txt years=8 limit=20
+climate-old|node tests/climate-test.js old=$W/s4.txt secs=15
+warsave|node tests/war-save.js $W/f1.txt years=3
+morals|node tests/morals-test.js seed=3 years=30 limit=30
+woes|node tests/woes-test.js
+passes|node tests/passes-test.js
+items|node tests/more-items-test.js
+works|node tests/works-test.js from=$W/w5.txt years=3 limit=30
+page|node tests/real-page.js
+goals|node tests/goals-test.js
+offline|node tests/offline.js
+save|node tests/save-test.js 10
+climate|node tests/climate-test.js
+nature|node tests/nature-test.js
+y30|node tests/old-live.js $W/y30.txt
+dream|node tests/dream-test.js
+under|node tests/under-test.js
+talk|node tools/talk-check.js
+sense|node tests/sense-test.js
+catalog|node tools/check-catalog.js
+brain|node tests/brain-test.js
+LIST
+wait; n=$(wc -l < "$E/done"); bad=$(grep -vc "exit 0 " "$E/done"); grep -v "exit 0 " "$E/done"; echo "$((n - bad)) of $n passed. The logs are in $E"; [ "$bad" = 0 ]

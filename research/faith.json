@@ -1,0 +1,34 @@
+{
+  "shrine": {
+    "uses": { "stone": 5, "flower": 2 },
+    "with": ["digging_stick"],
+    "at": null,
+    "needs": ["painted_rock"],
+    "makes": 1,
+    "spark": "My feet keep bringing me back to this one spot. If stones stood here, others would stop too.",
+    "does": "Gives the big questions a quiet place to sit down.",
+    "how": "Rough stones were chosen with care, set upright in dug holes and wedged with smaller ones, in the same age that first laid flowers in graves.",
+    "when": "about 11,000 to 13,000 years ago",
+    "src": [
+      "https://library.biblicalarchaeology.org/sidebar/desert-shrines-dedicated-to-imageless-gods/",
+      "https://www.smithsonianmag.com/smart-news/9000-year-old-almost-intact-shrine-discovered-in-jordan-desert-180979635/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3718103"
+    ]
+  },
+  "temple": {
+    "uses": { "brick": 8, "stone": 6, "log": 3 },
+    "with": ["stone_axe"],
+    "at": null,
+    "needs": ["shrine"],
+    "makes": 1,
+    "spark": "It rained on us at the shrine last night and nobody went home. A place like that should have a roof.",
+    "does": "A roof over the quiet, with room for everyone.",
+    "how": "At Eridu in Iraq a small room of mud brick was built with a niche and a table, and each later temple rose on the ruins of the one before.",
+    "when": "about 7,000 years ago",
+    "src": [
+      "https://dome.mit.edu/handle/1721.3/18569",
+      "https://www.worldhistory.org/eridu/",
+      "https://www.ebsco.com/research-starters/history/ubaid-culture-mesopotamia"
+    ]
+  }
+}

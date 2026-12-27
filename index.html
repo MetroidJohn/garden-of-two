@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Garden of two</title>
+<meta name="claude:search" content="A small 8-bit world that begins with one man and one woman in a garden, with nothing but their hands. You watch them get ideas, gather the parts, make tools, build homes, fall in love and raise children, and climb over generations from a rock knife to a rocket. Every invention goes into a picture book with the date it was made, who made it and what it led to. Pixel art in deep plum, fig pink and gold; a life simulation, god game or civilization game that plays itself.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2c1b33">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="world" aria-label="The garden and everyone in it. Drag to look around, click anyone or anything to learn about it."></canvas>
+<div id="ui">
+  <h1 class="first-words">Garden of Two</h1>
+  <noscript><p class="first-words">This world needs JavaScript to grow. Please turn it on and open the page again.</p></noscript>
+</div>
+
+<script src="js/00-core.js"></script>
+<script src="js/10-catalog.js"></script>
+<script src="js/11-recipes.js"></script>
+<script src="js/12-forms.js"></script>
+<script src="js/12-forms-1.js"></script>
+<script src="js/12-forms-2.js"></script>
+<script src="js/13-more-items.js"></script>
+<script src="js/14-nature-items.js"></script>
+<script src="js/15-planet.js"></script>
+<script src="js/20-world.js"></script>
+<script src="js/21-climate.js"></script>
+<script src="js/22-disasters.js"></script>
+<script src="js/23-disaster-words.js"></script>
+<script src="js/26-nature.js"></script>
+<script src="js/27-woods.js"></script>
+<script src="js/28-history.js"></script>
+<script src="js/30-people.js"></script>
+<script src="js/25-passes.js"></script>
+<script src="js/35-brain.js"></script>
+<script src="js/38-knowing.js"></script>
+<script src="js/39-sky.js"></script>
+<script src="js/40-mind.js"></script>
+<script src="js/24-ground.js"></script>
+<script src="js/41-digging.js"></script>
+<script src="js/42-under.js"></script>
+<script src="js/43-gear.js"></script>
+<script src="js/44-hints.js"></script>
+<script src="js/45-talk.js"></script>
+<script src="js/46-talk-weather.js"></script>
+<script src="js/46-talk-1.js"></script>
+<script src="js/46-talk-2.js"></script>
+<script src="js/46-talk-4.js"></script>
+<script src="js/46-talk-5.js"></script>
+<script src="js/46-talk-8.js"></script>
+<script src="js/46-talk-6.js"></script>
+<script src="js/46-talk-7.js"></script>
+<script src="js/46-talk-sky.js"></script>
+<script src="js/46-talk-goals.js"></script>
+<script src="js/46-talk-trades.js"></script>
+<script src="js/46-talk-gear.js"></script>
+<script src="js/46-talk-woe.js"></script>
+<script src="js/46-talk-nature.js"></script>
+<script src="js/46-talk-scarce.js"></script>
+<script src="js/47-faith.js"></script>
+<script src="js/47-idols.js"></script>
+<script src="js/48-voyage.js"></script>
+<script src="js/46-talk-morals.js"></script>
+<script src="js/46-talk-dig.js"></script>
+<script src="js/49-deciding.js"></script>
+<script src="js/49-feuds.js"></script>
+<script src="js/49-goals.js"></script>
+<script src="js/49-ideals.js"></script>
+<script src="js/49-morals.js"></script>
+<script src="js/49-laws.js"></script>
+<script src="js/49-persuade.js"></script>
+<script src="js/49-war.js"></script>
+<script src="js/49-realms.js"></script>
+<script src="js/49-lands.js"></script>
+<script src="js/49-scarce.js"></script>
+<script src="js/49-thieves.js"></script>
+<script src="js/49-ways.js"></script>
+<script src="js/49-works.js"></script>
+<script src="js/49-trades.js"></script>
+<script src="js/50-sim.js"></script>
+<script src="js/50-things.js"></script>
+<script src="js/60-art.js"></script>
+<script src="js/61-art-samples.js"></script>
+<script src="js/61-icons-raw1.js"></script>
+<script src="js/61-icons-raw2.js"></script>
+<script src="js/61-icons-A.js"></script>
+<script src="js/61-icons-B.js"></script>
+<script src="js/61-icons-C.js"></script>
+<script src="js/61-icons-D.js"></script>
+<script src="js/61-icons-E.js"></script>
+<script src="js/61-icons-F.js"></script>
+<script src="js/61-icons-G.js"></script>
+<script src="js/61-icons-H.js"></script>
+<script src="js/61-icons-ground.js"></script>
+<script src="js/61-icons-I.js"></script>
+<script src="js/61-icons-ui.js"></script>
+<script src="js/61-icons-faith.js"></script>
+<script src="js/61-icons-morals.js"></script>
+<script src="js/61-icons-sea.js"></script>
+<script src="js/61-icons-sky.js"></script>
+<script src="js/61-icons-war.js"></script>
+<script src="js/61-icons-trades.js"></script>
+<script src="js/61-icons-sides.js"></script>
+<script src="js/61-icons-weather.js"></script>
+<script src="js/61-icons-more.js"></script>
+<script src="js/61-icons-scarce.js"></script>
+<script src="js/62-people-art.js"></script>
+<script src="js/63-nature-art.js"></script>
+<script src="js/63-young-art.js"></script>
+<script src="js/64-ground.js"></script>
+<script src="js/65-builds-1.js"></script>
+<script src="js/65-builds-2.js"></script>
+<script src="js/65-builds-3.js"></script>
+<script src="js/65-builds-4.js"></script>
+<script src="js/65-builds-5.js"></script>
+<script src="js/65-builds-6.js"></script>
+<script src="js/65-builds-7.js"></script>
+<script src="js/65-builds-11.js"></script>
+<script src="js/65-builds-8.js"></script>
+<script src="js/65-builds-9.js"></script>
+<script src="js/65-builds-10.js"></script>
+<script src="js/65-builds-13.js"></script>
+<script src="js/66-animal-art.js"></script>
+<script src="js/65-builds-12.js"></script>
+<script src="js/70-view.js"></script>
+<script src="js/71-society-view.js"></script>
+<script src="js/71-trades-view.js"></script>
+<script src="js/73-weather-view.js"></script>
+<script src="js/72-far.js"></script>
+<script src="js/73-sky-view.js"></script>
+<script src="js/75-sound.js"></script>
+<script src="js/74-disaster-view.js"></script>
+<script src="js/77-nature-view.js"></script>
+<script src="js/77-lands-view.js"></script>
+<script src="js/80-claude.js"></script>
+<script src="js/76-mine-view.js"></script>
+<script src="js/77-under-view.js"></script>
+<script src="js/78-gear-view.js"></script>
+<script src="js/90-ui.js"></script>
+<script src="js/91-society-ui.js"></script>
+<script src="js/92-trades-ui.js"></script>
+<script src="js/92-gear-ui.js"></script>
+<script src="js/99-main.js"></script>
+</body>
+</html>

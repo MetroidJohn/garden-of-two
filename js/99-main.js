@@ -1,0 +1,152 @@
+/* Garden of Two — starting up, the clock, and keeping the world safe.
+   The world only moves while this page is open and in sight. Close it, and everybody stands still until you come back. */
+(function () {
+  'use strict';
+  var C = G.C, cost = 0.35, share = 0.6, skip = 0, meter = { t: 0, cal: 0, rate: 0, S: null }, owed = 0, last = 0, savedAt = 0, saveSoon = 0, size = 0, sizeAt = 0, ready = false;
+
+  function seed() { try { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] & 0x7fffffff; } catch (e) { return (performance.now() * 1000) & 0x7fffffff; } }
+  function names() { var n = G.names || { f: ['Wren'], m: ['Ash'] }, r = G.seeded(seed()); return { her: n.f[Math.floor(r() * n.f.length)], him: n.m[Math.floor(r() * n.m.length)] }; }
+  function summary() {
+    var d = G.date(), first = G.S.people.filter(function (p) { return p.from === 'garden'; }).concat(G.S.gone.filter(function (p) { return p.from === 'garden'; }));
+    return { year: d.year, day: d.day, season: d.season, people: G.S.people.length, inventions: Object.keys(G.S.firsts || G.S.known).length, names: first.length ? first.map(function (p) { return p.name; }) : G.S.people.slice(0, 2).map(function (p) { return p.name; }), bytes: game.bytes() };
+  }
+
+  var game = G.game = {
+    speed: 1, flow: 1, state: 'title', hasSave: null, suggested: names(), savedAt: 0, trip: null,
+
+    /* flow: how many days of the calendar pass with every day that is lived. More than one and time flies: js/00-core.js turns the pages at midnight. */
+    setSpeed: function (n, flow) {
+      if (game.trip) game.stay();
+      n = [0, 1, 3, 10, 30].indexOf(n) >= 0 ? n : 1; flow = n ? flow || 1 : game.flow; if (n === game.speed && flow === game.flow) return;
+      if (n === 0) game.save(); game.speed = n; game.flow = flow; if (G.S) G.S.flow = flow; G.emit('game');
+    },
+
+    /* Off to another year: time runs as fast as this computer can live it, slows down before the end and stops on the first day of that year. Nobody is skipped or put
+       to sleep. Everybody lives, thinks and learns on the way: eight days of every year, or every single one of them if whole is true. */
+    travel: function (year, whole) {
+      var now = G.S && G.date(); year = Math.floor(+year); if (!now || game.state !== 'playing' || !(year > now.year) || year > 9999) return false;
+      game.trip = { to: year, at: (year - 1) * C.YEAR, whole: !!whole, run: 0, year: now.year, day: now.day, from: G.calDay(now.days), tick: G.S.tick, people: G.S.people.map(function (p) { return p.id; }), gone: G.S.gone.length, towns: G.S.towns.length, era: G.era().id };
+      game.speed = 30; game.flow = 1; owed = 0; G.emit('game'); return true;
+    },
+    /* Here is fine: back to ordinary time. */
+    stay: function (there) { var t = game.trip; if (!t) return; game.trip = null; game.speed = 1; game.flow = 1; owed = 0; G.S.flow = 1; t.end = G.S.tick; t.there = !!there; game.save(); G.emit('game'); G.emit('trip', t); },
+    /* How long it would take, in seconds, give or take: this computer knows by now how long a tick takes it. */
+    guess: function (year, whole) {
+      var c = G.S ? (year - 1) * C.YEAR - G.calShown() : 0, t = game.trip, d = whole ? c : c / C.LEAP + 3, y = c / C.YEAR, g = Math.min(1.1, 0.011 * y), more = g > 0.01 ? (Math.exp(g) - 1) / g : 1;             // more people on the way, and more to do for them
+      if (t && t.run > 5000 && meter.rate > 0 && c > C.LEAP * 4) return Math.max(1, (c / meter.rate) * more + 2);                    // on the way it is no guess anymore
+      return Math.max(3, d * C.DAY * cost / 1000 / share * more + 3);
+    },
+    /* How fast the calendar really runs just now, in days a second, measured over the last few seconds; 0 while it stands still or nobody knows yet. */
+    rate: function () { return game.state === 'playing' && (game.speed > 0 || game.trip) ? meter.rate : 0; },
+
+    /* Begin: the land behind the title is the land they get. */
+    start: function (o) {
+      o = o || {};
+      G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him });
+      enter();
+    },
+    /* Continue, or take the world back from another window. */
+    resume: function () { if (game.state === 'elsewhere') { game.state = 'title'; look().then(enter); return; } enter(); },
+    /* A fresh start. The panels have already asked; the old world is let go here. */
+    restart: function () {
+      if (G.claude && G.claude.forget) G.claude.forget(); else try { localStorage.removeItem('garden-of-two'); } catch (e) { }
+      size = 0; game.trip = null; game.state = 'title'; game.hasSave = false; game.speed = 1; game.flow = 1; game.suggested = names();
+      backdrop(); G.emit('game');
+    },
+
+    save: function () {
+      if (game.state !== 'playing' || !G.S) return Promise.resolve(false);
+      var text = G.pack(), s; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
+      return Promise.resolve(G.claude && G.claude.keep ? G.claude.keep(text, s) : keepHere(text, s)).then(function (r) { game.savedAt = Date.now(); G.emit('saved'); return r; }, function () { return false; });
+    },
+    exportText: function () { return G.pack(); },
+    importText: function (text) {
+      try { G.unpack(text); } catch (e) { throw new Error(/Garden of Two/.test(e.message) ? e.message : 'This file could not be read. It may not be a saved garden.'); }
+      size = text.length; sizeAt = performance.now(); game.hasSave = summary(); enter();      // the size of this world, not of the one before it
+      return true;
+    },
+    bytes: function () { if (!G.S) return 0; if (!size || performance.now() - sizeAt > 60000) { size = G.pack().length; sizeAt = performance.now(); } return size; }
+  };
+  function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
+  function keepHere(text, s) { try { localStorage.setItem('garden-of-two', JSON.stringify({ text: text, summary: s, savedAt: Date.now() })); return true; } catch (e) { return false; } }
+  function findHere() { try { return JSON.parse(localStorage.getItem('garden-of-two')) || false; } catch (e) { return false; } }
+
+  function enter() {
+    game.state = 'playing'; owed = 0; if (!game.speed) game.speed = 1; G.S.flow = game.flow;
+    if (G.claude) {
+      if (G.claude.claim) G.claude.claim();
+      if (G.claude.dream && (!G.claude.enabled || G.claude.enabled())) Promise.resolve(G.claude.dream()).catch(function () { });     // straight from the click, once
+    }
+    if (G.view) G.view.home();
+    G.emit('game');
+    saveSoon = performance.now() + 4000;
+  }
+
+  /* What is seen behind the title: their own world if there is one, otherwise a new garden waiting for them. */
+  function backdrop() {
+    G.newWorld({ seed: seed(), her: game.suggested.her, him: game.suggested.him });
+    if (G.view) { var c = G.S.map.camp; G.view.goTo(c.x + 0.5, c.y - 1, { ms: 0 }); }
+  }
+  function look() {
+    var found = G.claude && G.claude.find ? G.claude.find() : Promise.resolve(findHere());
+    return Promise.resolve(found).catch(function () { return false; }).then(function (w) {
+      if (game.state !== 'title') return;
+      if (w && w.text) {
+        try { G.unpack(w.text); size = w.text.length; sizeAt = performance.now(); game.hasSave = summary(); game.savedAt = w.savedAt || 0; if (G.view) { var c = G.S.map.camp; G.view.goTo(c.x + 0.5, c.y - 1, { ms: 0 }); } }
+        catch (e) { game.hasSave = false; game.broken = true; backdrop(); }
+      } else game.hasSave = false;
+      G.emit('game');
+    });
+  }
+
+  /* ---- the clock ---- */
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(200, now - last), until, soon, start, n;
+    last = now;
+    if (!ready || !G.S) return;
+    measure(now);
+    if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) game.save(); }
+    else if (game.state === 'playing' && game.speed > 0) {
+      owed += dt / 1000 * C.TPS * game.speed;
+      owed = Math.min(owed, 60); start = performance.now(); n = 0; until = start + (game.speed >= 10 ? Math.max(13, Math.min(42, dt * 0.6)) : 9);                          // the speeds keep their word as long as the computer can; a slow one gets a slower world, never a stuttering one
+      while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
+      if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
+      soon = saveSoon && now > saveSoon;
+      if (soon || now - savedAt > (size > 400000 ? 150000 : 60000)) game.save();
+    }
+    if (game.speed >= 30 && dt > 26 && !(skip ^= 1)) return;                           // at the highest speeds every second picture will do, and the time goes to those who live in it
+    if (G.view) G.view.draw(Math.min(1, owed), now);
+  }
+  function measure(now) {
+    var c = G.calShown(), d; if (meter.S !== G.S || c < meter.cal || meter.mode !== game.speed + '/' + game.flow + '/' + !!game.trip) { meter = { t: now, cal: c, rate: 0, S: G.S, mode: game.speed + '/' + game.flow + '/' + !!game.trip }; return; }
+    d = now - meter.t; if (d < 1200) return; meter.rate = meter.rate ? meter.rate * 0.6 + (c - meter.cal) / d * 1000 * 0.4 : (c - meter.cal) / d * 1000; meter.t = now; meter.cal = c;
+  }
+  /* One picture's worth of a journey through time. S.flow says how many days of the calendar the next midnight turns: many on the way, fewer and fewer at the end. */
+  function travel(dt) {
+    var S = G.S, t = game.trip, left = t.at - G.calDay(Math.floor(S.tick / C.DAY)), k, soft, start, until, n = 0;
+    if (left <= 1e-6) { game.stay(true); return; }
+    S.flow = t.whole ? 1 : left <= 1.5 ? Math.max(1, left) : left > C.LEAP * 2 ? C.LEAP : Math.min(C.LEAP, Math.max(1, Math.round(left * 0.5)));
+    t.run += dt; k = Math.min(1, t.run / 2600); soft = Math.min(1, 0.12 + left / (t.whole ? 24 : C.LEAP * 2.4));       // off gently, and gently to a stop
+    owed = Math.min(owed + dt / 1000 * C.TPS * (12 + 588 * k * k) * soft, 900); start = performance.now(); until = start + (7 + 19 * k) * (0.4 + 0.6 * soft);
+    while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
+    if (n > 3) { cost = cost * 0.94 + (performance.now() - start) / n * 0.06; if (k >= 1 && soft >= 1) share = G.clamp(share * 0.97 + (performance.now() - start) / Math.max(1, dt) * 0.03, 0.2, 0.95); }
+  }
+  function important() { if (game.state === 'playing' && !saveSoon) saveSoon = performance.now() + (size > 400000 ? 50000 : 12000); }
+
+  function boot() {
+    var canvas = document.getElementById('world');
+    ['new', 'birth', 'death', 'love', 'dream'].forEach(function (e) { G.on(e, important); });
+    G.on('elsewhere', function () { if (game.state === 'playing') { game.state = 'elsewhere'; G.emit('game'); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) game.save(); else last = performance.now(); });
+    window.addEventListener('pagehide', function () { game.save(); if (G.claude && G.claude.release) G.claude.release(); });
+    if (G.view) G.view.init(canvas);
+    if (G.claude && G.claude.init) G.claude.init();
+    backdrop();
+    if (G.ui) G.ui.init();
+    ready = true;
+    look();
+    requestAnimationFrame(function (now) { last = now; frame(now); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

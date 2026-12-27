@@ -1,0 +1,328 @@
+{
+ "leaf_bed": {
+  "uses": {
+   "leaf": 5,
+   "fiber": 2
+  },
+  "with": [],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The ground has a stone for every one of my bones. Leaves do not.",
+  "does": "Something soft between you and the cold ground.",
+  "how": "Sleepers in a South African cave laid thick layers of grass over ash, which kept crawling insects away.",
+  "when": "about 200,000 years ago",
+  "src": []
+ },
+ "lean_to": {
+  "uses": {
+   "stick": 6,
+   "leaf": 6,
+   "cord": 2
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [
+   "leaf_bed"
+  ],
+  "makes": 1,
+  "spark": "The rain found me in the middle of a good dream. A fallen branch kept the dry spot under it dry.",
+  "does": "Keeps rain and wind off two sleepers.",
+  "how": "Branches of willow and oak were set in the ground beside a lake, leaned together and covered with grass and leaves.",
+  "when": "about 23,000 years ago",
+  "src": []
+ },
+ "hut": {
+  "uses": {
+   "stick": 8,
+   "clay": 5,
+   "reed": 5
+  },
+  "with": [
+   "hand_axe"
+  ],
+  "at": null,
+  "needs": [
+   "lean_to"
+  ],
+  "makes": 1,
+  "spark": "The wind walks straight in one side and out the other. My muddy hands dried hard as rock today.",
+  "does": "A warm, dry home for a whole family.",
+  "how": "Sticks were woven between posts like a basket, then plastered with clay mixed with straw, under a roof of reeds.",
+  "when": "at least 6,000 years ago",
+  "src": []
+ },
+ "pot": {
+  "uses": {
+   "clay": 2,
+   "sand": 1
+  },
+  "with": [
+   "stone"
+  ],
+  "at": "campfire",
+  "needs": [],
+  "makes": 1,
+  "spark": "I dropped a lump of clay in the fire. This morning it is hard, and rain sits in it.",
+  "does": "Holds water, cooks supper, keeps things safe.",
+  "how": "Coils of clay mixed with sand or grit were pressed together, smoothed with a pebble and hardened in an open fire.",
+  "when": "about 20,000 years ago",
+  "src": []
+ },
+ "kiln": {
+  "uses": {
+   "clay": 6,
+   "stone": 6
+  },
+  "with": [
+   "digging_stick"
+  ],
+  "at": null,
+  "needs": [
+   "pot"
+  ],
+  "makes": 1,
+  "spark": "Half my pots cracked in the open fire. The heat keeps running away. I want to shut it in.",
+  "does": "A fire hot enough to turn clay to stone.",
+  "how": "Pots were stacked in a clay chamber above the fire, so they baked in even heat, away from the flames.",
+  "when": "about 8,000 years ago",
+  "src": []
+ },
+ "charcoal": {
+  "uses": {
+   "log": 2
+  },
+  "with": [],
+  "at": "kiln",
+  "needs": [],
+  "makes": 3,
+  "spark": "The wood that got no air did not burn away. It went black and light, and it burns hotter than ever.",
+  "does": "Burns far hotter than wood.",
+  "how": "Wood was stacked, covered with earth and left to smolder with hardly any air, until only black charcoal remained.",
+  "when": "at least 7,000 years ago",
+  "src": []
+ },
+ "brick": {
+  "uses": {
+   "clay": 2,
+   "sand": 1
+  },
+  "with": [],
+  "at": "kiln",
+  "needs": [],
+  "makes": 3,
+  "spark": "Every pot is a different shape. If I bake plain blocks, all the same, they will sit on each other.",
+  "does": "Strong blocks that rain cannot melt.",
+  "how": "Clay was pressed into a wooden frame, dried in the sun and then baked in a kiln until it rang when struck.",
+  "when": "about 6,000 years ago",
+  "src": []
+ },
+ "potters_wheel": {
+  "uses": {
+   "log": 1,
+   "stone": 1,
+   "clay": 1
+  },
+  "with": [
+   "stone_axe"
+  ],
+  "at": null,
+  "needs": [
+   "kiln"
+  ],
+  "makes": 1,
+  "spark": "I keep walking around this pot to reach the other side. The pot could do the walking.",
+  "does": "Makes round, even pots in no time.",
+  "how": "A heavy disc turned on a pivot let the potter shape wet clay with both hands while it spun.",
+  "when": "about 6,000 years ago",
+  "src": []
+ },
+ "storage_jar": {
+  "uses": {
+   "clay": 3
+  },
+  "with": [
+   "potters_wheel"
+  ],
+  "at": "kiln",
+  "needs": [],
+  "makes": 1,
+  "spark": "Mice in the baskets, damp in the sacks. I want something tall, hard and shut.",
+  "does": "Keeps grain, oil and water safe for months.",
+  "how": "Great jars were built from rings of clay, fired in a kiln and closed with a lid, for grain, oil or wine.",
+  "when": "about 8,000 years ago",
+  "src": []
+ },
+ "well": {
+  "uses": {
+   "stone": 8,
+   "cord": 2,
+   "log": 1
+  },
+  "with": [
+   "digging_stick",
+   "basket"
+  ],
+  "at": null,
+  "needs": [
+   "pot"
+  ],
+  "makes": 1,
+  "spark": "I dug for roots and my hole filled up with water. We have been walking to the river all this time.",
+  "does": "Fresh water, right beside the homes.",
+  "how": "On Cyprus people cut round shafts many meters down into soft rock with stone and antler tools, until water seeped in.",
+  "when": "about 10,000 years ago",
+  "src": []
+ },
+ "brick_house": {
+  "uses": {
+   "brick": 8,
+   "log": 3,
+   "clay": 3
+  },
+  "with": [
+   "stone_axe"
+  ],
+  "at": null,
+  "needs": [
+   "hut"
+  ],
+  "makes": 1,
+  "spark": "A corner of our wall washed away again. These little blocks do not mind the rain at all.",
+  "does": "A house the wind cannot get into.",
+  "how": "In the cities of the Indus, walls of same-sized baked bricks were laid in rows with mud between them.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "stone_path": {
+  "uses": {
+   "stone": 8,
+   "sand": 2
+  },
+  "with": [
+   "sledge"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "Three steps out of the door and I am up to my ankles in mud. The flat stones by the river stay clean.",
+  "does": "Dry feet and faster walking.",
+  "how": "Flat stones were laid close together on a bed of sand or gravel, so carts and feet did not sink in.",
+  "when": "about 6,000 years ago",
+  "src": []
+ },
+ "bathhouse": {
+  "uses": {
+   "brick": 6,
+   "stone": 4,
+   "pitch": 2
+  },
+  "with": [
+   "digging_stick"
+  ],
+  "at": null,
+  "needs": [
+   "soap",
+   "well"
+  ],
+  "makes": 1,
+  "spark": "One warm pot of water between nine of us, and I am always the ninth. I want to sit in it.",
+  "does": "Warm, clean water for everyone.",
+  "how": "The Great Bath of Mohenjo-daro was built of tightly fitted bricks and sealed with natural tar to hold water.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "glass": {
+  "uses": {
+   "sand": 2,
+   "ash": 1,
+   "charcoal": 1
+  },
+  "with": [
+   "crucible"
+  ],
+  "at": "forge",
+  "needs": [],
+  "makes": 2,
+  "spark": "The sand under the fire has gone shiny and hard. I can see my finger through it.",
+  "does": "Hard, clear, and lets the light through.",
+  "how": "Sand was melted together with the ash of plants, which makes it melt at a heat a good furnace can reach.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "glass_window": {
+  "uses": {
+   "glass": 2,
+   "plank": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I can have the light or I can have the warm. Every day I open the shutter and choose.",
+  "does": "Lets light in and keeps the cold out.",
+  "how": "Roman glassmakers spread hot glass into small, greenish panes, which were set in frames of wood or bronze.",
+  "when": "about 2,000 years ago",
+  "src": []
+ },
+ "timber_house": {
+  "uses": {
+   "plank": 6,
+   "nails": 2,
+   "brick": 4
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [
+   "brick_house"
+  ],
+  "makes": 1,
+  "spark": "There are six of us in one room, and all of us snore. If the walls were lighter, we could build up.",
+  "does": "Two floors, a steep roof, room for six.",
+  "how": "Heavy beams were cut to lock into one another as a frame, and the gaps between were filled with brick or clay.",
+  "when": "about 2,000 years ago",
+  "src": []
+ },
+ "bridge": {
+  "uses": {
+   "plank": 6,
+   "log": 4,
+   "cord": 3
+  },
+  "with": [
+   "bronze_tools"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The best berries are always on the other side, and my knees remember every crossing.",
+  "does": "Crosses the river with dry feet.",
+  "how": "Rows of oak posts were driven into the bed of a lake or river, and planks were laid along the top of them.",
+  "when": "about 3,500 years ago",
+  "src": []
+ },
+ "statue": {
+  "uses": {
+   "stone": 6
+  },
+  "with": [
+   "bronze_tools"
+  ],
+  "at": null,
+  "needs": [
+   "painted_rock"
+  ],
+  "makes": 1,
+  "spark": "There is somebody in this rock. I can see the shoulder already.",
+  "does": "A face that will still be here when we are gone.",
+  "how": "A block of limestone was carved with stone tools into a man of full height, with eyes of black volcanic glass.",
+  "when": "about 11,000 years ago",
+  "src": []
+ }
+}

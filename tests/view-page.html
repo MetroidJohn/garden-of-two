@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View test</title>
+<!-- The display on its own, with the ready-made village from tests/fixture.js and a tiny stand-in for the simulation that keeps people busy.
+     Options in the address: day, t, late=1, sky, zoom, x, y, crowd=1 (45 people, 60 buildings, 1000 plants), still=1, speed, out=1 (vehicles leave), pick=person:12
+     From a script: window.ready is true once the first frames are drawn; see tests/view-shots.js. -->
+<style>
+  @font-face { font-family: 'Pixelify Sans'; font-weight: 600; src: url(../fonts/pixelify-600.woff2) format('woff2'); }
+  html, body { height: 100%; margin: 0; background: #12262c; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="world"></canvas>
+<script>
+  /* The same files, in the same order, as index.html, without the panels, the link to Claude and the real start. Missing ones are skipped. */
+  ('00-core 10-catalog 11-recipes 12-forms 60-art 61-art-samples 61-icons-raw1 61-icons-raw2 61-icons-A 61-icons-B 61-icons-C 61-icons-D 61-icons-E 61-icons-F 61-icons-G 61-icons-H 61-icons-I 61-icons-ui ' +
+   '62-people-art 63-nature-art 64-ground 65-builds-1 65-builds-2 65-builds-3 65-builds-4 66-animal-art 70-view 75-sound').split(' ').forEach(function (f) { document.write('<script src="../js/' + f + '.js"><\/script>'); });
+  document.write('<script src="fixture.js"><\/script>');
+</script>
+<script src="view-sim.js"></script>
+</body>
+</html>

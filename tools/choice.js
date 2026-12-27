@@ -1,0 +1,5 @@
+/* do people choose well? node tools/choice.js js <seed> [years=40] : how much an idea helped, and how far off they were in guessing it */
+const path = require('path'), fs = require('fs'), J = path.resolve(process.argv[2]); for (const f of fs.readdirSync(J).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(J, f));
+G.newWorld({ seed: process.argv[3] * 7919, her: 'Wren', him: 'Ash' }); G.S.flow = G.C.LEAP; const Y = +(process.argv[4] || 40), c0 = process.cpuUsage().user; let n = 0, sum = 0; const then = G.noteThen; G.noteThen = (id, s) => { n++; sum += s === 'It helped.' ? 1 : /little/.test(s) ? 0.5 : 0; if (then) then(id, s); }; let joy = 0, j = 0;
+while (G.date().year < Y && process.cpuUsage().user - c0 < 75e6) { for (let i = 0; i < 240; i++) G.tick(); G.S.people.forEach(p => { if (G.age(p) > 12) { j++; joy += Object.values(p.bother).reduce((a, b) => a + b, 0); } }); }
+console.log(`seed ${process.argv[3]}, year ${G.date().year}: ${n} ideas judged, helped ${(sum / n * 100).toFixed(1)}%, bothers left per person ${(joy / j).toFixed(1)}, ${Object.keys(G.S.known).length} things known, ${G.S.people.length} people`);

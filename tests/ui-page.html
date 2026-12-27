@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Panels test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The panels on their own, without js/99-main.js. tests/ui-stage.js sets up a world and a stand-in game and calls G.ui.init().
+     Options in the address:
+       world=village (tests/fixture.js, the default) | start (the first minute) | late (everything invented, 60 people) | real (the real simulation, years=12 seed=3)
+       state=title save=no|yes|looking, state=elsewhere, claude=off|on|asking|resting|failed..., install=available|installed
+     From a script: await window.staged, then use G.ui, or the helpers in window.stage. See tests/ui-shots.js. -->
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="ui"></div>
+<script>
+  var real = /world=real/.test(location.search);
+  ('00-core 10-catalog 11-recipes 12-forms ' + (real ? '20-world 30-people 35-brain 40-mind 45-talk 46-talk-1 46-talk-2 46-talk-3 47-faith 50-sim ' : '') +
+   '60-art 61-art-samples 61-icons-raw1 61-icons-raw2 61-icons-A 61-icons-B 61-icons-C 61-icons-D 61-icons-E 61-icons-F 61-icons-G 61-icons-H 61-icons-I 61-icons-ui ' +
+   '62-people-art 63-nature-art 64-ground 65-builds-1 65-builds-2 65-builds-3 65-builds-4 66-animal-art 70-view 90-ui 91-society-ui').split(' ').forEach(function (f) { document.write('<script src="../js/' + f + '.js"><\/script>'); });
+  document.write('<script src="fixture.js"><\/script><script src="ui-stage.js"><\/script>');
+</script>
+</body>
+</html>

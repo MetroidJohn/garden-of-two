@@ -1,0 +1,246 @@
+/* Garden of Two — the paint box: one palette, a tiny pixel canvas, and the registries every picture goes into.
+   Pictures are drawn as code or as rows of palette letters, never loaded from files. */
+
+/* One letter per colour. '.' is see-through. */
+G.PAL = {
+  k: '#1c1326', K: '#35264a',                                                          // ink, soft ink
+  w: '#fdf8e8', 1: '#e4e2dc', 2: '#b5b8c2', 3: '#848a9c', 4: '#5a5f75', 5: '#3d3f56',  // white to dark stone
+  a: '#3e2430', b: '#6a3f35', c: '#99643f', d: '#c98f52', e: '#eac486', E: '#f8e3b4',  // dark bark to straw
+  f: '#163f3a', g: '#27694a', h: '#4c9a4b', i: '#8cc653', j: '#d3ea85',                // greens
+  l: '#1f2f66', m: '#2a5da8', n: '#3f97d4', o: '#86d0ec', O: '#d3f3f7',                // blues
+  D: '#14606a', F: '#25998f', H: '#6fd3b4',                                            // teals
+  p: '#6e1a3b', q: '#b52f48', r: '#e5544e', s: '#f58e74', S: '#fcc4a5',                // reds to peach
+  t: '#a84a1c', u: '#e27a26', v: '#f7b538', x: '#fde37a', X: '#fff6c0',                // copper, orange, gold
+  y: '#472560', z: '#7d469a', A: '#b877c4', B: '#edb4dc', C: '#f47fa6'                 // purples and pinks
+};
+
+/* A small picture made of palette letters. All drawing is whole pixels; nothing is ever blurred. */
+G.Px = class {
+  constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill('.'); }
+  static rows(rows) {                                   // from an array of strings, or one string with line breaks
+    if (typeof rows === 'string') rows = rows.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (r) { return r.trim(); });
+    var w = Math.max.apply(null, rows.map(function (r) { return r.length; })), p = new G.Px(w, rows.length);
+    p.stamp(0, 0, rows);
+    return p;
+  }
+  get(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? '.' : this.d[y * this.w + x]; }
+  set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
+  rect(x, y, w, h, c) { for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) this.set(x + i, y + j, c); return this; }
+  frame(x, y, w, h, c) { return this.rect(x, y, w, 1, c).rect(x, y + h - 1, w, 1, c).rect(x, y, 1, h, c).rect(x + w - 1, y, 1, h, c); }
+  line(x0, y0, x1, y1, c) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    var dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy, e2;
+    for (;;) {
+      this.set(x0, y0, c);
+      if (x0 === x1 && y0 === y1) return this;
+      e2 = 2 * e;
+      if (e2 >= dy) { e += dy; x0 += sx; }
+      if (e2 <= dx) { e += dx; y0 += sy; }
+    }
+  }
+  oval(cx, cy, rx, ry, c) {
+    for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      var a = (x - cx) / (rx + 0.01), b = (y - cy) / (ry + 0.01);
+      if (a * a + b * b <= 1) this.set(x, y, c);
+    }
+    return this;
+  }
+  disc(cx, cy, r, c) { return this.oval(cx, cy, r, r, c); }
+  poly(pts, c) {                                        // [[x,y],...] filled
+    var ys = pts.map(function (p) { return p[1]; }), y0 = Math.floor(Math.min.apply(null, ys)), y1 = Math.ceil(Math.max.apply(null, ys));
+    for (var y = y0; y <= y1; y++) {
+      var xs = [];
+      for (var i = 0; i < pts.length; i++) {
+        var a = pts[i], b = pts[(i + 1) % pts.length];
+        if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+      }
+      xs.sort(function (p, q) { return p - q; });
+      for (var j = 0; j + 1 < xs.length; j += 2) for (var x = Math.round(xs[j]); x <= Math.round(xs[j + 1]); x++) this.set(x, y, c);
+    }
+    return this;
+  }
+  stamp(x, y, rows) {                                   // draw rows of letters; '.' leaves what is there
+    if (typeof rows === 'string') rows = rows.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(function (r) { return r.trim(); });
+    for (var j = 0; j < rows.length; j++) for (var i = 0; i < rows[j].length; i++) if (rows[j][i] !== '.') this.set(x + i, y + j, rows[j][i]);
+    return this;
+  }
+  blit(px, x, y) { for (var j = 0; j < px.h; j++) for (var i = 0; i < px.w; i++) { var c = px.d[j * px.w + i]; if (c !== '.') this.set(x + i, y + j, c); } return this; }
+  clone() { var p = new G.Px(this.w, this.h); p.d = this.d.slice(); return p; }
+  flip() { var p = new G.Px(this.w, this.h); for (var y = 0; y < this.h; y++) for (var x = 0; x < this.w; x++) p.d[y * this.w + x] = this.d[y * this.w + this.w - 1 - x]; return p; }
+  swap(map) { this.d = this.d.map(function (c) { return map[c] || c; }); return this; }   // {h:'u', i:'v'} recolours
+  /* Sprinkle a colour over another: px.speckle('h', 'i', 0.2, 5) turns a fifth of the h pixels into i, always the same ones for seed 5. */
+  speckle(on, c, amount, seed) { for (var i = 0; i < this.d.length; i++) if (this.d[i] === on && G.hash(i % this.w, (i / this.w) | 0, seed) < amount) this.d[i] = c; return this; }
+  /* A one-pixel dark line around the whole shape, drawn on the outside. Leave a free pixel at every edge for it. */
+  outline(c) {
+    c = c || 'k';
+    var add = [], x, y;
+    for (y = 0; y < this.h; y++) for (x = 0; x < this.w; x++) if (this.get(x, y) === '.') {
+      if (this.get(x - 1, y) !== '.' || this.get(x + 1, y) !== '.' || this.get(x, y - 1) !== '.' || this.get(x, y + 1) !== '.') add.push(y * this.w + x);
+    }
+    for (x = 0; x < add.length; x++) this.d[add[x]] = c;
+    return this;
+  }
+  /* Snow on everything that faces the sky: the top pixels of each column turn white. Skips ink. */
+  snow(depth) {
+    depth = depth || 2;
+    for (var x = 0; x < this.w; x++) {
+      for (var y = 0; y < this.h; y++) {
+        var c = this.d[y * this.w + x];
+        if (c === '.' ) continue;
+        if (c === 'k') { if (this.get(x, y + 1) === '.' ) continue; }
+        else { for (var i = 0; i < depth; i++) { var u = this.get(x, y + i); if (u !== '.' && u !== 'k') this.set(x, y + i, i === depth - 1 && depth > 1 ? 'O' : 'w'); } break; }
+      }
+    }
+    return this;
+  }
+  /* What is left of a building that people are taking apart: gone from the top down along a ragged line. part 0 is whole, 1 is gone. */
+  crumble(part, seed) {
+    var first = this.d.findIndex(function (c) { return c !== '.'; }), x, y, end;
+    if (first < 0 || !(part > 0)) return this;
+    first = Math.floor(first / this.w);
+    for (x = 0; x < this.w; x++) {
+      end = first + (this.h - 3 - first) * Math.min(1, part) * 0.86 + (G.hash(x >> 2, seed || 0, 71) - 0.45) * 8;
+      for (y = 0; y < end && y < this.h; y++) this.d[y * this.w + x] = '.';
+    }
+    return this;
+  }
+  /* What a building looks like after a fight: holes knocked into its upper half, charred around the edges. n from 1, nearly mended, to 3. */
+  batter(n, seed) {
+    if (!(n > 0)) return this;
+    var first = this.d.findIndex(function (c) { return c !== '.'; }), h, x, y, cx, cy, r, d, i, e;
+    if (G.woeBatter && G.woeBatter(this, n, seed)) return this;               // cracks, a missing roof, soot: js/65-builds-10.js
+    if (first < 0) return this;
+    first = Math.floor(first / this.w); this.crumble(0.05 * n, seed);
+    for (h = 0; h < 1 + n * 2; h++) {
+      cx = this.w * (0.14 + 0.72 * G.hash(h, seed || 0, 31)); cy = first + (this.h - first) * (0.1 + 0.46 * G.hash(h, seed || 0, 32)); r = 2.6 + 3.4 * G.hash(h, seed || 0, 33);
+      for (y = Math.floor(cy - r); y <= cy + r; y++) for (x = Math.floor(cx - r * 1.2); x <= cx + r * 1.2; x++) {
+        if (x < 0 || y < 0 || x >= this.w || y >= this.h) continue; i = y * this.w + x; e = this.d[i]; if (e === '.' || e === 'k') continue;
+        d = Math.sqrt((x - cx) * (x - cx) / 1.44 + (y - cy) * (y - cy)) / r + (G.hash(x, y, 34) - 0.5) * 0.5;
+        if (d < 0.62) this.d[i] = d < 0.4 ? 'k' : 'K'; else if (d < 1) this.d[i] = (x + y) % 2 ? 'a' : 'b';
+      }
+    }
+    return this;
+  }
+  /* Browser only: a canvas at 1 screen pixel per art pixel. */
+  canvas() {
+    var cv = document.createElement('canvas'); cv.width = this.w; cv.height = this.h;
+    var cx = cv.getContext('2d'), im = cx.createImageData(this.w, this.h), i, c;
+    for (i = 0; i < this.d.length; i++) if (this.d[i] !== '.') {
+      c = G.rgb(this.d[i]);
+      im.data[i * 4] = c[0]; im.data[i * 4 + 1] = c[1]; im.data[i * 4 + 2] = c[2]; im.data[i * 4 + 3] = 255;
+    }
+    cx.putImageData(im, 0, 0);
+    return cv;
+  }
+};
+G._rgb = {};
+G.rgb = function (letter) {
+  var c = G._rgb[letter], h;
+  if (!c) { h = G.PAL[letter] || '#ff00ff'; c = G._rgb[letter] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  return c;
+};
+
+/* ---- item pictures: 16 x 16, art inside the middle 14 x 14, the ink outline is added for you ---- */
+G.art = { icons: {}, builds: {}, nodes: {}, animals: {}, _c: {} };
+G.defIcon = function (id, rows, opt) { G.art.icons[id] = { rows: rows, line: !(opt && opt.line === false) }; };
+G.iconPx = function (id) {
+  var def = G.art.icons[id], it, p, form;
+  if (!def) {
+    it = G.item && G.item(id);
+    if (it && it.art) def = { rows: it.art, line: true };            // a picture that came with the idea
+    else if (G.formArt && (form = /^o_([a-z]+)_(\w+)$/.exec(id)) && G.FORMS[form[2]]) def = { rows: G.formArt(G.FORMS[form[2]], form[1]), line: true };      // something somebody is only thinking of so far
+  }
+  if (!def) {                                                         // not drawn yet: a plain parcel
+    p = new G.Px(16, 16).rect(2, 4, 12, 10, 'd').rect(2, 4, 12, 3, 'e').rect(7, 4, 2, 10, 'q');
+    return p.outline();
+  }
+  p = new G.Px(16, 16).stamp(0, 0, typeof def.rows === 'function' ? def.rows().d.join('').match(/.{16}/g) : def.rows);
+  return def.line ? p.outline() : p;
+};
+G.icon = function (id) { return G.art._c['i:' + id] || (G.art._c['i:' + id] = G.iconPx(id).canvas()); };
+/* Call after a custom item's picture changes. */
+G.forgetArt = function (id) { delete G.art._c['i:' + id]; };
+
+/* ---- buildings: G.defBuild('hut', {sw, sh, frames, lights, smoke, draw(px, o)})
+   sw, sh  size of the picture in pixels; its bottom edge sits on the bottom edge of the footprint, centred
+   draw    paints into px. o = {frame, season, night, state, v}: v is 0..1, fixed per building, for small variety
+   lights  [[x, y, radius in tiles], ...] glowing at night, in picture pixels
+   smoke   [x, y] where smoke rises, or null ---- */
+G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, lights: [], smoke: null, line: true, snow: true }, def); };
+G.buildPx = function (id, o) {
+  var def = G.art.builds[id], it, w, h, p;
+  o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
+  if (!def) {                                                         // not drawn yet: a plain block the size of its footprint
+    it = G.item && G.item(id); w = ((it && it.w) || 1) * 16; h = ((it && it.h) || 1) * 16;
+    return new G.Px(w, h).rect(1, 1, w - 2, h - 2, 'd').rect(1, 1, w - 2, 5, 'q').outline();
+  }
+  p = new G.Px(def.sw, def.sh);
+  def.draw(p, o);
+  if (def.snow && o.season === 3) p.snow(2);
+  return def.line ? p.outline() : p;
+};
+/* Which design stands for a kind of building: its own, one of the ten all-purpose ones in the colors of a place that was thought up later,
+   or, for small things people dreamed up themselves, the picture of the thing. */
+G.buildKind = function (id) {
+  var it;
+  if (G.art.builds[id]) return id;
+  it = G.item && G.item(id);
+  if (it && it.form) return 'own';
+  return it && it.look && G.art.builds['any_' + it.look] ? 'any_' + it.look : id;
+};
+var CAR_PAINT = ['rs', 'mn', 'vx', 'Fo', 'zA', 'gi'];
+G.carPaint = function (b) { return CAR_PAINT[Math.floor(G.hash(b.id, 5, 17) * CAR_PAINT.length)]; };
+/* A fence that runs toward us instead of across looks different. */
+G.buildLook = function (b) { return b.k === 'palisade' && b.h > b.w ? 'palisade_side' : G.buildKind(b.k); };
+/* One building of the world, drawn new each time (sites come in any size, dreamed-up places in any color, old ones half taken down). */
+G.placePx = function (b, o) {
+  var id = G.buildLook(b), def = G.art.builds[id], it = G.item && G.item(b.k), px;
+  o = Object.assign({ frame: 0, season: 1, night: false, state: b.state || 0, v: b.v === undefined ? 0.5 : b.v }, o);
+  if (id === 'own') { px = G.iconPx(b.k).clone(); if (o.season === 3) px.snow(1); return px.crumble(b.wreck, b.id).batter(b.hurt, b.id); }
+  if (!def) return G.buildPx(b.k, o).crumble(b.wreck, b.id).batter(b.hurt, b.id);
+  o.w = b.w; o.h = b.h; o.b = b; o.done = b.done || 0; o.what = b.what; o.paint = o.paint || (it && it.paint); o.look = o.look || b.look || null;
+  px = b.k === 'site' ? new G.Px(b.w * 16, b.h * 16 + 8) : new G.Px(def.sw, def.sh);
+  def.draw(px, o);
+  if (def.snow && o.season === 3) px.snow(2);
+  px.crumble(b.wreck, b.id).batter(b.hurt, b.id);
+  return def.line ? px.outline() : px;
+};
+G.buildArt = function (id, o) {
+  o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
+  var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4)].join();
+  return G.art._c[key] || (G.art._c[key] = G.buildPx(id, o).canvas());
+};
+
+/* ---- nature: G.defNode('oak', {sw, sh, draw(px, o)})  o = {season, v (0..1 variety), full (0..1 how much is left to take), cut (true: a stump)} ---- */
+G.defNode = function (id, def) { G.art.nodes[id] = Object.assign({ sw: 16, sh: 16, line: true, snow: true, flat: false }, def); };
+G.nodePx = function (id, o) {
+  var def = G.art.nodes[id], p;
+  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false }, o);
+  if (!def) { p = new G.Px(16, 16); p.disc(8, 9, 5, 'h').disc(6, 7, 2, 'i'); return p.outline(); }
+  p = new G.Px(def.sw, def.sh);
+  def.draw(p, o);
+  if (def.snow && o.season === 3) p.snow(def.sh > 20 ? 2 : 1);
+  return def.line ? p.outline() : p;
+};
+G.nodeArt = function (id, o) {
+  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false }, o);
+  var key = 'n:' + id + ':' + [o.season, Math.floor(o.v * 4), Math.round(o.full * 3), o.cut ? 1 : 0].join();
+  return G.art._c[key] || (G.art._c[key] = G.nodePx(id, Object.assign({}, o, { v: Math.floor(o.v * 4) / 4 + 0.125, full: Math.round(o.full * 3) / 3 })).canvas());
+};
+
+/* ---- animals: G.defAnimal('deer', {sw, sh, frames, draw(px, o)})  o = {frame, season, state}; drawn facing left ---- */
+G.defAnimal = function (id, def) { G.art.animals[id] = Object.assign({ sw: 16, sh: 16, frames: 2, line: true }, def); };
+G.animalPx = function (id, o) {
+  var def = G.art.animals[id], p;
+  o = Object.assign({ frame: 0, season: 1, state: 0 }, o);
+  if (!def) { p = new G.Px(12, 10); p.rect(2, 3, 8, 4, 'c').rect(2, 7, 2, 2, 'b').rect(7, 7, 2, 2, 'b'); return p.outline(); }
+  p = new G.Px(def.sw, def.sh);
+  def.draw(p, o);
+  return def.line ? p.outline() : p;
+};
+G.animalArt = function (id, o, flip) {
+  o = Object.assign({ frame: 0, season: 1, state: 0 }, o);
+  var key = 'a:' + id + ':' + [o.frame, o.season, o.state, flip ? 1 : 0].join(), p;
+  if (!G.art._c[key]) { p = G.animalPx(id, o); G.art._c[key] = (flip ? p.flip() : p).canvas(); }
+  return G.art._c[key];
+};

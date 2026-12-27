@@ -1,0 +1,84 @@
+{
+ "harbor": {
+  "uses": {
+   "log": 6,
+   "stone": 6,
+   "cord": 2
+  },
+  "with": [
+   "stone_axe"
+  ],
+  "at": null,
+  "needs": [
+   "canoe",
+   "bronze_tools"
+  ],
+  "makes": 1,
+  "spark": "We drag the boats up the beach and down the beach. We have built houses. We could build a beach.",
+  "does": "A safe place for boats to wait.",
+  "how": "At Wadi al-Jarf in Egypt a long pier of heaped stones ran out into the Red Sea and sheltered the king's ships.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "ship": {
+  "uses": {
+   "plank": 9,
+   "cloth": 4,
+   "cord": 4,
+   "pitch": 3
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [
+   "harbor",
+   "sailboat"
+  ],
+  "makes": 1,
+  "spark": "I stood where the land stops. It cannot be that this is all there is.",
+  "does": "Crosses the open sea to whatever is there.",
+  "how": "Long planks were joined edge to edge, sealed with fiber and pitch, and driven by broad square sails.",
+  "when": "about 4,500 years ago",
+  "src": []
+ },
+ "lighthouse": {
+  "uses": {
+   "stone": 8,
+   "brick": 6,
+   "glass": 1
+  },
+  "with": [
+   "iron_tools"
+  ],
+  "at": null,
+  "needs": [
+   "ship",
+   "torch"
+  ],
+  "makes": 1,
+  "spark": "They came home on a night with no moon, and we ran along the shore waving torches like fools.",
+  "does": "Shows ships the way home at night.",
+  "how": "At Alexandria a tower of stone blocks carried a great fire at its top, which sailors saw from far out at sea.",
+  "when": "about 2,300 years ago",
+  "src": []
+ },
+ "lever": {
+  "uses": {
+   "log": 1
+  },
+  "with": [
+   "stone_axe"
+  ],
+  "at": null,
+  "needs": [
+   "lean_to"
+  ],
+  "makes": 1,
+  "spark": "The old hut is in the way, and so is that rock. I leaned on a pole, and the whole thing lifted.",
+  "does": "Lifts stones, and takes old buildings apart.",
+  "how": "A strong pole laid across a small stone lifts a weight many times heavier than the person who leans on it.",
+  "when": "at least 5,000 years ago",
+  "src": []
+ }
+}

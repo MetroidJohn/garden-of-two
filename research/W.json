@@ -1,0 +1,182 @@
+{
+  "shield": {
+    "uses": {
+      "bark": 3,
+      "stick": 2,
+      "cord": 1
+    },
+    "with": [
+      "rock_knife"
+    ],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "Everything that came at me today would have gone into a piece of bark, if I had been holding one.",
+    "does": "Takes the blow instead of the arm behind it.",
+    "how": "A sheet of bark stiffened with thin laths, with a handle behind a woven boss and a rim of split wood. One was found in England, painted with red checks.",
+    "when": "2,300 years old, the only bark one found",
+    "src": [
+      "https://le.ac.uk/news/2019/may/23-enderby-iron-age-bark-shield",
+      "https://www.livescience.com/65557-enderby-bark-shield.html",
+      "https://www.cambridge.org/core/product/10AE09C5ABE68675CEB8AF8F4225AEF7"
+    ]
+  },
+  "palisade": {
+    "uses": {
+      "log": 5,
+      "cord": 2
+    },
+    "with": [
+      "stone_axe"
+    ],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "They walked right up to the door. I want something between the door and the hill.",
+    "does": "Makes people think twice before they walk in.",
+    "how": "Trunks set side by side in the ground, points up. At Amnya in Siberia, hunters who never farmed put banks of earth and wooden walls around their houses.",
+    "when": "about 8,000 years ago, in Siberia",
+    "src": [
+      "https://www.cambridge.org/core/product/90559E4105F93528A6552B36C7236259/core-reader",
+      "https://www.livescience.com/archaeology/worlds-oldest-known-fort-was-constructed-by-hunter-gatherers-8000-years-ago-in-siberia"
+    ]
+  },
+  "watchtower": {
+    "uses": {
+      "log": 6,
+      "stone": 4,
+      "cord": 3
+    },
+    "with": [
+      "stone_axe"
+    ],
+    "at": null,
+    "needs": [
+      "palisade"
+    ],
+    "makes": 1,
+    "spark": "From the top of that tree I could have seen them an hour earlier. I cannot sit in a tree every day.",
+    "does": "Shows who is coming while they are still far away.",
+    "how": "Long legs, a ladder and a floor to stand on. The stone tower of Jericho is 28 feet high with stairs inside, and nobody is sure what it was for.",
+    "when": "a tower at Jericho, 10,000 years ago",
+    "src": [
+      "https://en.wikipedia.org/wiki/Tower_of_Jericho",
+      "https://www.nationalgeographic.com/history/article/110309-tower-of-jericho-summer-solstice-first-skyscraper-science-christ"
+    ]
+  },
+  "sword": {
+    "uses": {
+      "bronze": 2,
+      "leather": 1
+    },
+    "with": [
+      "stone"
+    ],
+    "at": "smelter",
+    "needs": [
+      "bronze_knife"
+    ],
+    "makes": 1,
+    "spark": "Every tool we have is for wood or grain or animals. This one would only be for people.",
+    "does": "Good for one thing, and nobody likes to say which.",
+    "how": "Copper with a little arsenic in it was poured into a mold, blade and grip in one piece. Nine swords and daggers lay together in a palace at Arslantepe.",
+    "when": "about 5,300 years ago, in Turkey",
+    "src": [
+      "https://arkeonews.net/forged-5000-years-ago-the-worlds-oldest-swords-discovered-at-arslantepe-mound-turkiye/",
+      "https://www.tf.uni-kiel.de/matwis/amat/iss/kap_b/advanced/tb_1_1a.html"
+    ]
+  },
+  "helmet": {
+    "uses": {
+      "bronze": 1,
+      "leather": 1
+    },
+    "with": [
+      "stone"
+    ],
+    "at": "smelter",
+    "needs": [
+      "shield"
+    ],
+    "makes": 1,
+    "spark": "The stone hit my hat and not my head. A better hat would have let me keep standing.",
+    "does": "Keeps a head whole when the day goes badly.",
+    "how": "A cap of hammered copper worn over one of leather or wool. Six soldiers in such helmets were found at the foot of the ramp to a tomb in the city of Ur.",
+    "when": "about 4,500 years ago, at Ur",
+    "src": [
+      "https://www.livescience.com/archaeology/meskalamdugs-helmet-one-of-the-worlds-oldest-helmets-depicts-a-mesopotamian-princes-man-bun",
+      "https://penn.museum/sites/journal/9132"
+    ]
+  },
+  "gunpowder": {
+    "uses": {
+      "charcoal": 1,
+      "ash": 2,
+      "iron_ore": 1
+    },
+    "with": [
+      "quern"
+    ],
+    "at": null,
+    "needs": [
+      "iron_tools"
+    ],
+    "makes": 3,
+    "spark": "The dust beside the forge flashed and took my eyebrows with it. I keep thinking about that flash.",
+    "does": "Burns all at once, with a bang.",
+    "how": "Alchemists in China mixed charcoal, sulfur and saltpeter. The first mixtures only burned fiercely. The bang came later.",
+    "when": "about 1,200 years ago, in China",
+    "src": [
+      "https://en.wikipedia.org/wiki/History_of_gunpowder",
+      "https://www.zo.uni-heidelberg.de/sinologie/research/mining-sw/minerals/sulphur_salpetre.html"
+    ]
+  },
+  "cannon": {
+    "uses": {
+      "bronze": 4,
+      "wheel": 2,
+      "gunpowder": 1,
+      "stone": 3
+    },
+    "with": [
+      "iron_tools"
+    ],
+    "at": null,
+    "needs": [
+      "bell"
+    ],
+    "makes": 1,
+    "spark": "A bell is a loud thing that hurts nobody. I know how to pour one, and I wish I had not thought of this.",
+    "does": "Stands by the gate and hopes it is never needed.",
+    "how": "A tube of bronze, closed at one end. The oldest with a date on it was cast in China in 1298. A smaller one is thought to be ten years older.",
+    "when": "China, before 1300",
+    "src": [
+      "https://en.wikipedia.org/wiki/Heilongjiang_hand_cannon",
+      "https://en.wikipedia.org/wiki/Hand_cannon"
+    ]
+  },
+  "musket": {
+    "uses": {
+      "iron": 2,
+      "plank": 1,
+      "gunpowder": 1
+    },
+    "with": [
+      "iron_tools"
+    ],
+    "at": "forge",
+    "needs": [
+      "bow"
+    ],
+    "makes": 1,
+    "spark": "The cannon takes four people and a cart. One of these would take one person, and that frightens me more.",
+    "does": "Reaches farther than a bow and is much louder.",
+    "how": "A tube of iron on a wooden stock. A small lever, the serpentine, pressed a glowing cord into the powder. A stock for the shoulder came around 1470.",
+    "when": "in Europe, about 550 years ago",
+    "src": [
+      "https://en.wikipedia.org/wiki/Arquebus",
+      "https://en.wikipedia.org/wiki/Matchlock",
+      "https://en.wikipedia.org/wiki/Serpentine_lock"
+    ]
+  }
+}

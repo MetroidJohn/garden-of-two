@@ -1,0 +1,11 @@
+/* The menu, and the page of a town with its woods.   node tests/menu-page.js save.txt out.png */
+'use strict';
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), assert = require('assert'), [save, out] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1180, height: 760 } }), errors = new Set(), shots = [];
+  p.on('pageerror', e => errors.add(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' '))); p.on('console', m => { if (/error|warn/.test(m.type()) && !/ERR_FILE|Failed to load/.test(m.text())) errors.add(m.text()); });
+  await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(400); await p.evaluate(s => { let o = JSON.parse(s); G.game.importText(typeof o === 'string' ? o : s); G.game.setSpeed(0); }, fs.readFileSync(save, 'utf8')); await p.waitForTimeout(800);
+  await p.keyboard.press('t'); await p.waitForTimeout(500); await p.evaluate(() => { const s = document.querySelector('.town-hold > .scroll'); s.scrollTop = s.scrollHeight; }); await p.waitForTimeout(300); shots.push((await p.screenshot()).toString('base64')); console.log('heading: ' + await p.locator('.panel .heading').innerText());
+  await p.locator('.menu-key').click(); await p.waitForTimeout(300); await p.evaluate(() => { const s = document.querySelector('dialog .scroll'); s.scrollTop = 330; }); shots.push((await p.screenshot()).toString('base64')); await p.locator('dialog').getByRole('button', { name: 'Slow' }).click(); assert.strictEqual(await p.evaluate(() => G.S.pace), 2); console.log('ahead: ' + await p.evaluate(() => G.S.ahead)); await p.locator('dialog').getByRole('button', { name: 'As it comes' }).click();
+  await p.setViewportSize({ width: 1190, height: 386 }); await p.setContent('<body style="margin:0;background:#777">' + shots.map(s => '<img width="590" src="data:image/png;base64,' + s + '">').join(' ') + '</body>'); await p.waitForTimeout(200); await p.screenshot({ path: out }); console.log([...errors].join('\n') || 'no errors'); await b.close(); if (errors.size) process.exit(1);
+})().catch(e => { console.error(e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

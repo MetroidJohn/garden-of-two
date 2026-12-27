@@ -1,0 +1,6 @@
+# built from the rest: node tools/make-offline.js
+/offline/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

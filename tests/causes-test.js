@@ -1,0 +1,20 @@
+/* What does a note about people mean, and what becomes of it?   node tests/causes-test.js save.txt [years=12] [say="attack Heronsmere"] */
+'use strict';
+const path = require('path'), fs = require('fs'), o = { years: 12, limit: 45 }; process.argv.slice(3).forEach(a => { const [k, ...v] = a.split('='); o[k] = isNaN(+v[0]) || v[0] === '' ? v.join('=') : +v[0]; });
+for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
+if (!G.TALK.cause) G.TALK.cause = [0, 1, 2, 3, 4, 5].map(() => [['I keep thinking about it.', 'About what?', '{goal}.'], ['You know what we need? {goal}.', 'Do we?']]);
+let text = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const load = () => { G.unpack(typeof text === 'string' ? text : JSON.stringify(text)); G.S.flow = G.C.LEAP; }; load();
+const S = G.S, t = S.towns.slice().sort((a, b) => S.people.filter(p => p.town === b.id).length - S.people.filter(p => p.town === a.id).length)[0], o1 = S.towns.filter(q => q !== t)[0], p = S.people.filter(q => q.town === t.id && !q.at && G.age(q) > 20 && G.age(q) < 50)[0], head = t.rule && G.byId(S.people, t.rule.head), other = S.people.find(q => q.town === t.id && q !== p && G.age(q) > 25);
+const N = o1.name.replace(/^The /, ''), notes = ['attack ' + N, 'Lets go to war with ' + N.toLowerCase() + '!', 'you should fight the neighbors', 'convince everyone to attack the other town', 'take over ' + N, 'make peace with ' + N, 'stop the war', 'be friends with the people of ' + N, 'form an alliance with ' + N, 'unite with ' + N + ' as one country', 'you should become the leader', 'make ' + other.name + ' the king', 'get rid of the leader', 'overthrow ' + (head ? head.name : 'the council'), 'there should be a law that nobody works on sunday', 'everybody should pay taxes', 'a law for a night watch', 'no more hunting, make it a law', 'strangers welcome should be the law', 'break free and be independent', 'what if a log could carry you', 'build a wall around the town', 'I love you', 'make bread', 'tell the others that they should fight ' + N.slice(0, -1) + 'x'];
+if (!o.say) { console.log(`${p.name} in ${t.name}, led by ${head ? head.name : 'nobody'}; the other town is ${o1.name}`); notes.forEach(n => { const r = G.readCause(n, p); console.log('  ' + n.padEnd(58), '->', r ? r.k + (r.toName ? ': ' + r.toName : '') : '-'); }); }
+/* and now it happens: ten people dream it, one after the other, each in the same world */
+const say = o.say || 'attack ' + N, out = {}; let shown = 0; const t0 = Date.now();
+for (let i = 0; i < 8 && Date.now() - t0 < o.limit * 1000; i++) {
+  load(); const S = G.S, folk = S.people.filter(q => q.town === t.id && !q.at && G.age(q) > 18 && G.age(q) < 60), who = folk[(i * 5) % folk.length]; for (let k = 0; k < i * 3; k++) G.rnd();
+  const n0 = S.log.length, w0 = S.wars.length; G.sendDream(who, say); const end = G.inYears(o.years); let c = null, res = null, told = [];
+  while (G.cal() < end && !res) { G.tick(); if (!c) c = (S.causes || []).filter(q => q.by === who.id || q.byName === who.name).pop() || null; if (c && c.over !== undefined) res = c.how; if (!c && who.dream && who.dream.state === 'dreamt' && S.tick - who.dream.woke > 960) res = 'shaken off'; }
+  told = S.log.filter(e => e.t >= (who.dream.sent || 0) && (e.kind === 'cause' || (e.kind === 'war' && /talking about it|brought it before|did not ask|had said no/.test(e.text)))); out[res || 'still going'] = (out[res || 'still going'] || 0) + 1;
+  console.log(`${who.name}, kind ${who.trait.kind}, hardy ${who.trait.hardy}: ${res || 'still going'}${c ? ', ' + c.with.length + ' behind them of ' + G.causeNeeds(c) + ' needed, asked the town ' + c.tried + ' times' : ''}, after ${G.since(who.dream.sent).toFixed(1)} years`);
+  if (told.length && shown < 3) { shown++; told.slice(0, 6).forEach(e => console.log('      ' + G.stamp(e.t) + ': ' + e.text)); } told.forEach(e => { if (/undefined|NaN|\{|\}|null/.test(e.text)) console.log('BAD TEXT', e.text); });
+}
+console.log(`"${say}": ${JSON.stringify(out)}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);

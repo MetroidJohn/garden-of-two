@@ -1,0 +1,1936 @@
+/* Garden of Two — the display: camera, land, light, weather, everything that stands or moves, and the pointer.
+   It only reads the world (G.S) and never changes it. Everything is placed from one whole-pixel corner, an art pixel is always a whole
+   number of screen pixels (but for the blink of a zoom), and nothing is ever smoothed, so nothing shimmers.
+
+   Painted in this order: land, water glints, flat things, then everything that stands, by its feet, each with its shadow; fliers;
+   cloud shadows; mist; weather; the light layer; glowing specks; and last bubbles, markers and names.
+
+   Units: tiles for the world, art pixels (16 to a tile) for pictures, device pixels for the canvas. */
+(function () {
+  var V = G.view = {};
+  var T = 16;                                       // art pixels in a tile
+  var ZOOMS = [1, 2, 3, 4, 5];                      // CSS pixels per art pixel
+  var VOID = '#12262c';                             // the colour of the mist, and of what lies beyond the land
+  var TALL = 100;                                   // no picture is taller than this, in art pixels
+  var WALKED_ON = { field: 1, leaf_bed: 1, story_circle: 1, bridge: 1, water_channel: 1 };
+  var OPEN_BEDS = { leaf_bed: 1, lean_to: 1 };      // people asleep in these stay in plain sight
+  var dice = G.seeded(9041);                        // for looks only; the world's own randomness is never touched
+
+  var cv = null, cx = null;                         // the canvas
+  var W = 1, H = 1, dpr = 1;                        // its size in device pixels, and how many of those make a CSS pixel
+  var Z = 3, left = 0, top = 0;                     // device pixels per art pixel; the view's corner in device pixels from the land's corner
+  var see = { x0: 0, y0: 0, x1: 1, y1: 1 };         // the same view in art pixels
+  var world = null, M = null;                       // the G.S everything below was built for, and its map
+  var calm = false;                                 // this person asked their computer for less motion
+  var clock = { now: 0, dt: 16, life: 0, pace: 1, frame: 0 }; // life runs only while the world does
+  var sky = { t: 0, season: 0, dark: 0, wet: 0, snow: 0, gray: 0 };
+
+  function paper(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+  function mod(a, n) { return ((a % n) + n) % n; }
+  function smooth(k) { k = k < 0 ? 0 : k > 1 ? 1 : k; return k * k * (3 - 2 * k); }
+  function speed() { return G.game && G.game.speed !== undefined ? G.game.speed : 1; }
+  function hex(letters) { return letters.split('').map(function (c) { return G.PAL[c]; }); }
+
+  /* A picture with its top left corner at art pixel x, y, on whole device pixels. */
+  function put(img, x, y) {
+    cx.drawImage(img, Math.round(x * Z) - left, Math.round(y * Z) - top, Math.round(img.width * Z), Math.round(img.height * Z));
+  }
+  /* A block of art pixels in the current fill colour. */
+  function dot(x, y, w, h) { cx.fillRect(Math.round(x * Z) - left, Math.round(y * Z) - top, Math.ceil(w * Z), Math.ceil(h * Z)); }
+
+  /* ================================================ the camera ================================================ */
+
+  var cam = V.cam = { x: 48, y: 36, zoom: 3 };      // the tile in the middle of the view, and CSS pixels per art pixel
+  var margin = { left: 0, top: 0, right: 0, bottom: 0 };        // CSS pixels at each side covered by panels
+  var sizes = [3];                                  // the values Z may rest at, small to large
+  var chosen = false;                               // the person has picked a zoom, so a new window size leaves it alone
+  var trip = { on: false, t: 0, ms: 1, x0: 0, y0: 0, x1: 0, y1: 0 };
+  var zooming = { on: false, t: 0, ms: 1, z0: 3, z1: 3, fixed: false, sx: 0, sy: 0, wx: 0, wy: 0 };
+  var glide = { on: false, x: 0, y: 0 };            // where the keys, or the end of a drag, are taking the view
+  var chased = null;                                // id of the person the view follows
+
+  function middleX() { return W / 2 + (margin.left - margin.right) * dpr / 2; }
+  function middleY() { return H / 2 + (margin.top - margin.bottom) * dpr / 2; }
+
+  function listSizes() {
+    sizes = [];
+    ZOOMS.forEach(function (z) { var s = Math.max(1, Math.round(z * dpr)); if (sizes.indexOf(s) < 0) sizes.push(s); });
+  }
+  function nearestSize(z) { return sizes.reduce(function (a, b) { return Math.abs(b - z) < Math.abs(a - z) ? b : a; }); }
+  /* What suits this window: small ones show people at 2x, desktops at 3x, very large screens at 4x and 5x. */
+  function usualSize() {
+    var side = Math.sqrt(W * H) / dpr;
+    return nearestSize((side < 720 ? 2 : side < 1550 ? 3 : side < 2200 ? 4 : 5) * dpr);
+  }
+
+  /* Everything near the village is placed from the corner of its own land. Where that corner lies on the planet: */
+  function originX() { return (M && M.cx || 0) * G.P.CW; }
+  function originY() { return (M && M.cy || 0) * G.P.CH; }
+  /* East and west go on for ever: after a year's walk the view is home again. North and south end at the poles. */
+  function aim() {
+    var round = G.P.W, l, t, lo = (G.P.TOP - originY()) * T * Z - margin.top * dpr, hi = (G.P.TOP + G.P.H - originY()) * T * Z - H + margin.bottom * dpr;
+    if (!pinch.on && !hand.down) { if (cam.x > round / 2) { cam.x -= round; glide.x -= round; trip.x0 -= round; trip.x1 -= round; } else if (cam.x < -round / 2) { cam.x += round; glide.x += round; trip.x0 += round; trip.x1 += round; } }
+    l = cam.x * T * Z - middleX(); t = G.clamp(cam.y * T * Z - middleY(), lo, hi);
+    cam.x = (l + middleX()) / (T * Z); cam.y = (t + middleY()) / (T * Z); cam.zoom = Z / dpr;
+    left = Math.round(l); top = Math.round(t); look();
+  }
+  function look() { see.x0 = left / Z; see.y0 = top / Z; see.x1 = (left + W) / Z; see.y1 = (top + H) / Z; }
+
+  function startZoom(z, ms, sx, sy) {
+    zooming.on = true; zooming.t = 0; zooming.ms = calm ? 1 : ms; zooming.z0 = Z; zooming.z1 = z;
+    zooming.fixed = sx !== undefined && chased === null;
+    if (zooming.fixed) {                             // the point under the pointer stays under the pointer
+      zooming.sx = sx; zooming.sy = sy;
+      zooming.wx = (sx + left) / (T * Z); zooming.wy = (sy + top) / (T * Z);
+    }
+  }
+  function zoomStep(steps, sx, sy) {
+    var from = nearestSize(zooming.on ? zooming.z1 : Z), i = sizes.indexOf(from) + steps;
+    if (i < 0 && G.far) { leave(); return; }          // out to the map, and on into space: js/72-far.js
+    i = G.clamp(i, 0, sizes.length - 1);
+    chosen = true;
+    if (sizes[i] !== Z || zooming.on) { trip.on = glide.on = false; startZoom(sizes[i], 220, sx, sy); }
+  }
+
+  function leave() {
+    var c = paper(W, H); c.getContext('2d').drawImage(cv, 0, 0);
+    chased = null; trip.on = glide.on = zooming.on = false; hand.down = false; fingers.clear(); over = null; pinch.on = false;
+    G.far.open(G.P.wrap(cam.x + originX()), cam.y + originY(), c);
+  }
+  /* The far view hands over again: x, y on the planet. o.home: on to the village, at the usual size. */
+  V.arrive = function (x, y, o) {
+    cam.x = G.P.dx(G.P.wrap(originX()), x); cam.y = y - originY(); Z = sizes[0]; chosen = true; zooming.on = trip.on = glide.on = false; aim(); landed = clock.now;
+    if (o && o.home) { chosen = false; startZoom(usualSize(), 650); zooming.fixed = false; }
+  };
+  var landed = -9999;
+  function moveCamera(dt) {
+    var k, r;
+    if (trip.on) {
+      trip.t += dt; k = smooth(trip.t / trip.ms);
+      cam.x = trip.x0 + (trip.x1 - trip.x0) * k; cam.y = trip.y0 + (trip.y1 - trip.y0) * k;
+      if (trip.t >= trip.ms) trip.on = false;
+    } else if (rover !== null && !hand.down && G.trip) {
+      r = G.trip(rover); if (!r || (r.st === 'stay' && r.to)) { k = r && r.crew[0]; rover = null; if (k) V.follow(k); }
+      else { k = 1 - Math.exp(-dt / (speed() > 3 ? 420 : 240)); cam.x += (G.P.dx(G.P.wrap(originX()), r.x) - cam.x) * k; cam.y += (r.y - originY() - 0.5 - cam.y) * k; }
+    } else if (chased !== null && !hand.down) {
+      r = folkBy.get(chased);
+      if (!r) chased = null;
+      else {                                         // the faster the world runs, the lazier the camera, or it would whip about
+        k = 1 - Math.exp(-dt / (speed() > 10 ? 700 : speed() > 3 ? 380 : 170));
+        cam.x += (r.x / T - cam.x) * k; cam.y += (r.y / T - 0.5 - cam.y) * k;
+      }
+    } else if (glide.on) {
+      k = 1 - Math.exp(-dt / 95);
+      cam.x += (glide.x - cam.x) * k; cam.y += (glide.y - cam.y) * k;
+      if (Math.abs(glide.x - cam.x) + Math.abs(glide.y - cam.y) < 0.01) glide.on = false;
+    }
+    if (zooming.on) {
+      zooming.t += dt; k = Math.min(1, zooming.t / zooming.ms);
+      Z = k === 1 ? zooming.z1 : zooming.z0 * Math.pow(zooming.z1 / zooming.z0, smooth(k));
+      if (zooming.fixed) { cam.x = zooming.wx - (zooming.sx - middleX()) / (T * Z); cam.y = zooming.wy - (zooming.sy - middleY()) / (T * Z); }
+      if (k === 1) zooming.on = false;
+    }
+    aim();
+  }
+
+  /* ================================================ the land and the mist ================================================ */
+
+  /* One canvas per season, at one pixel per art pixel, painted in pieces: what is in view at once, the rest in idle moments. */
+  var PW = 8, PH = 4, cols = 0, rows = 0;            // size of a piece in tiles, and how many make up the land
+  var lands = [null, null, null, null], mist = null, ghost = null;
+  var shown = 0, coming = -1, turn = { t: 0, ms: 1 };             // the season on the page, and the one fading in over it
+  var was = { seen: null, wear: null, t: null };    // how each tile looked when it was last painted
+  var parted = { on: false, x0: 0, y0: 0, x1: 0, y1: 0 };        // tiles where the mist has just parted
+  var wisps = [];                                   // old mist fading away: {on, t, x, y, w, h} in tiles
+
+  function newSheet() {
+    var c = paper(M.w * T, M.h * T);
+    return { cv: c, cx: c.getContext('2d'), done: new Uint8Array(cols * rows), left: cols * rows, stale: [], flag: new Uint8Array(M.w * M.h) };
+  }
+  function wearKind(v) { return v === 255 ? 3 : v === 254 ? 2 : v >= 90 ? 1 : 0; }
+
+  function paintLand(ctx, season, x0, y0, x1, y1) {
+    if (G.ground && G.ground.paint) G.ground.paint(ctx, season, x0, y0, x1, y1); else plainLand(ctx, season, x0, y0, x1, y1);
+  }
+  function paintMist(ctx, x0, y0, x1, y1) {
+    if (G.ground && G.ground.fog) { G.ground.fog(ctx, x0, y0, x1, y1); return; }
+    ctx.clearRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); ctx.fillStyle = VOID;
+    for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) if (!M.seen[y * M.w + x]) ctx.fillRect(x * T, y * T, T, T);
+  }
+  /* Something plain to stand on until js/64-ground.js is there. */
+  var PLAIN = ['iheO', 'jjew', 'hgcO', 'EEEw', '222O', 'nnnn', 'mmmm', '333O', 'gggf', 'iiiO', 'OwOO', 'eedw', 'hhhh'];
+  function plainLand(ctx, season, x0, y0, x1, y1) {
+    var x, y, k, n;
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      k = M.t[y * M.w + x]; n = wearKind(M.wear[y * M.w + x]);
+      ctx.fillStyle = G.PAL[n ? ['', 'd', '2', '5'][n] : PLAIN[k][season]]; ctx.fillRect(x * T, y * T, T, T);
+      ctx.fillStyle = G.PAL[n ? 'c' : season === 3 ? '1' : 'g']; ctx.fillRect(x * T + Math.floor(G.hash(x, y, 1) * 14), y * T + Math.floor(G.hash(x, y, 2) * 14), 2, 1);
+    }
+  }
+
+  function paintPiece(sheet, season, i) {
+    var x = i % cols * PW, y = Math.floor(i / cols) * PH, x1 = Math.min(M.w, x + PW), y1 = Math.min(M.h, y + PH);
+    if (season < 0) paintMist(sheet.cx, x, y, x1, y1); else paintLand(sheet.cx, season, x, y, x1, y1);
+    sheet.done[i] = 1; sheet.left--;
+  }
+  /* Paint what is missing in view right now, so there is never a hole on the page. */
+  function fillView(sheet, season) {
+    if (!sheet.left) return;
+    var x0 = G.clamp(Math.floor(see.x0 / T / PW), 0, cols - 1), x1 = G.clamp(Math.floor(see.x1 / T / PW), 0, cols - 1);
+    var y0 = G.clamp(Math.floor(see.y0 / T / PH), 0, rows - 1), y1 = G.clamp(Math.floor(see.y1 / T / PH), 0, rows - 1), x, y;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) if (!sheet.done[y * cols + x]) paintPiece(sheet, season, y * cols + x);
+  }
+  /* Work through what is not painted yet until the time is up. Returns true when the sheet is complete. */
+  function finish(sheet, season, end) {
+    var i, n = M.w;
+    while (sheet.stale.length) {
+      i = sheet.stale.pop(); sheet.flag[i] = 0;
+      paintLand(sheet.cx, season, Math.max(0, i % n - 1), Math.max(0, Math.floor(i / n) - 1), Math.min(n, i % n + 2), Math.min(M.h, Math.floor(i / n) + 2));
+      if (performance.now() > end) return false;
+    }
+    for (i = 0; sheet.left && i < sheet.done.length; i++) if (!sheet.done[i]) { paintPiece(sheet, season, i); if (performance.now() > end) return false; }
+    return true;
+  }
+  /* Idle work, a few milliseconds at the end of a frame: the rest of this season, then all of the next one, land and pictures. */
+  function idleWork(ms) {
+    var end = performance.now() + ms, s = coming >= 0 ? coming : shown, next = (s + 1) % 4;
+    if (!lands[s]) lands[s] = newSheet();
+    if (!finish(lands[s], s, end) || !finish(mist, -1, end)) return;
+    if (!lands[next]) { if (coming >= 0) return; lands[next] = newSheet(); }
+    if (finish(lands[next], next, end)) rehearse(next, end);
+  }
+
+  function onGround(d) {
+    if (!world || G.S !== world || !M || G.S.map !== M) return;
+    var i = d.y * M.w + d.x, s, sheet;
+    if (M.seen[i] !== was.seen[i]) {
+      was.seen[i] = M.seen[i];
+      if (!parted.on) { parted.on = true; parted.x0 = parted.x1 = d.x; parted.y0 = parted.y1 = d.y; }
+      parted.x0 = Math.min(parted.x0, d.x); parted.x1 = Math.max(parted.x1, d.x); parted.y0 = Math.min(parted.y0, d.y); parted.y1 = Math.max(parted.y1, d.y);
+      if (wearKind(M.wear[i]) === was.wear[i] && M.t[i] === was.t[i]) return;
+    }
+    was.wear[i] = wearKind(M.wear[i]); was.t[i] = M.t[i];
+    for (s = 0; s < 4; s++) { sheet = lands[s]; if (sheet && !sheet.flag[i]) { sheet.flag[i] = 1; sheet.stale.push(i); } }
+  }
+  /* The mist parts softly: what was there is kept aside for half a second and fades over the cleared land. */
+  function partMist() {
+    var x0 = Math.max(0, parted.x0 - 2), y0 = Math.max(0, parted.y0 - 2), x1 = Math.min(M.w, parted.x1 + 3), y1 = Math.min(M.h, parted.y1 + 3), i, w = null;
+    parted.on = false;
+    for (i = 0; i < wisps.length; i++) if (!wisps[i].on) w = wisps[i];
+    if (w && speed() < 10) {
+      ghost.cx.clearRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+      ghost.cx.drawImage(mist.cv, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+      w.on = true; w.t = 0; w.x = x0; w.y = y0; w.w = x1 - x0; w.h = y1 - y0;
+    }
+    paintMist(mist.cx, x0, y0, x1, y1);
+    things.forEach(hideInMist);
+  }
+
+  /* The part of a full-size sheet that is in view, between the given tiles. */
+  function putSheet(img, x0, y0, x1, y1) {
+    var ax = Math.max(x0 * T, Math.floor(see.x0)), ay = Math.max(y0 * T, Math.floor(see.y0)), bx = Math.min(x1 * T, Math.ceil(see.x1)), by = Math.min(y1 * T, Math.ceil(see.y1)), dx, dy;
+    if (bx <= ax || by <= ay) return;
+    dx = Math.round(ax * Z) - left; dy = Math.round(ay * Z) - top;
+    cx.drawImage(img, ax, ay, bx - ax, by - ay, dx, dy, Math.round(bx * Z) - left - dx, Math.round(by * Z) - top - dy);
+  }
+  function drawLand(dt) {
+    var s = sky.season;
+    if (coming < 0 && s !== shown) {                 // a new season fades in as soon as it is painted where we look
+      if (!lands[s]) lands[s] = newSheet();
+      coming = s; turn.t = 0; turn.ms = speed() > 10 ? 700 : speed() > 3 ? 1300 : 2600;
+    }
+    if (coming >= 0) { fillView(lands[coming], coming); turn.t += dt; if (turn.t >= turn.ms) { shown = coming; coming = -1; } }
+    if (!lands[shown]) lands[shown] = newSheet();
+    fillView(lands[shown], shown);
+    if (lands[shown].stale.length) finish(lands[shown], shown, performance.now() + 2);
+    putSheet(lands[shown].cv, 0, 0, M.w, M.h);
+    if (coming >= 0) { cx.globalAlpha = Math.ceil(turn.t / turn.ms * 8) / 8; putSheet(lands[coming].cv, 0, 0, M.w, M.h); cx.globalAlpha = 1; }
+    if (G.ground && G.ground.shimmer) {
+      cx.setTransform(Z, 0, 0, Z, -left, -top);
+      G.ground.shimmer(cx, clock.now, Math.max(0, Math.floor(see.x0 / T)), Math.max(0, Math.floor(see.y0 / T)), Math.min(M.w, Math.ceil(see.x1 / T)), Math.min(M.h, Math.ceil(see.y1 / T)));
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
+    }
+  }
+  function drawMist(dt) {
+    var i, w;
+    if (parted.on) partMist();
+    fillView(mist, -1);
+    putSheet(mist.cv, 0, 0, M.w, M.h);
+    for (i = 0; i < wisps.length; i++) {
+      w = wisps[i]; if (!w.on) continue;
+      w.t += dt; if (w.t > 500) { w.on = false; continue; }
+      cx.globalAlpha = 1 - Math.floor(w.t / 100) / 5; putSheet(ghost.cv, w.x, w.y, w.x + w.w, w.y + w.h);
+    }
+    cx.globalAlpha = 1;
+  }
+
+  /* ================================================ the country around ================================================
+     The village's own land is painted and kept above. Everything past its edges is wild land from the planet: painted when it comes into
+     view, a little per frame, and forgotten again when many others have been looked at since. */
+
+  var wilds = new Map(), around = [], brush = null, wildClock = 0;
+  function wildLand(cx0, cy0) {
+    var land = G.P.piece(cx0, cy0), key = land.name, w = wilds.get(key), i, n, e, old;
+    if (w && w.land === land) { w.used = ++wildClock; if (w.cuts !== land.cuts) recut(w, land); return w; }
+    w = { land: land, lands: [null, null, null, null], mist: null, stand: [], lie: [], used: ++wildClock, looked: -1, any: 0, tiny: null, key: key };
+    for (i = 0; i < land.nodes.length; i++) {
+      n = land.nodes[i]; if (G.wayAt && G.wayAt(land.x + n.x, land.y + n.y)) continue; n.id = -1 - i; e = newNode(n); e.season = shown;          // nothing stands in the middle of a pass
+      (e.flat ? w.lie : w.stand).push(e);
+    }
+    w.stand.sort(byFoot); w.lie.sort(byFoot); wilds.set(key, w);
+    if (wilds.size > 12) { old = null; wilds.forEach(function (q) { if (!old || q.used < old.used) old = q; }); wilds.delete(old.key); }
+    return w;
+  }
+  /* Which parts of a wild land somebody has seen: 0 nothing, 1 some, 2 all of it. */
+  function knowWild(w) {
+    var s, i, n = 0, e;
+    if (w.looked === trodden) return;
+    w.looked = trodden; s = G.P.seenIn(w.land); w.mist = null;
+    for (i = 0; i < s.length; i++) n += s[i];
+    w.any = n === 0 ? 0 : n === s.length ? 2 : 1;
+    [w.stand, w.lie].forEach(function (l) { for (i = 0; i < l.length; i++) { e = l[i].o; l[i].hid = !s[e.y * w.land.w + e.x]; } });
+  }
+  var trodden = 0;
+  G.on('trod', function () { trodden++; });
+  /* A quick stand-in, one dot a tile, for what is not painted yet. */
+  function sketch(w, season) {
+    var c = paper(w.land.w, w.land.h), g = c.getContext('2d'), im = g.createImageData(w.land.w, w.land.h), i, k, q;
+    for (i = 0; i < w.land.t.length; i++) { k = w.land.t[i]; q = G.rgb((PLAIN[k] || 'hhhh')[season]); im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+  /* Paints what of a sheet is in view and still missing, until the time is up. True when nothing is missing. */
+  function fillWild(w, sheet, season, end) {
+    var x0 = G.clamp(Math.floor(see.x0 / T / PW), 0, cols - 1), x1 = G.clamp(Math.floor(see.x1 / T / PW), 0, cols - 1), y0 = G.clamp(Math.floor(see.y0 / T / PH), 0, rows - 1), y1 = G.clamp(Math.floor(see.y1 / T / PH), 0, rows - 1), x, y, i, a, b, c, d;
+    if (!sheet.left) return true;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      i = y * cols + x; if (sheet.done[i]) continue;
+      if (performance.now() > end) return false;
+      a = x * PW; b = y * PH; c = Math.min(M.w, a + PW); d = Math.min(M.h, b + PH);
+      if (season < 0) brush.fog(sheet.cx, a, b, c, d, w.land); else if (seenNear(w.land, a, b, c, d)) brush.paint(sheet.cx, season, a, b, c, d, w.land);
+      sheet.done[i] = 1; sheet.left--;
+    }
+    return true;
+  }
+  /* Somebody is digging out there: only the squares around the new tiles are painted once more. */
+  function recut(w, land) {
+    w.cuts = land.cuts; (land.cut || []).forEach(function (q) { w.lands.forEach(function (s) { if (!s) return; for (var y = Math.max(0, Math.floor((q[1] - 9) / PH)); y <= Math.min(rows - 1, Math.floor((q[1] + 9) / PH)); y++) for (var x = Math.max(0, Math.floor((q[0] - 9) / PW)); x <= Math.min(cols - 1, Math.floor((q[0] + 9) / PW)); x++) if (s.done[y * cols + x]) { s.done[y * cols + x] = 0; s.left++; } }); });
+  }
+  function seenNear(l, a, b, c, d) {                 // ground that nobody can see through the mist need not be painted
+    for (var y = Math.max(0, b - 3); y < Math.min(l.h, d + 3); y++) for (var x = Math.max(0, a - 3); x < Math.min(l.w, c + 3); x++) if (l.seen[y * l.w + x]) return true;
+    return false;
+  }
+  /* Runs fn with the view measured from the corner of another land, ox and oy tiles from the village's own. */
+  function from(ox, oy, fn, a, b) {
+    var l = left, t = top;
+    left = l - Math.round(ox * T * Z); top = t - Math.round(oy * T * Z); look();
+    fn(a, b);
+    left = l; top = t; look();
+  }
+  /* The wild lands in view: [{w, ox, oy}], from the north down. */
+  function listAround() {
+    var P = G.P, x0 = Math.floor(see.x0 / T / P.CW), x1 = Math.floor(see.x1 / T / P.CW), y0 = Math.floor(see.y0 / T / P.CH), y1 = Math.floor(see.y1 / T / P.CH), x, y, cy, w, t;
+    around.length = 0;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      if (x === 0 && y === 0) continue;
+      cy = (M.cy || 0) + y; if (cy < -P.ROW || cy >= P.NY - P.ROW) continue;
+      w = wildLand((M.cx || 0) + x, cy); knowWild(w); around.push({ w: w, ox: x * P.CW, oy: y * P.CH });
+    }
+  }
+  function drawWildGround(dt) {
+    var end = performance.now() + (speed() > 10 ? 5 : 9), i;
+    if (!brush) brush = G.makeGround();
+    for (i = 0; i < around.length; i++) from(around[i].ox, around[i].oy, wildGround, around[i].w, end);
+  }
+  function wildGround(w, end) {
+    var s = shown, sheet;
+    if (!w.any) return;                              // nobody has been here: it stays the colour of the mist
+    if (!w.lands[s]) { w.lands = [null, null, null, null]; w.lands[s] = newSheet(); w.tiny = sketch(w, s); }
+    sheet = w.lands[s];
+    if (!fillWild(w, sheet, s, end)) {
+      cx.drawImage(w.tiny, -left, -top, Math.round(M.w * T * Z), Math.round(M.h * T * Z));
+    }
+    putSheet(sheet.cv, 0, 0, M.w, M.h);
+  }
+  function drawWildThings(south) {
+    for (var i = 0; i < around.length; i++) {
+      if ((around[i].oy > 0) !== south) continue;
+      var a = around[i], x0 = a.ox * T, y0 = a.oy * T, own = (V.stones && V.stones.length ? rovers.concat(V.stones).sort(function (p, q) { return p.foot - q.foot; }) : rovers).filter(function (r) { return r.x >= x0 && r.x < x0 + M.w * T && r.y >= y0 && r.y < y0 + M.h * T; });
+      if (a.w.any || own.length) from(a.ox, a.oy, wildThings, a.w, own);
+    }
+  }
+  function drawRover(r, ox, oy) { var l = left, t = top; left = l + Math.round(ox * T * Z); top = t + Math.round(oy * T * Z); look(); drawMover(r); left = l; top = t; look(); }
+  function wildThings(w, own) {
+    var l, i, e, n, j = 0, ox = own.length ? Math.floor(own[0].x / T / G.P.CW) * G.P.CW : 0, oy = own.length ? Math.floor(own[0].y / T / G.P.CH) * G.P.CH : 0;
+    for (n = 0; n < 2; n++) {
+      l = n ? w.stand : w.lie;
+      for (i = firstFoot(l, see.y0 - 4); i < l.length; i++) {
+        e = l[i]; if (e.foot > see.y1 + TALL) break;
+        if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1) continue;
+        if (e.season !== shown) { e.season = shown; lookNode(e); }
+        while (n && j < own.length && own[j].foot - oy * T <= e.foot) drawRover(own[j++], ox, oy);
+        drawThing(e); V.stats.drawn++;
+      }
+    }
+    while (j < own.length) drawRover(own[j++], ox, oy);
+    if (G.mouthsIn) G.mouthsIn(w.land).forEach(drawMouth);
+  }
+  /* Where a tunnel comes out in the wild: js/25-passes.js. */
+  function drawMouth(q) { var img = safely('mouth' + [q.k, q.s, shown, sky.dark > 0.5 ? 1 : 0].join(), 32, 37, function () { return G.buildArt(q.k, { frame: 0, season: shown, night: sky.dark > 0.5, state: q.s, v: 0.5 }); }); put(img, q.x * T + T / 2 - Math.round(img.width / 2), q.y * T + T - img.height + 1); }
+  function drawWildMist(dt) {
+    var end = performance.now() + 6, i;
+    for (i = 0; i < around.length; i++) from(around[i].ox, around[i].oy, wildMist, around[i].w, end);
+  }
+  function wildMist(w, end) {
+    if (w.any === 2) return;
+    if (!w.any) { veilWild(); return; }
+    if (!w.mist) w.mist = newSheet();
+    if (!fillWild(w, w.mist, -1, end)) { cx.globalAlpha = 0.6; veilWild(); cx.globalAlpha = 1; }
+    putSheet(w.mist.cv, 0, 0, M.w, M.h);
+  }
+  /* Deep mist over a whole land: one small piece of it, repeated. */
+  var deepMist = null;
+  function veilWild() {
+    var x0 = Math.max(0, see.x0), y0 = Math.max(0, see.y0), x1 = Math.min(M.w * T, see.x1), y1 = Math.min(M.h * T, see.y1), x, y;
+if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d'), 0, 0, 16, 16, { w: M.w, h: M.h, seen: new Uint8Array(M.w * M.h), cx: 0, cy: G.P.NY - G.P.ROW - 1, wild: true }); }
+    for (y = Math.floor(y0 / 256) * 256; y < y1; y += 256) for (x = Math.floor(x0 / 256) * 256; x < x1; x += 256) putPart(deepMist, x, y, Math.max(x, 0), Math.max(y, 0), Math.min(x + 256, M.w * T), Math.min(y + 256, M.h * T));
+  }
+  function putPart(img, x, y, x0, y0, x1, y1) {
+    if (x1 <= x0 || y1 <= y0) return;
+    var dx = Math.round(x0 * Z) - left, dy = Math.round(y0 * Z) - top;
+    cx.drawImage(img, x0 - x, y0 - y, x1 - x0, y1 - y0, dx, dy, Math.round(x1 * Z) - left - dx, Math.round(y1 * Z) - top - dy);
+  }
+
+  /* ================================================ pictures ================================================ */
+
+  /* One picture that cannot be drawn must not take the world down with it: say so once, and show a plain block instead. */
+  var blamed = {};
+  function safely(name, w, h, make) {
+    try { return make(); } catch (err) {
+      if (!blamed[name]) { blamed[name] = true; if (window.console) console.warn('The picture of "' + name + '" could not be drawn: ' + err.message); }
+      return new G.Px(w, h).rect(1, 1, w - 2, h - 2, 'd').rect(1, 1, w - 2, 4, 'q').outline().canvas();
+    }
+  }
+  function iconOf(id) { return safely(id, 16, 16, function () { return G.icon(id); }); }
+
+  /* A soft pixel shadow: a flat oval whose rim is a chequerboard. */
+  var shades = {};
+  function shade(rx, ry) {
+    var key = rx + 'x' + ry, c = shades[key], g, x, y, d;
+    if (c) return c;
+    c = shades[key] = paper(rx * 2 + 1, ry * 2 + 1); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,0.3)';
+    for (y = -ry; y <= ry; y++) for (x = -rx; x <= rx; x++) {
+      d = Math.sqrt(x * x / (rx + 0.4) / (rx + 0.4) + y * y / (ry + 0.4) / (ry + 0.4));
+      if (d < 0.78 || (d <= 1 && (x + y) % 2 === 0)) g.fillRect(x + rx, y + ry, 1, 1);
+    }
+    return c;
+  }
+  /* A picture and its shadow on one canvas, so each thing is drawn in one go. Returns {img, ox, oy}: where the picture's own corner is. */
+  var grounded = new Map();
+  function withShade(img, rx, ry, dx, dy) {
+    var got = grounded.get(img), s, sx, sy, ox, oy, c, g;
+    if (got) return got;
+    s = shade(rx, ry); sx = Math.round(img.width / 2 - rx + dx); sy = img.height - ry + dy;
+    ox = Math.max(0, -sx); oy = 0;
+    c = paper(Math.max(img.width + ox, sx + s.width + ox), Math.max(img.height, sy + s.height)); g = c.getContext('2d');
+    g.drawImage(s, sx + ox, sy); g.drawImage(img, ox, oy);
+    got = { img: c, ox: ox, oy: oy }; grounded.set(img, got);
+    return got;
+  }
+  /* A building throws a short shadow to the right and a thin one at its foot. */
+  function withWallShade(img, w) {
+    var got = grounded.get(img), c, g, x0, y, i, len;
+    if (got) return got;
+    c = paper(img.width + 6, img.height + 2); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,0.26)';
+    x0 = Math.round((img.width - w) / 2) + 2;
+    for (y = 0; y < 12; y++) { len = Math.min(6, 2 + Math.floor((11 - y) / 2)); for (i = 0; i < len; i++) if (i < len - 1 || y % 2) g.fillRect(x0 + w - 4 + i, img.height - 11 + y, 1, 1); }
+    for (i = 0; i < w - 4; i++) { g.fillRect(x0 + i, img.height, 1, 1); if (i % 2) g.fillRect(x0 + i, img.height + 1, 1, 1); }
+    g.drawImage(img, 0, 0);
+    got = { img: c, ox: 0, oy: 0 }; grounded.set(img, got);
+    return got;
+  }
+
+  function art(rows, line) { var p = G.Px.rows(rows); return (line ? p.outline(line) : p).canvas(); }
+  var tiny = null;                                  // small pictures of the display's own, drawn once
+  function drawTiny() {
+    tiny = {
+      heart: [art(['.........', '.CC...CC.', '.CwC.CCq.', '.CwCCCCq.', '.CCCCCCq.', '..CCCCq..', '...CCq...', '....q....', '.........'], 'p')],
+      heartSmall: [art(['.......', '.CC.CC.', '.CwCCq.', '.CCCCq.', '..CCq..', '...q...', '.......'], 'p')],
+      note: [art(['.......', '...xx..', '...x.v.', '...x...', '...x...', '.vvx...', '.vvv...', '.......'], 'k')],
+      notes: [art(['.........', '..BBBBBB.', '..B....B.', '..B....B.', '..B....B.', '.AB...AB.', '.AA...AA.', '.........'], 'k')],
+      star: ['.....|.....|..x..|.....|.....', '..x..|.....|x.X.x|.....|..x..', '..x..|.xXx.|xXwXx|.xXx.|..x..', '..v..|.vxv.|vxXxv|.vxv.|..v..', '.....|..v..|.vxv.|..v..|.....'].map(function (s) { return art(s.split('|')); }),
+      zee: [art(['wwww', '..w.', '.w..', 'wwww'], null), art(['wwwww', '...w.', '..w..', '.w...', 'wwwww'], null)],
+      arrow: art(['...........', '.xxxxxxxvu.', '..xvvvvvu..', '...xvvvu...', '....xvu....', '.....u.....', '...........'], 'k'),
+      dust: puffs('eEe', 'd'), smoke: puffs('121', '3'), soot: puffs('343', '5'), steam: puffs('1w1', '2'), cloudlet: puffs('OwO', 'o'),
+      say: bubble('say'), think: bubble('think'),
+      bird: [art(['K.....K', '.K...K.', '..KkK..', '...k...']), art(['.......', '..KkK..', '.K.k.K.', 'K.....K'])]
+    };
+    tiny.leaf = leafPics('ih'); tiny.leafDark = leafPics('hg'); tiny.leafGold = leafPics('vu'); tiny.leafRed = leafPics('rt'); tiny.petal = leafPics('BC'); tiny.petalWhite = leafPics('wB');
+  }
+  /* Two tumbling views of a leaf or petal in two tones. */
+  function leafPics(c) { return [art([c[0] + c[0] + '.', '.' + c[1] + c[1]]), art(['.' + c[0], c[0] + c[1], c[1] + '.'])]; }
+  /* A puff growing and then coming apart into a chequerboard, in place of fading. */
+  function puffs(tones, low) {
+    return [[1.5, 0], [2.3, 0], [3.2, 0], [3.8, 0], [4.2, 2], [4.4, 3]].map(function (s) {
+      var n = Math.ceil(s[0]) * 2 + 1, p = new G.Px(n, n), c = (n - 1) / 2, x, y;
+      p.disc(c, c, s[0], low).disc(c - 0.4, c - 0.5, s[0] - 0.7, tones[0]).disc(c - 0.8, c - 0.9, Math.max(0.4, s[0] - 1.8), tones[1]);
+      if (s[1]) for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (s[1] === 2 ? (x + y) % 2 : (x % 2 || y % 2)) p.set(x, y, '.');
+      return p.canvas();
+    });
+  }
+  /* Room for a 16 x 16 picture, with a pointed tail for speech and two little clouds for a thought. */
+  function bubble(kind) {
+    var p = new G.Px(24, 28);
+    p.rect(4, 1, 16, 18, 'w').rect(3, 2, 18, 16, 'w').rect(2, 3, 20, 14, 'w');
+    p.rect(4, 18, 16, 1, '1').rect(3, 17, 1, 1, '1').rect(20, 17, 1, 1, '1').rect(21, 5, 1, 12, '1');
+    if (kind === 'say') { p.rect(10, 19, 4, 1, '1').rect(10, 20, 3, 1, 'w').rect(10, 21, 2, 1, 'w').rect(10, 22, 1, 1, 'w'); return p.outline().canvas(); }
+    p.outline();
+    p.rect(10, 21, 4, 2, 'w').rect(11, 20, 2, 1, 'w').rect(11, 23, 2, 1, '1').frame(9, 21, 1, 2, 'k').frame(14, 21, 1, 2, 'k');
+    p.set(10, 20, 'k').set(13, 20, 'k').set(10, 23, 'k').set(13, 23, 'k').rect(11, 24, 2, 1, 'k');
+    p.rect(11, 26, 2, 1, 'w').set(10, 26, 'k').set(13, 26, 'k').rect(11, 27, 2, 1, 'k').rect(11, 25, 2, 1, 'k');
+    return p.canvas();
+  }
+
+  /* A thing small enough to be held: its picture brought down from 14 to 10 pixels, each new pixel taking the strongest colour under it. */
+  var held = {};
+  function heldPic(id, turned) {
+    var key = id + (turned ? '>' : ''), p, q, x, y;
+    if (held[key]) return held[key];
+    return (held[key] = safely(id, 12, 12, function () {
+      p = shrink(G.iconPx(id), 10);
+      if (turned) { q = new G.Px(p.h, p.w); for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) q.set(p.h - 1 - y, x, p.get(x, y)); p = q; }   // a clean quarter turn
+      return p.canvas();
+    }));
+  }
+  function shrink(src, n) {
+    var out = new G.Px(n + 2, n + 2), step = 14 / n, x, y, i, j, c, best, sum, mass, w, wx, wy;
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+      sum = {}; mass = 0; best = '.';
+      for (j = Math.floor(y * step); j < (y + 1) * step; j++) for (i = Math.floor(x * step); i < (x + 1) * step; i++) {
+        c = src.get(i + 1, j + 1); if (c === '.' || c === 'k') continue;
+        wx = Math.min(i + 1, (x + 1) * step) - Math.max(i, x * step); wy = Math.min(j + 1, (y + 1) * step) - Math.max(j, y * step); w = wx * wy;
+        mass += w; sum[c] = (sum[c] || 0) + w; if (best === '.' || sum[c] > sum[best]) best = c;
+      }
+      if (mass > step * step * 0.4) out.set(x + 1, y + 1, best);
+    }
+    return out.outline();
+  }
+
+  /* ================================================ things that stay put ================================================ */
+
+  var things = new Map();                           // id -> entry, for every plant, rock and building
+  var stand = [], lie = [];                         // the same entries, sorted by where they touch the ground; lie is what people walk over
+  var works = [];                                   // the entries of buildings only
+  var tally = { nodes: null, n: -1, builds: null, b: -1, at: 0 }, stamp = 0, turnNo = 0;
+
+  /* How long each frame of a moving picture lasts, where the usual does not suit. */
+  var BEAT = { campfire: 125, kiln: 150, oven: 170, smelter: 140, forge: 150, windmill: 230, wind_turbine: 110, steam_engine: 130, generator: 240, cinema: 420, pen: 900, canoe: 900, sailboat: 1000,
+    balloon: 600, car: 90, airplane: 60, rocket: 80, steam_train: 150, water_channel: 380 };
+  BEAT.idol = 200;                                  // the fire some of them hold
+  BEAT.mine = 190; BEAT.mine_pump = 340; BEAT.oil_well = 420;                               // the wheel over a shaft, the beam of the pump, the iron horse
+  Object.assign(BEAT, { stilt_house: 420, post_house: 1300, town_hall: 420, cistern: 260, crane: 190, dam: 130, fish_pond: 260, siren: 210, weather_radar: 170, wrestling_ring: 150, recycling_yard: 330, fire_pump: 230 });      // js/65-builds-13.js
+  var SWAYS = { oak: 0.62, pine: 0.6, hazel: 0.62, figtree: 0.6, appletree: 0.6, hive: 0.55, rubbertree: 0.6, oldtree: 0.55, reeds: 0.55, tallgrass: 0.5, flaxpatch: 0.5, wildgrain: 0.5 };
+  /* Homes light their windows when somebody is in; other buildings keep these hours. */
+  var HOME = /^(hut|brick_house|timber_house|modern_house|stilt_house|any_hut|any_house)$/;
+  var DAY_SMOKE = { kiln: 1, smelter: 1, forge: 1, oven: 1, steam_engine: 1, generator: 1, steam_train: 1 };
+
+  function entry(o, type) {
+    return { o: o, type: type, id: o.id, mark: 0, k: '', code: -1, turn: G.hash(o.id, 3, 77), flat: false, hid: false, sway: 0,
+      x: 0, y: 0, w: 1, h: 1, foot: 0, mid: 0, base: 0, img: null, px: 0, py: 0, pw: 1, ph: 1,
+      frames: 1, pics: null, lights: null, smoke: null, lit: false, inside: 0, asleep: 0, home: false, trip: null, season: 0 };
+  }
+  function newNode(n) {
+    var e = entry(n, 'node'), tree = n.k in SWAYS && SWAYS[n.k] > 0.52 && n.k !== 'oldtree' && n.k !== 'reeds';
+    e.k = n.k;                                      // trees stand a pixel or three off the middle of their tile, so a wood is not a grid
+    e.mid = (n.x + (n.k === 'oldtree' ? 1 : 0.5)) * T + (n.k === 'oldtree' ? 0 : Math.round((G.hash(n.x, n.y, 31) - 0.5) * (tree ? 7 : 4)));
+    e.base = (n.y + 1) * T + (tree ? Math.round((G.hash(n.x, n.y, 32) - 0.5) * 4) : 0);
+    e.foot = e.base - 3; e.season = shown;
+    e.flat = !!(G.art.nodes[n.k] && G.art.nodes[n.k].flat);
+    lookNode(e); hideInMist(e);
+    return e;
+  }
+  function newBuild(b) {
+    var e = entry(b, 'build');
+    e.season = shown; e.mid = (b.x + b.w / 2) * T; e.base = (b.y + b.h) * T; e.foot = e.base - 2;
+    lookBuild(e); hideInMist(e);
+    return e;
+  }
+
+  function fullness(n) {
+    var g = G.NODE[n.k] && G.NODE[n.k].gives, id;
+    for (id in g) return G.NODE[n.k].once && G.held ? (n.have[id] >= 1 ? Math.max(0.3, Math.min(1, n.have[id] / G.held(n, id))) : 0) : G.clamp((n.have[id] || 0) / g[id].max, 0, 1);       // the first thing it gives is what shows
+    return 1;
+  }
+  /* Has this plant changed its looks? The code is one small number, so nothing is made while nothing changes. */
+  function lookNode(e) {
+    var n = e.o, look = G.nodeLook ? G.nodeLook(n) : n.k, full = fullness(n), code = e.season * 64 + Math.floor(n.v * 4) * 8 + Math.round(full * 3) * 2 + (n.cut ? 1 : 0), img, pic, rx;
+    if (code === e.code && look === e.look) return;
+    e.code = code; e.look = look;                    // a seedling, a young tree, an old trunk in the grass: js/63-young-art.js
+    img = safely(n.k, 16, 16, function () { return G.nodeArt(look, { season: e.season, v: n.v, full: full, cut: !!n.cut }); });
+    if (e.flat) pic = { img: img, ox: 0, oy: 0 };
+    else {
+      rx = Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
+      pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.42 : 0.3))), img.height > 24 ? 2 : 1, -2);
+    }
+    e.sway = n.cut ? 0 : SWAYS[n.k] || 0;
+    settle(e, img, pic);
+  }
+  function settle(e, img, pic) {
+    e.img = pic.img; e.px = Math.round(e.mid - img.width / 2); e.py = e.base - img.height; e.pw = img.width; e.ph = img.height;
+    e.x = e.px - pic.ox; e.y = e.py - pic.oy; e.w = pic.img.width; e.h = pic.img.height;
+  }
+
+  /* Which design a building is drawn with. Places Claude dreamed up use one of the ten all-purpose designs in their own colours;
+     what people thought up themselves (it has a form) stands there as its own small picture. */
+  function buildKind(b) { return G.buildLook(b); }
+  function lookBuild(e) {
+    var b = e.o, k = buildKind(b), def = G.art.builds[k], done = b.k === 'site' ? Math.floor((b.done || 0) * 12) : 0;
+    var state = e.trip && e.trip.on ? 1 : b.state || 0, code = e.season + (e.lit ? 4 : 0) + state * 8 + done * 128 + (b.wreck ? 1 + Math.floor(b.wreck * 6) : 0) * 2048 + (b.hurt || 0) * 65536;
+    if (b.look && G.lookCode) code += G.lookCode(b.look) * 524288;                       // an idol: people go on working on it, and gifts pile up in front
+    var dig = G.mineCode ? G.mineCode(b) : null; if (dig) code += dig.code * 34359738368;      // a mine, a quarry: they grow with what has been dug (js/76-mine-view.js)
+    if (G.joins && b.k === 'dike') code += G.joins(b) / 8;                               // a dike looks different where the next piece begins
+    if (code === e.code && e.k === b.k) return;
+    if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
+    e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G.liesFlat && G.liesFlat(b)); e.home = HOME.test(k);
+    e.frames = (def && def.frames) || 1; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
+    e.pics = []; e.state = state; e.kind = k;
+    if (b.look && G.idolLights) e.lights = G.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
+    e.look = dig ? dig.look : null; if (dig) { if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
+    settle(e, buildPic(e, 0).art, e.pics[0]);
+  }
+  /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
+  function buildPic(e, frame) {
+    var b = e.o, img, pic;
+    if (e.pics[frame]) return e.pics[frame];
+    img = safely(b.k, b.w * T, b.h * T, function () { return drawBuild(e, frame); });
+    pic = e.flat || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
+    return (e.pics[frame] = { img: pic.img, ox: pic.ox, oy: pic.oy, art: img });
+  }
+
+  function drawBuild(e, frame) {
+    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0 };
+    if (e.look && !b.look) o.look = e.look;
+    if (b.look || e.look) return G.placePx(b, o).canvas();
+    if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G.buildArt(e.kind, o);
+    if (b.k === 'car') o.paint = G.carPaint(b);
+    return G.placePx(b, o).canvas();
+  }
+
+  /* Plants whose tile and neighbours nobody has seen are not drawn at all; the mist covers the rest. */
+  function hideInMist(e) {
+    var x = Math.floor(e.mid / T), y = Math.floor((e.base - 1) / T), i, j, s = false;
+    for (j = -1; j <= 1 && !s; j++) for (i = -1; i <= 1; i++) if (M.seen[G.clamp(y + j, 0, M.h - 1) * M.w + G.clamp(x + i, 0, M.w - 1)]) { s = true; break; }
+    e.hid = !s;
+  }
+
+  function byFoot(a, b) { return a.foot - b.foot || a.mid - b.mid; }
+  /* Bring the entries in line with the world when something was added or taken away. */
+  function syncThings() {
+    var S = G.S, i, e, changed = false;
+    stamp++;
+    for (i = 0; i < S.nodes.length; i++) { e = things.get(S.nodes[i].id); if (!e) { e = newNode(S.nodes[i]); things.set(e.id, e); changed = true; } e.o = S.nodes[i]; e.mark = stamp; }
+    works.length = 0;
+    for (i = 0; i < S.builds.length; i++) {
+      if (S.builds[i].town !== undefined && S.builds[i].town !== G.focus) continue;
+      e = things.get(S.builds[i].id); if (!e) { e = newBuild(S.builds[i]); things.set(e.id, e); changed = true; }
+      e.o = S.builds[i]; e.mark = stamp; works.push(e);
+    }
+    things.forEach(function (t, id) { if (t.mark !== stamp) { things.delete(id); changed = true; } });
+    if (changed || resort) {
+      resort = false; stand.length = lie.length = 0;
+      things.forEach(function (t) { (t.flat ? lie : stand).push(t); });
+      stand.sort(byFoot); lie.sort(byFoot);
+    }
+    tally.nodes = S.nodes; tally.n = S.nodes.length; tally.builds = S.builds; tally.b = S.builds.length; tally.at = clock.now;
+  }
+  var resort = false;
+
+  /* Every frame: buildings are looked over fully, plants a twentieth at a time. In a change of season each turns in its own moment. */
+  function tendThings() {
+    var S = G.S, i, e, flat;
+    if (S.nodes !== tally.nodes || S.nodes.length !== tally.n || S.builds !== tally.builds || S.builds.length !== tally.b || clock.now - tally.at > 2500) syncThings();
+    for (i = 0; i < works.length; i++) {
+      e = works[i]; flat = e.flat; turnSeason(e);
+      e.lit = sky.dark > (e.frames > 1 ? 0.18 : 0.3 + e.turn * 0.4) && (!e.home || e.inside > 0);
+      lookBuild(e);
+      if (e.flat !== flat) resort = true;
+    }
+    turnNo = (turnNo + 1) % 20;
+    for (i = turnNo; i < stand.length; i += 20) if (stand[i].type === 'node') { turnSeason(stand[i]); lookNode(stand[i]); }
+    for (i = turnNo; i < lie.length; i += 20) if (lie[i].type === 'node') { turnSeason(lie[i]); lookNode(lie[i]); }
+    if (resort) syncThings();
+  }
+  function turnSeason(e) {
+    if (coming < 0) e.season = shown; else if (turn.t / turn.ms > e.turn * 0.9) e.season = coming;
+  }
+  /* Draw next season's pictures ahead of time, a few per idle moment. */
+  var rehearsed = -1, rehearsal = 0;
+  function rehearse(season, end) {
+    var n;
+    if (rehearsed !== season) { rehearsed = season; rehearsal = 0; }
+    while (rehearsal < stand.length && performance.now() < end) {
+      n = stand[rehearsal++];
+      if (n.type === 'node' && !n.hid) rehearseOne(n, season);
+    }
+  }
+
+  function rehearseOne(n, season) { safely(n.k, 16, 16, function () { return G.nodeArt(G.nodeLook ? G.nodeLook(n.o) : n.k, { season: season, v: n.o.v, full: fullness(n.o), cut: !!n.o.cut }); }); }
+
+  /* A gust crosses the land from the left every quarter minute; where it passes, crowns and grasses lean over by one pixel. */
+  function gust(e) {
+    if (calm) return 0;
+    var d = mod(sky.blow || 0, 80) - 6 - (e.mid / T - see.x0 / T) - e.base / T * 0.25 + see.y0 / T * 0.25 - e.turn * 2.5;
+    return (d > 0 && d < 1.7) || (d > 3.4 && d < 4.4) ? 1 : 0;
+  }
+  function drawThing(e) {
+    var img = e.img, f, cut, x, y, w, pic;
+    if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
+    if (e.frames > 1) {
+      f = Math.floor((clock.life + e.turn * 4000) / (BEAT[e.kind] || (e.frames > 2 ? 150 : 480))) % e.frames;
+      pic = buildPic(e, f); img = pic.img;
+    }
+    if (!e.sway || !gust(e)) { put(img, e.x, e.y); return; }
+    cut = Math.round(e.ph * e.sway); w = Math.round(e.w * Z); x = Math.round(e.x * Z) - left; y = Math.round(e.y * Z) - top;
+    cx.drawImage(img, 0, cut, e.w, e.h - cut, x, y + Math.round(cut * Z), w, Math.round((e.h - cut) * Z));
+    cx.drawImage(img, 0, 0, e.w, cut, x + Math.round(Z), y, w, Math.round(cut * Z));
+  }
+
+  /* ================================================ people and animals ================================================ */
+
+  var folk = [], folkBy = new Map(), beasts = [], beastBy = new Map();
+  var movers = [], moving = 0;                      // what moves and is in view this frame, sorted by its feet
+  var POSE = { stand: 0, walk: 1, carry: 2, work: 3, sit: 4, sleep: 5, talk: 6, think: 7, dance: 8, eat: 9 };
+  var FRAMES = [2, 4, 4, 2, 1, 1, 2, 1, 4, 2], STEP = [950, 135, 145, 0, 1, 1, 0, 1, 190, 300];
+
+  function newFolk(p) {
+    return { type: 'person', p: p, id: p.id, x: p.x * T, y: p.y * T, foot: 0, out: true, bed: false, arts: [], look: '', off: G.hash(p.id, 5, 12) * 4000, tall: 17, sayId: null, sayText: '', sayAt: 0, sayPic: null, sayKind: 'say', lean: 0.5, rise: 0, leanTo: 0.5, riseTo: 0, fresh: true, place: null };
+  }
+  function newBeast(a) { return { type: 'animal', p: a, id: a.id, x: a.x * T, y: a.y * T, foot: 0, up: 0, arts: [], off: G.hash(a.id, 6, 12) * 4000, tone: a.id % 4, w: 12, h: 10 }; }
+
+  /* Keep one record per living person or animal, in the same order as the world's own list. */
+  function follow(list, recs, by, make) {
+    var i, r;
+    for (i = 0; i < list.length; i++) {
+      r = recs[i];
+      if (r && r.p === list[i]) continue;
+      r = by.get(list[i].id);
+      if (!r) { r = make(list[i]); by.set(r.id, r); }
+      r.p = list[i]; recs[i] = r;
+    }
+    recs.length = list.length;
+    if (by.size !== list.length) { by.clear(); for (i = 0; i < recs.length; i++) by.set(recs[i].id, recs[i]); }
+  }
+  /* Slide between the last tick and this one. In a rushing world a little lag takes the jitter out. */
+  function slide(r, alpha) {
+    var p = r.p, tx = (p.px + (p.x - p.px) * alpha) * T, ty = (p.py + (p.y - p.py) * alpha) * T, k;
+    if (speed() < 10) { r.x = tx; r.y = ty; return; }
+    k = 1 - Math.exp(-clock.dt / 60);
+    r.x += (tx - r.x) * k; r.y += (ty - r.y) * k;
+  }
+
+  /* The people at home in the town in view. */
+  var homeFolk = [], homeAt = -1, homeOf = null, homeN = 0;
+  function locals() {
+    var P = G.S.people, i;
+    if (homeAt === G.S.tick && homeOf === G.focus && homeN === P.length) return homeFolk;
+    homeAt = G.S.tick; homeOf = G.focus; homeN = P.length; homeFolk = [];
+    for (i = 0; i < P.length; i++) if (!P[i].at && (P[i].town === undefined || P[i].town === G.focus)) homeFolk.push(P[i]);
+    return homeFolk;
+  }
+  /* Everybody on a journey who passes through the view: walkers in a loose row, boats with their crew inside. The stand-in lets the view give
+     them a pose without touching the person. */
+  var roving = new Map();
+  function moveTravelers(dt) {
+    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110), crew, kids, key;
+    rovers.length = fires.length = 0;
+    for (i = 0; i < list.length; i++) {
+      t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to)) continue;
+      if (G.under && G.under(t.x, t.y)) continue;      // inside the mountain
+      x = G.P.dx(G.P.wrap(originX()), t.x) * T; y = (t.y - originY()) * T;
+      if (x < see.x0 - 90 || x > see.x1 + 90 || y < see.y0 - 60 || y > see.y1 + 110) continue;
+      if (t.sea) {
+        key = 'b' + t.id; r = roving.get(key); if (!r) { r = { type: 'boat', x: x, y: y, foot: 0, id: t.id }; roving.set(key, r); }
+        if (Math.abs(r.x - x) > 200 || Math.abs(r.y - y) > 200) { r.x = x; r.y = y; }
+        r.trip = t; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.foot = r.y + 6; amongWhom(r); continue;
+      }
+      crew = t.crew;
+      for (j = 0, kids = 0; j < crew.length && j < 9; j++) {
+        p = G.byId(G.S.people, crew[j]); if (!p) continue;
+        r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); }
+        r.p.pose = t.camp ? 'sleep' : t.st === 'stay' ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : null; r.p.in = null;
+        if (t.why === 'dig' && t.st === 'stay' && !t.camp) { r.p.pose = 'work'; r.p.tool = G.digIcon ? G.digIcon(t) : 'stone_pick'; r.p.dir = t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; }
+        dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
+        if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
+        r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k;
+        r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
+      }
+      if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
+      if (t.camp) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
+    }
+    if (roving.size > 80) roving.clear();
+    rovers.sort(function (a, b) { return a.foot - b.foot; });
+  }
+  /* In the village's own land they stand among the villagers; elsewhere among the trees of that land. */
+  var rovers = [];
+  function amongWhom(r) { if (r.x >= 0 && r.y >= 0 && r.x < M.w * T && r.y < M.h * T) movers[moving++] = r; else rovers.push(r); }
+  var fires = [];                                   // travelers' fires this frame, for the night light
+  function drawBoat(r) {
+    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G.buildArt(t.k, { frame: speed() ? Math.floor(clock.life / 420) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
+    cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
+    for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
+    cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
+  }
+
+  function moveFolk(alpha) {
+    var i, r, p, e, n;
+    follow(locals(), folk, folkBy, newFolk);
+    for (i = 0; i < works.length; i++) works[i].inside = works[i].asleep = 0;
+    for (i = 0; i < folk.length; i++) {
+      r = folk[i]; p = r.p; slide(r, alpha);
+      e = p.in ? things.get(p.in) : null; r.place = e; r.bed = !!e && !!OPEN_BEDS[e.k]; r.out = (!e || r.bed) && !(G.under && G.under(p.x, p.y, G.town(G.focus))) && !(p.beyond && p.act && p.act.type === 'dig');
+      if (e) { n = e.inside++; if (p.pose === 'sleep') e.asleep++; if (r.bed) lieDown(r, e, n); }
+      r.foot = r.bed ? e.foot + 0.5 + n * 0.1 : r.y;
+      if ((i + clock.frame) % 30 === 0 || !r.look || r.dry !== (!!p.umbrella && !p.carry)) { r.dry = !!p.umbrella && !p.carry; dressed(r); }          // an umbrella opens and closes at once
+      speech(r);
+      if (r.out) join(r, 12, 26, 4);
+    }
+  }
+  /* Side by side in the bed: how many fit is the building's own business (item.beds). */
+  function lieDown(r, e, n) {
+    var beds = Math.max(2, (G.item(e.k) && G.item(e.k).beds) || 2), wide = e.o.w * T, slot = wide / beds;
+    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 3 : 5);
+  }
+  /* Forget cached pictures when clothes, hat, shoes or age change. */
+  function dressed(r) {
+    var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair + (p.umbrella && !p.carry ? 'u' : '') + (p.gear ? (p.gear.face || '') + (p.gear.wrap || '') : '');
+    r.stage = stage; r.tall = stage === 'baby' ? 9 : stage === 'child' ? 14 : stage === 'teen' ? 16 : 18;
+    look += r.ribbon = G.ribbonOf && Z > dpr * 1.4 ? G.ribbonOf(p, stage) : '';              // the colors of their group, too small to see from far away
+    if (look !== r.look) { r.look = look; r.arts.length = 0; }
+  }
+  function speech(r) {
+    var s = r.p.say;
+    if (!s || G.S.tick > s.until) { r.sayId = null; r.sayText = ''; return; }
+    if (s.icon === r.sayId && s.kind === r.sayKind && (s.text || '') === r.sayText) return;
+    r.sayId = s.icon || 'ui_talk'; r.sayKind = s.kind; r.sayText = s.text || ''; r.sayPic = iconOf(r.sayId); r.sayAt = clock.now; r.fresh = true;
+  }
+
+  function moveBeasts(alpha) {
+    var i, r, a, goes, high;
+    follow(G.S.animals, beasts, beastBy, newBeast);
+    for (i = 0; i < beasts.length; i++) {
+      r = beasts[i]; a = r.p; slide(r, alpha); r.foot = r.y;
+      goes = Math.abs(a.x - a.px) + Math.abs(a.y - a.py) > 0.004; r.goes = goes;
+      high = a.k === 'butterfly' ? 9 + 3 * Math.sin((clock.life + r.off) / 420) : a.k === 'bird' && goes ? 16 : 0;
+      r.up += (high - r.up) * Math.min(1, clock.dt / 160);
+      join(r, 14, 26, 6);
+    }
+  }
+
+  /* Add to what is drawn this frame, if in view. */
+  function join(r, w, above, below) {
+    if (r.x + w < see.x0 || r.x - w > see.x1 || r.y - above > see.y1 || r.y + below < see.y0) return;
+    movers[moving++] = r;
+  }
+  function sortMovers() {                           // nearly in order from one frame to the next, so this is quick
+    var i, j, r;
+    movers.length = moving;
+    for (i = 1; i < moving; i++) { r = movers[i]; for (j = i - 1; j >= 0 && movers[j].foot > r.foot; j--) movers[j + 1] = movers[j]; movers[j + 1] = r; }
+  }
+
+  function frameOf(r, pose) {
+    var t = clock.life + r.off, n = FRAMES[pose];
+    if (n === 1) return 0;
+    if (pose === 3) return t % 560 < 340 ? 0 : 1;                                      // a slow lift and a quick stroke
+    if (pose === 6) return G.hash(Math.floor(t / 260), r.id, 4) < 0.5 ? 0 : 1;          // nobody talks in time with a clock
+    return Math.floor(t / STEP[pose]) % n;
+  }
+  function personPic(r, pose, dir, frame) {
+    var i = (pose * 4 + dir) * 4 + frame, img = r.arts[i], o;
+    if (img) return img;
+    o = { dir: dir, pose: r.p.pose in POSE ? r.p.pose : 'stand', frame: frame, stage: r.stage };
+    if (POSE[o.pose] !== pose) o.pose = Object.keys(POSE)[pose]; if (pose !== 5) o.ribbon = r.ribbon;
+    return (r.arts[i] = safely('person ' + o.pose, 24, 24, function () { return G.personArt ? G.personArt(r.p, o) : plainPerson(r, o); }));
+  }
+  /* Somebody plain, until js/62-people-art.js is there. */
+  function plainPerson(r, o) {
+    var p = r.p, s = r.stage === 'baby' ? 0.5 : r.stage === 'child' ? 0.75 : 1, px = new G.Px(24, 24), skin = 'SedccbaS'[p.look.skin] || 'S', hair = 'KabtudE1'[p.look.hair] || 'a';
+    if (o.pose === 'sleep') return px.rect(4, 15, 14, 6, 'q').disc(18, 17, 3, skin).rect(18, 13, 4, 3, hair).outline().canvas();
+    var h = Math.round(7 * s), y = 22 - 3 - h, w = Math.round(6 * s), a = o.frame % 2;
+    px.rect(12 - w / 2, 22 - 3 + (a && o.pose === 'walk' ? -1 : 0), 2, 3, skin).rect(12 + w / 2 - 2, 22 - 3 + (a && o.pose === 'walk' ? 0 : -1), 2, 3, skin);
+    px.rect(12 - w / 2, y, w, h, 'h').rect(12 - w / 2 - 1, y + (o.pose === 'work' ? (a ? 2 : -2) : 1), 1, 4, skin).rect(12 + w / 2, y + (o.pose === 'work' ? (a ? 2 : -2) : 1), 1, 4, skin);
+    px.disc(12, y - 3 * s, 4 * s, skin).rect(12 - 4 * s, y - 7 * s, 8 * s + 1, 3 * s, hair);
+    if (o.dir === 1) px.disc(12, y - 3 * s, 4 * s, hair); else px.set(o.dir === 2 ? 9 : 10, y - 3 * s, 'k').set(o.dir === 3 ? 15 : 14, y - 3 * s, 'k');
+    return px.outline().canvas();
+  }
+
+  /* Where a hand is, in the 24 x 24 picture. The people artist knows best; otherwise this will do. */
+  var spot = { x: 12, y: 12 };
+  function hand0(r, pose, dir, frame) {
+    var s, o;
+    if (G.handSpot) { o = { dir: dir, pose: r.p.pose, frame: frame, stage: r.stage }; s = G.handSpot(r.p, o); if (s) return s; }
+    spot.x = dir === 2 ? 5 : dir === 3 ? 19 : dir === 1 ? 7 : 17; spot.y = pose === 3 && frame === 0 ? 9 : pose === 9 ? 12 : 15;
+    return spot;
+  }
+  function drawPerson(r) {
+    var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
+    if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
+    if (r.part) { y -= r.lift; h = V.more.play(r, pose, dir, frame); if (h) { pose = h[0]; dir = h[1]; frame = h[2]; } }        // on a stump with something to say, or in front of the jar
+    var bears = p.gear && V.more && V.more.gear ? 1 : 0; if (bears && V.more.bears(p)) { bears = 2; if (pose === 2) { pose = 1; frame = frame % FRAMES[1]; } }          // it lies in the basket: js/78-gear-view.js
+    img = personPic(r, pose, dir, frame);
+    if (pose === 5) { if (!r.bed) put(shade(9, 3), x - 9, y - 4); } else put(shade(r.stage === 'baby' ? 4 : r.stage === 'child' ? 5 : 6, 2), x - (r.stage === 'baby' ? 4 : r.stage === 'child' ? 5 : 6), y - 3);
+    if (bears) V.more.gear(r, pose, dir, frame, x, y, true);
+    load = p.carry && p.carry.id && pose !== 5 && bears < 2 ? heldPic(p.carry.id) : null;
+    bob = (pose === 1 || pose === 2) && frame % 2 ? 1 : 0;
+    if (load && dir === 1) put(load, x - 6, y - r.tall - 1 - bob);
+    put(img, x - (img.width >> 1), y - img.height + 2);                                  // taller and wider under an umbrella
+    if (load && dir !== 1) {
+      put(load, x - 6 + (dir === 2 ? -6 : dir === 3 ? 6 : 0), y - (dir === 0 ? 12 : 14) - bob);
+    }
+    if (p.tool && !load && pose !== 5 && dir !== 1 && !(p.umbrella && G.umbrellaOpen && G.umbrellaOpen(p, p.pose))) {
+      tool = pose === 3 && frame === 1; h = hand0(r, pose, dir, frame);
+      drawTool(p.tool, tool, dir === 2, x - 12 + h.x, y - 22 + h.y);
+    }
+    if (bears) V.more.gear(r, pose, dir, frame, x, y, false);
+    if (p.armed && p.armed.s && pose !== 5) drawShield(dir, x, y - bob, pose === 3 && frame === 1);
+  }
+  /* On the arm that holds no spear: before them from the side, half hidden from behind. */
+  function drawShield(dir, x, y, low) {
+    var img = heldPic('shield');
+    if (dir === 1) put(img, x + 1, y - 14); else put(img, dir === 0 ? x - 12 : dir === 2 ? x - 11 : x - 1, y - (low ? 12 : 13));
+  }
+  /* Tools are drawn with the grip at the lower left. Held to the right as they are, to the left mirrored, and turned a quarter on the stroke. */
+  var mirrored = new Map();
+  function mirror(img) {
+    var c = mirrored.get(img), g;
+    if (!c) { c = paper(img.width, img.height); g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); mirrored.set(img, c); }
+    return c;
+  }
+  function drawTool(id, down, toLeft, x, y) {
+    var img = heldPic(id, down);
+    if (toLeft) img = mirror(img);
+    put(img, toLeft ? x - 10 : x - 1, down ? y - 1 : y - 10);
+  }
+
+  function beastPic(r, frame, right) {
+    var swims = r.p.k === 'duck' && G.tileAt(r.p.x, r.p.y) === G.T.SHALLOW, i = frame * 2 + (right ? 1 : 0) + (swims ? 8 : 0);
+    if (r.season !== shown) { r.season = shown; r.arts.length = 0; }
+    return r.arts[i] || (r.arts[i] = safely(r.p.k, 12, 10, function () { return G.animalArt(r.p.k, { frame: frame, season: shown, state: r.p.k === 'butterfly' ? r.tone : swims ? 1 : 0 }, right); }));
+  }
+  function drawBeast(r) {
+    var a = r.p, def = G.art.animals[a.k], t = clock.life + r.off, frame = 0, img, rx;
+    if (a.k === 'butterfly') frame = Math.floor(t / 130) % 2;
+    else if (a.k === 'bird') frame = r.up > 3 ? Math.floor(t / 110) % 2 : 1;
+    else if (r.goes && speed() !== 0) frame = 1 + Math.floor(t / (a.st === 'flee' ? 90 : 170)) % 2;
+    if (def && frame >= def.frames) frame = def.frames - 1; else if (!def) frame = 0;
+    img = beastPic(r, frame, a.face === 1);
+    r.w = img.width; r.h = img.height;
+    rx = Math.max(2, Math.round(img.width * 0.36) - (r.up > 6 ? 1 : 0));
+    put(shade(rx, rx > 5 ? 2 : 1), r.x - rx, r.y - (rx > 5 ? 3 : 2));
+    put(img, r.x - Math.round(img.width / 2), r.y - img.height + 1 - r.up);
+  }
+
+  /* ================================================ things that drive and fly ================================================
+     The simulation only says out (state 1) or home (state 0). Where they are is worked out here, from the building's id and how long they
+     have been out. Every lap begins and ends at home, and the lap under way is always finished before they rest. */
+
+  var LAP = { car: 1, airplane: 27000, balloon: 64000, rocket: 1 };
+  var CLIMB = 1500, UP = 6500, DOWN = 6500;          // rocket: rumbling on the pad, going up, coming down, in milliseconds
+
+  function travel(e, dt) {
+    var b = e.o, t = e.trip;
+    if (!LAP[b.k]) return;
+    if (!t) t = e.trip = { on: false, t: 0, n: 0, ms: 1, x: 0, y: 0, up: 0, right: false, path: null, far: 0, ride: { type: 'vehicle', e: e, foot: 0 } };
+    if (!t.on) {
+      if (b.state !== 1) return;
+      t.on = true; t.t = 0; t.n++; t.far = 0;
+      if (b.k === 'car') planDrive(e); else t.ms = LAP[b.k];
+    }
+    t.t += dt * clock.pace;
+    if (b.k === 'rocket') flyRocket(e, t);
+    else {
+      if (t.t >= t.ms) { t.t -= t.ms; t.n++; if (b.state !== 1) { t.on = false; t.x = t.y = t.up = 0; t.right = false; return; } if (b.k === 'car') planDrive(e); }
+      if (b.k === 'car') driveCar(e, t); else if (b.k === 'airplane') flyPlane(e, t); else flyBalloon(e, t);
+    }
+  }
+  function flyPlane(e, t) {
+    var u = t.t / t.ms, g = u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.55, a = Math.PI / 2 + 2 * Math.PI * g, over = e.base > 17 * T, was = t.x;
+    var rx = Math.min(16 * T, e.mid - 3 * T, M.w * T - e.mid - 3 * T), ry = 6.5 * T;
+    t.x = rx * Math.cos(a); t.y = (Math.sin(a) - 1) * ry * (over ? 1 : -1);
+    t.up = 46 * smooth((u - 0.035) / 0.15) * smooth((0.965 - u) / 0.15);
+    if (Math.abs(t.x - was) > 0.02) t.right = t.x > was;
+  }
+  function flyBalloon(e, t) {
+    var u = t.t / t.ms, v = smooth(G.clamp((u - 0.1) / 0.8, 0, 1)) * 2 * Math.PI, side = e.turn < 0.5 ? -1 : 1;
+    t.x = Math.sin(v) * 9 * T * side; t.y = -Math.sin(v * 2) * 3 * T;
+    t.up = 62 * smooth(u / 0.14) * smooth((1 - u) / 0.14) + (u > 0.05 && u < 0.95 ? 2 * Math.sin(t.t / 900) : 0);
+  }
+  function flyRocket(e, t) {
+    var k;
+    t.x = t.y = 0;
+    if (t.t < CLIMB) { t.up = 0; t.x = speed() ? Math.floor(t.t / 60) % 2 : 0; }
+    else if (t.t < CLIMB + UP) { k = (t.t - CLIMB) / UP; t.up = 1500 * k * k * k; }
+    else if (t.far < 6000 || e.o.state === 1) { t.far += clock.dt * clock.pace; t.t = CLIMB + UP; t.up = 1e5; }   // out of sight until it is called home
+    else { k = (t.t - CLIMB - UP) / DOWN; t.up = 1500 * Math.pow(1 - Math.min(1, k), 3); if (k >= 1) { t.on = false; t.up = 0; burst('soot', e.mid, e.base - 2, 12, 14); return; } }
+    if (t.up < 60 && clock.frame % 4 === 0 && speed()) burst('soot', e.mid, e.base - 2, 2, 16);
+  }
+
+  /* A drive: along the paths as far as they lead, a turn, and back again. */
+  function planDrive(e) {
+    var t = e.trip, n = M.w * M.h, cost = new Float32Array(n).fill(1e9), from = new Int32Array(n).fill(-1), shut = shutTiles(e), line = [e.o.y * M.w + e.o.x], i, j, k, c, x, y, best = -1, score, top0 = -1, pts, far;
+    cost[line[0]] = 0;
+    for (i = 0; i < line.length && i < 9000; i++) {
+      c = line[i]; x = c % M.w; y = Math.floor(c / M.w);
+      if (cost[c] > 46) continue;
+      for (j = 0; j < 4; j++) {
+        k = c + (j === 0 ? 1 : j === 1 ? -1 : j === 2 ? M.w : -M.w);
+        if (k < 0 || k >= n || shut[k] || (j < 2 && Math.floor(k / M.w) !== y)) continue;
+        score = cost[c] + [3.2, 1.5, 1.2, 1][wearKind(M.wear[k])] + (j > 1 ? 0.4 : 0);
+        if (score < cost[k] - 0.01) { cost[k] = score; from[k] = c; line.push(k); }
+      }
+    }
+    for (i = 0; i < n; i++) if (cost[i] < 1e9 && from[i] >= 0) {               // far away, on a road if there is one, and not the same place every time
+      far = Math.abs(i % M.w - e.o.x) + Math.abs(Math.floor(i / M.w) - e.o.y);
+      score = far + wearKind(M.wear[i]) * 5 + G.hash(i, e.id, t.n) * 12 - cost[i] * 0.4;
+      if (score > top0) { top0 = score; best = i; }
+    }
+    pts = [];
+    for (i = best; i >= 0; i = from[i]) pts.push([(i % M.w + 0.5) * T, (Math.floor(i / M.w) + 0.8) * T]);
+    pts.push([e.mid, e.base - 1]); pts.reverse();
+    t.path = soften(pts); t.ms = Math.max(4000, t.path.len * 2 / T * 270 + 2600);
+  }
+  function shutTiles(own) {
+    var shut = new Uint8Array(M.w * M.h), i, k, x, y;
+    for (i = 0; i < shut.length; i++) { k = M.t[i]; if (k === 5 || k === 6 || k === 7 || k === 8 || !M.seen[i]) shut[i] = 1; }
+    things.forEach(function (e) {
+      var o = e.o, w = o.w || (o.k === 'oldtree' ? 2 : 1), h = o.h || 1;
+      if (e === own || (e.type === 'node' && !(G.NODE[o.k] && G.NODE[o.k].solid)) || o.k === 'bridge') { if (o.k === 'bridge') for (y = 0; y < h; y++) for (x = 0; x < w; x++) shut[(o.y + y) * M.w + o.x + x] = 0; return; }
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) shut[(o.y + y) * M.w + o.x + x] = 1;
+    });
+    return shut;
+  }
+  /* Round off the corners twice, and measure the way. */
+  function soften(pts) {
+    var pass, i, out, a, b, len = 0;
+    for (pass = 0; pass < 2; pass++) {
+      out = [pts[0]];
+      for (i = 0; i + 1 < pts.length; i++) { a = pts[i]; b = pts[i + 1]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+      out.push(pts[pts.length - 1]); pts = out;
+    }
+    out = { x: [], y: [], at: [], len: 0 };
+    for (i = 0; i < pts.length; i++) { if (i) len += G.dist(pts[i][0], pts[i][1], pts[i - 1][0], pts[i - 1][1]); out.x.push(pts[i][0]); out.y.push(pts[i][1]); out.at.push(len); }
+    out.len = len;
+    return out;
+  }
+  function driveCar(e, t) {
+    var u = t.t / t.ms, half = u < 0.5 ? u / 0.46 : (1 - u) / 0.46, p = t.path, d = smooth(Math.min(1, half)) * 0.35 + Math.min(1, half) * 0.65, i, k, x, y;
+    d *= p.len;
+    for (i = 1; i < p.at.length - 1 && p.at[i] < d; i++);
+    k = p.at[i] > p.at[i - 1] ? G.clamp((d - p.at[i - 1]) / (p.at[i] - p.at[i - 1]), 0, 1) : 0;
+    x = p.x[i - 1] + (p.x[i] - p.x[i - 1]) * k - e.mid; y = p.y[i - 1] + (p.y[i] - p.y[i - 1]) * k - e.base + 1;
+    if (Math.abs(x - t.x) > 0.12) t.right = x > t.x;
+    t.x = x; t.y = y; t.up = half > 0.02 && half < 0.98 && Math.floor(t.t / 180) % 3 === 0 ? 1 : 0;
+  }
+
+  /* The flat dark shape something in the air throws on the ground. */
+  var cast = new Map();
+  function castOf(img) {
+    var c = cast.get(img), g, y;
+    if (c) return c;
+    c = paper(img.width, Math.ceil(img.height / 2.5)); g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    for (y = 0; y < c.height; y++) g.drawImage(img, 0, Math.min(img.height - 1, Math.floor(y * 2.5)), img.width, 1, 0, y, img.width, 1);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(22,18,56,0.24)'; g.fillRect(0, 0, c.width, c.height);
+    cast.set(img, c);
+    return c;
+  }
+  function vehiclePic(e) {
+    var t = e.trip, f = e.frames > 1 && speed() ? Math.floor(clock.life / (BEAT[e.kind] || 120)) % e.frames : 0, img = buildPic(e, f).art;
+    return t.right ? mirror(img) : img;
+  }
+  function vehicleShade(e) {
+    var t = e.trip, img;
+    if (!t || !t.on || t.up > 300 || t.up < 2) return;
+    img = castOf(vehiclePic(e));
+    put(img, e.mid + t.x - img.width / 2, e.base + t.y - img.height + 2);
+  }
+  function drawVehicle(e) {
+    var t = e.trip, img;
+    if (t.up > 2000) return;
+    img = vehiclePic(e);
+    if (t.up < 2) put(shade(Math.round(img.width * 0.4), 3), e.mid + t.x - Math.round(img.width * 0.4), e.base + t.y - 4);
+    put(img, e.mid + t.x - Math.round(img.width / 2), e.base + t.y - t.up - img.height);
+  }
+
+  /* ================================================ small moving specks ================================================ */
+
+  var bits = [], bitNo = 0, busy = 0;
+  (function () { for (var i = 0; i < 420; i++) bits.push({ on: false, t: 0, ms: 1, wait: 0, x: 0, y: 0, vx: 0, vy: 0, g: 0, sway: 0, off: 0, drag: 0, pics: null, cols: null, w: 1, h: 1, over: true, floor: 0 }); })();
+  /* Take the next speck, or the oldest when all are in use. pics is a list of pictures played over its life, cols a list of colours. */
+  function bit(x, y, vx, vy, g, ms) {
+    var b = bits[bitNo]; bitNo = (bitNo + 1) % bits.length;
+    b.on = true; b.t = 0; b.wait = 0; b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.g = g; b.ms = ms; b.sway = 0; b.off = dice() * 7; b.drag = 0; b.pics = b.cols = null; b.w = b.h = 1; b.over = true; b.floor = 1e9;
+    return b;
+  }
+  var SHAFT = hex('Eedd'), GLINT = hex('wwOo'), GLIDE = hex('OBA');
+  var FIRE = hex('XxvuT'.replace('T', 't')), DROPS = hex('Oonn'), JOY = [hex('xv'), hex('Cq'), hex('jh'), hex('on'), hex('BA'), hex('wx')], WOOD = hex('edcc'), ROCK = hex('1233'), TEARS = hex('Oon');
+  function leafSort() { var s = sky.season; return s === 0 ? tiny.leaf : s === 1 ? (dice() < 0.5 ? tiny.leaf : tiny.leafDark) : s === 2 ? (dice() < 0.6 ? tiny.leafGold : tiny.leafRed) : tiny.cloudlet; }
+
+  /* A handful of one kind of speck around a place, in art pixels. */
+  function burst(kind, x, y, n, wide) {
+    var i, b, a;
+    for (i = 0; i < n; i++) {
+      a = dice() * Math.PI * 2;
+      if (kind === 'star') { b = bit(x + (dice() - 0.5) * 2 * wide, y - dice() * wide, 0, -6 - dice() * 8, 0, 620 + dice() * 300); b.pics = tiny.star; b.wait = dice() * 420; }
+      else { b = bit(x + (dice() - 0.5) * 2 * wide, y - dice() * 3, Math.cos(a) * 9, -5 - dice() * 9, 0, 620 + dice() * 420); b.pics = tiny[kind]; b.drag = 1.5; b.over = false; }
+    }
+  }
+  var FX = {
+    heart: function (x, y) { for (var i = 0; i < 3; i++) { var b = bit(x + (i - 1) * 6, y + 2, 0, -13 - i % 2 * 4, 0, 1500 + i * 160); b.pics = i === 1 ? tiny.heart : tiny.heartSmall; b.sway = 2.5; b.wait = i * 170; } },
+    spark: function (x, y) { for (var i = 0; i < 6; i++) { var a = -Math.PI * (0.1 + 0.8 * dice()), v = 26 + dice() * 26, b = bit(x, y, Math.cos(a) * v, Math.sin(a) * v, 95, 340 + dice() * 220); b.cols = FIRE; } },
+    note: function (x, y) { var i, b; for (i = 0; i < 2; i++) { b = bit(x + (i ? 5 : -4), y, i ? 5 : -4, -15, 0, 1500); b.pics = dice() < 0.5 ? tiny.note : tiny.notes; b.sway = 3; b.wait = i * 320; } },
+    puff: function (x, y) { burst('dust', x, y, 4, 4); },
+    /* A white cloud from the mouth of a gun. */
+    smoke: function (x, y) { burst('dust', x, y, 7, 5); for (var i = 0; i < 3; i++) { var b = bit(x, y, (dice() - 0.5) * 40, (dice() - 0.5) * 24, 0, 160); b.cols = FIRE; b.w = b.h = 2; } },
+    /* An arrow, from one to the other. */
+    arrow: function (x, y, to) { if (!to) return; var tx = to.x * T, ty = to.y * T, dx = tx - x, dy = ty - y, d = Math.sqrt(dx * dx + dy * dy) || 1, ms = d / 0.3, b = bit(x, y, dx / ms * 1000, dy / ms * 1000 - 14, 28000 / ms, ms); b.cols = SHAFT; b.w = Math.abs(dx) > Math.abs(dy) ? 5 : 1; b.h = b.w === 1 ? 5 : 1; },
+    leaf: function (x, y) { for (var i = 0; i < 2; i++) { var b = bit(x + (dice() - 0.5) * 12, y - 4 - dice() * 8, (dice() - 0.5) * 10, 9 + dice() * 5, 0, 1000 + dice() * 500); b.pics = leafSort(); b.sway = 3; b.over = false; b.spin = 160; } },
+    splash: function (x, y) { for (var i = 0; i < 7; i++) { var b = bit(x + (dice() - 0.5) * 6, y - 1, (dice() - 0.5) * 34, -26 - dice() * 22, 120, 520); b.cols = DROPS; b.w = 1; b.h = i % 2 ? 2 : 1; } },
+    star: function (x, y) { burst('star', x, y, 6, 8); },
+    /* The light of a falling star, as it runs over the ground: bright where there is water, a breath of it on the grass. */
+    shoot: function (x, y) {
+      var a = 0.35 + dice() * 0.5, dx = (dice() < 0.5 ? -1 : 1) * Math.cos(a), dy = Math.sin(a), n = 26, i, b, tx, ty, k; if (sky.dark < 0.5) return;
+      for (i = 0; i < n; i++) { tx = x + dx * (i - n / 2) * 7; ty = y - 6 + dy * (i - n / 2) * 7; k = M.t[Math.floor(ty / T) * M.w + Math.floor(tx / T)]; b = bit(tx, ty, 0, 0, 0, k === 5 || k === 6 ? 420 : 230); b.cols = k === 5 || k === 6 ? GLINT : GLIDE; b.w = k === 5 || k === 6 ? 5 : 4; b.h = i % 3 ? 1 : 2; b.wait = i * 15; }
+    },
+    chip: function (x, y, extra) { var rock = extra && G.RAW[extra] && !/^(log|stick|bark)$/.test(extra); for (var i = 0; i < 4; i++) { var b = bit(x, y - 3, (dice() - 0.5) * 52, -24 - dice() * 22, 130, 480 + dice() * 120); b.cols = rock ? ROCK : WOOD; b.w = i % 2 ? 2 : 1; b.floor = y + 5; } },
+    tear: function (x, y) { for (var i = 0; i < 3; i++) { var b = bit(x + (i - 1) * 3, y, (i - 1) * 4, -4, 50, 700); b.cols = TEARS; b.h = 2; b.wait = i * 160; } },
+    /* The great moment: a ring of stars thrown wide, paper scraps in every colour, and hearts of light rising. */
+    'new': function (x, y, extra) {
+      var i, a, b, few = speed() >= 10 ? 0.5 : 1;
+      for (i = 0; i < 14 * few; i++) { a = i / (14 * few) * Math.PI * 2; b = bit(x + Math.cos(a) * 5, y - 10 + Math.sin(a) * 4, Math.cos(a) * 62, Math.sin(a) * 44, 0, 780); b.pics = tiny.star; b.drag = 2.6; }
+      for (i = 0; i < 30 * few; i++) { a = -Math.PI * (0.12 + 0.76 * dice()); b = bit(x, y - 10, Math.cos(a) * (40 + dice() * 52), Math.sin(a) * (58 + dice() * 58), 105, 1300 + dice() * 700); b.cols = JOY[i % JOY.length]; b.w = 1 + i % 2; b.h = 1 + (i + 1) % 2; b.drag = 0.9; b.flicker = true; b.wait = dice() * 120; }
+      for (i = 0; i < 9 * few; i++) { b = bit(x + (dice() - 0.5) * 30, y - 4 - dice() * 10, 0, -16 - dice() * 14, 0, 1100 + dice() * 500); b.pics = tiny.star; b.wait = 260 + dice() * 700; }
+      if (extra && G.item(extra)) { b = bit(x, y - 26, 0, -7, 0, 2200); b.pics = [iconOf(extra)]; }
+    }
+  };
+  function onFx(d) {
+    if (!world || !tiny || !cv) return;
+    var x = d.x * T, y = d.y * T, many = d.type === 'new' ? 1 : speed() >= 30 ? 0.25 : speed() >= 10 ? 0.5 : 1;
+    if (x < see.x0 - 40 || x > see.x1 + 40 || y < see.y0 - 40 || y > see.y1 + 60) return;
+    if (many < 1 && dice() > many || (busy > 300 && d.type !== 'new')) return;
+    (FX[d.type] || FX.puff)(x, y, d.extra);
+  }
+
+  function moveBits(dt) {
+    var s = dt / 1000, i, b, k;
+    busy = 0;
+    if (!s) return;
+    for (i = 0; i < bits.length; i++) {
+      b = bits[i]; if (!b.on) continue;
+      busy++;
+      if (b.wait > 0) { b.wait -= dt; continue; }
+      b.t += dt; if (b.t >= b.ms) { b.on = false; continue; }
+      if (b.drag) { k = Math.exp(-b.drag * s); b.vx *= k; if (!b.g) b.vy *= k; }
+      b.vy += b.g * s; b.x += b.vx * s; b.y += b.vy * s;
+      if (b.y > b.floor) { b.y = b.floor; b.vx = b.vy = b.g = 0; }
+    }
+  }
+  function drawBits(over) {
+    var i, b, k, x, img;
+    for (i = 0; i < bits.length; i++) {
+      b = bits[i]; if (!b.on || b.over !== over || b.wait > 0) continue;
+      k = b.t / b.ms; x = b.sway ? b.x + Math.round(Math.sin(b.t / 300 + b.off) * b.sway) : b.x;
+      if (b.pics) {
+        img = b.pics.length === 2 ? b.pics[Math.floor(b.t / 170) % 2] : b.pics[Math.floor(k * b.pics.length)];
+        if (k > 0.82 && b.pics.length < 3 && Math.floor(b.t / 60) % 2) continue;                  // blink out, as in the old games
+        put(img, x - (img.width >> 1), b.y - (img.height >> 1));
+      } else { if (b.cols.length === 2 && k > 0.8 && Math.floor(b.t / 60) % 2) continue; cx.fillStyle = b.cols[Math.floor(b.cols.length === 2 ? (b.t / 130) % 2 : k * b.cols.length)]; dot(x, b.y, b.w, b.h); }
+    }
+  }
+
+  /* Smoke needs no memory: each puff's place follows from the time alone. */
+  function drawSmoke(e) {
+    var t = sky.t, k = e.k, set, i, n = 5, ph, img, x, y, drift, late = t > 285 - e.turn * 30 || t < 40 + e.turn * 40;
+    if (k === 'campfire') { if (e.o.state) return; n = 4; set = tiny.smoke; }
+    else if (DAY_SMOKE[k]) { if (t > 340 || t < 20 || (clock.life / 9000 + e.turn * 5) % 1 > 0.7) return; set = k === 'steam_engine' || k === 'steam_train' ? tiny.steam : tiny.soot; }
+    else { if (e.home && !e.inside && !late) return; if (sky.season !== 3 && !late) return; n = 4; set = tiny.smoke; }
+    x = e.px + e.smoke[0]; y = e.py + e.smoke[1];
+    for (i = 0; i < n; i++) {
+      ph = mod(clock.life / 3600 + i / n + e.turn, 1); img = set[Math.floor(ph * set.length)];
+      drift = ph * ph * 11 + Math.sin(ph * 5 + e.turn * 9 + i) * 1.6;
+      put(img, x + drift - (img.width >> 1), y - ph * 34 - (img.height >> 1));
+    }
+  }
+  /* Little z shapes rising from where somebody sleeps. */
+  function drawSleep(x, y, off) {
+    var i, ph, img;
+    for (i = 0; i < 2; i++) { ph = mod(clock.life / 2600 + i / 2 + off, 1); if (ph > 0.86) continue; img = tiny.zee[ph > 0.45 ? 1 : 0]; put(img, x + ph * 7 + Math.sin(ph * 9) * 1.5, y - ph * 16); }
+  }
+  /* Glowing dots climbing from a fire at night. */
+  function drawEmbers(e) {
+    var i, ph, l = e.lights[0];
+    for (i = 0; i < 4; i++) {
+      ph = mod(clock.life / 1900 + i / 4 + e.turn, 1);
+      cx.fillStyle = FIRE[Math.min(4, 1 + Math.floor(ph * 4))];
+      dot(e.px + l[0] + Math.sin(ph * 7 + i * 2.4) * 4 * ph + (i - 1.5) * 1.5, e.py + l[1] - 8 - ph * 22, 1, 1);
+    }
+  }
+
+  /* ================================================ weather and air ================================================ */
+
+  var R = new Float32Array(1024);                   // fixed random numbers for everything that falls or glows
+  (function () { var r = G.seeded(77); for (var i = 0; i < R.length; i++) R[i] = r(); })();
+  var FLAKE = null, clouds = null, birds = { at: 0, on: false, t: 0, x: 0, y: 0, dir: 1, n: 0 };
+
+  /* Falling things live in a sheet as large as the window that repeats, and moves with the land when the view moves. */
+  function fall(n, vx, vy, sway, each) {
+    var pw = W + 40 * Z, ph = H + 40 * Z, i, x, y, s = clock.life / 1000 * Z;
+    for (i = 0; i < n; i++) {
+      x = mod(R[i] * pw + vx * s * (0.8 + R[i + 256] * 0.4) - left + (sway ? Math.sin(clock.life / 700 + R[i + 512] * 7) * sway * Z : 0), pw) - 20 * Z;
+      y = mod(R[i + 128] * ph + vy * s * (0.7 + R[i + 384] * 0.6) - top, ph) - 20 * Z;
+      each(i, Math.round(x), Math.round(y));
+    }
+  }
+  var size = 1;
+  function rainDrop(i, x, y) { cx.fillRect(x, y, size, size * 4); cx.fillRect(x - size, y + size * 4, size, size * 3); }
+  function snowFlake(i, x, y) { cx.fillRect(x, y, i % 3 ? size : size * 2, i % 3 ? size : size * 2); }
+  var tumbling = null;
+  function tumble(i, x, y) { var img = tumbling[i % tumbling.length][Math.floor(clock.life / 260 + R[i] * 9) % 2]; cx.drawImage(img, x, y, img.width * size, img.height * size); }
+
+  /* How strongly it rains, snows or clouds over now, easing from one to the other. */
+  function readSky(alpha) {
+    var C = G.C, tick = G.S.tick - 1 + alpha, d = Math.floor(tick / C.DAY), kind = G.S.sky ? G.S.sky.kind : 'clear', k = Math.min(1, clock.dt / 1400);
+    sky.t = tick - d * C.DAY; sky.season = G.lookSeason && M ? G.lookSeason(Math.max(0, Math.floor(tick)), G.P.wrap(cam.x + originX()), cam.y + originY()) : G.date(Math.max(0, Math.floor(tick))).season; sky.dark = G.darkness(tick);
+    if (V.air && M) kind = V.air.read(G.P.wrap(cam.x + originX()), cam.y + originY(), clock.dt);       // js/73-weather-view.js
+    if (speed() >= 30) sky.dark = Math.min(sky.dark, 0.5);          // days fly by here: a soft dusk, not a flashing light
+    sky.wet += ((kind === 'rain' || kind === 'storm' ? 1 : 0) - sky.wet) * k; sky.snow += ((kind === 'snow' || kind === 'blizzard' ? 1 : 0) - sky.snow) * k; sky.gray += ((kind === 'clear' || kind === 'heat' || kind === 'wind' ? 0 : 1) - sky.gray) * k;
+    sky.blow = (sky.blow || 0) + clock.dt * clock.pace * 0.0052 * (1 + (V.air ? V.air.state.wind * 3 : 0));                // gusts come faster in the wind
+  }
+  function drawWeather() {
+    var room = Math.min(1.6, W * H / (Z * Z) / 180000), s = sky.season, few = calm ? 0.35 : 1, i, x, y, slot, z = Math.round(Z);
+    size = Math.max(1, z);
+    if (V.air) V.air.over(V.kit.sheet(), few);           // whatever is more than rain and snow
+    if (sky.wet > 0.06) {
+      cx.fillStyle = G.PAL.o; cx.globalAlpha = 0.55; fall(Math.round(150 * room * sky.wet * few * (V.air ? V.air.plainRain() : 1)), -46, 330, 0, rainDrop); cx.globalAlpha = 0.7;
+      slot = Math.floor(clock.life / 130); cx.fillStyle = G.PAL.O;           // drops bursting on the ground
+      for (i = 0; i < 26 * room * sky.wet; i++) { x = Math.round(G.hash(slot, i, 1) * W); y = Math.round(G.hash(slot, i, 2) * H); cx.fillRect(x - size * 2, y - size, size, size); cx.fillRect(x + size * 2, y - size, size, size); cx.fillRect(x, y, size, size); }
+      cx.globalAlpha = 1;
+    }
+    if (s === 3 || sky.snow > 0.06) { cx.fillStyle = G.PAL.w; fall(Math.round((18 + 200 * sky.snow) * Math.min(1, room) * few), -9, 26, 5, snowFlake); }
+    if (sky.wet > 0.5 || coming >= 0) return;
+    if (s === 0 && sky.dark < 0.6) { tumbling = [tiny.petal, tiny.petalWhite, tiny.petal]; fall(Math.round(20 * room * few), 13, 15, 7, tumble); }
+    if (s === 2) { tumbling = [tiny.leafGold, tiny.leafRed, tiny.leafGold]; fall(Math.round(17 * room * few), 17, 19, 9, tumble); }
+  }
+  function drawFireflies() {
+    if (V.woe) V.woe.shine();                                                 // and what glows, after the night has been laid over everything
+    if (sky.season !== 1 || sky.dark < 0.7 || sky.wet > 0.3) return;
+    var i, x, y, wx, wy, k, b, z = Math.max(1, Math.round(Z)), pw = W + 40 * Z, ph = H + 40 * Z, n = calm ? 14 : 44;
+    for (i = 0; i < n; i++) {
+      b = Math.sin(clock.life / (900 + R[i] * 700) + R[i + 90] * 20); if (b < 0.1) continue;
+      wx = R[i + 200] * pw / Z + Math.sin(clock.life / 2600 + R[i + 300] * 9) * 13; wy = R[i + 400] * ph / Z + Math.sin(clock.life / 1900 + R[i + 500] * 9) * 7;
+      x = Math.round(mod(wx * Z - left, pw) - 20 * Z); y = Math.round(mod(wy * Z - top, ph) - 20 * Z);
+      k = M.t[Math.floor((y + top) / Z / T) * M.w + Math.floor((x + left) / Z / T)]; if (k === undefined || k > 9 || (k > 2 && k < 9)) continue;
+      cx.fillStyle = 'rgba(211,234,133,0.28)'; cx.fillRect(x - z, y, z * 3, z); cx.fillRect(x, y - z, z, z * 3);
+      cx.fillStyle = b > 0.5 ? G.PAL.X : G.PAL.j; cx.fillRect(x, y, z, z);
+    }
+  }
+
+  function makeClouds() {
+    var r = G.seeded(31);
+    return [0, 1, 2].map(function (n) {
+      var w = 190 + n * 40, h = 96 + n * 14, c = paper(w, h), g = c.getContext('2d'), blobs = [], i, x, y, d, k;
+      for (i = 0; i < 11; i++) blobs.push([w * (0.16 + 0.68 * r()), h * (0.3 + 0.4 * r()), 20 + r() * 24]);
+      g.fillStyle = '#1c1a48';
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+        d = 9; for (i = 0; i < blobs.length; i++) { k = G.dist(x, y * 1.5, blobs[i][0], blobs[i][1] * 1.5) / blobs[i][2]; if (k < d) d = k; }
+        if (d < 0.86 || (d < 1 && (x + y) % 2 === 0) || (d < 1.1 && x % 2 === 0 && y % 2 === 0)) g.fillRect(x, y, 1, 1);
+      }
+      return c;
+    });
+  }
+  function drawCloudShadows() {
+    if (sky.dark > 0.3 || calm) return;
+    var n = 3 + Math.round(3 * sky.gray), i, c, x, y, span = Math.max(M.w * T, see.x1 - see.x0) + 600, tall = Math.max(M.h * T, see.y1 - see.y0) + 200;
+    if (!clouds) clouds = makeClouds();
+    cx.globalAlpha = 0.13 * (1 - sky.dark * 3);
+    for (i = 0; i < n; i++) {
+      c = clouds[i % 3]; x = see.x0 - 320 + mod(R[i + 7] * span + clock.life / 1000 * (5 + R[i + 17] * 3) - see.x0, span); y = see.y0 - 120 + mod(((i + 0.2 + R[i + 27] * 0.6) / n) * tall - see.y0, tall);
+      if (x < see.x1 && x + c.width > see.x0 && y < see.y1 && y + c.height > see.y0) put(c, x, y);
+    }
+    cx.globalAlpha = 1;
+  }
+  /* Now and then a skein of birds crosses, high up, with its shadow far below. */
+  function drawFlock(dt) {
+    var b = birds, i, x, y, f, row, img;
+    if (!b.on) {
+      if (clock.life < b.at || sky.dark > 0.2 || sky.wet > 0.4 || calm) return;
+      if (!b.at) { b.at = clock.life + 9000; return; }
+      b.on = true; b.t = 0; b.dir = dice() < 0.5 ? 1 : -1; b.n = 5 + Math.floor(dice() * 4); b.x = b.dir > 0 ? see.x0 - 30 : see.x1 + 30; b.y = see.y0 + (0.3 + 0.6 * dice()) * (see.y1 - see.y0);
+    }
+    b.t += dt; b.x += b.dir * dt * 0.055; b.y -= dt * 0.012;
+    if ((b.dir > 0 ? b.x > see.x1 + 90 : b.x < see.x0 - 90) || b.t > 60000) { b.on = false; b.at = clock.life + 30000 + dice() * 45000; return; }
+    for (i = 0; i < b.n; i++) {
+      row = Math.ceil(i / 2); x = b.x - b.dir * row * 11; y = b.y + (i % 2 ? -1 : 1) * row * 6 + Math.sin(b.t / 500 + i) * 1.5;
+      f = Math.floor(b.t / 150 + i * 0.7) % 4; img = tiny.bird[f > 1 ? 1 : 0];
+      cx.globalAlpha = 0.22; cx.fillStyle = G.PAL.k; dot(x + 1, y + 52, 5, 1); dot(x + 2, y + 51, 3, 1); cx.globalAlpha = 1;
+      put(img, x, y);
+    }
+  }
+  /* A leaf lets go of a tree in view, once in a while. */
+  var nextLeaf = 0;
+  function shedLeaf() {
+    if (clock.life < nextLeaf || calm || !stand.length) return;
+    nextLeaf = clock.life + (sky.season === 2 ? 500 : sky.season === 3 ? 4000 : 1700) * (0.6 + dice());
+    var i = firstFoot(stand, see.y0) + Math.floor(dice() * 60), e, b;
+    for (; i < stand.length; i++) {
+      e = stand[i]; if (e.foot > see.y1 + 10) return;
+      if (e.type !== 'node' || e.hid || e.sway < 0.55 || e.k === 'reeds' || e.o.cut || e.x > see.x1 || e.x + e.w < see.x0 || dice() < 0.7) continue;
+      if (e.k === 'pine' && sky.season !== 3) return;
+      b = bit(e.mid + (dice() - 0.5) * e.pw * 0.6, e.py + e.ph * (0.35 + dice() * 0.3), 5, 11, 0, 1500 + e.ph * 14); b.pics = leafSort(); b.sway = 4; b.over = false; b.floor = e.base + 1;
+      return;
+    }
+  }
+
+  /* ================================================ light ================================================
+     Two small sheets, one cell for two art pixels, are laid over the world: the first multiplies (sinks reds and greens, spares blue), the
+     second adds a little colour back, so that night is a deep violet and not a black hole. Both are painted cell by cell, in flat steps. */
+
+  var CELL = 2, lamp = { cv: null, cx: null, im: null, mul: null, add: null, mulIm: null, addIm: null, cv2: null, cx2: null, w: 0, h: 0, x: 0, y: 0 };
+  /* Each colour: what red, green and blue are multiplied by, then what is added to them (of 255). From the first step to the last. */
+  var EVENING = [[1, 0.92, 0.78, 10, 4, 0], [0.98, 0.84, 0.8, 14, 4, 8], [0.84, 0.74, 0.84, 16, 4, 18], [0.66, 0.62, 0.82, 16, 5, 30], [0.49, 0.47, 0.7, 16, 6, 42], [0.38, 0.35, 0.56, 17, 8, 52]];
+  var NIGHT = [0.3, 0.26, 0.44, 18, 8, 58];
+  var MORNING = [[1, 0.97, 0.9, 6, 3, 0], [1, 0.92, 0.84, 12, 4, 3], [0.96, 0.84, 0.82, 16, 4, 10], [0.8, 0.7, 0.78, 18, 5, 22], [0.6, 0.53, 0.7, 18, 7, 36], [0.42, 0.38, 0.57, 18, 8, 50]];
+  var DIMMED = [[0.93, 0.94, 0.95, 0, 0, 2], [0.8, 0.82, 0.88, 2, 2, 6], [0.64, 0.66, 0.76, 6, 4, 14], [0.5, 0.5, 0.64, 13, 7, 24], [0.38, 0.37, 0.54, 20, 10, 38], [0.3, 0.27, 0.45, 26, 12, 50]];       // while the sun goes out: gray and silver, not gold
+  var GOLD = [1, 0.96, 0.86, 6, 3, 0], NOON = [1, 1, 1, 0, 0, 0], RAIN = [0.8, 0.85, 0.98, 2, 4, 12], GRAY = [0.94, 0.95, 0.98, 0, 0, 2], SNOWY = [0.95, 0.97, 1, 4, 6, 10];
+  /* The rings of a pool of light, outermost first: how far each reaches, and its colour at full night for flames and for electric light. */
+  var RING = [1, 0.76, 0.52, 0.28];
+  var WARM = [[0.52, 0.38, 0.42, 24, 9, 32], [0.78, 0.56, 0.45, 28, 10, 14], [1, 0.78, 0.55, 28, 11, 0], [1, 0.93, 0.74, 26, 12, 0]];
+  var COOL = [[0.5, 0.42, 0.5, 20, 11, 36], [0.72, 0.63, 0.62, 22, 14, 22], [0.93, 0.86, 0.76, 22, 16, 8], [1, 0.97, 0.9, 18, 14, 4]];
+  var ELECTRIC = /^(modern_house|cinema|hospital|solar_panel|wind_turbine|generator|car|airplane|any_machine)$/;
+  var tint = NOON.slice(), ringMul = [0, 0, 0, 0, 0, 0, 0, 0], ringAdd = [0, 0, 0, 0, 0, 0, 0, 0];
+  var glows = [], glowing = 0;
+
+  function packMul(c) { return (255 << 24 | Math.round(c[2] * 255) << 16 | Math.round(c[1] * 255) << 8 | Math.round(c[0] * 255)) >>> 0; }
+  function packAdd(c) { return (255 << 24 | Math.round(c[5]) << 16 | Math.round(c[4]) << 8 | Math.round(c[3])) >>> 0; }
+  function mix(out, a, b, k) { for (var i = 0; i < 6; i++) out[i] = a[i] + (b[i] - a[i]) * k; return out; }
+
+  /* The colour of the hour, in flat steps. Evening and morning each have their own. */
+  function hour() {
+    var C = G.C, d = sky.dark, list = sky.t < C.DUSK ? MORNING : EVENING, c = NOON;
+    if (d > 0.01 && sky.t > 60 && sky.t < C.DUSK - 20) list = DIMMED;
+    if (d >= 0.99) c = NIGHT;
+    else if (d > 0.01) c = list[Math.min(list.length - 1, Math.floor(d * list.length))];
+    else if (speed() < 30 && (sky.t > C.DUSK - 26 || sky.t < C.DAWN + 16)) c = GOLD;
+    mix(tint, c, c, 0);
+    dull(GRAY, sky.gray); dull(RAIN, sky.wet); dull(SNOWY, sky.snow);
+    if (V.air) { V.air.tints(dull); if (V.air.state.now > 0.02) mix(tint, tint, V.air.FLASH, Math.min(1, V.air.state.now)); }      // lightning: for a moment the night is not there
+  }
+  function dull(c, k) {
+    if (k < 0.05) return;
+    k = Math.ceil(k * 4) / 4;
+    for (var i = 0; i < 3; i++) { tint[i] *= 1 + (c[i] - 1) * k; tint[i + 3] += c[i + 3] * k; }
+  }
+
+  function glow(x, y, r, cool, flicker, id) {        // in art pixels
+    if (x + r < see.x0 || x - r > see.x1 || y + r < see.y0 || y - r > see.y1) return;
+    var g = glows[glowing] || (glows[glowing] = { x: 0, y: 0, r: 0, cool: 0 });
+    glowing++;
+    if (flicker && !calm) r *= 1 + (G.hash(Math.floor(clock.now / 130), id, 8) - 0.5) * 0.13;
+    g.x = x; g.y = y; g.r = r; g.cool = cool ? 4 : 0;
+  }
+  function lampsOut() { var t = G.hereTown && G.hereTown(); return !!t && t.dark !== undefined && t.dark === Math.floor(G.S.tick / G.C.DAY); }      // a night for the stars
+  function gatherLights() {
+    var i, j, e, l, b, t, cool;
+    glowing = 0;
+    if (sky.dark < 0.18) return;
+    for (i = 0; i < works.length; i++) {
+      e = works[i]; b = e.o; t = e.trip;
+      if (!e.lights || e.hid || (b.k === 'lamp' && lampsOut())) continue;
+      cool = ELECTRIC.test(e.kind) || (b.k === 'lamp' && b.state === 1);
+      if (t && t.on) vehicleLight(e, t);
+      else if (!(b.k === 'campfire' && b.state) && e.lit && !LAP[b.k]) for (j = 0; j < e.lights.length; j++) { l = e.lights[j]; glow(e.px + l[0], e.py + l[1], l[2] * T, cool, !cool && !e.home, e.id * 7 + j); }
+    }
+    for (i = 0; i < fires.length; i++) glow(fires[i].x, fires[i].y, 46, false, true, fires[i].id);
+    for (i = 0; i < folk.length; i++) if (folk[i].out && /^(torch|oil_lamp|candle|lantern)$/.test(folk[i].p.tool)) glow(folk[i].x, folk[i].y - 10, 34, false, true, folk[i].id);
+    if (V.more) V.more.lights();
+  }
+  function vehicleLight(e, t) {
+    if (e.k === 'car') glow(e.mid + t.x + (t.right ? 26 : -26), e.base + t.y - 4, 26, true, false, e.id);
+    else if (e.k === 'rocket') { if (t.up < 400) glow(e.mid, e.base - t.up, 90, false, true, e.id); }
+    else for (var j = 0; j < e.lights.length; j++) glow(e.px + e.lights[j][0] + t.x, e.py + e.lights[j][1] + t.y - t.up, e.lights[j][2] * T, e.k !== 'balloon', e.k === 'balloon', e.id);
+  }
+
+  /* One ring of one pool: a flattened disc, row by row. */
+  function pool(level, g) {
+    var rx = g.r / CELL * RING[level], ry = rx * 0.8, x = g.x / CELL - lamp.x, y = g.y / CELL - lamp.y, m = ringMul[level + g.cool], d = ringAdd[level + g.cool], j, row, half, a, b;
+    for (j = Math.ceil(y - ry); j <= y + ry; j++) {
+      if (j < 0 || j >= lamp.h) continue;
+      half = Math.sqrt(Math.max(0, 1 - (j - y) * (j - y) / (ry * ry))) * rx; row = j * lamp.w;
+      a = Math.max(0, Math.round(x - half)); b = Math.min(lamp.w, Math.round(x + half));
+      if (b > a) { lamp.mul.fill(m, row + a, row + b); lamp.add.fill(d, row + a, row + b); }
+    }
+  }
+  function lampSize(w, h) {
+    if (!lamp.cv) { lamp.cv = paper(w, h); lamp.cx = lamp.cv.getContext('2d', { willReadFrequently: true }); lamp.cv2 = paper(w, h); lamp.cx2 = lamp.cv2.getContext('2d', { willReadFrequently: true }); }
+    lamp.cv.width = lamp.cv2.width = lamp.w = w; lamp.cv.height = lamp.cv2.height = lamp.h = h;
+    lamp.mulIm = lamp.cx.createImageData(w, h); lamp.addIm = lamp.cx2.createImageData(w, h);
+    lamp.mul = new Uint32Array(lamp.mulIm.data.buffer); lamp.add = new Uint32Array(lamp.addIm.data.buffer);
+  }
+  function wash(op, r, g, b) {                       // the whole view in one flat colour
+    if (op === 'multiply' ? r + g + b > 764 : r + g + b < 1) return;
+    cx.globalCompositeOperation = op; cx.fillStyle = 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')'; cx.fillRect(0, 0, W, H);
+    cx.globalCompositeOperation = 'source-over';
+  }
+  function drawLight() {
+    var i, j, k, w, h, c = [0, 0, 0, 0, 0, 0], x, y;
+    if (V.woe) V.woe.air();                                                   // what falls, blows and smokes
+    hour(); gatherLights();
+    if (!glowing) { wash('multiply', tint[0] * 255, tint[1] * 255, tint[2] * 255); wash('lighter', tint[3], tint[4], tint[5]); return; }
+    w = Math.ceil((see.x1 - see.x0) / CELL) + 2; h = Math.ceil((see.y1 - see.y0) / CELL) + 2;
+    if (lamp.w !== w || lamp.h !== h) lampSize(w, h);
+    lamp.x = Math.floor(see.x0 / CELL); lamp.y = Math.floor(see.y0 / CELL);      // on the land's own grid, so light does not swim when the view moves
+    lamp.mul.fill(packMul(tint)); lamp.add.fill(packAdd(tint));
+    k = G.clamp((sky.dark - 0.12) * 1.6, 0, 1) * (1 - 0.95 * (V.air ? V.air.state.now || 0 : 0));           // next to lightning a lamp is nothing
+    for (i = 0; i < 4; i++) {
+      mix(c, tint, WARM[i], k * (0.7 + 0.1 * i)); ringMul[i] = packMul(c); ringAdd[i] = packAdd(c);
+      mix(c, tint, COOL[i], k * (0.7 + 0.1 * i)); ringMul[i + 4] = packMul(c); ringAdd[i + 4] = packAdd(c);
+    }
+    for (i = 0; i < 4; i++) for (j = 0; j < glowing; j++) pool(i, glows[j]);     // ring by ring over all lights, so that pools melt together
+    lamp.cx.putImageData(lamp.mulIm, 0, 0); lamp.cx2.putImageData(lamp.addIm, 0, 0);
+    x = Math.round(lamp.x * CELL * Z) - left; y = Math.round(lamp.y * CELL * Z) - top; w = Math.round(w * CELL * Z); h = Math.round(h * CELL * Z);
+    cx.globalCompositeOperation = 'multiply'; cx.drawImage(lamp.cv, x, y, w, h);
+    cx.globalCompositeOperation = 'lighter'; cx.drawImage(lamp.cv2, x, y, w, h);
+    cx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ================================================ bubbles, markers, names ================================================ */
+
+  var picked = null, over = null;                   // {type, id} selected, and under the pointer
+  var LETTERS = '"Pixelify Sans", ui-monospace, monospace';
+
+  /* ---- spoken words: bubbles of one size on the screen, whatever the zoom ---- */
+  var balloons = new Map(), tails = {}, talkers = [], talking = 0, arrangedFor = '', arrangedAt = 0;
+  /* Words show at normal speed and 3x from zoom 2 up; the selected person's always do. Otherwise the little picture does the talking. */
+  function wordy(r) { return !!r.sayText && ((speed() <= 3 && Z / dpr >= 1.9) || !!(picked && picked.type === 'person' && picked.id === r.id)); }
+
+  function fit(words, room) {
+    var lines = [''], i, n;
+    for (i = 0; i < words.length; i++) { n = lines.length - 1; if (lines[n] && lines[n].length + 1 + words[i].length > room) lines.push(words[i]); else lines[n] += (lines[n] ? ' ' : '') + words[i]; }
+    return lines;
+  }
+  /* At most three lines of about 22 letters, then narrowed for as long as that adds no line, so the block comes out even. */
+  function wrap(text) {
+    var words = text.slice(0, 90).trim().split(/\s+/), room = 22, lines = fit(words, room), less;
+    while (lines.length > 3) lines = fit(words, ++room);
+    for (;;) { less = fit(words, room - 1); if (room < 6 || less.length > lines.length) return lines; lines = less; room--; }
+  }
+  function balloon(text, kind) {
+    var key = kind + dpr + '|' + text, got = balloons.get(key), u = Math.max(1, Math.round(2 * dpr)), cloud = kind === 'think', c, g, lines, w = 0, line = Math.round(17 * dpr), cw, ch, i;
+    if (got) return got;
+    if (balloons.size > 150) balloons.clear();
+    c = paper(1, 1); g = c.getContext('2d'); g.font = '400 ' + Math.round(15 * dpr) + 'px ' + LETTERS; lines = wrap(text);
+    lines.forEach(function (l) { w = Math.max(w, Math.ceil(g.measureText(l).width)); });
+    cw = Math.ceil((w + (cloud ? 30 : 20) * dpr) / u); ch = Math.ceil((lines.length * line + (cloud ? 22 : 13) * dpr) / u);
+    c.width = cw * u; c.height = ch * u; g.imageSmoothingEnabled = false;
+    g.drawImage((cloud ? cloudShape(cw, ch) : boxShape(cw, ch)).canvas(), 0, 0, cw * u, ch * u);
+    g.font = '400 ' + Math.round(15 * dpr) + 'px ' + LETTERS; g.fillStyle = G.PAL.k; g.textBaseline = 'alphabetic';
+    for (i = 0; i < lines.length; i++) g.fillText(lines[i], Math.round((c.width - g.measureText(lines[i]).width) / 2), Math.round(c.height / 2 - lines.length * line / 2 + i * line + 13 * dpr));
+    balloons.set(key, c);
+    return c;
+  }
+  function underlit(p) {                             // a cool line along the lower and right rim
+    for (var y = 0; y < p.h; y++) for (var x = 0; x < p.w; x++) if (p.get(x, y) === 'w' && (p.get(x, y + 1) === '.' || p.get(x + 1, y) === '.')) p.set(x, y, '1');
+    return p.outline();
+  }
+  function boxShape(w, h) { return underlit(new G.Px(w, h).rect(3, 1, w - 6, h - 2, 'w').rect(2, 2, w - 4, h - 4, 'w').rect(1, 3, w - 2, h - 6, 'w')); }
+  function cloudShape(w, h) {
+    var p = new G.Px(w, h).rect(4, 4, w - 8, h - 8, 'w'), nx = Math.max(2, Math.round((w - 10) / 7)), ny = Math.max(1, Math.round((h - 10) / 6)), i;
+    for (i = 0; i <= nx; i++) { p.disc(5 + (w - 11) * i / nx, 5, 3.6, 'w'); p.disc(5 + (w - 11) * i / nx, h - 6, 3.6, 'w'); }
+    for (i = 1; i < ny; i++) { p.disc(5, 5 + (h - 11) * i / ny, 3.6, 'w'); p.disc(w - 6, 5 + (h - 11) * i / ny, 3.6, 'w'); }
+    return underlit(p);
+  }
+  /* A tail as long as it needs to be, in cells of the bubble: a wedge for words, puffs getting smaller for a thought. */
+  function tail(kind, n, flip) {
+    var key = kind + n + (flip ? '<' : '>'), p, i, y;
+    if (tails[key]) return tails[key];
+    if (kind === 'think') {
+      p = new G.Px(9, n + 1); y = 1;
+      for (i = 0; y < n; i++) { p.oval(i ? 3 : 4, y + (i ? 0.5 : 1), i ? 1 : 2.2, i ? 0.6 : 1.2, 'w'); y += i ? 4 : 5; }
+      p.outline();
+    } else {
+      p = new G.Px(9, n + 2).poly([[2, 0], [7, 0], [2, n + 1]], 'w'); p.outline();
+      p.rect(2, 0, 5, 1, 'w').set(1, 0, 'k').set(7, 0, 'k');
+    }
+    return (tails[key] = (flip ? p.flip() : p).canvas());
+  }
+
+  /* Who is talking in view, the first to speak first. */
+  function gatherTalk() {
+    var i, j, r, names = '';
+    talking = 0;
+    for (i = 0; i < moving; i++) { r = movers[i]; if (r.type === 'person' && wordy(r)) talkers[talking++] = r; }
+    talkers.length = talking;
+    for (i = 1; i < talking; i++) { r = talkers[i]; for (j = i - 1; j >= 0 && talkers[j].sayAt > r.sayAt; j--) talkers[j + 1] = talkers[j]; talkers[j + 1] = r; }
+    for (i = 0; i < talking; i++) names += talkers[i].id + ':' + talkers[i].sayAt + ' ';
+    if (talking && (names !== arrangedFor || clock.now - arrangedAt > 500)) { arrangedFor = names; arrangedAt = clock.now; arrange(); }
+  }
+  var spotAt = { x: 0, y: 0, w: 0, h: 0, hx: 0, hy: 0 };
+  /* Where a bubble goes for a given lean (how far along its foot the speaker is) and rise (how much higher it is hung), in device pixels. */
+  function wordSpot(r, lean, rise) {
+    var b = balloon(r.sayText, r.sayKind), o = spotAt, lo = margin.left * dpr + 3, hi = W - margin.right * dpr - 3 - b.width, edge = 14 * dpr;
+    o.w = b.width; o.h = b.height; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - (r.p.pose === 'sleep' ? 12 : r.tall)) * Z) - top - Math.round(2 * dpr);
+    o.x = Math.round(o.hx - edge - (b.width - edge * 2) * lean); o.y = Math.round(o.hy - b.height - 9 * dpr - rise);
+    o.out = Math.max(0, lo - o.x) + Math.max(0, o.x - hi) + Math.max(0, 3 - o.y);
+    o.x = Math.round(G.clamp(o.x, lo, Math.max(lo, hi))); o.y = Math.max(Math.round(margin.top * dpr) + 3, o.y);
+    return o;
+  }
+  function overlap(a, x, y, w, h) { return Math.max(0, Math.min(a.x + a.w, x + w) - Math.max(a.x, x)) * Math.max(0, Math.min(a.y + a.h, y + h) - Math.max(a.y, y)); }
+  var LEANS = [0.5, 0.2, 0.8, 0, 1], laid = [];
+  /* Hang each bubble where it covers neither an earlier one nor a face, keeping what it had when that is still good. */
+  function arrange() {
+    var i, j, k, l, r, q, o, cost, best, lift, gap = 5 * dpr;
+    for (i = 0; i < talking; i++) {
+      r = talkers[i]; best = 1e12; lift = r.sayKind === 'think' ? 26 : 20;
+      for (l = 0; l < 6; l++) for (k = 0; k < LEANS.length; k++) {
+        o = wordSpot(r, LEANS[k], l * lift * dpr);
+        cost = o.out * 60 * dpr + Math.abs(LEANS[k] - 0.5) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
+        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * 14;
+        for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z) * 5; }
+        if (cost < best) { best = cost; r.leanTo = LEANS[k]; r.riseTo = l * lift * dpr; }
+      }
+      if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
+      o = wordSpot(r, r.leanTo, r.riseTo); l = laid[i] || (laid[i] = { x: 0, y: 0, w: 0, h: 0 }); l.x = o.x; l.y = o.y; l.w = o.w; l.h = o.h;
+    }
+  }
+  function drawWords(r) {
+    var k = 1 - Math.exp(-clock.dt / 90), u = Math.max(1, Math.round(2 * dpr)), o, t, n, flip, x, age = clock.now - r.sayAt;
+    r.lean += (r.leanTo - r.lean) * k; r.rise += (r.riseTo - r.rise) * k;
+    o = wordSpot(r, r.lean, r.rise); flip = r.lean > 0.5;
+    r.wordsTop = (o.y + top) / Z;
+    if (age < 60 && !calm) { cx.fillStyle = G.PAL.k; cx.fillRect(o.hx - 8 * dpr, o.hy - 20 * dpr, 16 * dpr, 12 * dpr); cx.fillStyle = G.PAL.w; cx.fillRect(o.hx - 6 * dpr, o.hy - 18 * dpr, 12 * dpr, 8 * dpr); return; }
+    cx.drawImage(balloon(r.sayText, r.sayKind), o.x, o.y);
+    n = Math.max(2, Math.floor((o.hy - o.y - o.h) / u) + 1); t = tail(r.sayKind === 'think' ? 'think' : 'say', n, flip);
+    x = G.clamp(o.hx - (flip ? 6 : 3) * u, o.x + 3 * u, o.x + o.w - 12 * u);
+    cx.drawImage(t, x, o.y + o.h - (r.sayKind === 'think' ? 0 : u), t.width * u, t.height * u);
+  }
+
+  var plates = new Map();
+  function plate(text) {
+    var key = text + dpr, c = plates.get(key), g, w, u = Math.max(1, Math.round(dpr)) * 2, pad = Math.round(7 * dpr), h = Math.round(22 * dpr);
+    if (c) return c;
+    if (plates.size > 200) plates.clear();
+    c = paper(1, 1); g = c.getContext('2d'); g.font = '600 ' + Math.round(16 * dpr) + 'px ' + LETTERS;
+    w = Math.ceil(g.measureText(text).width) + pad * 2; c.width = w; c.height = h;
+    g.fillStyle = '#1c1326'; g.fillRect(u, 0, w - u * 2, h); g.fillRect(0, u, w, h - u * 2);
+    g.fillStyle = '#2c1b33'; g.fillRect(u, u, w - u * 2, h - u * 2);
+    g.font = '600 ' + Math.round(16 * dpr) + 'px ' + LETTERS; g.fillStyle = '#fdf8e8'; g.textBaseline = 'alphabetic'; g.fillText(text, pad, Math.round(16 * dpr));
+    plates.set(key, c);
+    return c;
+  }
+  function putPlate(text, x, y) {                    // centred under art pixel x, y, kept inside the window
+    var c = plate(text), px = G.clamp(Math.round(x * Z) - left - (c.width >> 1), 2, W - c.width - 2), py = G.clamp(Math.round(y * Z) - top + Math.round(3 * dpr), 2, H - c.height - 2);
+    cx.drawImage(c, px, py);
+  }
+  function drawBubble(r) {
+    var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - (r.p.pose === 'sleep' ? 14 : r.tall) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
+    if (r.p.carry) y -= 4; else if (r.p.umbrella) y -= 9;
+    if (r.sayKind !== 'think') y += 4;
+    if (age < 70 && !calm) { cx.fillStyle = G.PAL.k; dot(x + 8, y + 12, 8, 8); cx.fillStyle = G.PAL.w; dot(x + 9, y + 13, 6, 6); return; }   // it pops up in two steps
+    if (age < 140 && !calm) y += 2;
+    put(pic, x, y); put(r.sayPic, x + 4, y + 2);
+  }
+  /* The place of whatever is selected or pointed at: {x, y, w, h} in art pixels, or null when it is gone. */
+  var box = { x: 0, y: 0, w: 0, h: 0, name: '', person: null };
+  function whereIs(what) {
+    var r, e;
+    if (!what) return null;
+    box.person = null;
+    if (what.type === 'person') {
+      r = folkBy.get(what.id); if (!r) return null;
+      box.person = r; box.name = r.p.name; e = r.out ? null : r.place;
+      if (e) { box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph; } else { box.x = r.x - 8; box.y = r.y - r.tall; box.w = 16; box.h = r.tall; }
+      return box;
+    }
+    if (what.type === 'animal') { r = beastBy.get(what.id); if (!r) return null; box.x = r.x - r.w / 2; box.y = r.y - r.h - r.up; box.w = r.w; box.h = r.h; box.name = G.cap(r.p.k); return box; }
+    e = things.get(what.id); if (!e || e.type !== what.type) return null;
+    box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph;
+    if (e.trip && e.trip.on) { box.x += e.trip.x; box.y += e.trip.y - e.trip.up; }
+    box.name = e.type === 'node' ? (G.NODE[e.k] ? G.NODE[e.k].name : e.k) : buildName(e.o);
+    return box;
+  }
+  function buildName(b) {
+    if (b.k === 'site') return G.nameOf(b.what) + ', being built';
+    if (b.k === 'idol' && V.more) return V.more.nameOf(b);
+    return b.k === 'stock' ? 'Stores' : b.k === 'lamp' ? 'Lamp' : b.k === 'pole' ? 'Wire pole' : G.nameOf(b.k);
+  }
+  function corners(b) {
+    var a = 1 + (Math.floor(clock.now / 420) % 2), x0 = b.x - a, y0 = b.y - a, x1 = b.x + b.w + a, y1 = b.y + b.h + a, i;
+    for (i = 0; i < 2; i++) {                        // ink first, then gold a pixel inside it
+      cx.fillStyle = i ? G.PAL.v : G.PAL.k; var p = i ? 0 : 1, q = 2 * p;
+      dot(x0 - p, y0 - p, 5 + q, 1 + q); dot(x0 - p, y0 - p, 1 + q, 5 + q); dot(x1 - 5 - p, y0 - p, 5 + q, 1 + q); dot(x1 - 1 - p, y0 - p, 1 + q, 5 + q);
+      dot(x0 - p, y1 - 1 - p, 5 + q, 1 + q); dot(x0 - p, y1 - 5 - p, 1 + q, 5 + q); dot(x1 - 5 - p, y1 - 1 - p, 5 + q, 1 + q); dot(x1 - 1 - p, y1 - 5 - p, 1 + q, 5 + q);
+    }
+  }
+  function drawMarks() {
+    var i, r, b;
+    for (i = 0; i < moving; i++) { r = movers[i]; if (r.type === 'person' && r.sayId && !wordy(r)) drawBubble(r); }
+    gatherTalk();
+    for (i = 0; i < talking; i++) drawWords(talkers[i]);
+    b = whereIs(picked);
+    if (b) {
+      if (b.person) {
+        r = b.person; i = r.out && r.sayId ? (wordy(r) ? b.y - r.wordsTop + 8 : 34) : 9;            // over the bubble if there is one
+        put(tiny.arrow, b.x + b.w / 2 - 5, b.y - i - (Math.floor(clock.now / 260) % 2) * 2);
+        putPlate(b.name, b.x + b.w / 2, b.y + b.h + 1);
+      } else { corners(b); putPlate(b.name, b.x + b.w / 2, b.y + b.h + 3); }
+    }
+    if (over && !hand.down && !(picked && picked.id === over.id)) { b = whereIs(over); if (b) putPlate(b.name, b.x + b.w / 2, b.y + b.h + 1); }
+    pointHome(); if (V.mark) drawMark(V.mark);
+  }
+  /* A place somebody has asked for, such as where a person died: {x, y: on the planet, text}. A ring on the ground and a pin that can be seen from every side. */
+  V.mark = null;
+  function drawMark(m) {
+    var x = G.P.dx(G.P.wrap(originX()), m.x) * T * Z - left, y = (m.y - originY()) * T * Z - top, k = 3 * dpr, i, a, r = 9 + (calm ? 0 : Math.sin(clock.now / 500) * 1.2), p; if (x < -300 || y < -300 || x > W + 300 || y > H + 300) return;
+    if (!tiny.stone) tiny.stone = G.Px.rows(['..kkkkkkk..', '.kwwwwwwsk.', 'kwwwwwwwwsk', 'kwwkkkkkwsk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kswkkkkkwsk', '.kswwwwssk.', '..kkswskk..', '....ksk....', '....ksk....', '.....k.....']).canvas();
+    for (i = 0; i < 24; i++) { a = i / 24 * 6.2832; cx.fillStyle = i & 1 ? '#1c1326' : '#ffeeda'; cx.fillRect(Math.round(x + Math.cos(a) * r * 1.5 * Z - k / 2), Math.round(y + Math.sin(a) * r * 0.7 * Z - k / 2), Math.round(k), Math.round(k)); }
+    p = calm ? 0 : Math.abs(Math.sin(clock.now / 420)) * 4 * dpr; cx.drawImage(tiny.stone, Math.round(x - 5.5 * k), Math.round(y - 15 * k - p), Math.round(11 * k), Math.round(15 * k));
+    p = plate(m.text); cx.drawImage(p, G.clamp(Math.round(x - p.width / 2), 2, W - p.width - 2), Math.round(y + 0.7 * r * Z + 5 * dpr));
+  }
+  /* When the village is out of sight, a pin at the edge of the view points to it and says how far it is on foot. A click brings the view back. */
+  var guide = { on: false, x: 0, y: 0 };
+  function pointHome() {
+    if (guide.land !== M || clock.frame % 40 === 0) { guide.to = heart(); guide.land = M; }                  // to where a click on the pin leads: the camp, or wherever most of them live by now
+    var c = guide.to, x = c.x * T * Z - left, y = c.y * T * Z - top, mx = middleX(), my = middleY(), hw = (W - (margin.left + margin.right) * dpr) / 2 - 46 * dpr, hh = (H - (margin.top + margin.bottom) * dpr) / 2 - 64 * dpr, dx = x - mx, dy = y - my, k, far, text, p;
+    guide.on = false; if (G.S.people.length < 1 || G.dist(cam.x, cam.y, c.x, c.y) < 24 || (Math.abs(dx) < hw + 60 * dpr && Math.abs(dy) < hh + 90 * dpr)) return;
+    k = Math.min(hw / Math.max(1, Math.abs(dx)), hh / Math.max(1, Math.abs(dy))); guide.on = true; guide.x = mx + dx * k; guide.y = my + dy * k + 14 * dpr;
+    far = G.dist(cam.x, cam.y, c.x, c.y) / G.P.STEP; text = far < 0.95 ? Math.max(1, Math.round(far * 10)) + (far < 0.15 ? ' hour away' : ' hours away') : Math.round(far) + (far < 1.5 ? ' day away' : ' days away');
+    if (!tiny.pin) tiny.pin = G.Px.rows(['..kkkkk..', '.krrrrsk.', 'krrkkkrsk', 'krkwwwkrk', 'krkwwwkrk', 'kqrkkkrrk', '.kqrrrrk.', '..kqrrk..', '...kqk...', '...kqk...', '....k....']).canvas();
+    k = 2 * dpr; p = calm ? 0 : Math.abs(Math.sin(clock.now / 420)) * 3 * dpr;
+    cx.drawImage(tiny.pin, Math.round(guide.x - 4.5 * k), Math.round(guide.y - 11 * k - p), Math.round(9 * k), Math.round(11 * k));
+    p = plate(text); cx.drawImage(p, G.clamp(Math.round(guide.x - p.width / 2), 2, W - p.width - 2), Math.round(guide.y + 4 * dpr));
+  }
+
+  /* ================================================ one frame ================================================ */
+
+  function firstFoot(list, y) {                      // index of the first entry whose feet are at y or below it
+    var a = 0, b = list.length, m;
+    while (a < b) { m = (a + b) >> 1; if (list[m].foot < y) a = m + 1; else b = m; }
+    return a;
+  }
+  function away(e) { return e.trip && e.trip.on; }
+  function drawFlat() {
+    for (var i = firstFoot(lie, see.y0 - 4), e; i < lie.length; i++) {
+      e = lie[i]; if (e.foot > see.y1 + 60) break;
+      if (!e.hid && e.x < see.x1 && e.x + e.w > see.x0 && e.y < see.y1) { drawThing(e); V.stats.drawn++; }
+    }
+    for (i = 0; i < works.length; i++) if (away(works[i])) vehicleShade(works[i]);
+    if (V.woe) V.woe.ground();                                                // cracks, ash, water in the street
+  }
+  function drawMover(r) { V.stats.drawn++; if (r.type === 'boat') drawBoat(r); else if (r.type === 'person') drawPerson(r); else if (r.type === 'animal') drawBeast(r); else if (r.type === 'prop') r.draw(r); else drawVehicle(r.e); }
+  function drawStanding() {
+    var i = firstFoot(stand, see.y0 - 4), j = 0, e;
+    for (; i < stand.length; i++) {
+      e = stand[i];
+      if (e.foot > see.y1 + TALL) break;
+      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || away(e)) continue;
+      while (j < moving && movers[j].foot <= e.foot) drawMover(movers[j++]);
+      drawThing(e); V.stats.drawn++;
+    }
+    while (j < moving) drawMover(movers[j++]);
+  }
+  /* Vehicles on the ground take their place among the people; those in the air are drawn over everything. */
+  function moveVehicles(dt) {
+    var i, e, t;
+    for (i = 0; i < works.length; i++) {
+      e = works[i]; travel(e, dt); t = e.trip;
+      if (t && t.on && t.up < 2) { t.ride.foot = e.base + t.y - 2; movers[moving++] = t.ride; }
+    }
+    if (V.more) V.more.move(dt);                       // what living together adds: js/71-society-view.js
+  }
+  function drawAloft() {
+    for (var i = 0; i < works.length; i++) if (away(works[i]) && works[i].trip.up >= 2) drawVehicle(works[i]);
+  }
+  function drawAir() {
+    var i, e, late = sky.dark > 0.5;
+    for (i = 0; i < works.length; i++) {
+      e = works[i];
+      if (e.hid || away(e) || e.x > see.x1 + 20 || e.x + e.w < see.x0 - 20 || e.y - 40 > see.y1 || e.y + e.h < see.y0) continue;
+      if (e.smoke) drawSmoke(e);
+      if (e.asleep && !OPEN_BEDS[e.k] && late) drawSleep(e.px + e.pw * 0.62, e.py + 6, e.turn);
+    }
+  }
+
+  function atHome() { return see.x1 > 0 && see.y1 > 0 && see.x0 < M.w * T && see.y0 < M.h * T; }     // is any of the village's own land in view?
+  V.stats = { ms: 0, worst: 0, drawn: 0, frames: 0 };
+  V.draw = function (alpha, now) {
+    var began = performance.now(), dt, i;
+    if (!cv) return;
+    if (now === undefined) now = began;
+    if (alpha === undefined) alpha = 1;
+    clock.dt = dt = G.clamp(now - clock.now, 0, 100); clock.now = now; clock.frame++;
+    if (!ready()) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); return; }
+    clock.pace = speed() ? 1 + Math.log(speed()) * 0.42 : 0; clock.life += dt * clock.pace;
+    if (G.sky && G.sky.on && (readSky(alpha), G.sky.frame(W, H, dpr, dt, margin, sky, calm))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
+    if (G.far && G.far.on && (readSky(alpha), G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm))) { V.stats.frames++; return; }
+    V.stats.drawn = moving = 0;
+    readSky(alpha); tendThings(); moveFolk(alpha); moveCamera(dt); moveBeasts(alpha); moveVehicles(dt); sortMovers(); moveBits(dt * Math.min(1.6, clock.pace)); shedLeaf();
+    if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
+    cx.imageSmoothingEnabled = false;
+    if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;
+    if (G.S.trips && G.S.trips.length) { moveTravelers(dt); sortMovers(); } else rovers.length = fires.length = 0;
+    if (!atHome() && (coming >= 0 || sky.season !== shown)) { coming = -1; shown = sky.season; }          // far from any town it is the season of that place, at once: nothing here has to fade
+    if (around.length) { drawWildGround(dt); drawWildThings(false); }
+    if (atHome()) drawLand(dt);
+    drawFlat(); drawStanding();
+    if (around.length) drawWildThings(true); drawBits(false); drawAir(); drawAloft(); drawCloudShadows(); drawFlock(dt); if (around.length) drawWildMist(dt); if (atHome()) drawMist(dt); drawWeather(); drawLight(); if (V.air) V.air.light(); drawFireflies();
+    if (sky.dark > 0.5) for (i = 0; i < works.length; i++) if (works[i].k === 'campfire' && !works[i].o.state && !works[i].hid) drawEmbers(works[i]);
+    drawBits(true); drawMarks(); hover();
+    now = performance.now() - began;
+    V.stats.ms += (now - V.stats.ms) * 0.05; V.stats.worst = Math.max(V.stats.worst, now); V.stats.frames++;
+    if (now - landed < 0) landed = -9999;
+    if (now < 9) { idleWork(Math.min(4, 11 - now)); if (G.far && now < 5) G.far.idle(2); }
+  };
+
+  /* Everything that was worked out for the world before is thrown away, and the view goes to where the people are. */
+  function rebuild() {
+    var i, c = calm, was0 = M && world === G.S ? { x: originX(), y: originY() } : null, dx = 0, dy = 0;
+    var held = was0 ? picked : null;
+    world = G.S; M = (G.town && G.town(G.focus) && G.town(G.focus).map) || world.map; calm = c;
+    if (was0) { dx = G.P.dx(G.P.wrap(originX()), G.P.wrap(was0.x)); dy = was0.y - originY(); }
+    cols = Math.ceil(M.w / PW); rows = Math.ceil(M.h / PH);
+    for (i = 0; i < 4; i++) lands[i] = null;
+    mist = newSheet(); ghost = newSheet(); parted.on = false;
+    wisps.length = 0; for (i = 0; i < 6; i++) wisps.push({ on: false, t: 0, x: 0, y: 0, w: 0, h: 0 });
+    was.seen = Uint8Array.from(M.seen); was.t = Uint8Array.from(M.t); was.wear = Uint8Array.from(M.wear, wearKind);
+    readSky(1); shown = sky.season; coming = -1; rehearsed = -1;
+    wilds.clear(); trodden++;
+    things.clear(); stand.length = lie.length = works.length = 0; folk.length = 0; folkBy.clear(); beasts.length = 0; beastBy.clear(); movers.length = 0;
+    for (i = 0; i < bits.length; i++) bits[i].on = false;
+    birds.on = false; picked = over = null; chased = null; trip.on = glide.on = zooming.on = false;
+    sky.wet = world.sky && world.sky.kind === 'rain' ? 1 : 0; sky.snow = world.sky && world.sky.kind === 'snow' ? 1 : 0; sky.gray = world.sky && world.sky.kind !== 'clear' ? 1 : 0;
+    syncThings();
+    listSizes(); homeAt = -1; roving.clear();
+    if (was0) { cam.x += dx; cam.y += dy; picked = held; aim(); return; }       // another town: the view stays where it is on the planet
+    Z = chosen ? nearestSize(Z) : usualSize();
+    c = heart(); cam.x = c.x; cam.y = c.y; aim();
+  }
+  G.on('focus', function () { if (world && world === G.S) rebuild(); });
+  /* Whoever scrolls into another town's land has that town's life around them. */
+  function changeTown() {
+    var q = G.P.land(cam.x + originX(), cam.y + originY()), t = G.P.townAt(q.cx, q.cy);
+    if (t && t.id !== G.focus) G.focusTown(t.id);
+  }
+  function ready() {
+    if (!G.S || !G.S.map) return false;
+    if (!tiny) drawTiny();
+    if (G.S !== world) rebuild(); else if (clock.frame % 15 === 0 && !trip.on && G.S.towns.length > 1 && !(G.far && G.far.on)) changeTown();
+    return true;
+  }
+
+  /* ================================================ the pointer ================================================ */
+
+  var hand = { down: false, x: 0, y: 0, moved: false, at: 0, vx: 0, vy: 0, id: 0, touch: false };
+  var pinch = { on: false, dist: 1, z: 1, wx: 0, wy: 0 }, fingers = new Map(), mouse = { x: -1, y: -1, fresh: false }, lastTap = { at: 0, x: 0, y: 0 }, wheel = { sum: 0, at: 0 };
+
+  function place(ev) { var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * (W / Math.max(1, r.width)), y: (ev.clientY - r.top) * (H / Math.max(1, r.height)) }; }
+  function onDown(ev) {
+    if (ev.button > 0 || !world) return;
+    var p = place(ev);
+    if (G.far && G.far.on) { fingers.set(ev.pointerId, p); if (fingers.size === 2) { farPinch = spread(); G.far.up(-1, -1, true); } else G.far.down(p.x / dpr, p.y / dpr); if (cv.setPointerCapture) try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* gone already */ } return; }
+    if (cv.setPointerCapture) try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* a pointer that is already gone */ }
+    fingers.set(ev.pointerId, p); trip.on = glide.on = false;
+    if (fingers.size === 2) { startPinch(); return; }
+    hand.down = true; hand.moved = false; hand.id = ev.pointerId; hand.x = p.x; hand.y = p.y; hand.sx = p.x; hand.sy = p.y; hand.at = ev.timeStamp; hand.vx = hand.vy = 0; hand.touch = ev.pointerType === 'touch';
+  }
+  function onMove(ev) {
+    if (!world) return;
+    var p = place(ev), f = fingers.get(ev.pointerId), dt;
+    if (G.far && G.far.on) { if (f) { f.x = p.x; f.y = p.y; } if (fingers.size === 2) { if (G.far.pinch(farPinch, spread())) farPinch = spread(); return; } cv.style.cursor = G.far.drag(p.x / dpr, p.y / dpr) || 'grab'; return; }
+    if (!f) { if (ev.pointerType !== 'touch') { mouse.x = p.x; mouse.y = p.y; mouse.fresh = true; } return; }
+    f.x = p.x; f.y = p.y;
+    if (pinch.on) { movePinch(); return; }
+    if (!hand.down || ev.pointerId !== hand.id) return;
+    if (!hand.moved && G.dist(p.x, p.y, hand.sx, hand.sy) > (hand.touch ? 9 : 5) * dpr) { hand.moved = true; chased = rover = null; cv.style.cursor = 'grabbing'; hand.x = p.x; hand.y = p.y; }
+    if (!hand.moved) return;
+    dt = Math.max(1, ev.timeStamp - hand.at); hand.at = ev.timeStamp;
+    hand.vx += ((p.x - hand.x) / dt - hand.vx) * 0.4; hand.vy += ((p.y - hand.y) / dt - hand.vy) * 0.4;
+    cam.x -= (p.x - hand.x) / (T * Z); cam.y -= (p.y - hand.y) / (T * Z); hand.x = p.x; hand.y = p.y; aim();
+  }
+  function onUp(ev) {
+    var f = fingers.get(ev.pointerId);
+    if (!f) return;
+    if (G.far && G.far.on) { fingers.delete(ev.pointerId); if (!fingers.size && ev.type !== 'pointercancel') G.far.up(f.x / dpr, f.y / dpr); return; }
+    fingers.delete(ev.pointerId);
+    if (pinch.on) { if (fingers.size < 2) endPinch(); return; }
+    if (!hand.down || ev.pointerId !== hand.id) return;
+    hand.down = false; cv.style.cursor = 'grab';
+    if (ev.type === 'pointercancel') return;
+    if (!hand.moved) { tap(f.x, f.y, ev.timeStamp); return; }
+    if (ev.timeStamp - hand.at < 60 && !calm) { glide.on = true; glide.x = cam.x - hand.vx * 190 / (T * Z); glide.y = cam.y - hand.vy * 190 / (T * Z); }   // let go while moving: it glides on a little
+  }
+  var farPinch = 1;
+  function spread() { var f = twoFingers(); return Math.max(10, G.dist(f[0].x, f[0].y, f[1].x, f[1].y)); }
+  function twoFingers() { var a = [], it = fingers.values(); a.push(it.next().value, it.next().value); return a; }
+  function startPinch() {
+    var f = twoFingers(), mx = (f[0].x + f[1].x) / 2, my = (f[0].y + f[1].y) / 2;
+    pinch.on = true; hand.down = false; zooming.on = false; pinch.dist = Math.max(10, G.dist(f[0].x, f[0].y, f[1].x, f[1].y)); pinch.z = Z;
+    pinch.wx = (mx + left) / (T * Z); pinch.wy = (my + top) / (T * Z); pinch.mx = mx; pinch.my = my;
+  }
+  function movePinch() {
+    if (fingers.size < 2) return;
+    var f = twoFingers(), mx = (f[0].x + f[1].x) / 2, my = (f[0].y + f[1].y) / 2;
+    Z = G.clamp(pinch.z * G.dist(f[0].x, f[0].y, f[1].x, f[1].y) / pinch.dist, sizes[0], sizes[sizes.length - 1]); pinch.mx = mx; pinch.my = my;
+    if (G.dist(mx, my, W / 2, H / 2) >= 0 && chased === null) { cam.x = pinch.wx - (mx - middleX()) / (T * Z); cam.y = pinch.wy - (my - middleY()) / (T * Z); }
+    aim();
+  }
+  function endPinch() { pinch.on = false; chosen = true; startZoom(nearestSize(Z), 160, pinch.mx, pinch.my); fingers.clear(); }
+
+  function onWheel(ev) {
+    ev.preventDefault();
+    if (!world) return;
+    var p = place(ev), d = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1) * (ev.ctrlKey ? 5 : 1), now = ev.timeStamp;
+    if (G.far && G.far.on) { G.far.wheel(d, p.x / dpr, p.y / dpr, now); return; }
+    if (d * wheel.sum < 0 || now - wheel.at > 400) wheel.sum = 0;
+    wheel.sum += d;
+    if (Math.abs(wheel.sum) < 50 || now - wheel.at < 110) return;       // a touchpad sends many small ones: gather them into steps
+    zoomStep(wheel.sum < 0 ? 1 : -1, p.x, p.y); wheel.sum = 0; wheel.at = now;
+  }
+
+  function tap(sx, sy, at) {
+    var hit = find(sx, sy, hand.touch), twice = at - lastTap.at < 380 && G.dist(sx, sy, lastTap.x, lastTap.y) < 26 * dpr;
+    lastTap.at = twice ? 0 : at; lastTap.x = sx; lastTap.y = sy;
+    if (twice && picked && picked.type === 'person') { V.follow(picked.id); return; }
+    if (guide.on && Math.abs(sx - guide.x) < 40 * dpr && sy > guide.y - 30 * dpr && sy < guide.y + 30 * dpr) { V.home(); return; }
+    V.select(hit); G.emit('pick', hit);
+  }
+  /* What is at this device pixel? People win over buildings, buildings over animals, animals over plants and rocks. */
+  function find(sx, sy, touch) {
+    var x = (sx + left) / Z, y = (sy + top) / Z, pad = Math.max(3, (touch ? 14 : 7) * dpr / Z), best = null, near = 1e9, i, r, d, e, soft = null;
+    for (i = 0; i < moving; i++) {
+      r = movers[i]; if (r.type !== 'person') continue;
+      d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - r.tall - y, y - r.y);
+      if (d <= pad && d + Math.abs(x - r.x) * 0.1 < near) { near = d + Math.abs(x - r.x) * 0.1; best = r; }
+    }
+    if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }
+    if (best) return { type: 'person', id: best.id };
+    for (i = 0; i < works.length; i++) {
+      e = works[i]; if (e.hid) continue;
+      r = e.trip && e.trip.on ? e.trip : null; d = outside(e, x - (r ? r.x : 0), y - (r ? r.y - r.up : 0));
+      if (d === 0 && (!best || e.foot >= best.foot) && solidAt(e, x - (r ? r.x : 0), y - (r ? r.y - r.up : 0))) best = e; else if (d <= pad * 0.5 && !soft) soft = e;
+    }
+    if (best || soft) return { type: 'build', id: (best || soft).id };
+    near = 1e9;
+    for (i = 0; i < beasts.length; i++) {
+      r = beasts[i]; d = Math.max(0, Math.abs(x - r.x) - r.w / 2) + Math.max(0, r.y - r.up - r.h - y, y - r.y + r.up);
+      if (d <= pad && d < near) { near = d; best = r; }
+    }
+    if (best) return { type: 'animal', id: best.id };
+    best = nodeAt(stand, x, y) || nodeAt(lie, x, y);
+    return best ? { type: 'node', id: best.id } : null;
+  }
+  function outside(e, x, y) { return Math.max(0, e.px - x, x - e.px - e.pw) + Math.max(0, e.py - y, y - e.py - e.ph); }
+  function nodeAt(list, x, y) {
+    var i, e, best = null;
+    for (i = firstFoot(list, y - 6); i < list.length && list[i].foot < y + TALL; i++) {
+      e = list[i]; if (e.type === 'node' && !e.hid && outside(e, x, y) <= 1 && (e.ph < 20 || solidAt(e, x, y))) best = e;        // the last is the one in front
+    }
+    return best;
+  }
+  /* Is there really something drawn here, not just the empty corner of a picture? */
+  function solidAt(e, x, y) {
+    try { return e.img.getContext('2d').getImageData(Math.floor(x - e.x), Math.floor(y - e.y), 1, 1).data[3] > 200; } catch (err) { return true; }
+  }
+
+  function hover() {                                 // once per frame at most, and only after the pointer or the world moved
+    if (mouse.x < 0 || hand.down || (!mouse.fresh && clock.frame % 8)) return;
+    mouse.fresh = false;
+    var hit = find(mouse.x, mouse.y, false);
+    over = hit && (hit.type === 'person' || hit.type === 'build') ? hit : null;
+    cv.style.cursor = hit ? 'pointer' : 'grab';
+  }
+
+  /* ================================================ what others may call ================================================ */
+
+  V.init = function (canvas) {
+    cv = canvas; cx = cv.getContext('2d', { alpha: false });
+    cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+    calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp);
+    cv.addEventListener('pointerleave', function () { mouse.x = -1; over = null; });
+    cv.addEventListener('wheel', onWheel, { passive: false });
+    cv.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    window.addEventListener('resize', V.resize);
+    if (window.ResizeObserver) new ResizeObserver(V.resize).observe(cv);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { plates.clear(); balloons.clear(); });
+    V.resize();
+  };
+  V.resize = function () {
+    if (!cv) return;
+    var r = window.devicePixelRatio || 1, w = Math.max(1, Math.round(cv.clientWidth * r)), h = Math.max(1, Math.round(cv.clientHeight * r));
+    if (w === W && h === H && r === dpr) return;
+    Z = Z / dpr * r; dpr = r; W = w; H = h; cv.width = W; cv.height = H;
+    zooming.on = false; listSizes(); Z = chosen ? nearestSize(Z) : usualSize(); aim();
+  };
+  V.goTo = function (x, y, o) {
+    if (!ready()) return;
+    o = o || {};
+    rover = null; if (G.far && G.far.on) { G.far.land(G.P.wrap(x + originX()), y + originY(), { home: true }); return; } chased = null; glide.on = false;
+    var far = G.dist(x, y, cam.x, cam.y), ms = calm ? 1 : o.ms !== undefined ? Math.max(1, o.ms) : G.clamp(350 + far * 28, 350, 1100);
+    trip.on = true; trip.t = 0; trip.ms = ms; trip.x0 = cam.x; trip.y0 = cam.y; trip.x1 = x; trip.y1 = y;
+    if (o.zoom) startZoom(nearestSize(o.zoom * dpr), ms); zooming.fixed = false;
+  };
+  /* Follows a person, or whoever is on a journey together. */
+  V.follow = function (id) {
+    var q = id && G.S ? G.byId(G.S.people, id) : null, t = q && q.at ? G.trip(q.at) : !q && id && G.trip ? G.trip(id) : null;
+    rover = null; chased = null; if (!q && !t) return;
+    if (t && !(t.st === 'stay' && t.to) && t.st !== 'gather') { rover = t.id; V.flyTo(t.x, t.y, { keep: true }); return; }
+    if (t) q = G.byId(G.S.people, t.crew[0]); if (!q) return;
+    if (q.town !== undefined && q.town !== G.focus) G.focusTown(q.town);
+    if (G.far && G.far.on) G.far.land(G.P.wrap(q.x + originX()), q.y + originY(), { home: true });
+    chased = q.id; trip.on = glide.on = false;
+  };
+  var rover = null;                                 // the journey the view goes along with
+  /* To any place on the planet. */
+  V.flyTo = function (x, y, o) {
+    if (!ready()) return;
+    var d = G.P.dist(G.P.wrap(cam.x + originX()), cam.y + originY(), x, y), keep = o && o.keep ? rover : null;
+    if (G.far && G.far.on) { G.far.land(x, y, { home: true }); return; }
+    if (d > 260 && G.far) { leave(); G.far.land2(x, y); rover = keep; return; }
+    V.goTo(G.P.dx(G.P.wrap(originX()), x), y - originY(), Object.assign({ ms: 900 }, o)); rover = keep;
+  };
+  V.where = function () { return { x: G.P.wrap(cam.x + originX()), y: cam.y + originY() }; };
+  V.following = function () { return chased; };
+  /* The heart of the village: the camp when enough of them are near it, or else wherever most of them are. */
+  function heart() {
+    var c = M.camp, P = locals(), near = 0, i, j, n, best = 0, at = null;
+    for (i = 0; i < P.length; i++) if (G.dist(P[i].x, P[i].y, c.x + 0.5, c.y + 0.5) < 12) near++;
+    if (!P.length || near * 3 >= P.length) return { x: c.x + 0.5, y: c.y + 0.5 };
+    for (i = 0; i < P.length; i++) { for (n = j = 0; j < P.length; j++) if (G.dist(P[i].x, P[i].y, P[j].x, P[j].y) < 10) n++; if (n > best) { best = n; at = P[i]; } }
+    return { x: at.x, y: at.y };
+  }
+  V.home = function () { if (!ready()) return; var h = heart(); chosen = false; V.goTo(h.x, h.y, { zoom: usualSize() / dpr }); };
+  V.select = function (what) { picked = what && what.type ? { type: what.type, id: what.id } : null; };
+  V.toScreen = function (x, y) { return { x: (x * T * Z - left) / dpr, y: (y * T * Z - top) / dpr }; };
+  V.toWorld = function (x, y) { return { x: (x * dpr + left) / (T * Z), y: (y * dpr + top) / (T * Z) }; };
+  /* dx, dy in CSS pixels; the view eases there. */
+  V.pan = function (dx, dy) {
+    if (!ready()) return;
+    if (!glide.on) { glide.x = cam.x; glide.y = cam.y; }
+    if (G.far && G.far.on) { G.far.pan(dx, dy); return; }
+    chased = rover = null; trip.on = false; glide.on = true;
+    glide.x += dx * dpr / (T * Z); glide.y += dy * dpr / (T * Z);
+  };
+  V.zoomBy = function (steps) { if (!ready()) return; if (G.far && G.far.on) G.far.zoomBy(steps); else zoomStep(steps); };
+  /* Tell the display how much of each side panels cover, in CSS pixels, so that "the middle" is the middle of what can be seen. */
+  V.setMargins = function (m) { ['left', 'top', 'right', 'bottom'].forEach(function (k) { margin[k] = (m && m[k]) || 0; }); if (M) aim(); };
+
+  /* The brushes for js/71-society-view.js. It answers with V.more: move(dt) puts what it has among the people with kit.add, lights() lets it shine. */
+  V.kit = { T: T, put: put, dot: dot, shade: shade, mirror: mirror, bit: bit, burst: burst, glow: glow, see: see, sky: sky, clock: clock, folk: folkBy, all: folk, things: things, works: works,
+    pics: function () { return tiny; }, map: function () { return M; }, calm: function () { return calm; }, season: function () { return shown; }, add: function (r) { movers[moving++] = r; } };
+  V.kit.ctx = function () { return cx; }; V.kit.at = function (o) { o.Z = Z; o.left = left; o.top = top; o.W = W; o.H = H; o.dpr = dpr; o.speed = speed(); return o; };
+
+  G.on('loaded', function () { world = null; });
+  G.on('ground', onGround);
+  G.on('fx', onFx);
+  /* For whoever paints over the whole picture: js/73-weather-view.js. */
+  V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
+  V.kit.dice = dice; V.kit.held = heldPic;
+})();

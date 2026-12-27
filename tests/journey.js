@@ -1,0 +1,12 @@
+/* Off to another year in a real browser: does it arrive exactly on day 1, does Stop stop, does it report?   node tests/journey.js save.txt target-year shots-prefix */
+'use strict';
+const { chromium } = require('playwright'), fs = require('fs'), [save, to, pre, whole] = process.argv.slice(2);
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 800 } }), er = new Set(); p.on('pageerror', e => er.add(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')));
+  await p.goto('file://' + require('path').join(__dirname, '..', 'index.html')); await p.waitForTimeout(600);
+  await p.evaluate(s => { let o = JSON.parse(s); G.game.importText(typeof o === 'string' ? o : s); }, fs.readFileSync(save, 'utf8')); await p.waitForTimeout(900);
+  await p.keyboard.press('6'); await p.keyboard.type(to); await p.waitForTimeout(200); const say = await p.locator('.journey-say').textContent(); if (whole) await p.locator('.every-key').click();
+  await p.keyboard.press('Enter'); if (whole) await p.locator('.go-key').click().catch(() => {}); const t0 = Date.now(), log = []; let shot = 0;
+  while (Date.now() - t0 < 48000) { await p.waitForTimeout(500); const r = await p.evaluate(() => { const d = G.date(); return { y: d.year, d: d.day, on: !!G.game.trip, flow: G.S.flow, fps: 0, say: document.querySelector('.journey-say').textContent, n: G.S.people.length }; }); log.push(((Date.now() - t0) / 1000).toFixed(1) + 's y' + r.y + ' d' + r.d + ' ×' + r.flow); if (!shot && Date.now() - t0 > 4000) { shot = 1; await p.screenshot({ path: pre + '-way.png' }); } if (!r.on) { console.log('arrived:', JSON.stringify(r)); break; } }
+  console.log('said:', say, '| took', ((Date.now() - t0) / 1000).toFixed(1) + ' s'); console.log(log.filter((x, i) => i < 6 || i > log.length - 12 || i % 6 === 0).join(' | ')); await p.waitForTimeout(700); await p.screenshot({ path: pre + '-there.png' });
+  if (!whole) { const y = await p.evaluate(() => G.date().year); await p.keyboard.press('6'); await p.keyboard.type(String(y + 40)); await p.keyboard.press('Enter'); await p.waitForTimeout(3500); await p.locator('.stop-key').click(); const s = await p.evaluate(() => [G.game.trip, G.game.speed, G.game.flow, G.S.flow, G.stamp()]); await p.waitForTimeout(500); console.log('stopped:', JSON.stringify(s), 'half a second later', await p.evaluate(() => G.stamp())); await p.screenshot({ path: pre + '-stopped.png' }); }
+  console.log([...er].join('\n') || 'no errors'); await b.close(); })();

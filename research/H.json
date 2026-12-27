@@ -1,0 +1,274 @@
+{
+  "microscope": {
+    "uses": {"lens": 2, "bronze": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["spectacles"],
+    "makes": 1,
+    "spark": "Through two lenses at once, the ant on my bread has hairy knees. What else have I never really seen?",
+    "does": "Shows the tiny living things no eye can see alone.",
+    "how": "Dutch makers set two ground glass lenses in line in a long tube on a brass stand, so that one enlarged what the other had already enlarged.",
+    "when": "about 1620",
+    "src": [
+      "https://en.wikipedia.org/wiki/Timeline_of_microscope_technology",
+      "https://micro.magnet.fsu.edu/optics/timeline/people/janssen.html",
+      "https://catalogue.museogalileo.it/multimedia/OriginDevelopmentMicroscopeBis.html"
+    ]
+  },
+  "steel": {
+    "uses": {"iron": 2, "coal": 1},
+    "with": ["bellows", "crucible"],
+    "at": "forge",
+    "needs": ["steam_engine"],
+    "makes": 2,
+    "spark": "My axe bent again. Iron that sat in the wind of the bellows never does. Let the wind go through all of it.",
+    "does": "Makes metal tough enough for rails, engines and machines.",
+    "how": "Henry Bessemer blew air through melted iron in a deep vessel, and the blast burned out the carbon that made it brittle while keeping it hot.",
+    "when": "1856 for cheap steel, by hand long before",
+    "src": [
+      "https://en.wikipedia.org/wiki/Bessemer_process",
+      "https://gutenberg.org/cache/epub/29633/pg29633-images.html",
+      "https://makezine.com/article/science/how-henry-bessemer-helped-forge-the-age-of-steel/"
+    ]
+  },
+  "steam_train": {
+    "uses": {"steel": 6, "wheel": 4, "copper": 2, "coal": 2},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["steam_engine", "cart"],
+    "makes": 1,
+    "spark": "The engine pumps all day and never tires, while my feet gave out before noon. It could pull itself, and me.",
+    "does": "Pulls whole crowds and heavy loads across the land.",
+    "how": "Copper tubes in the boiler made steam fast enough to drive the wooden wheels of the 1829 Rocket, and steel rails later replaced worn iron ones.",
+    "when": "1804, on an ironworks track in Wales",
+    "src": [
+      "https://museum.wales/articles/1012/",
+      "https://en.wikipedia.com/wiki/Rocket_locomotive",
+      "https://en.wikipedia.org/wiki/Robert_Forester_Mushet"
+    ]
+  },
+  "wire": {
+    "uses": {"copper": 1},
+    "with": ["iron_tools", "steel"],
+    "at": null,
+    "needs": [],
+    "makes": 3,
+    "spark": "My wool cloak bit my finger with a little spark, and a copper rod passed it on. How far would copper take it?",
+    "does": "Carries electricity from one place to another.",
+    "how": "A copper rod was gripped with tongs and pulled through smaller and smaller holes in a hard steel plate until it was long and thin.",
+    "when": "about 1,200 years ago, for drawn wire",
+    "src": [
+      "https://en.wikipedia.org/wiki/Draw_plate",
+      "https://link.springer.com/article/10.1007/BF03215438",
+      "https://www.scientificamerican.com/article/wire-and-tube-drawing/"
+    ]
+  },
+  "battery": {
+    "uses": {"copper": 1, "tin_ore": 1, "cloth": 1, "ash": 1},
+    "with": ["pot"],
+    "at": null,
+    "needs": ["wire"],
+    "makes": 2,
+    "spark": "The tin cup I mended with copper stings my tongue. Tin alone never did. Something wakes when the two meet.",
+    "does": "Holds a little electricity, ready whenever it is needed.",
+    "how": "Alessandro Volta stacked discs of copper or silver with discs of tin or zinc, and put cloth or card soaked in salt water or lye between them.",
+    "when": "1800",
+    "src": [
+      "https://zenodo.org/records/1432304/files/article.pdf",
+      "https://en.wikipedia.org/wiki/Voltaic_pile",
+      "https://www.aps.org/apsnews/2006/03/this-month-in-physics-history"
+    ]
+  },
+  "telegraph": {
+    "uses": {"wire": 2, "battery": 1, "iron": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["writing"],
+    "makes": 1,
+    "spark": "It took me all day to carry one word over the hill. A click runs down this wire before I can blink.",
+    "does": "Sends words over the hills in the blink of an eye.",
+    "how": "Samuel Morse sent pulses from a battery down a wire to an iron magnet wound with more wire, which pushed a pencil onto a strip of paper.",
+    "when": "1837",
+    "src": [
+      "https://siarchives.si.edu/collections/siris_sic_8328",
+      "https://si.edu/object/nmah_1192941",
+      "https://www.loc.gov/collections/samuel-morse-papers/articles-and-essays/invention-of-the-telegraph"
+    ]
+  },
+  "generator": {
+    "uses": {"wire": 4, "steel": 3, "brick": 4, "coal": 2},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["steam_engine", "compass"],
+    "makes": 1,
+    "spark": "I slid a magnet through a coil of wire and the compass twitched. The steam engine could do that all day long.",
+    "does": "Turns steam into electricity for the whole village.",
+    "how": "Coal-fired steam engines spun coils of copper wire between strong magnets, and the moving magnetism pushed electricity out along the lines.",
+    "when": "1832, and 1882 for a city power house",
+    "src": [
+      "https://ethw.org/Generators",
+      "https://edisontechcenter.org/generators/",
+      "https://www.asme.org/About-ASME/Engineering-History/Landmarks/48-Edison-Jumbo-Engine-driver-Dynamo"
+    ]
+  },
+  "light_bulb": {
+    "uses": {"glass": 1, "yarn": 1, "wire": 1},
+    "with": ["iron_tools"],
+    "at": "forge",
+    "needs": ["generator"],
+    "makes": 1,
+    "spark": "The thin wire shone bright enough to read by, then burned up. Fire needs air, so I will take the air away.",
+    "does": "Lights the night with no flame and no smoke.",
+    "how": "Edison and his team baked cotton thread into carbon, joined it to wires inside a blown glass bulb, pumped out the air and sealed the glass.",
+    "when": "1879",
+    "src": [
+      "https://www.nps.gov/edis/forkids/the-electric-light-system-phonograph-motion-pictures.htm",
+      "https://edison.rutgers.edu/life-of-edison/biographical-essays/lighting/the-carbon-filament-lamp",
+      "https://fi.edu/en/science-and-education/collection/edisons-lightbulb"
+    ]
+  },
+  "camera": {
+    "uses": {"lens": 1, "plank": 1, "tin_ore": 1, "oil": 1},
+    "with": ["saw"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "A crack in the shutter paints the garden upside down on my wall. I wish I could make it stay.",
+    "does": "Keeps a face or a moment just as it was.",
+    "how": "The oldest surviving photo was a pewter plate coated with natural tar and left behind a lens in a wooden box until daylight had hardened it.",
+    "when": "about 1827",
+    "src": [
+      "https://www.hrc.utexas.edu/niepce-heliograph/",
+      "https://en.wikipedia.org/wiki/View_from_the_Window_at_Le_Gras",
+      "https://bicentennial-of-photography.org/life-nicephore-niepce/"
+    ]
+  },
+  "sewing_machine": {
+    "uses": {"gears": 2, "steel": 1, "plank": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["bone_needle"],
+    "makes": 1,
+    "spark": "One coat, a thousand stitches, and a thumb full of holes. Gears never get a sore thumb.",
+    "does": "Sews in minutes what took a whole day by hand.",
+    "how": "Elias Howe built one with gears, a steel needle with its eye near the point, and a shuttle that ran a second thread through each loop.",
+    "when": "1846, after a first design in 1790",
+    "src": [
+      "https://www.si.edu/object/nmah_630930",
+      "https://collection.sciencemuseumgroup.org.uk/objects/co44744/sewing-machine-by-elias-howe",
+      "https://en.wikipedia.org/wiki/Sewing_machine"
+    ]
+  },
+  "modern_clothes": {
+    "uses": {"cloth": 2, "flower": 1, "copper": 1},
+    "with": ["sewing_machine"],
+    "at": null,
+    "needs": ["dyed_clothes"],
+    "makes": 1,
+    "spark": "My pocket tore again just as the dancing began. A bit of copper would hold that corner.",
+    "does": "Soft, tough clothes for work, play and dancing.",
+    "how": "Cotton dyed blue with indigo was woven into denim and sewn into work pants, and Jacob Davis set copper rivets where the pockets tore.",
+    "when": "1873 for jeans, 1913 for the T-shirt",
+    "src": [
+      "https://www.levistrauss.com/our-story/the-history-of-denim/",
+      "https://www.si.edu/object/nmah_371609",
+      "https://www.vam.ac.uk/blog/news/t-shirts-101-part-1"
+    ]
+  },
+  "telephone": {
+    "uses": {"hide": 1, "wire": 1, "iron": 1, "battery": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["telegraph", "drum"],
+    "makes": 1,
+    "spark": "I laughed beside the drum and felt its skin laugh too. Could a wire carry that shiver over the hill?",
+    "does": "Lets you hear a voice you love from far away.",
+    "how": "Alexander Graham Bell stretched a skin beside a magnet wound with wire and glued iron to it, so a voice shook the iron and the current too.",
+    "when": "1876",
+    "src": [
+      "https://collection.sciencemuseumgroup.org.uk/objects/co33324/replica-of-bells-1876-centennial-telephone-transmitter-1959",
+      "https://history.ieee.org/programs/ieee-global-museum/the-telephonic-bell/",
+      "https://www.nms.ac.uk/explore-our-collections/stories/science-and-technology/alexander-graham-bell/"
+    ]
+  },
+  "bicycle": {
+    "uses": {"steel": 1, "gears": 1, "rubber": 1, "leather": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["cart"],
+    "makes": 1,
+    "spark": "A loose wheel rolled past me down the hill and never fell over. My tired feet would like a ride on that.",
+    "does": "Goes far and fast on nothing but your own legs.",
+    "how": "The 1885 Rover had a frame of steel tubes, two equal wheels with rubber tires, and a chain running over toothed wheels to drive the back one.",
+    "when": "1817, and 1885 with a chain",
+    "src": [
+      "https://spectrum.ieee.org/it-took-the-bicycle-200-years-to-find-its-way-in-the-world",
+      "https://collection.sciencemuseumgroup.org.uk/objects/co25833/rover-safety-bicycle-1885",
+      "https://en.wikipedia.org/wiki/History_of_the_bicycle"
+    ]
+  },
+  "plumbing": {
+    "uses": {"copper": 5, "iron": 3},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["well", "steam_engine"],
+    "makes": 1,
+    "spark": "The water is clean at the well and dusty by the time I am home. It runs on its own, so why do I carry it?",
+    "does": "Brings clean water into every home.",
+    "how": "Egyptian smiths hammered copper sheet into pipes to drain a temple, and by 1801 steam engines were pumping water to homes in Philadelphia.",
+    "when": "about 4,500 years ago for copper pipes",
+    "src": [
+      "https://digi.ub.uni-heidelberg.de/diglit/archaeological_report1907_1908/0032",
+      "https://www.copper.org/publications/newsletters/discover/2005/march/article2.php",
+      "https://waterhistoryphl.org/articles/graf-philadelphia-water-works-history/the-centre-square-works-1801"
+    ]
+  },
+  "vaccine": {
+    "uses": {"milk": 1, "glass": 2, "wax": 1},
+    "with": ["bone_needle"],
+    "at": null,
+    "needs": ["medicine_chest"],
+    "makes": 1,
+    "spark": "The milkers get a small blister or two, but never the bad fever. I would trade a scratch on my arm for that.",
+    "does": "Keeps a deadly sickness from ever taking hold.",
+    "how": "Edward Jenner scratched cowpox from a milkmaid into the arm of a boy, and early doses traveled dried between glass plates sealed with wax.",
+    "when": "1796",
+    "src": [
+      "https://www.nature.com/articles/d42859-020-00007-6",
+      "https://www.mja.com.au/journal/2014/200/5/smallpox-vaccination-colonial-sydney-and-serendipity",
+      "https://collection.sciencemuseumgroup.org.uk/objects/co148487/edward-jenners-ivory-vaccination-points-england-1821"
+    ]
+  },
+  "concrete": {
+    "uses": {"shell": 1, "clay": 1, "sand": 1, "stone": 1},
+    "with": ["quern"],
+    "at": "kiln",
+    "needs": ["brick"],
+    "makes": 4,
+    "spark": "Rain crept in between the bricks again last night. I wish I could pour a whole wall like porridge.",
+    "does": "Pours like mud and sets as hard as rock.",
+    "how": "Limestone or shells were burned in a kiln with clay, ground to powder, and mixed with sand, stones and water into a paste that sets hard.",
+    "when": "about 150 BC, with modern cement by 1850",
+    "src": [
+      "https://www.cement.org/basics/howmade.asp",
+      "https://www.nps.gov/timu/learn/historyculture/kp_tabby.htm?fullweb=1",
+      "https://en.wikipedia.org/wiki/Portland_cement"
+    ]
+  },
+  "refrigerator": {
+    "uses": {"copper": 1, "steel": 1, "rubber": 1, "plank": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["generator"],
+    "makes": 1,
+    "spark": "The milk turned by noon again, yet a wet cloth keeps my neck cool as it dries. Could drying cool the milk?",
+    "does": "Keeps milk, meat and leftovers cold and fresh.",
+    "how": "A pump squeezes a fluid and lets it boil away in copper pipes, which draws the heat out, and the first one ran on a liquid made from rubber.",
+    "when": "1913 for homes, from an 1830s ice machine",
+    "src": [
+      "https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/refrigeration",
+      "https://www.asme.org/about-asme/engineering-history/landmarks/274-perkins-vapor-compression-cycle-for-refrigeration",
+      "https://www.ashrae.org/about/mission-and-vision/ashrae-industry-history/domelre-first-electric-refrigerator"
+    ]
+  }
+}

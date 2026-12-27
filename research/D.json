@@ -1,0 +1,333 @@
+{
+ "basket": {
+  "uses": {
+   "reed": 4
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "Berries, berries, back and forth, and half of them fall. My hands are the problem.",
+  "does": "Carries twice as much in one trip.",
+  "how": "Split reeds or bark were woven over and under in rows, and the ends were tucked in to make a rim.",
+  "when": "about 10,500 years ago (oldest whole one)",
+  "src": []
+ },
+ "reed_cape": {
+  "uses": {
+   "reed": 4,
+   "cord": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The reeds stand in the rain all day and never look wet. I would like to be a reed.",
+  "does": "Sheds rain and cuts the wind.",
+  "how": "The iceman found in the Alps had a mat of long grass with him, knotted together with twisted grass cord.",
+  "when": "about 5,300 years ago",
+  "src": []
+ },
+ "sandals": {
+  "uses": {
+   "fiber": 3,
+   "cord": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I found every sharp stone in the valley today. With my feet.",
+  "does": "Walks over sharp stones without a word.",
+  "how": "Shredded sagebrush bark was twisted into cord and woven into a flat sole with a flap to cover the toes.",
+  "when": "about 10,000 years ago",
+  "src": []
+ },
+ "hide_coat": {
+  "uses": {
+   "hide": 2,
+   "cord": 1
+  },
+  "with": [
+   "bone_needle",
+   "rock_knife"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The deer was not cold. I have been wondering about that all night.",
+  "does": "Keeps the winter out.",
+  "how": "Hides were scraped clean with stone and bone tools, softened, cut to shape and laced together with cord.",
+  "when": "at least 90,000 years ago",
+  "src": []
+ },
+ "water_skin": {
+  "uses": {
+   "hide": 1,
+   "cord": 1
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "I walked all morning and then had to walk back for one drink. The river will not come with me.",
+  "does": "Takes water along on long walks.",
+  "how": "A goat skin was taken off almost whole, tied shut at the legs and neck, and greased so that it held water.",
+  "when": "at least 3,000 years ago",
+  "src": []
+ },
+ "leather": {
+  "uses": {
+   "hide": 1,
+   "bark": 1
+  },
+  "with": [
+   "pot"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The hide I forgot in the brown bark water did not rot. It bends, and it even smells better.",
+  "does": "Hide that stays soft and never rots.",
+  "how": "Clean hides lay for weeks in water with crushed oak bark, whose tannin turns skin into leather.",
+  "when": "at least 5,500 years ago",
+  "src": []
+ },
+ "shoes": {
+  "uses": {
+   "leather": 1,
+   "cord": 1
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": null,
+  "needs": [
+   "sandals"
+  ],
+  "makes": 1,
+  "spark": "Sandals are a fine idea until it snows on your toes.",
+  "does": "Warm, dry feet in any weather.",
+  "how": "One piece of cowhide was wrapped around the foot and laced up the front with a leather cord.",
+  "when": "about 5,500 years ago",
+  "src": []
+ },
+ "spindle": {
+  "uses": {
+   "stick": 1,
+   "clay": 1
+  },
+  "with": [
+   "rock_knife"
+  ],
+  "at": "campfire",
+  "needs": [
+   "cord"
+  ],
+  "makes": 1,
+  "spark": "My fingers are sore from twisting. But a stick with a lump on it goes on spinning all by itself.",
+  "does": "Twists thread quickly and evenly.",
+  "how": "A round weight of clay or stone on a stick kept it spinning while the fibers twisted into thread.",
+  "when": "at least 8,000 years ago",
+  "src": []
+ },
+ "yarn": {
+  "uses": {
+   "wool|flax": 2
+  },
+  "with": [
+   "spindle"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 2,
+  "spark": "The goats leave fluff on every bush. It is a shame to let the bushes be the warm ones.",
+  "does": "Long, strong thread for weaving.",
+  "how": "Tufts of wool or flax were drawn out thin and twisted on a spindle, so the fibers held on to each other.",
+  "when": "at least 8,500 years ago",
+  "src": []
+ },
+ "loom": {
+  "uses": {
+   "log": 2,
+   "stick": 4,
+   "clay": 2
+  },
+  "with": [
+   "stone_axe"
+  ],
+  "at": null,
+  "needs": [
+   "yarn"
+  ],
+  "makes": 1,
+  "spark": "My threads tangle the moment I look away. If they hung straight down, they would have to behave.",
+  "does": "Turns thread into cloth.",
+  "how": "Threads hung from a beam, pulled tight by weights of baked clay, while others were passed across them.",
+  "when": "about 8,000 years ago",
+  "src": []
+ },
+ "cloth": {
+  "uses": {
+   "yarn": 2
+  },
+  "with": [],
+  "at": "loom",
+  "needs": [],
+  "makes": 1,
+  "spark": "Over, under, over, under. It is a basket, only soft.",
+  "does": "Soft, warm, and cut to any shape.",
+  "how": "Thread was passed over and under a row of tight threads, line after line, and each line was beaten close.",
+  "when": "about 8,500 years ago",
+  "src": []
+ },
+ "woven_clothes": {
+  "uses": {
+   "cloth": 2,
+   "yarn": 1
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "My coat is warm, but it smells of deer and so do I. I would like to smell of nothing.",
+  "does": "Light clothes for every day.",
+  "how": "A linen dress from Egypt was cut from woven cloth, finely pleated and sewn with sleeves.",
+  "when": "about 5,000 years ago (oldest woven dress)",
+  "src": []
+ },
+ "dyed_clothes": {
+  "uses": {
+   "cloth": 2,
+   "flower": 2
+  },
+  "with": [
+   "pot"
+  ],
+  "at": "campfire",
+  "needs": [
+   "woven_clothes"
+  ],
+  "makes": 1,
+  "spark": "I spilled the flower soup on my sleeve. Everybody asked me how I did it.",
+  "does": "Color, for no reason except joy.",
+  "how": "Cloth soaked in warm water with crushed plants took on their color, such as the blue of indigo leaves.",
+  "when": "about 6,000 years ago",
+  "src": []
+ },
+ "candle": {
+  "uses": {
+   "wax": 1,
+   "cord": 1
+  },
+  "with": [],
+  "at": "campfire",
+  "needs": [],
+  "makes": 2,
+  "spark": "The honeycomb dripped on a string and the string burned half the night.",
+  "does": "A small, steady light for the evening.",
+  "how": "A twisted wick was dipped into melted wax or fat again and again, and grew thicker with every coat.",
+  "when": "about 2,500 years ago",
+  "src": []
+ },
+ "feather_bed": {
+  "uses": {
+   "cloth": 2,
+   "feather": 4
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": null,
+  "needs": [],
+  "makes": 1,
+  "spark": "The ducks sleep on the ice and look perfectly happy about it.",
+  "does": "Sleep like nobody ever slept before.",
+  "how": "Tightly woven cloth was sewn into a big sack and stuffed with the soft down of geese.",
+  "when": "about 2,000 years ago",
+  "src": []
+ },
+ "herb_remedy": {
+  "uses": {
+   "herb": 2
+  },
+  "with": [
+   "pot"
+  ],
+  "at": "campfire",
+  "needs": [],
+  "makes": 2,
+  "spark": "The bitter tea was horrible. This morning the cough was gone.",
+  "does": "Helps the sick get well sooner.",
+  "how": "A clay tablet from Sumer lists remedies made of plants such as thyme and willow, crushed and boiled.",
+  "when": "about 4,000 years ago (first written down)",
+  "src": []
+ },
+ "soap": {
+  "uses": {
+   "ash": 1,
+   "meat": 1
+  },
+  "with": [
+   "pot"
+  ],
+  "at": "campfire",
+  "needs": [],
+  "makes": 2,
+  "spark": "Fat dripped in the ashes, and now my hands come up slippery and cleaner than the rest of me.",
+  "does": "Washes away dirt, and sickness with it.",
+  "how": "Animal fat was boiled with water and wood ash, a recipe written down on clay in Babylon.",
+  "when": "about 4,800 years ago",
+  "src": []
+ },
+ "wool_cloak": {
+  "uses": {
+   "wool": 2,
+   "yarn": 2
+  },
+  "with": [
+   "bone_needle"
+  ],
+  "at": "loom",
+  "needs": [
+   "dyed_clothes"
+  ],
+  "makes": 1,
+  "spark": "The sheep stands in the snow and chews. It knows something I do not.",
+  "does": "The warmest thing anybody has worn.",
+  "how": "Thick wool cloth was woven wide and beaten in water until it matted, so that wind and rain could not get through.",
+  "when": "about 3,400 years ago",
+  "src": []
+ },
+ "medicine_chest": {
+  "uses": {
+   "glass": 2,
+   "herb": 3,
+   "plank": 1
+  },
+  "with": [
+   "saw"
+  ],
+  "at": null,
+  "needs": [
+   "herb_remedy",
+   "book"
+  ],
+  "makes": 1,
+  "spark": "He was sick in the night, and I spent half of it looking for the right pot in the dark.",
+  "does": "The right remedy, found at once.",
+  "how": "Ships' surgeons carried wooden chests fitted with bottles, every remedy in its own place.",
+  "when": "about 400 years ago",
+  "src": []
+ }
+}

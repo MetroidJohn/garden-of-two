@@ -1,0 +1,256 @@
+{
+  "rock_knife": {
+    "uses": {"flint": 1},
+    "with": ["stone"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "I cut my thumb on a broken rock today. That edge could cut other things too.",
+    "does": "Cuts fiber, hide and wood.",
+    "how": "A round hammerstone struck the edge of a core of flint or other hard stone, and each good blow split off a thin, sharp flake.",
+    "when": "about 2.6 million years ago",
+    "src": [
+      "https://humanorigins.si.edu/evidence/behavior/stone-tools",
+      "https://www.worldhistory.org/Oldowan_Tools/",
+      "https://en.wikipedia.org/wiki/Oldowan"
+    ]
+  },
+  "hand_axe": {
+    "uses": {"flint": 1},
+    "with": ["stone"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "However hard I pull, that dead branch will not break. A heavy stone with an edge might bite it.",
+    "does": "Chops down trees, so there are logs to build with.",
+    "how": "A big flake of flint or volcanic rock was chipped around its edges and on both faces with a hammerstone until it came to a point.",
+    "when": "about 1.76 million years ago",
+    "src": [
+      "https://www.nature.com/articles/nature10372",
+      "https://humanorigins.si.edu/evidence/behavior/stone-tools/early-stone-age-tools",
+      "https://en.wikipedia.org/wiki/Acheulean"
+    ]
+  },
+  "cord": {
+    "uses": {"fiber": 3},
+    "with": ["rock_knife"],
+    "at": null,
+    "needs": [],
+    "makes": 2,
+    "spark": "Wet grass twisted around my finger and would not let go. Twisted things hold on.",
+    "does": "Ties, binds and strings things together.",
+    "how": "Plant fibers were stripped thin with a stone edge, twisted into strands, then twisted together the other way so they held.",
+    "when": "about 41,000 to 52,000 years ago",
+    "src": [
+      "https://www.nature.com/articles/s41598-020-61839-w",
+      "https://archaeology.org/issues/july-august-2020/digs-discoveries/digs-france-neanderthal-cord/",
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10313078/"
+    ]
+  },
+  "digging_stick": {
+    "uses": {"stick": 1},
+    "with": ["rock_knife"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "The root is still down there and my nails are broken. A pointed stick would not mind the dirt.",
+    "does": "Digs up roots and breaks the ground for seeds.",
+    "how": "A thin alder trunk was trimmed of its branches and shaped with stone tools, and its wear suggests it dug the ground by a lake.",
+    "when": "about 430,000 years ago",
+    "src": [
+      "https://centaur.reading.ac.uk/127420",
+      "https://www.uni-tuebingen.de/en/university/news-and-publications/press-releases/press-releases/article/earliest-evidence-of-wooden-tools-used-by-humans/",
+      "https://archaeology.org/issues/may-june-2026/digs-discoveries/turning-over-the-soil/"
+    ]
+  },
+  "wooden_spear": {
+    "uses": {"stick": 1},
+    "with": ["rock_knife"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "Fish always see my hands coming. A long sharp stick could get there first.",
+    "does": "Catches fish and brings home meat and hides.",
+    "how": "A yew branch was scraped down to a long, sharp taper, and in modern tests a notched flint flake did that job best.",
+    "when": "about 400,000 years ago",
+    "src": [
+      "https://en.wikipedia.org/wiki/Clacton_Spear",
+      "https://cambridge.org/core/journals/proceedings-of-the-prehistoric-society/article/sticks-and-stones-a-possible-experimental-solution-to-the-question-of-how-the-clacton-spear-point-was-made/539338644F24862110E95290B9DF6B6E"
+    ]
+  },
+  "fire_drill": {
+    "uses": {"stick": 2},
+    "with": ["rock_knife"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "Rubbing my palms together makes them hot. Would two dry sticks get hot enough to glow?",
+    "does": "Turns two dry sticks into a glowing ember.",
+    "how": "A dry stick was spun between the palms in a notch cut into a softwood board until the hot dust glowed and could light dry grass.",
+    "when": "about 7,000 years ago (oldest kit found)",
+    "src": [
+      "https://archaeology.org/news/2025/03/07/chinas-earliest-fire-making-tool-set-found/",
+      "https://en.wikipedia.org/wiki/Fire_making",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3411622/"
+    ]
+  },
+  "campfire": {
+    "uses": {"stick": 4, "stone": 4, "fiber": 1},
+    "with": ["fire_drill"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "This ember is so small and the night is so cold. I think it would grow if I kept feeding it.",
+    "does": "Keeps people warm, lights the night and cooks food.",
+    "how": "An ember was fed with dry tinder and then with sticks, and some Stone Age hearths were lined with river pebbles.",
+    "when": "about 790,000 years ago",
+    "src": [
+      "https://humanorigins.si.edu/evidence/behavior/hearths-shelters",
+      "https://humanorigins.si.edu/education/how-do-we-know/how-do-we-know-these-were-hearths",
+      "https://hal.archives-ouvertes.fr/hal-02901524"
+    ]
+  },
+  "torch": {
+    "uses": {"stick": 2, "resin": 1, "fiber": 1},
+    "with": ["rock_knife"],
+    "at": "campfire",
+    "needs": [],
+    "makes": 1,
+    "spark": "The fire cannot follow me into the dark. A piece of it could.",
+    "does": "Carries fire anywhere and calms bees with smoke.",
+    "how": "Several dry pine or juniper branches were bundled with bark and vines, fed with pine resin, and lit at the fire.",
+    "when": "about 41,000 years ago",
+    "src": [
+      "https://www.nature.com/articles/s41598-023-32544-1",
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8208548/",
+      "https://www.sciencenews.org/article/stone-age-cave-art-lighting-torch-lamp"
+    ]
+  },
+  "pitch": {
+    "uses": {"resin": 2},
+    "with": ["stick"],
+    "at": "campfire",
+    "needs": [],
+    "makes": 2,
+    "spark": "No matter how I scrub, pine sap stays on my fingers. Maybe it could hold other things too.",
+    "does": "Glues stone to wood so it stays put.",
+    "how": "Pine resin hardens in the air, so it was warmed over a small fire until soft and pressed between a stone tool and its handle.",
+    "when": "about 40,000 to 55,000 years ago",
+    "src": [
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6586293/",
+      "https://www.colorado.edu/today/2019/06/26/neanderthals-used-resin-glue-craft-their-stone-tools"
+    ]
+  },
+  "stone_spear": {
+    "uses": {"stick": 1, "flint": 1, "cord": 1, "pitch": 1},
+    "with": ["stone", "rock_knife"],
+    "at": null,
+    "needs": ["wooden_spear"],
+    "makes": 1,
+    "spark": "That thick hide turned my spear aside, yet it never stops my knife. What if the spear carried the knife?",
+    "does": "Stops big animals that a wooden point cannot.",
+    "how": "A point of flint or obsidian was flaked with a hammerstone, then fixed to a wooden shaft with plant twine and sticky resin.",
+    "when": "about 280,000 years ago",
+    "src": [
+      "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3827237/",
+      "https://www.sciencenews.org/article/human-ancestors-threw-stone-tipped-spears-prey",
+      "https://pure.uj.ac.za/en/publications/evidence-of-hunting-and-hafting-during-the-middle-stone-age-at-si/"
+    ]
+  },
+  "stone_axe": {
+    "uses": {"stone": 1, "stick": 1, "cord": 1, "pitch": 1},
+    "with": ["stone", "hand_axe"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "Every chop stings my hand. A longer arm would swing harder and hurt less.",
+    "does": "Fells trees faster and spares the hand.",
+    "how": "A stone blank was flaked to shape, ground sharp on sandstone, and fixed to a wooden handle with plant fiber and resin.",
+    "when": "about 44,000 to 49,000 years ago",
+    "src": [
+      "https://openresearch-repository.anu.edu.au/handle/1885/152752",
+      "https://www.sydney.edu.au/news-opinion/news/2016/05/11/world_s-oldest-axe-fragment-found-in-australia.html",
+      "https://firstpeoplesrelations.vic.gov.au/fact-sheet-aboriginal-ground-edge-axes"
+    ]
+  },
+  "stone_pick": {
+    "uses": {"stone": 1, "stick": 1, "cord": 1},
+    "with": ["stone", "stone_axe"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "A woodpecker opens hard wood with one sharp beak. I could use a beak for this rock.",
+    "does": "Breaks copper, tin and coal out of the rock.",
+    "how": "Heavy picks were chipped from hard stone with hammerstones, and later miners cut a groove around the head to lash on a handle.",
+    "when": "about 43,000 years ago",
+    "src": [
+      "https://uni-tuebingen.de/en/169584",
+      "https://www.dailymaverick.co.za/article/2023-02-08-the-trail-of-red-rust-that-leads-to-the-beginning-of-human-culture/",
+      "https://link.springer.com/article/10.1007/s12520-020-01219-7"
+    ]
+  },
+  "bone_needle": {
+    "uses": {"bone": 1},
+    "with": ["rock_knife", "stone"],
+    "at": null,
+    "needs": ["cord"],
+    "makes": 1,
+    "spark": "I can poke a hole with a thorn, but the cord never follows. The thorn needs a hole of its own.",
+    "does": "Sews hides and cloth together with cord.",
+    "how": "A splinter was cut from an animal bone with a flint graver, rubbed sharp on sandstone, and its eye was bored from both sides.",
+    "when": "about 40,000 years ago",
+    "src": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC11212769/",
+      "https://www.penn.museum/sites/bulletin/2302/",
+      "https://archaeology.org/issues/september-october-2024/artifacts/paleolithic-eyed-needles/"
+    ]
+  },
+  "fish_hook": {
+    "uses": {"shell|bone": 1, "cord": 1},
+    "with": ["rock_knife", "stone"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "A bramble caught my arm and held tighter when I pulled. A fish could be caught the same way.",
+    "does": "Catches fish without chasing them.",
+    "how": "The hook was carved from a sea snail shell, ground to a point on sandstone, and tied to a line of plant fiber.",
+    "when": "about 23,000 years ago",
+    "src": [
+      "https://english.ryukyushimpo.jp/2016/09/23/25793/",
+      "https://archaeology.org/news/2016/09/19/160919-okinawa-fish-hooks/",
+      "https://pubmed.ncbi.nlm.nih.gov/34613991/"
+    ]
+  },
+  "bow": {
+    "uses": {"stick": 1, "cord": 1, "feather": 1, "flint": 1},
+    "with": ["rock_knife", "stone"],
+    "at": null,
+    "needs": ["stone_spear"],
+    "makes": 1,
+    "spark": "When I let go of that bent branch, it flung a twig farther than I can throw. What else could it fling?",
+    "does": "Hits deer and ducks from far away.",
+    "how": "A stave of elm or yew was shaved to shape with flint blades and strung with cord, and its arrows were given flint tips and feathers.",
+    "when": "about 60,000 years ago",
+    "src": [
+      "https://www.su.se/english/news/articles/2026-01-08-worlds-oldest-arrow-poison---60000-year-old-traces-reveal-early-advanced-hunting-techniques",
+      "https://www.digitaldigging.net/holmegaard-bow-reconstruction/",
+      "https://www.iceman.it/en/oetzi/equipment"
+    ]
+  },
+  "sledge": {
+    "uses": {"log": 2, "stick": 1, "cord": 1},
+    "with": ["stone_axe"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "My back aches from all this carrying. Dragged over wet grass, the same load slides along behind me.",
+    "does": "Slides loads too heavy to carry.",
+    "how": "Runners were hewn from wood with stone axes and chisels, then joined by crosspieces lashed through holes so the frame could flex.",
+    "when": "about 9,000 years ago",
+    "src": [
+      "https://www.cambridge.org/core/journals/antiquity/article/they-came-from-the-ends-of-the-earth-longdistance-exchange-of-obsidian-in-the-high-arctic-during-the-early-holocene/2E794FBDD92506F51E340055A86F4FC9",
+      "https://phys.org/news/2026-10-stubby-legs-ancient-sled-dogs.html",
+      "https://en.wikipedia.org/wiki/Qamutiik"
+    ]
+  }
+}

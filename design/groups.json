@@ -1,0 +1,217 @@
+{
+ "A": {
+  "name": "stone, wood and fire",
+  "ids": [
+   "rock_knife",
+   "hand_axe",
+   "cord",
+   "digging_stick",
+   "wooden_spear",
+   "fire_drill",
+   "campfire",
+   "torch",
+   "pitch",
+   "stone_spear",
+   "stone_axe",
+   "stone_pick",
+   "bone_needle",
+   "fish_hook",
+   "bow",
+   "sledge"
+  ]
+ },
+ "B": {
+  "name": "food, farming and animals",
+  "ids": [
+   "roast",
+   "fish_trap",
+   "net",
+   "drying_rack",
+   "hoe",
+   "sickle",
+   "field",
+   "quern",
+   "flour",
+   "flatbread",
+   "stew",
+   "pen",
+   "cheese",
+   "oven",
+   "bread",
+   "granary",
+   "water_channel",
+   "plow",
+   "pie"
+  ]
+ },
+ "C": {
+  "name": "shelter, clay and building",
+  "ids": [
+   "leaf_bed",
+   "lean_to",
+   "hut",
+   "pot",
+   "kiln",
+   "charcoal",
+   "brick",
+   "potters_wheel",
+   "storage_jar",
+   "well",
+   "brick_house",
+   "stone_path",
+   "bathhouse",
+   "glass",
+   "glass_window",
+   "timber_house",
+   "bridge",
+   "statue"
+  ]
+ },
+ "D": {
+  "name": "fiber, clothing, comfort and health",
+  "ids": [
+   "basket",
+   "reed_cape",
+   "sandals",
+   "hide_coat",
+   "water_skin",
+   "leather",
+   "shoes",
+   "spindle",
+   "yarn",
+   "loom",
+   "cloth",
+   "woven_clothes",
+   "dyed_clothes",
+   "candle",
+   "feather_bed",
+   "herb_remedy",
+   "soap",
+   "wool_cloak",
+   "medicine_chest"
+  ]
+ },
+ "E": {
+  "name": "art, play, memory and learning",
+  "ids": [
+   "shell_necklace",
+   "painted_rock",
+   "bone_flute",
+   "toy",
+   "drum",
+   "story_circle",
+   "tally_stick",
+   "standing_stones",
+   "memorial",
+   "lyre",
+   "board_game",
+   "writing",
+   "hide_map",
+   "school",
+   "ink",
+   "paper",
+   "book",
+   "library",
+   "shrine",
+   "temple"
+  ]
+ },
+ "F": {
+  "name": "metal, wheels and boats",
+  "ids": [
+   "canoe",
+   "bellows",
+   "crucible",
+   "smelter",
+   "copper",
+   "copper_axe",
+   "bronze",
+   "bronze_knife",
+   "bronze_tools",
+   "saw",
+   "plank",
+   "wheel",
+   "cart",
+   "bell",
+   "gold_ring",
+   "sailboat",
+   "forge",
+   "iron",
+   "iron_tools",
+   "nails",
+   "barrel"
+  ]
+ },
+ "G": {
+  "name": "machines and instruments",
+  "ids": [
+   "lantern",
+   "lens",
+   "spectacles",
+   "compass",
+   "gears",
+   "windmill",
+   "clock_tower",
+   "star_tower",
+   "printing_press",
+   "steam_engine",
+   "balloon"
+  ]
+ },
+ "H": {
+  "name": "electricity and engines",
+  "ids": [
+   "microscope",
+   "steel",
+   "steam_train",
+   "wire",
+   "battery",
+   "telegraph",
+   "generator",
+   "light_bulb",
+   "camera",
+   "sewing_machine",
+   "modern_clothes",
+   "telephone",
+   "bicycle",
+   "plumbing",
+   "vaccine",
+   "concrete",
+   "refrigerator"
+  ]
+ },
+ "I": {
+  "name": "the modern age",
+  "ids": [
+   "engine",
+   "car",
+   "road",
+   "airplane",
+   "radio",
+   "cinema",
+   "plastic",
+   "penicillin",
+   "television",
+   "hospital",
+   "modern_house",
+   "transistor",
+   "solar_panel",
+   "wind_turbine",
+   "microchip",
+   "computer",
+   "robot",
+   "internet",
+   "smartphone",
+   "rocket"
+  ]
+ },
+ "V": {
+  "name": "the sea",
+  "ids": [
+   "harbor",
+   "ship",
+   "lighthouse",
+   "lever"
+  ]
+ }
+}

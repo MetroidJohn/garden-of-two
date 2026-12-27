@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The ground, on its own</title>
+<style>
+  body { margin: 0; background: #12262c; }
+  canvas { display: block; image-rendering: pixelated; }
+</style>
+<body>
+<script src="../js/00-core.js"></script>
+<script src="../js/10-catalog.js"></script>
+<script src="../js/60-art.js"></script>
+<script src="fixture.js"></script>
+<script src="ground-map.js"></script>
+<script src="../js/64-ground.js"></script>
+<script>
+/* Open by hand: ground-page.html#map=wild&season=2&seed=7&early=1&fog=1&zoom=2&x=60&y=30 (tiles) — or driven by ground-shots.js. */
+var T = 16, sheets = {}, seaside = null;
+function paper(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function world(o) {
+  sheets = {};
+  if (o.map === 'fixture') G.fixture({ quiet: true });
+  else if (o.map === 'world') { G.S = { v: 1, seed: o.seed, rng: o.seed, tick: 0, next: 1, map: null, sky: { kind: 'clear', until: 900 }, nodes: [], animals: [], builds: [], people: [], gone: [], stock: {}, known: {}, projects: [], custom: {}, pool: [], log: [] }; G.makeMap(o.seed); if (!o.early) { G.S.map.seen.fill(1); } }
+  else G.groundMap(o.seed || 7, { early: o.early });
+}
+/* The whole world in one season on a canvas of its own, painted at once. Returns the milliseconds. */
+function sheet(season) {
+  var m = G.S.map, c = sheets[season] || (sheets[season] = paper(m.w * T, m.h * T)), t = performance.now();
+  G.ground.paint(c.getContext('2d'), season, 0, 0, m.w, m.h);
+  return performance.now() - t;
+}
+/* A piece of the world on the page: x, y, w, h in tiles, going round past the edge; zoom; mist on or off. */
+function show(season, x, y, w, h, zoom, mist) {
+  var m = G.S.map, c = paper(w * T, h * T), cx = c.getContext('2d'), k, f;
+  if (!sheets[season]) sheet(season);
+  if (mist) { f = paper(m.w * T, m.h * T); G.ground.fog(f.getContext('2d'), 0, 0, m.w, m.h); }
+  for (k = -1; k <= 1; k++) { cx.drawImage(sheets[season], (k * m.w - x) * T, -y * T); if (f) cx.drawImage(f, (k * m.w - x) * T, -y * T); }
+  c.style.width = w * T * zoom + 'px'; c.style.height = h * T * zoom + 'px'; c.id = 'shot';
+  document.body.querySelectorAll('canvas').forEach(function (e) { e.remove(); });
+  document.body.appendChild(c);
+}
+(function () {
+  var o = { map: 'wild', seed: 7, season: 0, early: 0, fog: 0, zoom: 1, x: 0, y: 0 };
+  if (!location.hash) return;
+  location.hash.slice(1).split('&').forEach(function (p) { p = p.split('='); o[p[0]] = isNaN(+p[1]) ? p[1] : +p[1]; });
+  world(o); show(o.season, o.x, o.y, Math.ceil(innerWidth / T / o.zoom), Math.ceil(innerHeight / T / o.zoom), o.zoom, o.fog);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+{
+  "engine": {
+    "uses": {"steel": 2, "gears": 1, "oil": 1},
+    "with": ["iron_tools"],
+    "at": "forge",
+    "needs": ["steam_engine", "battery"],
+    "makes": 1,
+    "spark": "The steam engine wants an hour of fire before it will stir. I want the fire to start inside, when I say so.",
+    "does": "Turns fuel into power, small enough to carry.",
+    "how": "A cast iron cylinder, a steel crankshaft and a heavy flywheel were cut and fitted by hand, fed with gasoline through a float, and lit by a coil and a battery.",
+    "when": "1876 for the four stroke, 1885 for this one",
+    "src": [
+      "https://stories.technik-museum.de/en/four-stroke-engine",
+      "https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html",
+      "https://www.ebsco.com/research-starters/history/ottos-practical-internal-combustion-engine"
+    ]
+  },
+  "car": {
+    "uses": {"engine": 1, "steel": 4, "rubber": 2, "leather": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["bicycle"],
+    "makes": 1,
+    "spark": "My legs burn on the bicycle before I am halfway up the hill. The engine never tires. Let it turn the wheels.",
+    "does": "Carries people and loads faster than any horse.",
+    "how": "A single cylinder engine was hung in a frame of bent and welded steel tube, on three wire spoked wheels with solid rubber tires, driven by a flat leather belt.",
+    "when": "1885, patented in January 1886",
+    "src": [
+      "https://group.mercedes-benz.com/company/tradition/company-history/1885-1886.html",
+      "https://www.deutsches-museum.de/en/verkehrszentrum/exhibitions/mobility-and-technology/highlights-mobility-and-technology",
+      "https://www.andrew.cmu.edu/course/24-681/handouts/mesh-based%20modeling/first-car.pdf"
+    ]
+  },
+  "road": {
+    "uses": {"stone": 6, "oil": 3, "sand": 3},
+    "with": ["iron_tools", "cart"],
+    "at": null,
+    "needs": ["stone_path", "car"],
+    "makes": 1,
+    "spark": "The cars pull the dust out from between the stones and leave ruts behind them. The road needs a binding.",
+    "does": "Smooth, dustless going for every wheel in the village.",
+    "how": "Broken stone was mixed hot with tar, or with the heavy residue of refined oil, spread over a firm bed with sand, and rolled flat with a heavy roller.",
+    "when": "1870 in sheet asphalt, 1902 in tarmac",
+    "src": [
+      "https://en.wikipedia.org/wiki/Edward_de_Smedt",
+      "https://en.wikipedia.org/wiki/Edgar_Purnell_Hooley",
+      "https://highways.dot.gov/highway-history/general-highway-history/back-time/building-roads"
+    ]
+  },
+  "airplane": {
+    "uses": {"engine": 1, "cloth": 4, "plank": 5, "wire": 2},
+    "with": ["saw", "sewing_machine"],
+    "at": null,
+    "needs": ["bicycle"],
+    "makes": 1,
+    "spark": "A gull holds still on the wind with its wings bent just so. With an engine behind me I could hold still too.",
+    "does": "Flies over hills, rivers and everything between.",
+    "how": "Spruce and ash were shaped into a frame, braced with steel wire and covered with muslin sewn on the family sewing machine, then driven by two propellers on bicycle chains.",
+    "when": "December 17, 1903",
+    "src": [
+      "https://www.nps.gov/articles/wrightflyer.htm",
+      "https://si.edu/object/fabric-aircraft-1903-wright-flyer%3Anasm_A20090031000",
+      "https://www.thehenryford.org/collections/explore/popular-research-topics/what-if-bicycles-held-the-secret-to-human-flight"
+    ]
+  },
+  "radio": {
+    "uses": {"wire": 2, "glass": 1, "battery": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["telephone", "light_bulb"],
+    "makes": 1,
+    "spark": "Lightning crackles in the telephone wire from storms a long way off. Something is crossing the air on its own.",
+    "does": "Brings voices and music from far away.",
+    "how": "A coil of copper wire tuned the aerial, and the signal was caught first by metal filings in a sealed glass tube, later by a valve that was a lamp with a plate inside.",
+    "when": "1895 to 1901",
+    "src": [
+      "https://en.wikipedia.org/wiki/Coherer",
+      "https://en.wikipedia.org/wiki/Fleming_valve",
+      "https://hsm.ox.ac.uk/making-waves"
+    ]
+  },
+  "cinema": {
+    "uses": {"brick": 6, "cloth": 2, "camera": 1, "light_bulb": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": [],
+    "makes": 1,
+    "spark": "One picture stands still, but twelve of them in a blink and the horse runs. Everyone should see this, not just me.",
+    "does": "Shows moving pictures to the whole village at once.",
+    "how": "One machine was camera, printer and projector: a claw borrowed from a sewing machine jerked the film along, and a lamp behind it threw each frame onto a sheet.",
+    "when": "1895; the first hall built for it in 1899",
+    "src": [
+      "https://www.dpma.de/en/explore/milestones/inventions-that-made-history/lumieres-cinematograph",
+      "https://blog.scienceandmediamuseum.org.uk/the-lumiere-brothers-pioneers-of-cinema-and-colour-photography",
+      "https://en.wikipedia.org/wiki/Eden_Theatre,_La_Ciotat"
+    ]
+  },
+  "plastic": {
+    "uses": {"coal": 2, "log": 1},
+    "with": ["crucible"],
+    "at": "kiln",
+    "needs": ["charcoal", "steam_engine"],
+    "makes": 3,
+    "spark": "The tar left in the kiln sets as hard as stone, and while it is still warm it takes any shape I press into it.",
+    "does": "Light, tough stuff that can be molded into any shape.",
+    "how": "Phenol from coal tar was cooked with formaldehyde from wood spirit, then set hard under heat and pressure in a sealed steam vessel.",
+    "when": "1907",
+    "src": [
+      "https://www.sciencehistory.org/education/scientific-biographies/leo-hendrik-baekeland/",
+      "https://en.wikipedia.org/wiki/Bakelite",
+      "https://lemelson.mit.edu/resources/leo-baekeland"
+    ]
+  },
+  "penicillin": {
+    "uses": {"mushroom": 2, "glass": 1},
+    "with": ["microscope"],
+    "at": null,
+    "needs": ["vaccine"],
+    "makes": 1,
+    "spark": "The mold on the loaf we forgot keeps a clear ring around itself. Something in that fuzz holds the rot back.",
+    "does": "Cures wounds and fevers that used to kill.",
+    "how": "A stray mold landed on a dish of bacteria left out over a holiday, and the clear ring around it, studied under a microscope, was the first antibiotic.",
+    "when": "1928, and in use on patients by 1942",
+    "src": [
+      "https://pubmed.ncbi.nlm.nih.gov/15175995/",
+      "https://sciencehistory.org/education/scientific-biographies/alexander-fleming/",
+      "https://www.ars.usda.gov/midwest-area/peoria-il/national-center-for-agricultural-utilization-research/docs/penicillin-opening-the-era-of-antibiotics/"
+    ]
+  },
+  "television": {
+    "uses": {"glass": 2, "wire": 1, "plastic": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["radio", "cinema"],
+    "makes": 1,
+    "spark": "I plow the field row by row. A picture could be sent like that, one line at a time, and put back together.",
+    "does": "Shows moving pictures at home, from far away.",
+    "how": "A farm boy saw that a picture could be scanned in lines like plowed furrows, and swept one across a glass vacuum tube with a beam of electrons.",
+    "when": "1927, after a spinning disc set in 1926",
+    "src": [
+      "https://www.smithsonianmag.com/smart-news/farmboy-who-invented-television-180964607/",
+      "https://lemelson.mit.edu/resources/philo-farnsworth",
+      "https://www.history.com/this-day-in-history/january-26/baird-demonstrates-tv"
+    ]
+  },
+  "hospital": {
+    "uses": {"concrete": 6, "glass": 3, "steel": 3},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["plumbing", "medicine_chest"],
+    "makes": 1,
+    "spark": "The sick lie in their own beds all over the village, and I walk half the night going between them.",
+    "does": "Care for the sick and the hurt, day and night.",
+    "how": "Once surgeons knew that dirt carried fever, wards were built of steel and concrete with wide windows, piped water and curved corners that held no dust.",
+    "when": "about 370 AD; rebuilt for antisepsis by 1900",
+    "src": [
+      "https://en.wikipedia.org/wiki/Basileias",
+      "https://www.hopkinsmedicine.org/about/history/history-of-jhh/how-jhh-was-built",
+      "https://journalofethics.ama-assn.org/article/when-designs-became-interventions-hospitals/2024-12"
+    ]
+  },
+  "modern_house": {
+    "uses": {"concrete": 6, "glass": 3, "steel": 2, "wire": 2},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["timber_house", "plumbing"],
+    "makes": 1,
+    "spark": "Thick walls leave room for only small windows, and small windows leave dark rooms. I want a wall of light.",
+    "does": "Warm, dry rooms with light and water laid on.",
+    "how": "Walls and floors were poured as concrete around iron bars, so the frame alone carried the house and the outer wall could be one long band of glass.",
+    "when": "1853 in concrete, in this shape by the 1920s",
+    "src": [
+      "https://encyclopedia.com/education/dictionaries-thesauruses-pictures-and-press-releases/coignet-francois",
+      "https://www.designingbuildings.co.uk/wiki/International_Style",
+      "https://www.ebsco.com/research-starters/architecture/le-corbusiers-villa-savoye-exemplifies-functionalist-architecture"
+    ]
+  },
+  "transistor": {
+    "uses": {"sand": 2, "gold": 1, "plastic": 1},
+    "with": ["microscope"],
+    "at": null,
+    "needs": ["radio"],
+    "makes": 2,
+    "spark": "Another glass valve burned out tonight. A chip of crystal did the same work once, cold and quiet.",
+    "does": "Switches and swells a current, cold and small.",
+    "how": "Two gold contacts, split a hair apart with a razor on a plastic wedge, were pressed onto a slab of germanium by a spring, and a small current came out larger.",
+    "when": "December 1947",
+    "src": [
+      "https://www.computerhistory.org/siliconengine/invention-of-the-point-contact-transistor/",
+      "https://spectrum.ieee.org/transistor-history",
+      "https://www.lindahall.org/about/news/scientist-of-the-day/the-transistor/"
+    ]
+  },
+  "solar_panel": {
+    "uses": {"sand": 2, "glass": 2, "wire": 1, "steel": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["transistor"],
+    "makes": 1,
+    "spark": "The battery out at the far hut is flat again, and the sun beats on its roof all day for nothing.",
+    "does": "Makes power out of plain sunlight.",
+    "how": "Thin strips of silicon, treated so that one face differed from the other, were wired together behind glass, and sunlight alone pushed a current along the wire.",
+    "when": "April 25, 1954",
+    "src": [
+      "https://aps.org/apsnews/2009/04/bell-labs-silicon-solar-cell",
+      "https://www.si.edu/object/bell-telephone-labs-experimental-pn-photovoltaic-cell%3Anmah_1805541",
+      "https://www.ethw.org/Milestone-Nomination:First_Practical_Photovoltaic_Solar_Cell"
+    ]
+  },
+  "wind_turbine": {
+    "uses": {"steel": 5, "wire": 3, "plastic": 2},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["windmill", "generator"],
+    "makes": 1,
+    "spark": "The mill grinds grain whenever the wind blows. The same wind could fill the power house instead.",
+    "does": "Makes power out of the wind, day and night.",
+    "how": "A cloth sailed windmill in a garden was belted to a dynamo to charge batteries, and later towers were steel, with blades molded from glass fiber and resin.",
+    "when": "July 1887",
+    "src": [
+      "https://en.wikipedia.org/wiki/James_Blyth_(engineer)",
+      "https://www.aps.org/apsnews/2022/07/james-blyth-harnesses-wind",
+      "https://usgs.gov/faqs/what-materials-are-used-make-wind-turbines"
+    ]
+  },
+  "microchip": {
+    "uses": {"sand": 2, "gold": 1, "transistor": 1},
+    "with": ["microscope", "camera"],
+    "at": null,
+    "needs": ["printing_press"],
+    "makes": 2,
+    "spark": "Every joint in it is soldered by hand, and one loose wire stops the lot. What if the parts grew in one piece?",
+    "does": "A thousand parts in one piece, with no wires to solder.",
+    "how": "Transistor, resistor and capacitor were cut into one slice of semiconductor and joined by printed metal paths, patterned with a camera as printers etch a plate.",
+    "when": "September 12, 1958",
+    "src": [
+      "https://www.computerhistory.org/siliconengine/all-semiconductor-solid-circuit-is-demonstrated/",
+      "https://spectrum.ieee.org/july-1958-kilby-conceives-the-integrated-circuit",
+      "https://www.computerhistory.org/siliconengine/photolithography-techniques-are-used-to-make-silicon-devices/"
+    ]
+  },
+  "computer": {
+    "uses": {"microchip": 2, "plastic": 1, "glass": 1},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["television"],
+    "makes": 1,
+    "spark": "The same long sums every evening, and one slip spoils them all. A machine could do them and never tire.",
+    "does": "Works out in a blink what took a year by hand.",
+    "how": "The first working one was built from about 2,600 salvaged telephone relays and read its program off punched film; later ones fit on one board of chips.",
+    "when": "1941 for the first, 1975 for home ones",
+    "src": [
+      "https://en.wikipedia.org/wiki/Z3_(computer)",
+      "https://www.dpma.de/en/explore/milestones/computer-pioneers/konrad-zuse",
+      "https://www.computerhistory.org/revolution/microcomputers/17/312"
+    ]
+  },
+  "robot": {
+    "uses": {"steel": 2, "microchip": 1, "engine": 1},
+    "with": ["computer"],
+    "at": null,
+    "needs": ["plumbing"],
+    "makes": 1,
+    "spark": "The same lift, the same turn, all day long, and the metal too hot to hold. An arm that felt nothing could do it.",
+    "does": "Does the heavy, dull work and never tires.",
+    "how": "A hydraulic arm was led by hand through the job once, kept the motions on a magnetic drum, and then repeated them, lifting hot castings out of a press all day.",
+    "when": "1961",
+    "src": [
+      "https://www.automate.org/robotics/engelberger/joseph-engelberger-unimate",
+      "https://spectrum.ieee.org/unimation-robot",
+      "https://www.thehenryford.org/collections-and-research/digital-collections/artifact/183434"
+    ]
+  },
+  "internet": {
+    "uses": {"computer": 2, "wire": 5, "glass": 2},
+    "with": ["iron_tools"],
+    "at": null,
+    "needs": ["telephone"],
+    "makes": 1,
+    "spark": "Three machines stand in this room and there are three ways to talk to them. There should be one way to reach them all.",
+    "does": "Puts everything anybody knows within reach.",
+    "how": "Distant computers were joined over leased telephone lines through small switching machines, and later by hair thin glass fiber that carries light instead of current.",
+    "when": "October 29, 1969",
+    "src": [
+      "https://www.lk.cs.ucla.edu/internet_first_words.html",
+      "https://www.npr.org/sections/thetwo-way/2017/04/15/524139633/robert-taylor-a-pioneer-of-modern-computing-and-the-internet-dies-at-85",
+      "https://www.corning.com/worldwide/en/markets/Optical-Communications-Market/streamlined-connectivity/timeline-1970.html"
+    ]
+  },
+  "smartphone": {
+    "uses": {"microchip": 1, "battery": 1, "glass": 1, "plastic": 1},
+    "with": ["computer"],
+    "at": null,
+    "needs": ["internet", "camera"],
+    "makes": 1,
+    "spark": "My pockets are full: the phone, the camera, the letters, the maps. One flat thing could be all of them.",
+    "does": "A phone, a camera and a library in one pocket.",
+    "how": "A pocket computer with a cellular radio was worked by touching its glass screen instead of pressing keys, and held a notebook, a fax and a pager in one case.",
+    "when": "1994",
+    "src": [
+      "https://www.computerhistory.org/revolution/artifact/1733",
+      "https://en.wikipedia.org/wiki/IBM_Simon",
+      "https://fastcompany.com/91140250/how-ibm-invented-the-smartphone-then-abandoned-it"
+    ]
+  },
+  "rocket": {
+    "uses": {"steel": 6, "oil": 4, "microchip": 2, "plastic": 2},
+    "with": ["computer"],
+    "at": null,
+    "needs": ["airplane", "star_tower"],
+    "makes": 1,
+    "spark": "A fire pushing out of the back pushes the rest of it forward. Pointed down, it might carry us past the stars.",
+    "does": "Carries people and instruments out past the sky.",
+    "how": "Gasoline and liquid oxygen were fed up thin pipes to a small burner mounted above the tanks, and the whole frame rose 41 feet in two and a half seconds.",
+    "when": "March 16, 1926",
+    "src": [
+      "https://www.nasa.gov/history/95-years-ago-goddards-first-liquid-fueled-rocket/",
+      "https://pioneersofflight.si.edu/node/583",
+      "https://airandspace.si.edu/stories/editorial/apollo-guidance-computer-and-first-silicon-chips"
+    ]
+  }
+}
