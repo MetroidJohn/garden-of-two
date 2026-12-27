@@ -74,7 +74,7 @@
     for (c = 0; c < n; c++) { for (i = 0; i < WAS; i++) v[c * IN + i] = w[c * WAS + i]; for (; i < IN; i++) v[c * IN + i] = (G.hash(p.id, c, i) - 0.5) * 0.1; v[n * IN + c] = w[n * WAS + c]; v[n * IN + n + c] = w[n * WAS + n + c]; } v[v.length - 1] = w[w.length - 1]; return v;
   }
   /* Called before saving: write back whatever has changed. */
-  G.packMinds = function () { G.S.people.forEach(function (p) { if (live[p.id]) { p.brain = pack(live[p.id], SCALE); p.bn = IN; } if (heart[p.id]) { p.sense = pack(heart[p.id], SCALE); p.sn = IN2; } }); };
+  G.packMinds = function (list) { (list || G.S.people).forEach(function (p) { if (live[p.id]) { p.brain = pack(live[p.id], SCALE); p.bn = IN; } if (heart[p.id]) { p.sense = pack(heart[p.id], SCALE); p.sn = IN2; } }); };
 
   function bell() { return (G.rnd() + G.rnd() + G.rnd() + G.rnd() - 2) * 0.87; }          // a rough bell curve around 0
   function born(p) {

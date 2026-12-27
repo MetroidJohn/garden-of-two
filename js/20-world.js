@@ -280,6 +280,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (seek(start, best.x, best.y, 1, 1, 1, bd * 1.25 + 2.5, N) >= 0) return best;
     return lookOutward(start) || best;
   };
+  /* Is there any at all, seen and on this side of the water? The same question without asking which is the nearest, and that is what takes the time. */
+  G.anyNode = function (item, x, y) {
+    ready(); label(); var list = byItem[item], start = list ? footing(x, y) : -1, home, i, q; if (start < 0) return false;
+    for (home = region[start], i = 0; i < list.length; i++) { q = list[i]; if (q.have[item] >= 1 && map.seen[q.y * W + q.x] && line(start, q.x, q.y) < 1e9 && touches(q.x, q.y, 1, 1, 1, home)) return true; }
+    return false;
+  };
   function lookOutward(start) {
     var i, j, d, b, c, half, done, g;
     if (!wanted || wanted.length !== N + 1) { wanted = new Int32Array(N + 1); wantedPick = new Int32Array(N + 1); }
@@ -1608,7 +1614,13 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   G.knowsWhere = function (item) { ready(); return (byItem[item] || []).some(function (n) { return map.seen[n.y * W + n.x] === 1; }); };
 
   /* What has to be saved of the land, small. */
-  function squeeze(a) { for (var out = [], i = 0, n; i < a.length; i += n) { for (n = 1; i + n < a.length && a[i + n] === a[i]; ) n++; out.push(a[i].toString(36) + (n > 1 ? '*' + n.toString(36) : '')); } return out.join(' '); }
+  function squeezed(a) { for (var out = [], i = 0, n; i < a.length; i += n) { for (n = 1; i + n < a.length && a[i + n] === a[i]; ) n++; out.push(a[i].toString(36) + (n > 1 ? '*' + n.toString(36) : '')); } return out.join(' '); }
+  /* Most of it is as it was when it was last saved, and then so is what was written down. */
+  var squeezedAs = new WeakMap();
+  function squeeze(a) {
+    var q = squeezedAs.get(a), i = 0; if (q && q.of.length === a.length) { while (i < a.length && a[i] === q.of[i]) i++; if (i === a.length) return q.text; }
+    q = { of: a.slice(), text: squeezed(a) }; squeezedAs.set(a, q); return q.text;
+  }
   function unsqueeze(s, size) { var a = new Uint8Array(size), i = 0; s.split(' ').forEach(function (t) { var q = t.split('*'), v = parseInt(q[0], 36), n = q[1] ? parseInt(q[1], 36) : 1; while (n--) a[i++] = v; }); return a; }
   G.packLand = function () {
     ready();

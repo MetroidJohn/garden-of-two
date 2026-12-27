@@ -23,7 +23,15 @@
   /* ================================================================ finding a way across the planet
      A search over a wide net of points: over dry land for walkers, over open water for ships. Returns {pts, len} or null. */
   var cost = [1, 1, 1.3, 1.25, 1.2, 1.6, 2.6, 4.5, 1.2, 1, 3, 1.1, 1.6, 9];
+  /* The same ways are asked for again and again: from one town to another, from a pass to a town. The planet does not change, so a way that was found stays as it is. */
+  var ways = new Map(), waysOf = null;
   function way(x0, y0, x1, y1, sea) {
+    var name = x0 + ',' + y0 + ',' + x1 + ',' + y1 + (sea ? 's' : ''), w; if (waysOf !== P.home.map) { ways.clear(); waysOf = P.home.map; }
+    if (ways.has(name)) { w = ways.get(name); ways.delete(name); } else w = findWay(x0, y0, x1, y1, sea);
+    ways.set(name, w); if (ways.size > 600) ways.delete(ways.keys().next().value);          // the one that nobody has asked for the longest
+    return w && { pts: w.pts.slice(), len: w.len, sea: w.sea };
+  }
+  function findWay(x0, y0, x1, y1, sea) {
     var gap = sea ? 44 : 18, tx = P.dx(x0, x1), ty = y1 - y0, most = sea ? 9000 : 5200, seen = new Map(), heap = [], best = new Map(), from = new Map(), q, k, i, j, d, a, b, c, g, n = 0, end = null, pts, u, v, last;
     function key(i, j) { return (i + 2048) * 4096 + j + 2048; }
     function open(i, j) {                                                    // what it costs to be at a point, 0 if one cannot

@@ -143,8 +143,11 @@
     for (y = Math.max(0, c.y - 34); y < Math.min(m.h, c.y + 34); y++) for (x = Math.max(0, c.x - 40); x < Math.min(m.w, c.x + 40); x++) {
       k = m.t[y * m.w + x]; d = Math.sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y)); i = y * m.w + x;
       if (wide.fresh[i] && d < 17) l.river++; if (wide.salt[i]) l.sea = Math.min(l.sea, d); if (k === T.WOODS || k === T.JUNGLE) { if (d < 32) l.woods++; } else if ((k === T.DRY || k === T.SAND) && d < 40) l.dry++;
-      if (k === T.CLIFF && d < 40) for (j = 0; j < homes.length; j++) if (homes[j].k !== 'field' && Math.max(Math.abs(homes[j].x - x), Math.abs(homes[j].y - y)) < 8) near1[homes[j].id] = 1;
     }
+    homes.forEach(function (b) {                                               // is there steep rock right above the house?
+      if (b.k === 'field') return; for (y = Math.max(0, c.y - 34, Math.floor(b.y) - 8); y < Math.min(m.h, c.y + 34, Math.ceil(b.y) + 9); y++) for (x = Math.max(0, c.x - 40, Math.floor(b.x) - 8); x < Math.min(m.w, c.x + 40, Math.ceil(b.x) + 9); x++)
+        if (m.t[y * m.w + x] === T.CLIFF && Math.sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y)) < 40 && Math.max(Math.abs(b.x - x), Math.abs(b.y - y)) < 8) { near1[b.id] = 1; return; }
+    });
     if (homes.length) { d = G.woeField(t, false); homes.forEach(function (b) { if (lowest(b, d, m) < 6) l.low++; }); l.low /= homes.length; }
     for (y = -4; y <= 4; y++) for (x = -5; x <= 5; x++) { k = G.landAt(P.wrap(p.x + x * 26), p.y + y * 22, 8); if (k === T.GRASS || k === T.MEADOW || k === T.DRY || k === T.SAND || k === T.GARDEN) l.plain++; else if (k === T.CLIFF || k === T.GRAVEL) l.hills++; }
     l.plain /= 99; l.hills /= 99; l.steep = Object.keys(near1).length;

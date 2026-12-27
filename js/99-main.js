@@ -54,11 +54,14 @@
       backdrop(); G.emit('game');
     },
 
-    save: function () {
+    /* At once, as when the page is closed. While everybody goes on living it is written a few milliseconds at a time instead: see keepOn. */
+    save: function (packed) {
       if (game.state !== 'playing' || !G.S) return Promise.resolve(false);
-      var text = G.pack(), s; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
+      var text = typeof packed === 'string' ? packed : G.pack(), s; keeping = null; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
       return Promise.resolve(G.claude && G.claude.keep ? G.claude.keep(text, s) : keepHere(text, s)).then(function (r) { game.savedAt = Date.now(); G.emit('saved'); return r; }, function () { return false; });
     },
+    /* The same without anybody having to stop for it: done within a few pictures from now. */
+    keep: function () { keepSoon(); },
     exportText: function () { return G.pack(); },
     importText: function (text) {
       try { G.unpack(text); } catch (e) { throw new Error(/Garden of Two/.test(e.message) ? e.message : 'This file could not be read. It may not be a saved garden.'); }
@@ -67,6 +70,14 @@
     },
     bytes: function () { if (!G.S) return 0; if (!size || performance.now() - sizeAt > 60000) { size = G.pack().length; sizeAt = performance.now(); } return size; }
   };
+  /* A large world takes a tenth of a second to write down. So that nobody notices, it is done between two ticks, a little in every picture, and the next tick waits until it is done. */
+  var keeping = null;
+  function keepOn() {
+    if (!keeping) return false; if (keeping.world !== G.S || keeping.tick !== G.S.tick) { keeping = null; return false; }
+    if (keeping.go(performance.now() + 6)) game.save(keeping.text);
+    return true;
+  }
+  function keepSoon() { if (G.packing) keeping = keeping || G.packing(); else game.save(); }
   function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
   function keepHere(text, s) { try { localStorage.setItem('garden-of-two', JSON.stringify({ text: text, summary: s, savedAt: Date.now() })); return true; } catch (e) { return false; } }
   function findHere() { try { return JSON.parse(localStorage.getItem('garden-of-two')) || false; } catch (e) { return false; } }
@@ -106,14 +117,15 @@
     last = now;
     if (!ready || !G.S) return;
     measure(now);
-    if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) game.save(); }
+    if (game.state === 'playing' && game.speed > 0 && keepOn()) owed = Math.min(owed + dt / 1000 * C.TPS * Math.min(game.speed, 3), 1.9);
+    else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) keepSoon(); }
     else if (game.state === 'playing' && game.speed > 0) {
       owed += dt / 1000 * C.TPS * game.speed;
       owed = Math.min(owed, 60); start = performance.now(); n = 0; until = start + (game.speed >= 10 ? Math.max(13, Math.min(42, dt * 0.6)) : 9);                          // the speeds keep their word as long as the computer can; a slow one gets a slower world, never a stuttering one
       while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
       if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
       soon = saveSoon && now > saveSoon;
-      if (soon || now - savedAt > (size > 400000 ? 150000 : 60000)) game.save();
+      if ((soon || now - savedAt > (size > 400000 ? 150000 : 60000)) && (game.speed > 1 || owed < 0.4)) keepSoon();         // right after a tick, so that there is time until the next
     }
     if (game.speed >= 30 && dt > 26 && !(skip ^= 1)) return;                           // at the highest speeds every second picture will do, and the time goes to those who live in it
     if (G.view) G.view.draw(Math.min(1, owed), now);
@@ -128,7 +140,7 @@
     if (left <= 1e-6) { game.stay(true); return; }
     S.flow = t.whole ? 1 : left <= 1.5 ? Math.max(1, left) : left > C.LEAP * 2 ? C.LEAP : Math.min(C.LEAP, Math.max(1, Math.round(left * 0.5)));
     t.run += dt; k = Math.min(1, t.run / 2600); soft = Math.min(1, 0.12 + left / (t.whole ? 24 : C.LEAP * 2.4));       // off gently, and gently to a stop
-    owed = Math.min(owed + dt / 1000 * C.TPS * (12 + 588 * k * k) * soft, 900); start = performance.now(); until = start + (7 + 19 * k) * (0.4 + 0.6 * soft);
+    owed = Math.min(owed + dt / 1000 * C.TPS * (12 + 588 * k * k) * soft, 900); start = performance.now(); until = start + (7 + 16 * k) * (0.4 + 0.6 * soft);
     while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
     if (n > 3) { cost = cost * 0.94 + (performance.now() - start) / n * 0.06; if (k >= 1 && soft >= 1) share = G.clamp(share * 0.97 + (performance.now() - start) / Math.max(1, dt) * 0.03, 0.2, 0.95); }
   }

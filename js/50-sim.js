@@ -674,20 +674,52 @@
   };
 
   /* ------------------------------------------------------------ keeping it: one string that holds the whole world */
-  G.pack = function () {
-    var S = G.S, o;
-    if (G.packMinds) G.packMinds();
+  G.pack = function () { var w = G.packing(); while (!w.go(0)); return w.text; };
+  /* The same in small steps, so that nobody has to stop for it: go(until) works until that moment and says whether it is done, then text is there. Nothing may
+     happen in the world in between; whoever uses it lets the clock wait: js/99-main.js. */
+  G.packing = function () {
+    var w = { text: null, tick: G.S.tick, world: G.S, go: function (until) { for (;;) { if (work.next().done) return true; if (until && performance.now() > until) return false; } } }, work = packed(w);
+    return w;
+  };
+  function short(k, v) { return typeof v === 'number' && v % 1 ? Math.round(v * 1000) / 1000 : v; }           // three decimals are enough
+  var LONG = /\.\d{4}|e-/;
+  function* packed(w) {
+    var S = G.S, o, i, out = [];
+    if (G.packMinds) for (i = 0; i < S.people.length; i += 6) { G.packMinds(S.people.slice(i, i + 6)); yield; }
     o = Object.assign({}, S);
     delete o.stock; delete o.projects; delete o.nodes; delete o.animals;             // they belong to the towns
     if (G.startKnowing) { delete o.known; delete o.shelved; delete o.nextIdea; delete o.nextOwn; }
-    o.towns = S.towns.map(function (t) {
-      var q = Object.assign({}, t); G.enterTown(t); q.land = G.packLand(); delete q.nodes;
+    o.towns = [];
+    for (i = 0; i < S.towns.length; i++) {
+      var t = S.towns[i], q = Object.assign({}, t); G.enterTown(t); q.land = G.packLand(); delete q.nodes;
       q.map = Object.assign({}, t.map, { camp: t.camp }); ['t', 'seen', 'wear'].forEach(function (k) { delete q.map[k]; });
-      return q;
-    });
-    G.enterTown(G.town(G.focus)); delete o.map; o.v = 2; o.focus = G.focus;
-    return JSON.stringify(o, function (k, v) { return typeof v === 'number' && v % 1 ? Math.round(v * 1000) / 1000 : v; });
-  };
+      o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
+    }
+    delete o.map; o.v = 2; o.focus = G.focus;
+    yield* write(o, 3, out); w.text = out.join('');
+  }
+  /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
+  function* write(v, deep, out) {
+    var k, n = 0, long = false, s;
+    if (Array.isArray(v)) {
+      out.push('[');
+      for (k = 0; k < v.length; k++) {
+        if (k) out.push(',');
+        if (deep > 2 && v[k] && typeof v[k] === 'object') { yield* write(v[k], deep - 1, out); continue; }
+        s = long ? undefined : JSON.stringify(v[k]); if (long || (s && LONG.test(s))) { long = true; s = JSON.stringify(v[k], short); }
+        out.push(s === undefined ? 'null' : s); if ((k & 7) === 7 || s && s.length > 2000) yield;
+      }
+      out.push(']'); return;
+    }
+    out.push('{');
+    for (k in v) if (Object.prototype.hasOwnProperty.call(v, k)) {
+      if (v[k] === undefined || typeof v[k] === 'function') continue;
+      out.push((n++ ? ',' : '') + JSON.stringify(k) + ':');
+      if (deep > 1 && v[k] && typeof v[k] === 'object' && (Array.isArray(v[k]) || k === 'land' || deep > 3)) yield* write(v[k], k === 'towns' ? 3 : deep - 1, out);
+      else { s = JSON.stringify(v[k]); out.push(LONG.test(s) ? JSON.stringify(v[k], short) : s); yield; }
+    }
+    out.push('}');
+  }
   /* A world from the time when a year had 8 days. All it has lived keeps its dates and ages. What was set for a day to come is written on the calendar now. */
   function adopt(o) {
     var later = function (q, k) { if (q && q[k]) q[k] = G.cal(q[k]); };

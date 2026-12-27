@@ -134,7 +134,7 @@
     return R.open[id];
   }
   function seenSomewhere(id) {
-    return !!G.nearestNode(id, T.camp.x, T.camp.y, {});
+    return G.anyNode ? G.anyNode(id, T.camp.x, T.camp.y) : !!G.nearestNode(id, T.camp.x, T.camp.y, {});
   }
   function gettable(id) { return G.RAW[id] ? rawOpen(id) : known(id); }
   G.gettable = gettable;
