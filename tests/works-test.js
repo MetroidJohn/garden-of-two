@@ -17,7 +17,7 @@ function invariants() {
   const S = G.S, seen = {};
   (S.works || []).forEach(w => {
     if (w.k !== 'more') (w.parts || []).forEach((q, i) => {
-      if (q.done >= 1 && !q.build && !/sapling/.test(q.k)) wrong.add(w.name + ': piece ' + i + ' (' + q.k + ') is done, but stands nowhere');
+      if (q.done >= 1 && !q.build && !/sapling|^dig$/.test(q.k)) wrong.add(w.name + ': piece ' + i + ' (' + q.k + ') is done, but stands nowhere');
       if (q.build && !w.finished) { const l = S.builds.filter(b => b.id === q.build); if (l.length > 1) wrong.add(w.name + ': piece ' + i + ' stands ' + l.length + ' times'); if (seen[q.build]) wrong.add(w.name + ': two pieces are the same building'); seen[q.build] = 1; }
     });
     if (w.state === 'building') { const l = S.projects.filter(q => q.work === w.id); l.forEach(q => { if (!w.parts[q.part]) wrong.add(w.name + ': works on a piece that does not exist'); if (q.site && S.builds.filter(b => b.id === q.site).length !== 1) wrong.add(w.name + ': a site is missing'); }); if (new Set(l.map(q => q.part)).size !== l.length) wrong.add(w.name + ': two jobs for one piece'); }

@@ -98,5 +98,5 @@
   V.boats = { person: function (r) { return rowing.has(r.id) && !r.p.at; }, voyage: voyage, recs: recs };
 
   /* An oar: wood creaks, the blade goes in. The others in the boat are quiet, and a sail does it by itself. */
-  var soundOf = G.soundOf; if (soundOf) G.soundOf = function (p, beat) { var k = p.boat ? rowing.get(p.id) : 0; b; if (!p.boat) return soundOf(p, beat); b = k === 1 ? B.boat(p.boat) : null; return b && b.k !== 'sailboat' ? 'row' : null; };
+  var soundOf = G.soundOf; if (soundOf) G.soundOf = function (p, beat) { var k, b; if (!p.boat) return soundOf(p, beat); k = rowing.get(p.id); b = k === 1 ? B.boat(p.boat) : null; return b && b.k !== 'sailboat' ? 'row' : null; };
 })();

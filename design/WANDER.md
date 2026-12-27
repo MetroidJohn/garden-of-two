@@ -44,3 +44,16 @@ The bent line itself. A question mark, a hand above the eyes, somebody turning a
 - Searchers go out at dusk, for a child after an hour, and again the next morning. A child under nine rides home on somebody's shoulders.
 - Things on the way: look, water, flower, beast, shoe or thorn, breath, listen, wave, blank, berry, posy (a flower for somebody), house, forgot, nearer. `act.halt`, `act.side`, `act.turn`.
 - Not built: slower uphill only counts beside cliffs, since the land has no height; no dog fetches anybody until there are dogs (js/47-ways.js looks for an animal of the kind `dog`).
+
+## Over the water (js/42-boats.js)
+
+The player: "If it's faster to use a boat, then leave further down the path to reach another area, then they should add that to their equation. Then when walking back, they can grab that boat back again. Maybe cut up their pathing?"
+
+- Many a town is cut in two by its river, and nobody had ever been on the other side. Now whoever sets out (the step `go`) and cannot walk there, or would have to walk around half the lake, gets pieces in front of that step: `['go', to the boat]`, `['row', boat, x, y]`, and then the old `go`. Compared are real times: to the boat, in, across, out, and on, against walking. The boat has to save more than a seventh, or nobody goes looking for a paddle.
+- One gets out where the whole way is shortest, not where the shore is nearest: `G.water().path` searches the water and the land behind it in one go (js/20-world.js).
+- Every piece is looked at again when it begins: is the boat still there, is there a bridge by now, has somebody left another boat closer by? A long way on foot is walked in pieces as well: about every eighteen tiles they look up and find the rest of it from where they are.
+- The boat lies where they got out (`b.lies`), and belongs to them until they are home (`b.keep`). One or two others who want to go to the same place come along, and nobody rows home without them. In the small hours a boat that nobody needs is brought back to its place.
+- What is missing on this side is fetched from the other one, but only when there is nothing within 28 tiles; and when everything on this side has been looked at, somebody goes over to see what is there. A town that the river cuts in two, or that has to walk around a lake for everything, builds a boat as soon as it knows how.
+- Nobody is ever left behind. Whoever is over there without a boat (`p.shore`) waits at the water, somebody comes for them, and until then the boat is for nothing else. If nobody can come, two logs will do (`town.rafts`), and after two days a raft is firewood.
+- Not in a storm, not in the evening, not with a fever, not under fourteen: that is for going over. Coming home is always allowed.
+- What others call: `G.boats.by`, `.row`, `.far`, `.edge`, `.tick`, `.plan`, `.words`, `.of`. A town without a boat pays for none of it. js/77-boats-view.js draws it. tests/boats-test.js: twenty days of accidents, and everybody is home.
