@@ -166,7 +166,7 @@
   L.busy = function () { return !!job; };                                    // is there something left to do for the next slice?
   L.now = function () { if (was !== G.S) restart(); dirty = true; job = null; return L.work(Infinity, 0); };
   L.at = function (x, y) { var q = L.map && was === G.S ? L.map : L.now(); return q ? q.at(x, y) : null; };
-  ['realm', 'bloc', 'war', 'row', 'town', 'pact', 'pass'].forEach(function (k) { G.on(k, function () { dirty = true; }); });
+  ['realm', 'bloc', 'war', 'row', 'town', 'townover', 'pact', 'pass'].forEach(function (k) { G.on(k, function () { dirty = true; }); });
   G.on('loaded', function () { was = null; }); G.on('day', function () { L.daily(); });
 
   function draw(list) {

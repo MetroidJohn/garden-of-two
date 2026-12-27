@@ -213,7 +213,7 @@
   /* ---- looking for other country ---- */
   var SEEK = ['If there is no {x} here, then it is somewhere else, said {p}. From now on whoever leaves {t} for a walk is told to knock on the rocks.', '{p} has scratched a picture of {x} into a piece of bark, so that whoever walks out of {t} knows what to look for.',
     'Somebody in {t} asks every traveler the same question now: whether they have seen {x} on the way. It is mostly {p}.', '{p} would leave {t} tomorrow for a hill with {x} in it. Some others have asked whether there is room for one more bundle.'];
-  function seek(t, L) { var p = K.adults(t).filter(function (q) { return G.age(q) < 55; }).sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; if (!p || G.S.towns.length > 7) return; t.seeks = { item: L.item, since: G.S.tick }; tell('short', fill(one('seek', SEEK), says({ p: p.name, t: low(t.name) }, L.item)), [p]); G.emit('scarce', { what: 'seeks', town: t, item: L.item }); }
+  function seek(t, L) { var p = K.adults(t).filter(function (q) { return G.age(q) < 55; }).sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; if (!p || G.S.towns.length >= G.MOST_TOWNS) return; t.seeks = { item: L.item, since: G.S.tick }; tell('short', fill(one('seek', SEEK), says({ p: p.name, t: low(t.name) }, L.item)), [p]); G.emit('scarce', { what: 'seeks', town: t, item: L.item }); }
   /* What lies in the places explorers have told them about. One a day is enough to think about. */
   function survey() {
     var l = (G.S.sites || NONE).filter(function (s) { return !s.ore; }), s = l[0], o = {}; if (!s || !G.S.towns.some(function (t) { return t.seeks; })) return;

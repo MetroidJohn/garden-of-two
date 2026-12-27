@@ -296,7 +296,7 @@
   /* Once a day for a pass that is being dug (js/49-works.js): somebody goes where nobody can go home from in the evening. */
   G.digDaily = function (w, t, p) {
     var q = w.pass ? G.byId(all(), w.pass) : G.passBegin(w, p), S = G.S, s, i, a, list, from, crew, best, n; if (!q) return; if (w.parts[0] && /^portal/.test(w.parts[0].k) && w.parts[0].done < 1) return;
-    if (!left(q)) return; if (G.date().season === 3 || S.trips.length > 9) return;
+    if (!left(q)) return; if (G.date().season === 3 || S.trips.length > 9 + G.S.towns.length / 2) return;
     for (s = 0; s < 2; s++) {
       i = face(q, s); a = standBy(q, s, i); if (left(q) < 9 && s && sideHome(q, 0, t)) return; if (S.trips.some(function (r) { return r.why === 'dig' && r.word.pass === q.id && r.word.side === s; })) continue;
       if (sideHome(q, s, t)) continue;                                       // that is a day's work from home

@@ -649,7 +649,7 @@
   };
   K.found = {
     icon: 'ui_town', w: 1, age: [17, 20, 38, 47], suit: { curious: 0.6, hardy: 0.6 }, holds: { free: 0.3, new: 0.3 }, need: 6, seldom: 1,
-    can: function (p) { return G.S.towns.length < G.MOST_TOWNS && G.ownFolk().length >= 16 && mem(p).found === undefined ? { words: 'to found a town' } : null; }, n: function (p, g) { var t = p.at && G.trip(p.at); return mem(p).found !== undefined ? 1 : t && t.why === 'settle' ? 0.8 : Math.min(0.5, (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 50 || G.S.towns.length >= 8; },
+    can: function (p) { return G.S.towns.length < G.MOST_TOWNS && G.ownFolk().length >= 16 && mem(p).found === undefined ? { words: 'to found a town' } : null; }, n: function (p, g) { var t = p.at && G.trip(p.at); return mem(p).found !== undefined ? 1 : t && t.why === 'settle' ? 0.8 : Math.min(0.5, (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 50 || G.S.towns.length >= G.MOST_TOWNS; },
     act: function () { var c = camp(); return sit(spot(c.x, c.y, 8, 16), 52, 'Looking at an empty meadow', 'step', 'stand'); },
     how: ['Looks at every empty meadow as if there were a street in it.', 'Has the name already, and will not tell it.', 'Keeps one of every seed in a small bag, dry.'], far: function (p, g) { return p.at ? 'Has left. The bag with the seeds is around ' + (p.sex === 'f' ? 'her' : 'his') + ' neck.' : g.n > 0.35 ? 'Has asked who would come along. Four people said yes, and one of them meant it.' : 'It has a name already. It has no houses.'; },
     got: ['Put down the bundle and said: here. And then it was a town.', 'The first night there. No roof, no wall, and everybody slept like stones.', 'Drove the first post into the ground. It is not straight, and it stays.'],
@@ -935,7 +935,7 @@
   var OFF = ['Set out this morning. Did not sleep, and does not mind.', 'Has asked for some bread, tied both shoes, and gone.', 'Went at first light, before anybody could think of a reason.'];
   function fit(p) { var a = G.age(p); return a >= 17 && a < 66 && !p.sick && !p.preg && !p.leaving && !p.at && !p.guest && p.need.food > 30 && !alive(p.kids).some(function (k) { return G.age(k) < 3; }); }
   function setOut(p, g) {
-    var S = G.S, t = town(p), r, m, trip, i; if (!G.sendOut || !fit(p) || G.date().season === 3 || S.trips.length > 6 || (t.outAt !== undefined && G.since(t.outAt) < 1.6) || folk(t).filter(function (q) { return G.age(q) >= 16; }).length < 7 || (G.warOf && G.warOf(t)) || !G.rare(0.6)) return;
+    var S = G.S, t = town(p), r, m, trip, i; if (!G.sendOut || !fit(p) || G.date().season === 3 || S.trips.length > 6 + S.towns.length / 2 || (t.outAt !== undefined && G.since(t.outAt) < 1.6) || folk(t).filter(function (q) { return G.age(q) >= 16; }).length < 7 || (G.warOf && G.warOf(t)) || !G.rare(0.6)) return;
     r = kind(g).road(p, g); if (!r) { g.m.no = (g.m.no || 0) + 1; return; } if (r.to === t.id) return; if (r.to) { i = G.tie(t, G.town(r.to)); if (i.closed || i.war) return; }
     m = best(folk(t).filter(function (q) { return q !== p && fit(q); }), function (q) { return bond(p, q) + (q.goal && q.goal.done === undefined && kind(q.goal).road ? 40 : 0) + G.rnd() * 12; }); trip = G.sendOut(t, m && (bond(p, m) > 12 || (m.goal && kind(m.goal).road)) ? [p, m] : [p], r); if (!trip) { g.m.no = (g.m.no || 0) + 1; return; }
     t.outAt = S.tick; G.note(p, 'feeling', kind(g).icon, fill(G.pick(OFF), p) + (trip.crew.length > 1 ? ' ' + m.name + ' has come along.' : ''), '', null);
