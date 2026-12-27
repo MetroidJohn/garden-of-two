@@ -568,7 +568,7 @@
   function relax(q, how) { var p = q.press, S = G.S; if (!p) return; delete q.press; if (q.dig && q.dig.shut && !q.war) delete q.dig.shut; if (!q.war && !q.row) q.closed = false; G.emit('press', { tie: q, what: 'over', by: town(p.by), how: how }); S.trips.forEach(function (t) { if (t.word && t.word.k === 'word' && t.st === 'stay') t.until = Math.min(t.until, S.tick + 60); }); }
   /* How much one of them needs what the other one has, 0..1. */
   function needs(t, o) { var n = 0, q = tieOf(t, o); G.lackOf(t).slice(0, 3).forEach(function (L) { if (rich(o, L.item)) n += L.n * 0.35; }); if (q && q.dig && q.dig.by === t.id) n += 0.2; if (q) n += Math.min(0.2, q.trades / 80); if (fed(t) < 45) n += 0.25; return Math.min(1, n); }
-  function mayFight(g, r) { var S = G.S; return !S.noWar && !G.warsNow().length && (S.warEnd === undefined || G.since(S.warEnd) > 7) && K.war.size(g) >= 8 && K.war.size(r) >= 6 && K.war.armed(g) && K.war.volunteers(g).length >= 3 && !(G.keepsPeace && G.keepsPeace(tieOf(g, r))); }
+  function mayFight(g, r) { var S = G.S; return !S.noWar && G.warRoom(g, r, 7) && K.war.size(g) >= 8 && K.war.size(r) >= 6 && K.war.armed(g) && K.war.volunteers(g).length >= 3 && !(G.keepsPeace && G.keepsPeace(tieOf(g, r))); }
   G.pressOn = function (q) {
     var S = G.S, r = q.row, a = town(q.a), b = town(q.b), p = q.press, g, o, n, v; if (!a || !b || q.war) return false; if (p && !town(p.by)) { delete q.press; p = null; }
     if (!r) { if (p) relax(q, 'settled'); return false; } if (courted(q, a, b)) return true;
