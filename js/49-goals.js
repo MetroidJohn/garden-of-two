@@ -250,7 +250,9 @@
   /* ---------------------------------------------------------------- places */
   /* Where people of this town could stand at the sea, if it is not too far to walk in a day. */
   function coast(p) { var c = G.coast(); return c && G.dist(c.x, c.y, camp().x, camp().y) < 95 ? c : null; }
-  function seaKnown() { var S = G.S; return S.lands.some(function (l) { return l.kind === 'sea'; }) || S.towns.some(function (t) { return inTown(t, function () { return !!G.coast(); }); }); }
+  var seaAt = null, seaSaid = false;                                          // asked by everybody, and for all towns: once a day is enough
+  function seaKnown() { var S = G.S, k = S.seed + ':' + Math.floor(S.tick / DAY) + ':' + S.towns.length + ':' + S.lands.length; if (k !== seaAt) { seaAt = k; seaSaid = seaSeen(); } return seaSaid; }
+  function seaSeen() { var S = G.S; return S.lands.some(function (l) { return l.kind === 'sea'; }) || S.towns.some(function (t) { return inTown(t, function () { return !!G.coast(); }); }); }
   /* The nearest sea on the planet, seen from a town. It never moves, so it is worked out once. */
   var seas = {};
   G.on('loaded', function () { seas = {}; });

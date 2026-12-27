@@ -29,7 +29,7 @@
     first: 0.3, child: 0.07,               // the chance per day that a couple who wish for a child will have one when everything is right: the very first child in the garden, and any other
     turn: [2.4, 1.3, 0.7, 0.45, 0.35, 0.3],  // times this for a couple with none yet, with one, with two...
     young: 0.11, room: 0.06, pull: 2.5,    // the share of children a full village is content with, how much more when there is room, and how firmly it keeps to that
-    fresh: 0.24, first30: 32,              // a town that has only just been founded would like so many more, and for so many years: there is a whole valley to fill
+    fresh: 0.24, again: 0.13, first30: 32, // a town that has only just been founded would like so many more, and for so many years: there is a whole valley to fill
     twins: 0.1, alike: 0.35,               // one pregnancy in ten brings two, more than in our world, and a third of those look the same to the last hair
     visit: 0.06, more: 0.03, wait: 19      // the chance per day of a traveler when someone is lonely, more for each further one, and the age from which that counts
   };
@@ -965,8 +965,8 @@
     pull = G.clamp(Math.pow(n * (PACE.young + PACE.room * space + fresh(n) * Math.min(1, space * 1.5)) / Math.max(young, 1), PACE.pull), 0.05, 6);
     return 1 + (pull - 1) * G.clamp((n - 7) / 7, 0, 1);                                // the first few families are left to themselves
   }
-  /* A young town has many children. It passes when the town has grown up. */
-  function fresh(n) { var t = G.hereTown && G.hereTown(), S = G.S; if (!t || t === S.towns[0] || !S.towns.length) return 0; return PACE.fresh * G.clamp((PACE.first30 + 20 - G.since(t.founded || 0)) / 20, 0, 1) * G.clamp((26 - n) / 8, 0, 1); }
+  /* A young town has many children. It passes when the town has grown up. And where a table has half emptied because some have left to found another town, they want to hear children again: js/49-yonder.js */
+  function fresh(n) { var t = G.hereTown && G.hereTown(), S = G.S, left; if (!t || !S.towns.length) return 0; left = t.sent === undefined ? 0 : PACE.again * G.clamp(1.6 - (G.cal() - t.sent) / C.DAY / C.YEAR / 14, 0, 1) * G.clamp((24 - n) / 8, 0, 1); if (t === S.towns[0]) return left; return Math.max(left, PACE.fresh * G.clamp((PACE.first30 + 20 - G.since(t.founded || 0)) / 20, 0, 1) * G.clamp((26 - n) / 8, 0, 1)); }
   /* Couples who might have a child: she is 18 to 43, the last birth is far enough back, and they still wish for one. */
   function expecting() {
     var S = G.S, space = room(), village = wishes(space) * (!G.law ? 1 : G.law('many') ? 1.35 : G.law('few') ? 0.45 : 1);

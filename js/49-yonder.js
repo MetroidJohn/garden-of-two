@@ -211,7 +211,7 @@
   }
 
   /* ================================================================ who goes along */
-  function keep(n) { return Math.max(9, Math.ceil(n * 0.58)); }                // so many stay, or there is nobody to put the light out
+  function keep(n) { return Math.max(10, Math.ceil(n * 0.64)); }               // so many stay, or there is nobody to put the light out
   /* People go as they live: a couple or somebody alone, with the children who still need them. */
   function units(t, l) {
     var done = {}, out = []; l.filter(function (p) { return G.age(p) >= 17; }).sort(function (a, b) { return a.born - b.born; }).forEach(function (p) {
@@ -225,8 +225,8 @@
   function eager(u, lead, q, t, crew) {
     var s = 0, n = u.two.length, k = q.k, know = 0, w = { m: 0, f: 0 }; u.two.forEach(function (p) {
       var a = G.age(p); s += Math.min(1.3, (p.bond[lead.id] || 0) / 45) + (kin(p, lead) ? 0.7 : 0) + p.trait.curious * 0.7 + p.trait.hardy * 0.5 - (a > 46 ? (a - 46) * 0.12 : 0) + (G.goalPull ? G.goalPull(p, 'settle') * 0.8 : 0) + (p.home ? 0 : 0.6) - (t.rule && t.rule.head === p.id ? 2 : 0);
-      if (k === 'side') s += p.side === q.id2 ? 2.2 : -1.6; if (k === 'faith') s += p.faith && p.faith.id === q.id2 ? 2.2 : -1.6; if (k === 'law') s += (48 - G.approves(p, t)) / 18; if (k === 'ore' || k === 'wood') s += (p.skill.gather || 0) / 80;
-      if (k === 'company') s += ((p.skill.build || 0) + (p.skill.craft || 0)) / 90; if (k === 'claim' && t.rule && t.rule.head) s += (p.bond[t.rule.head] || 0) / 60;
+      if (k === 'side') s += p.side === q.id2 ? 2.2 : -1.6; if (k === 'faith') s += p.faith && p.faith.id === q.id2 ? 2.2 : -1.6; if (k === 'law') s += 0.3 + (50 - G.approves(p, t)) / 18; if (k === 'ore' || k === 'wood') s += (p.skill.gather || 0) / 80;
+      if (k === 'company') s += ((p.skill.build || 0) + (p.skill.craft || 0)) / 90; if (k === 'claim') s += 0.5 + (t.rule && t.rule.head ? (p.bond[t.rule.head] || 0) / 60 : 0);
       for (var i in t.known) if (t.known[i].who && t.known[i].who.indexOf(p.id) >= 0 && G.item(i) && G.item(i).era < 4 && !crew.some(function (c) { return t.known[i].who.indexOf(c.id) >= 0; })) know++;
     });
     crew.forEach(function (p) { if (G.age(p) > 15 && G.age(p) < 46) w[p.sex]++; }); if (n < 2) s += (u.p.sex === 'f' ? w.m - w.f : w.f - w.m) * 0.8;       // nobody founds a town with five brothers
@@ -243,8 +243,8 @@
   G.partings = function (t) {
     var S = G.S, l = S.partings || (S.partings = []), q, n, v, w = {}, sum = 0, k, r, f; if (t.over) { closing(t); return; } if (care(t)) return;
     q = l.filter(function (q) { return q.town === t.id; })[0]; if (q) { talk(t, q); return; }
-    n = folk(t).length; if (n < 14 || full()) return; f = t.sent !== undefined ? years(t.sent) : t === S.towns[0] ? 9 : G.since(t.founded) - 5;
-    r = 0.2 * mood() * ease() * G.clamp((n - 11) / 11, 0, 1.4) * G.clamp((f - 1.5) / 8, 0, 1) * (1 + 0.08 * Math.max(0, G.eraOf(t).id - 3)); if (!yearly(r * 2.4)) return;
+    n = folk(t).length; if (n < 15 || full()) return; f = t.sent !== undefined ? years(t.sent) : G.since(t.founded) - (t === S.towns[0] ? 13 : 6);          // a village has to have grown up itself first
+    r = 0.21 * mood() * ease() * G.clamp((n - 12) / 11, 0, 1.4) * G.clamp((f - 1.5) / 8, 0, 1) * (1 + 0.08 * Math.max(0, G.eraOf(t).id - 3)); if (!yearly(r * 2.4)) return;
     v = look(t); if (G.warOf && G.warOf(t)) return; for (k in FELT) { w[k] = FELT[k](v) || 0; sum += w[k]; } if (!sum || G.rnd() > (0.55 + Math.min(1.85, sum * 0.5)) / 2.4) return;
     r = G.rnd() * sum; for (k in w) if (w[k] && (r -= w[k]) <= 0) break; if (v.out[k]) begin(t, k, v.out[k], n);
   };
@@ -441,6 +441,7 @@
       if (w.home === t.id && S.trips.indexOf(w) >= 0) { w.home = o.id; if (w.gate) delete w.gate; } if (w.word && w.word.to === t.id) delete w.word.to; if (w.word && w.word.side === t.id) delete w.word.side;
     });
     S.people.forEach(function (p) { if (p.town === t.id && !p.at) settleIn(p, o); else if (p.town === t.id) p.town = o.id; if (p.hails === t.id) p.hails = o.id; if (p.goal && p.goal.to === t.id) p.goal = null; if (p.hint && p.hint.to === t.id) p.hint = null; if (p.job && p.job.out === t.id) p.job = null; q = p.bed && G.byId(S.builds, p.bed); if (q && q.town === t.id) delete p.bed; });
+    if ((q = G.realmOf && G.realmOf(t)) && G._realms) G._realms.out(q, t);
     /* what stood there, and what belonged to it */
     S.builds = S.builds.filter(function (b) { return b.town !== t.id; }); if (Array.isArray(S.beasts)) S.beasts = S.beasts.filter(function (b) { return b.land !== t.id || b.with; });
     for (k in S.ties) { q = S.ties[k]; if (q.a === t.id || q.b === t.id) delete S.ties[k]; else if (q.dig && q.dig.by === t.id) q.dig = null; }
