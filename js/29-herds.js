@@ -688,7 +688,7 @@
   function two(v) { v = Math.round(v * 100); return (v < 10 ? '0' : '') + v; }
   G.packHerds = function (l) {
     return l.map(function (b) {
-      var o = {}, k, v, n = 0; if (Array.isArray(b)) return b; for (k in b) { v = b[k]; if (ROW[k] || v === undefined || v === null || v === 0 || v === '' || (typeof v === 'object' && !Object.keys(v).length)) continue; o[k] = v; n++; }
+      var o = {}, v, n = 0; if (Array.isArray(b)) return b; Object.keys(b).sort().forEach(function (k) { v = b[k]; if (ROW[k] || v === undefined || v === null || v === 0 || v === '' || (typeof v === 'object' && !Object.keys(v).length)) return; o[k] = v; n++; });          // always in the same order, so that a world opened and saved again is the same text
       v = [b.id, KEYS.indexOf(b.k), b.sex === 'm' ? 1 : 0, Math.round(b.born), b.mom, b.dad, b.coat.map(function (c) { return c.join(''); }).join(''), GENES.map(function (g) { return two(b.g[g]); }).join(''), b.town, b.own, b.land, r2(b.x), r2(b.y), STATES.indexOf(b.st), b.trust]; if (n) v.push(o); return v;
     });
   };
