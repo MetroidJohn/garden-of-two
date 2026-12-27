@@ -281,11 +281,12 @@
 
   /* ================================================================ the names under it */
   function name(tr) {
-    var a = A(tr), b = B(tr), w = slots(tr), S = G.S, l, k, s, i, base; w.season = W.season[seasonAt(b)]; if (tr.x) { w.x = tr.x; }
-    k = tr.terms.map(function (q) { return q.k; }).filter(function (q) { return W.name[q]; }); s = tr.terms.filter(function (q) { return q.k === 'wedding'; })[0];
-    if (tr.after) l = W.name.war; else if (!knows(a, 'writing') && !knows(b, 'writing')) l = W.name.hand; else if (tr.why === 'word') l = W.name.word; else l = (G.chance(0.62) && k.length ? W.name[k[0]] : G.chance(0.25) && (tr.by === 'wire' || tr.by === 'phone') ? W.name.wire : W.name.any);
+    var a = A(tr), b = B(tr), w = slots(tr), S = G.S, l, k, s, i, base; w.season = W.season[seasonAt(b)]; if (tr.x) { w.x = tr.x; } w.A = a.name.replace(/^The /, ''); w.B = b.name.replace(/^The /, '');
+    k = tr.terms.map(function (q) { return q.k; }).filter(function (q) { return W.name[q]; }).sort(function (x, y) { return W.weighs.indexOf(x) - W.weighs.indexOf(y); }); s = tr.terms.filter(function (q) { return q.k === 'wedding'; })[0];
+    if (k[0] === 'under') { k = ['under']; i = tr.terms.filter(function (q) { return q.k === 'under'; })[0]; if (i.by === 'b') w.A = w.B; }
+    l = k[0] === 'under' ? W.name.under : tr.after ? (tr.terms.length === 1 && k[0] === 'truce' ? W.name.armistice : W.name.war) : !knows(a, 'writing') && !knows(b, 'writing') ? W.name.hand : tr.why === 'word' ? W.name.word : k.length && k.length < 4 && G.chance(0.72) ? W.name[k[0]] : W.name.any;
     if (s && l === W.name.wedding) { w.x = s.x; w.y = s.y; } function used(n) { return S.treaties.some(function (t) { return t !== tr && t.name === n; }); }
-    for (i = 0; i < 6; i++) { base = K.fill(one('name' + k[0], l), w).replace(/^The /, 'the ').replace(/of the the /, 'of the '); if (!used(base)) return base; } if (l !== W.name.any) for (i = 0; i < 6; i++) { base = K.fill(one('nameany', W.name.any), w).replace(/^The /, 'the '); if (!used(base)) return base; }
+    for (i = 0; i < 6; i++) { base = K.fill(one('name' + k[0], l), w).replace(/^The /, 'the ').replace(/of the the /, 'of the ').replace(/^the the /, 'the '); if (!used(base)) return base; } if (l !== W.name.any) for (i = 0; i < 6; i++) { base = K.fill(one('nameany', W.name.any), w).replace(/^The /, 'the ').replace(/^the the /, 'the '); if (!used(base)) return base; }
     for (i = 2; i < 40; i++) { s = base.replace(/^the /, 'the ' + (['', '', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth '][i] || 'Newest ')); if (!used(s) || i > 6) return s; } return base;
   }
   function span(tr, a, b) { var w = Math.min(wordOf(a), wordOf(b)), n = (4.5 + G.rnd() * 6.5) * (0.45 + w / 110) * (law('promise', a) && law('promise', b) ? 1.25 : 1) * (built(a, 'seal') || stock(a, 'seal') || stock(b, 'seal') ? 1.3 : 1); return Math.round(clamp(n, 2, 20)); }

@@ -1189,13 +1189,13 @@
   }
   function vehicleShade(e) {
     var t = e.trip, img;
-    if (!t || !t.on || t.up > 300 || t.up < 2) return;
+    if (!t || !t.on || t.up > 300 || t.up < 2 || !e.pics) return;
     img = castOf(vehiclePic(e));
     put(img, e.mid + t.x - img.width / 2, e.base + t.y - img.height + 2);
   }
   function drawVehicle(e) {
     var t = e.trip, img;
-    if (t.up > 2000) return;
+    if (t.up > 2000 || !e.pics) return;                                       // no pictures yet: there was no time for them in this frame
     img = vehiclePic(e);
     if (t.up < 2) put(shade(Math.round(img.width * 0.4), 3), e.mid + t.x - Math.round(img.width * 0.4), e.base + t.y - 4);
     put(img, e.mid + t.x - Math.round(img.width / 2), e.base + t.y - t.up - img.height);

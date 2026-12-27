@@ -371,8 +371,10 @@
   /* How long a year takes just now, measured and not promised. */
   function tellPace() {
     if (!clock.pace) { clock.pace = attr(el('span', 'pace-say dim'), 'aria-hidden', 'true'); clock.age.after(clock.pace); }
-    const g = G.game, r = g && g.rate ? g.rate() : 0, s = r > 0 ? 365 / r : 0; put(clock.pace, !s || (g && !g.speed && !g.trip) ? '' : s > 5400 || (G.steps() > 1 && !g.trip) ? 'A day takes ' + time(1 / r) : 'A year takes ' + time(s));
+    const g = G.game, r = g && g.rate ? g.rate() : 0, s = r > 0 ? 365 / r : 0; put(clock.pace, !s || (g && !g.speed && !g.trip) ? '' : G.steps() > 1 && !g.trip ? hourWord() + '. A day takes ' + time(1 / r) : s > 5400 ? 'A day takes ' + time(1 / r) : 'A year takes ' + time(s));
   }
+  /* On a long day one likes to know how far it has come. */
+  function hourWord() { const t = G.S.tick % 480; return t < 14 || t >= G.C.NIGHT ? 'Night' : t < 62 ? 'Early' : t < 150 ? 'Morning' : t < 200 ? 'Noon' : t < G.C.DUSK ? 'Afternoon' : 'Evening'; }
   function time(s) { return s < 2 ? 'a second' : s < 55 ? Math.round(s) + ' seconds' : s < 90 ? 'a minute' : s < 540 ? (Math.round(s / 30) / 2 + ' minutes').replace('.5', '\u00bd') : s < 5400 ? Math.round(s / 60) + ' minutes' : Math.round(s / 3600) + ' hours'; }
   function townInView() { return towns().find(t => t.id === G.focus) || towns()[0] || null; }
   function townOf(p) { return (G.townOf && G.townOf(p)) || towns().find(t => t.id === p.town) || towns()[0] || null; }

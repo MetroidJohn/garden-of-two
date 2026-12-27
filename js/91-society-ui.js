@@ -451,7 +451,7 @@
   function othersPage(t) {
     const S0 = K.towns, lands = el('ul', 'folk-rows'), feel = el('ul', 'deeds'), friends = el('p', 'dim'), league = el('p', 'league'), belong = part('Where they belong', lands, feel, league, friends);
     const fight = el('p', 'war-now'), tired = el('ul', 'votes tired'), fights = el('p', ''), past = el('ul', 'laws'), under = el('p', 'league'), look = button('key', () => K.lookAt(frayIn(t)), icon('ui_war', 1), 'Go to the fight'), warPart = part('War and peace', under, fight, fights, tired, look, past);
-    const ties = el('ul', 'ties'), tiesPart = part('Neighbors', ties), alone = el('p', 'dim', 'They know of nobody else. There is only the horizon.');
+    const ties = el('ul', 'ties'), tiesPart = part('Neighbors', ties), diplo = UI.diploPart ? UI.diploPart(t) : null, alone = el('p', 'dim', 'They know of nobody else. There is only the horizon.');
     const goal = el('p', 'dim'); fight.after(goal);                                        // what a war is about: js/49-scarce.js
     const tell = every(900, () => {
       const S = G.S, r = realmOf(t), l = [], help = (G.allies ? ask(() => G.allies(t), []) : []).map(q => (typeof q === 'object' ? q : town(q))).filter(q => q && q !== t);
@@ -463,7 +463,7 @@
       const inLeague = S.league && S.league.towns.indexOf(t.id) >= 0; show(league, !!inLeague); if (inLeague) put(league, 'Belongs to ' + S.league.name + ' since ' + when(S.league.since) + '.'); show(belong, l.length > 0 || help.length > 0 || !!inLeague);
       tellWar();
       const others = S0().filter(o => o !== t).map(o => ({ o, tie: (S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)] })).filter(q => q.tie).sort((a, b) => b.tie.warmth - a.tie.warmth);
-      show(tiesPart, others.length > 0); show(alone, !others.length && !l.length);
+      show(tiesPart, others.length > 0); show(alone, !others.length && !l.length); if (diplo) diplo.tell();          // treaties, envoys, borders: js/92-diplo-ui.js
       const digs = q => [q.tie.row && G.aboutStuff ? ask(() => G.aboutStuff(q.tie), '') : '', G.digWords ? ask(() => G.digWords(q.tie), '') : ''].filter(Boolean).join(' ');
       keep(ties, others, q => q.o.id, q => { const b = bar(''), word = el('span', 'dim'), row = el('p', 'row-text'), pacts = el('span', 'dim'), think = el('span', 'dim'), art = pic(townArt(q.o), 1), li = el('li', '', button('person', () => openTown(q.o.id), el('span', 'badge', art), el('span', 'words', el('b', 'name', q.o.name), word, b.node, row, pacts, think))); Object.assign(li, { _b: b, _w: word, _r: row, _p: pacts, _a: art, _t: think }); return li; },
         (li, q) => { paint(li._a, ...inBadge(townArt(q.o), UI.flagOf(q.o) ? 1 : 2)); li._b.set(q.tie.warmth / 100); attr(li._b.node, 'data-level', q.tie.closed || q.tie.warmth < 30 ? 'low' : q.tie.row || q.tie.warmth < 50 ? 'mid' : ''); put(li._w, G.tieWord(q.tie)); const far = G.mindsApart ? ask(() => G.mindsApart(t, q.o), 0) : 0; put(li._t, far > 0.2 ? 'They have come to think differently over there.' : far > 0 && far < 0.1 ? 'They think much as people do here.' : ''); show(li._t, far > 0.2 || (far > 0 && far < 0.1)); put(li._r, q.tie.row ? q.tie.row.text : ''); show(li._r, !!q.tie.row); put(li._p, q.tie.pacts.map((p, i) => (i ? lower : String)(G.PACTS[p.id].name)).join(', ')); show(li._p, q.tie.pacts.length > 0); });
@@ -483,7 +483,7 @@
       }
       keep(past, old, q => q.id, q => { const o = town(q.a === t.id ? q.b : q.a), dead = Object.keys(q.lost || {}).reduce((n, k) => n + q.lost[k], 0); return el('li', '', el('b', 'name', G.cap(q.name)), el('span', '', 'Against ' + inText(o ? o.name : 'a town that is gone') + ', year ' + G.date(q.since).year + (G.date(q.until).year > G.date(q.since).year ? ' to ' + G.date(q.until).year : '') + '. ' + (q.fights ? plural(q.fights, 'fight', 'fights') + (dead ? ', ' + plural(dead, 'life', 'lives') + '.' : ', and nobody died.') : 'Nobody ever struck a blow.')), el('span', 'when', q.won ? (q.won === t.id ? 'Won.' : 'Lost.') : 'It ended with a handshake.')); });
     }
-    return { id: 'others', word: 'Others', art: () => signOf('ui_globe', 'ui_land'), node: el('div', '', belong, warPart, tiesPart, alone), tell };
+    return { id: 'others', word: 'Others', art: () => signOf('ui_globe', 'ui_land'), node: el('div', '', belong, warPart, tiesPart, diplo ? diplo.node : null, alone), tell };
   }
 
   /* ---------------------------------------------------------------- the past: how they came to be who they are */

@@ -135,7 +135,7 @@
     if (y !== 'woe' && y !== 'water' && /\b(carry|fetch|bring)ing (the |some )?water\b/i.test(l)) return put(12, 'fetch_water');
     if (!at && s) { if (y === 'eat' && p.need.food < 80) put(2, 'hungry'); else if (y === 'drink' && p.need.water < 72) put(2, 'thirsty'); else if (y === 'sleep') put(2, 'tired'); }          // on their way to supper, to the river or to bed
     if (y === 'gather' || y === 'dig') {
-      id = s && s[0] === 'pick' ? s[2] : act.gain && act.gain.id; if (!id || !at) return;
+      id = s && s[0] === 'pick' ? s[2] : act.gain && act.gain.id; if (!id || !at || s[0] === 'way') return;
       if (y === 'dig' || ORE[id] || /^Deep in/.test(l)) put(12, 'mine'); else if (WOOD[id]) put(12, 'chop'); else if (ROCK[id]) put(12, 'pick_stone'); else if (SOIL[id]) put(12, 'dig'); else if (id === 'stick' || id === 'resin') put(11, 'pick_wood'); else if (PLANTS[id]) put(7, 'flowers'); else if (id === 'wax' || id === 'honey') put(12, 'bees');
       else if (id === 'fish') { put(11, 'fish'); if ((act.spent || 0) > 18 && !p.carry) put(9, 'fish_none'); } else if (id === 'root') { put(6, 'dig'); put(8, 'pick_food', food(id)); } else if (G.RAW[id] && G.RAW[id].food && (o = food(id))) put(12, 'pick_food', o); else if (id === 'grain') put(10, 'harvest');
       return;

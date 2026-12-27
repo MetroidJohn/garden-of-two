@@ -194,7 +194,7 @@
     if (!t) t = S.ties[k] = { a: Math.min(a.id, b.id), b: Math.max(a.id, b.id), warmth: warmth || 55, met: 0, trades: 0, pacts: [], row: null, closed: false, next: S.tick + C.DAY * 6 };
     return t;
   };
-  function has(tie, id) { return tie.pacts.some(function (p) { return p.id === id; }); }
+  function has(tie, id) { return !!tie && tie.pacts.some(function (p) { return p.id === id; }); }          // two towns that have never heard of each other have no tie, and have promised nothing
   function warm(tie, n) { if (n > 0 && G.warmRoom) n *= G.warmRoom(tie); tie.warmth = Math.round(G.clamp(tie.warmth + n, 0, 100) * 10) / 10; }
   var ROWS = {
     cause: { text: 'Somebody in {a} has been saying it for a long time: {b} has it coming. By now {b} has heard about it.', end: 'In {a} nobody remembers who had begun it. In {b} they do, but they are too polite to say.', deep: 0.5, when: function () { return false; } },
