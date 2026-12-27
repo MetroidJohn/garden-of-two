@@ -274,20 +274,28 @@
 
   /* ================================================================ what they see, and the names they give it */
   var KIND = { 3: 'desert', 7: 'mountains', 10: 'ice', 11: 'steppe', 12: 'jungle', 2: 'forest', 1: 'plain' };
-  var CALL = {
-    sea: ['the Loud Water', 'the Wide Blue', 'the Salt Fields', 'the Moving Hills', 'the Water With No Other Side', 'the Gray Mother'], desert: ['the Long Yellow', 'the Sea of Dust', 'the Thirsty Country', 'the Singing Sands', 'the Empty Plate'],
-    mountains: ['the Broken Teeth', 'the Old Grandfathers', 'the White Shoulders', 'the Cloud Catchers', 'the Wall of Morning'], ice: ['the White End', 'the Quiet White', 'the Land of No Shadows', 'the Cold Mirror'],
-    steppe: ['the Cracked Table', 'the Wide Yellow', 'the Windward Plain', 'the Land of Far Horizons'], jungle: ['the Green Dark', 'the Dripping Wood', 'the Thousand Voices', 'the Steaming Garden'], forest: ['the Deep Wood', 'the Owl Country', 'the Wood of Mosses', 'the Long Shade', 'the Pine Sea'],
-    plain: ['the Golden Reach', 'the Skylark Fields', 'the Honey Plain', 'the Sleeping Meadows'], shore: ['the Far Side', 'the Second Shore', 'Landfall', 'the Morning Coast', 'the Unlooked-for Land', 'the Edge of Everything']
-  };
+  var MOST = { sea: 6, desert: 5, mountains: 5, ice: 4, steppe: 4, jungle: 4, forest: 5, plain: 4, shore: 6 };          // of one kind, that anybody bothers to name. The names themselves: js/28-names.js
+  /* One after the other: the second sea is not told like the first. js/49-goals.js looks for the salt, for the other side and for the mountains. */
   var SAID = {
-    sea: '{n} came to water with no other side. It tastes of salt and never stops moving. They call it {c}.', desert: '{n} found a country of nothing but sand, and named it {c}.', mountains: '{n} stood under mountains that keep their snow all summer. They call them {c}.',
-    ice: '{n} walked until the ground itself was ice. They named it {c} and turned back with blue fingers.', steppe: '{n} crossed a dry, wide country where the ground cracks like an old pot. It is {c} now.', jungle: '{n} found a forest so thick that noon is green. They call it {c}.',
-    forest: '{n} walked for days under trees and named them {c}.', plain: '{n} found grass that reaches to the sky on every side, and called it {c}.', shore: '{n} stepped ashore on a land nobody at home knew was there. They named it {c}.'
+    sea: ['{n} came to water with no other side. It tastes of salt and never stops moving. They call it {c}.', '{n} heard it for half a day before they saw it: water, and behind it more water, with no other side. Its name is {c} now.', 'The land simply stopped, and {n} stood in front of a great deal of salt water, with wet shoes. They have named it {c}.'],
+    desert: ['{n} found a country of nothing but sand, and named it {c}.', 'Behind the last bush {n} found sand, and behind the sand there was more of it. They call it {c}.', '{n} walked for two days without seeing anything that had leaves. It is all sand out there, and its name is {c}.'],
+    mountains: ['{n} stood under mountains that keep their snow all summer. The name they brought home for them is {c}.', '{n} wanted to know what is behind the hills. It was mountains, and behind those were bigger ones. They call the place {c}.', '{n} looked up until it hurt. Such mountains need a name, and theirs is {c}.'],
+    ice: ['{n} walked until the ground itself was ice, and turned back with blue fingers. They named it {c}.', 'It was so cold where {n} had been that the soup had to be carried in pieces. They have named the place {c}.', '{n} came to a country where nothing grows and nothing melts, and where one can hear the snow think. They call it {c}.'],
+    steppe: ['{n} crossed a dry, wide country where the ground cracks like an old pot. They call it {c}.', '{n} came through a country that belongs to the grass and the sky, half each, and where a tree is only a rumor. They call it {c}.', 'For days {n} met nobody but the wind. That dry, wide country is called {c} now.'],
+    jungle: ['{n} found a forest so thick that noon is green. They call it {c}.', '{n} needed a whole day for a distance that one can throw a stone, so thick is the forest there. They have named it {c}.', 'Where {n} went, it rains from the leaves even when it does not rain. That forest is called {c} now.'],
+    forest: ['{n} walked for days, and there were trees all the way. They call it {c}.', '{n} went into a wood one morning and came out of it three days later. It has a name now: {c}.', '{n} tried to count the trees and gave up before noon. They have named all of it {c}.'],
+    plain: ['{n} found grass that reaches to the sky on every side, and called it {c}.', '{n} came over a hill and saw grass, no end to it, and a great many birds that were in no hurry. They call it {c}.', '{n} lay down in the grass for a moment and woke up in the evening. A place like that ought to have a name, and now it has one: {c}.'],
+    shore: ['{n} stepped ashore on a land nobody at home knew was there. They named it {c}.', 'There was land after all. {n} waded ashore, sat down, and waited for the ground to stop moving. They named it {c}.', '{n} had seen nothing but water for so long that they said good morning to the first tree. The land over there is called {c} now.']
   };
   var A = { sea: 'the sea', desert: 'sand without end', mountains: 'mountains that keep their snow', ice: 'a land made of ice', steppe: 'a wide dry country', jungle: 'a forest as thick as soup', forest: 'woods that go on for days', plain: 'grass up to the sky', shore: 'a land across the water' };
+  /* Where the name comes from, now and then. {p}: the one it is called after. */
+  var WHY = { way: ['It is a long story, and most of it is true.', 'Something had happened on the way there.', 'Whoever was there knows why.', 'At home they had to explain that.'], who: ['{p} had nothing against it.', 'It was not {p} who suggested it, says {p}.', '{p} has mentioned it twice since.'], word: ['Nobody can say where the word came from.', 'It does not mean anything yet.', 'They tried out a few words, and this one stayed.', 'It is a word for this and for nothing else.'],
+    days: ['They had counted.', 'That is how far it is from home.'], beast: ['It had been standing there, looking at them.', 'They had company there.'] };
+  function why(q, n) { var l = WHY[q.how]; return l && G.hash(n, 3, 29) < 0.5 ? ' ' + l[Math.floor(G.hash(n, 4, 29) * l.length)].replace(/\{p\}/g, q.p || 'Nobody') : ''; }
+  /* Days on foot from the town they come from. */
+  function daysFrom(t) { var h = G.byId(G.S.towns, t.home), c = h && campOf(h); return c ? Math.round(P.dist(c.x, c.y, t.x, t.y) / P.STEP) : 0; }
   function notice(t) {
-    var S = G.S, k = G.landAt(t.x, t.y, 8), kind = null, near, name, pool, i, x, y, c;
+    var S = G.S, k = G.landAt(t.x, t.y, 8), kind = null, near, called, who, i, x, y, c;
     if (t.sea) return;
     if (t.anchor && !t.told) { t.told = true; kind = 'shore'; }
     else {
@@ -296,12 +304,11 @@
     }
     if (!kind) return;
     near = S.lands.some(function (l) { return l.kind === kind && P.dist(l.x, l.y, t.x, t.y) < (kind === 'sea' ? 2600 : 1100); }); if (near) return;
-    c = S.lands.filter(function (l) { return l.kind === kind; }).length; if (c > 5) return;
-    pool = CALL[kind].filter(function (n) { return !S.lands.some(function (l) { return l.name.toLowerCase() === n.toLowerCase(); }); }); if (!pool.length) return;
-    name = G.pick(pool);
-    var land = { id: G.id(), name: G.cap(name), x: t.x, y: t.y, tick: S.tick, by: crewOf(t).map(function (p) { return p.name; }), kind: kind };
+    c = S.lands.filter(function (l) { return l.kind === kind; }).length; if (c >= MOST[kind]) return;
+    who = crewOf(t).map(function (p) { return p.name; }); called = G.naming.land(kind, who, G.rnd(), t.anchor ? 0 : daysFrom(t));
+    var land = { id: G.id(), name: G.cap(called.name), x: t.x, y: t.y, tick: S.tick, by: who, kind: kind };
     S.lands.push(land); t.news.push(A[kind]);
-    G.log('discover', SAID[kind].replace('{n}', names(t)).replace('{c}', name), { who: t.crew, big: c === 0 });
+    G.log('discover', SAID[kind][c % 3].replace('{n}', names(t)).replace('{c}', called.name) + why(called, land.id), { who: t.crew, big: c === 0 });
     G.emit('discover', { land: land });
   }
 
@@ -449,15 +456,11 @@
     for (k in t.cargo) inTown(town, function () { G.addStock(k, t.cargo[k]); });
     G.S.trips.splice(G.S.trips.indexOf(t), 1); if (G.movedIn) G.movedIn(t, town, crew); G.emit('voyage', { ship: t, what: 'home' });
   }
-  var NAMES = {
-    sea: ['Gullhaven', 'Saltmeadow', 'Longshore', 'Driftwood Bay', 'Seaholly', 'Foamlight', 'Kelpmouth', 'Shellstrand', 'Whalesong', 'Ebbstead', 'Netmender', 'Saltlantern', 'Anchor Rest', 'Tidewick', 'Pearlhook'], woods: ['Hazelbank', 'Owlwood', 'Mossgate', 'Oakhollow', 'Fernhill', 'Acornstead', 'Badgerholt', 'Pinewhistle', 'Deerleap', 'Elderbough', 'Mushroom Dell', 'Barkhaven', 'Thistlegate', 'Woodlark'], water: ['Reedwater', 'Otterbend', 'Willowford', 'Heronsmere', 'Stillwater', 'Duckfall', 'Lilybank', 'Threefords', 'Eelbrook', 'Mistpool', 'Damselfly', 'Pebblebrook', 'Trout Ladder', 'Kingfisher'],
-    warm: ['Greenhollow', 'Figgrove', 'Sunfall', 'Amberfield', 'Lizard Rock', 'Datewell', 'Palmshade', 'Cricketsong', 'Honeydune', 'Long Noon', 'Melonfield', 'Goldsand', 'Parrot Tree', 'Firefly'], open: ['Highgrass', 'Larkfield', 'Windhollow', 'Farlight', 'Goldmead', 'Newhearth', 'Clovermeet', 'Haywick', 'Quailrun', 'Bellmeadow', 'Wideacre', 'Kitewind', 'Morrowfield', 'Firstlight', 'Poppyfield', 'Lanternfield', 'Evenmead', 'Swallowtail', 'Crossways'], hill: ['Stonyford', 'Clayhill', 'Graywall', 'Ramsden', 'Flintmoor', 'Goatstep', 'Echo Rock', 'Cairnfold', 'Slatehollow', 'Rookstone', 'Thunderledge', 'Copperfold', 'Boulderwick', 'Marmot Hill']
-  };
   function settle(t) {
-    var S = G.S, g = t.goal, l = P.piece(g.cx, g.cy), town, map, x, y, k, i, n = {}, kind, pool, crew = crewOf(t), home = G.town(t.home), b, old, called;
+    var S = G.S, g = t.goal, l = P.piece(g.cx, g.cy), town, map, x, y, k, i, n = {}, kind, crew = crewOf(t), home = G.town(t.home), b, old, called;
     for (y = g.ly - 18; y <= g.ly + 18; y++) for (x = g.lx - 18; x <= g.lx + 18; x++) { k = l.beyond(x, y); n[k] = (n[k] || 0) + 1; }
     kind = waterBy(g.x, g.y, 60) ? 'sea' : (n[12] || 0) > 260 || Math.abs(P.lat(g.y)) < 0.3 ? 'warm' : (n[2] || 0) > 420 ? 'woods' : (n[4] || 0) + (n[7] || 0) > 200 ? 'hill' : (n[5] || 0) + (n[6] || 0) > 240 ? 'water' : 'open';
-    old = G.ruinOf ? G.ruinOf(g.cx, g.cy) : null; pool = NAMES[kind].concat(NAMES.open).filter(function (q) { return !S.towns.some(function (o) { return o.name === q; }); }); called = G.townName ? G.townName(kind, t, home, old) : { name: pool[0] ? G.pick(pool.slice(0, 8)) : 'New ' + home.name.replace(/^(The|New) /, '') };
+    old = G.ruinOf ? G.ruinOf(g.cx, g.cy) : null; called = G.townName ? G.townName(kind, t, home, old) : G.naming.town(kind, { home: home.name }, G.rnd());
     map = { w: l.w, h: l.h, t: l.t.slice(), seen: new Uint8Array(l.w * l.h), wear: new Uint8Array(l.w * l.h), camp: { x: g.lx, y: g.ly }, garden: { x: g.lx, y: g.ly, rx: 7, ry: 5 }, bridgeSpot: null, gates: [], fords: [], due: [], cx: g.cx, cy: g.cy };
     town = G.newTown(called.name, map.camp, {}, []);
     town.cx = g.cx; town.cy = g.cy; town.from = home.id; town.founders = t.crew.slice(0, 4); town.map = map; town.animals = [];
@@ -563,7 +566,7 @@
     else if (step === N + 2) { if (G.partings) return; t = S.towns.slice().sort(function (a, b) { return size(b) - size(a); }); t = t[G.chance(0.6) ? 0 : G.int(0, Math.min(t.length, 6) - 1)]; if ((G.seasonOf ? G.seasonOf(t) : d.season) !== 3) leave(t); }          // mostly the largest, now and then another one that has seen a good place
     else if (N > 1) for (n = Math.ceil(Math.pow(many(), 0.7) / 4); n > 0; n--) trade();
   };
-  G._voyage = { campOf: campOf, goalOf: goalOf, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle };          // for js/49-yonder.js
+  G._voyage = { campOf: campOf, goalOf: goalOf, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle, notice: notice, said: SAID, why: WHY };          // for js/49-yonder.js
   /* Words for the panels. */
   G.tripName = function (t) { return t.title; };
   G.tripDoing = function (t) {
