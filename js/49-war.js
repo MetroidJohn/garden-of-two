@@ -410,7 +410,7 @@
   }
   /* A band is home again. */
   G.bandHome = function (t) {
-    var home = G.town(t.home), crew = crewOf(t), f = t.fight, gone = f ? f.dead.filter(function (d) { return d.side === 'a'; }) : [];
+    var home = G.town(t.home), crew = crewOf(t), f = t.fight, gone = f ? f.dead.filter(function (d) { return d.side === 'a'; }).concat((f.held || []).map(function (n) { return { name: n }; })) : [];          // held: js/50-diplomacy.js
     crew.forEach(function (p) { disarm(p); p.took = undefined; });          // whatever they still had in their hands hangs on the wall by now
     if (G.fieldHome && G.fieldHome(t)) return;                                   // they had gone to meet somebody, or never got to where they were going: js/49-meeting.js
     if (G.friendsBack && G.friendsBack(t)) return;

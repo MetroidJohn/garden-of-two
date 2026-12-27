@@ -8,7 +8,7 @@
    people with the same numbers.
 
    Saved, all plain data:
-     S.battles    [{id, name, war: its id, what: the name of the war, a: the town that marches, b: the town it marches on, by: the town that has come to meet them, x, y: place on the planet, place: {k, v: how good, near: town id},
+     S.battles    [{id, name, war: its id, what: the name of the war, a: the town that marches, b: the town it marches on, by: the town that has come to meet them, towns: [ids] all who have, x, y: place on the planet, place: {k, v: how good, near: town id},
                     way: 'there' | 'home', chose: 'd' if those who came out were there first, talk: they came with empty hands, bars: it is about their land, st: 'seen' | 'words' | 'night' | 'blows' | 'over', since,
                     next: tick of the next step, round, how: one of W.how in the words, won: 'a' | 'd' | null, over: tick, text, story: [{t, text}], left, gave: {item: n}, down: [ids],
                     sides: {a, d: {n, trips: [ids], ids: [people], names, dead, hurt, held: [names], drop: {item: n}}}, hp: {person: strength}, arms: {person: {w, s, h, p}}}]
@@ -48,7 +48,7 @@
   function emit(what, o) { G.emit('field', Object.assign({ what: what }, o)); }
   function main(t) { return t.why === 'war' && !!t.word && t.word.k === 'war' && !t.word.side && !t.word.hurt; }          // the band a war sends out, and not those who come along
   function coming(t) { return t.st === 'out' ? !t.wait : t.st === 'gather'; }          // not there yet, and perhaps not even gone
-  function armsOf(l) { return K.war.plural(l[0] && l[0].armed ? l[0].armed.w : 'stick'); }
+  function armsOf(l, t) { return l[0] && l[0].armed ? K.war.plural(l[0].armed.w) : t ? K.war.armsWord(t) : K.war.plural('stick'); }          // t: where they are still taking it from the wall
   function where(k) { var p = W.place[k]; return { at: p.at, At: G.cap(p.at), to: p.to, the: p.the, say: p.say }; }
 
   /* ================================================================ whose side somebody is on */
@@ -156,7 +156,9 @@
   function first(t, k) { var e = t.eyes || (t.eyes = {}); if (e[k]) return false; e[k] = 1; return true; }
   function anybody(c) { var l = K.adults(c).filter(function (p) { return !p.sick && !p.leaving; }); return l.length ? G.pick(l) : null; }
   function tower(c) { return inTown(c, function () { return G.built('watchtower').length + G.built('tower_w').length + G.built('tower_s').length > 0; }); }
-  function sight(c, dark) { return tower(c) ? 235 : dark && G.law('watch', c) ? 130 : 86; }          // from the camp, in tiles
+  /* How far from the camp somebody sees them, in tiles: from a tower, whoever is awake at night, or else those who are out in the fields and in the woods of their land. home: it is about the town they are marching on, and
+     there everybody stays close to the houses now. */
+  function sight(c, dark, home) { return tower(c) ? 235 : dark && G.law('watch', c) ? 130 : home ? 0 : clamp(G.lands.reach(c) * 0.62, 80, 160); }
   /* Every few steps of a band: who is looking. */
   function eyes(t) {
     var S = G.S, a = town(t.home), b = town(t.to), air = AIR[t.over] || 1, dark = G.darkness() > 0.6, see = (dark ? (t.camp ? 26 : 5) : 18) * air, l = S.trips, i, q; if (!a || !b) return;
@@ -165,7 +167,7 @@
       if (gap(t, q) <= see * (q.word && q.word.k === 'scout' ? 2.7 : 1) && first(t, 't' + q.id)) spotted(q, t, a, b);
     }
     S.towns.forEach(function (c) {
-      var k = (t.st === 'back' ? 'b' : '') + c.id, d; if (c === a || (t.eyes && t.eyes[k])) return; d = gap(t, campOf(c)); if (d > 240 || d > sight(c, dark) * (dark ? (t.camp ? 0.8 : 0.3) : 1) * air) return;
+      var k = (t.st === 'back' ? 'b' : '') + c.id, d; if (c === a || (t.eyes && t.eyes[k])) return; d = gap(t, campOf(c)); if (d > 240 || d > sight(c, dark, c === b && t.st === 'out') * (dark ? (t.camp ? 0.8 : 0.3) : 1) * air) return;
       first(t, k); if (G.chance(0.9)) passing(c, t, a, b, dark);
     });
     /* From the telegraph on there is a wire along every road, and somebody beside it. */
@@ -175,13 +177,13 @@
   function spotted(q, t, a, b) {
     var h = town(q.home), p = crewOf(q)[0], scout = q.word && q.word.k === 'scout', to, at; if (!h || !p || h === a || leans(h, b, a) < 0) return; to = q.home !== b.id && q.to === b.id && q.st === 'out' ? b : leans(h, b, a) > 0 ? h : null; if (!to) return;
     q.warn = { trip: t.id, to: to.id }; if (to !== h || q.st === 'back') return; at = q.to && town(q.to); goHome(q); q.title = names(crewOf(q)) + ', running home';
-    if (at && !scout) tell('war', fill(one('sees', W.sees), { p: p.name, to: low(at), a: low(a), n: K.count(t.crew.length), arms: armsOf(crewOf(t)) }), q.crew); emit('seen', { trip: t, by: q, town: h });
+    if (at && !scout) tell('war', fill(one('sees', W.sees), { p: p.name, t: low(at), a: low(a), n: K.count(t.crew.length), arms: armsOf(crewOf(t)) }), q.crew); emit('seen', { trip: t, by: q, town: h });
   }
   /* They walk past a town, or toward the one with the tower. */
   function passing(c, t, a, b, dark) {
     var side = leans(c, b, a), p = anybody(c); if (!p) return;
     if (t.st === 'back') { if (side > 0 && c !== b && bound(c, b) && booty(t)) block(c, t, 'cross'); return; }
-    if (c === b) { if (sight(c, dark) > 100) hear(t, b, tower(c) ? 'tower' : 'watch', G.S.tick + 3, p.name); return; }
+    if (c === b) { hear(t, b, tower(c) ? 'tower' : 'watch', G.S.tick + 3, p.name); return; }
     if (side > 0) { passOn(c, t, a, b, p); if (bound(c, b)) block(c, t, 'cross'); } else if (!side && refuses(c, a)) block(c, t, 'bars');
   }
   /* A town has seen them, and tells the one they are marching on. */
@@ -231,7 +233,7 @@
   function walls(c) { return inTown(c, function () { return Math.min(6, G.built('palisade').length) + (G.wallOf ? G.wallOf(c) : 0) + G.built('cannon').length * 3; }); }
   function newsOf(t, b, q) {
     var k = q.how, from = town(q.from), p = q.by || (anybody(b) || { name: 'somebody' }).name; if (k === 'town' && !from) k = 'eye';
-    return tell('war', fill(one('news' + k, W.news[k]), { p: p, a: low(town(t.home)), b: low(b), c: from ? low(from) : 'the next town', n: K.count(q.n), arms: armsOf(crewOf(t)) }), t.crew);
+    return tell('war', fill(one('news' + k, W.news[k]), { p: p, a: low(town(t.home)), b: low(b), c: from ? low(from) : 'the next town', n: K.count(q.n), arms: armsOf(crewOf(t), town(t.home)) }), t.crew);
   }
   function learned(t, c, q) {
     var a = town(t.home), b = town(t.to), p; if (!coming(t) || !a || !b || !crewOf(t).length) { q.did = 'late'; return; }
@@ -242,7 +244,7 @@
   function council(t, c, q, lag) {
     var tie = warTie(t.word.war), w = tie && tie.war, l = track(t, 3), a = town(t.home), mine, n = q.n, wall, wish = tacticOf(c), h = K.headOf(c), best, x, o, v, crew, m, kind, been;
     if (!w || !l.length) { q.did = 'late'; return; } best = options(t, c, lag, l)[0]; mine = able(c); wall = walls(c); t.awaited = 1;
-    o = { a: low(a), b: low(c), c: low(c), who: names(crewOf(t)), h: h ? h.name : 'somebody', n: K.count(n), arms: armsOf(crewOf(t)), arms2: K.war.armsWord(c) };
+    o = { a: low(a), b: low(c), c: low(c), who: names(crewOf(t)), h: h ? h.name : 'somebody', n: K.count(n), arms: armsOf(crewOf(t), a), arms2: K.war.armsWord(c) };
     if (!best) { q.did = 'late'; if (slow()) tell('war', fill(one('late', W.late), o)); return; }
     /* Somebody could simply ask them. */
     x = clamp(0.03 + (K.kind(c) - 0.5) * 0.42 + (w.tired[c.id] || 0) / 480 + (G.hearts(c, 'peace') ? 0.4 : 0) + (mine.length < n ? 0.08 : 0) - (G.hearts(c, 'war') ? 0.2 : 0) - (wish ? 0.4 : 0), 0, 0.6);
@@ -339,11 +341,18 @@
     var c = town(t.to), a = town(t.home), f = t.fight, n = t.crew.length, w, h, mine, ride, l, i, v, p, crew, q, o; if (!c || !a || !warTie(t.word.war) || !booty(t)) return; w = tacticOf(c); h = K.headOf(c);
     mine = able(c).filter(function (p) { return f.hp[p.id] !== 0; }); if (mine.length < 3 || mine.length < n * 0.7) return; ride = horses(c) * 2 >= Math.min(n, mine.length);
     if (!G._realms.ask(c, function (p) { return -0.3 + clamp((mine.length / n - 1) * 0.35, -0.2, 0.3) + p.trait.hardy * 0.5 - p.trait.careful * 0.3 + (ride ? 0.25 : 0) + (!w ? 0 : w.k === 'home' ? 0.8 : w.k === 'wall' ? -0.4 : 0) - (G.hearts(c, 'peace') ? 0.4 : 0) + G.range(-0.24, 0.24); }).ok) return;
-    l = track(t, 4); v = stride(c, t.home) * (ride ? 2 : 1); for (i = 0; i < l.length; i++) if (after(G.S.tick + ready(), l[i].n / v) <= l[i].at) break; if (i >= l.length && !(w && w.k === 'home')) return;          // they would be home before anybody could catch up
-    i = i < l.length ? Math.min(l.length - 1, i + 6 + Math.round(i * 0.12)) : Math.floor(l.length * 0.6); p = l[i]; if (!p || p.sea || p.k !== t.leg || l[l.length - 1].n - p.n < 24) return;
+    l = track(t, 4); i = catchUp(l, G.S.tick + ready(), 0, stride(c, t.home) * (ride ? 2 : 1)); if (i < 0) { if (!(w && w.k === 'home')) return; i = Math.floor(l.length * 0.6); } p = l[i]; if (!p || p.sea || p.k !== t.leg) return;          // they would be home before anybody could catch up, but somebody has dreamed of it
     crew = pickOut(c, n).filter(function (p) { return mine.indexOf(p) >= 0; }); if (crew.length < 3) return; q = { k: lieAt(p.x, p.y), v: 0, p: { x: p.x, y: p.y, k: p.k, i: p.i }, at: Math.round(p.at) };
     o = { c: low(c), b: low(c), a: low(a), who: names(crewOf(t)), them: names(crew), h: h ? h.name : 'Somebody' }; if (!slow()) { tell('war', fill(one('chase', W.chase), o), ids(crew)); atOnce(t, c, crew, q, {}); return; }
     v = legOf(t.legs[t.leg].pts.slice(0, (p.i + 1) * 2).concat([p.x, p.y])); q = send(t, c, crew, q, { home: 1 }, { k: 'walk', exit: { x: t.exit.x, y: t.exit.y, w: 1, h: 1 }, legs: [v], len: v.len }); if (q) emit('out', { trip: q, foe: t, town: c, chase: true, text: tell('war', fill(one('chase', W.chase), o), ids(crew), true) });          // the same way as they went
+  }
+
+  /* Where along their track somebody has caught up with them, and a little farther, who begins at that tick, is so many tiles behind, and walks so fast. -1: they are home before that. */
+  function catchUp(l, from, behind, v) { var i, end = l[l.length - 1]; for (i = 0; i < l.length; i++) if (!l[i].sea && after(from, (behind + l[i].n) / v) <= l[i].at) break; i += 6 + Math.round(i * 0.12); return end && i < l.length && end.n - l[i].n >= 24 ? i : -1; }
+  /* They have come to where they thought that they would have caught them, and see nothing but footprints. If it is not too far, they go on. */
+  function keepOn(t, q) {
+    var l = track(q, 4), was = t.legs[0].pts, pts = q.legs[0].pts, behind = lengthOf(pts.slice(0, (q.i + 1) * 2).concat([q.x, q.y])) - lengthOf(was), i; if (t.legs.length > 1 || q.leg || behind < 0) return false; i = catchUp(l, G.S.tick, behind, speed(t, false)); if (i < 0) return false;
+    t.i = was.length / 2 - 2; t.leg = 0; t.legs = [legOf(pts.slice(0, (l[i].i + 1) * 2).concat([l[i].x, l[i].y]))]; t.goal = { x: l[i].x, y: l[i].y }; t.spot = { k: lieAt(l[i].x, l[i].y), v: 0, x: l[i].x, y: l[i].y }; t.due = Math.round(l[i].at); return true;
   }
 
   /* ================================================================ every step, for every band
@@ -360,7 +369,7 @@
   function gone(t, q) { return !q || !warTie(t.word.war) || (t.word.home ? q.st !== 'back' || !!q.inn || !booty(q) : !coming(q)); }
   /* js/49-war.js: a band has come to the end of its way. The place where they mean to wait is one, too. */
   G.atPlace = function (t) {
-    if (!t.word || t.word.k !== 'meet') return false; if (t.chase) { delete t.chase; goHome(t); return true; }
+    var q; if (!t.word || t.word.k !== 'meet') return false; if (t.chase) { delete t.chase; goHome(t); return true; } q = trip(t.word.trip); if (t.word.home && !gone(t, q) && keepOn(t, q)) return true;
     t.st = 'stay'; t.wait = false; t.sat = G.S.tick; t.until = t.word.home ? G.S.tick + DAY * 0.3 : Math.max(G.S.tick + DAY * 0.3, (t.due || 0) + DAY * 0.6); emit('wait', { trip: t, town: town(t.home) }); return true;
   };
   /* Those who come from the side aim at a point ahead of them, and look again now and then whether they still get there first. */
@@ -403,9 +412,10 @@
   /* ================================================================ they stand across from each other */
   function side(l, trips) { return { n: l.length, trips: trips, ids: ids(l), names: l.map(function (p) { return p.name; }), dead: [], hurt: [], held: [], drop: {} }; }
   function make(t, c, k, v, sa, sd) {
-    var S = G.S, w = warTie(t.word.war).war, b = town(t.to), i, near = b, bd = 1e9, x;
+    var S = G.S, w = warTie(t.word.war).war, b = town(t.to), i, near = b, bd = 1e9, x, all = [c.id];
+    sd.ids.map(person).forEach(function (p) { if (all.indexOf(p.town) < 0) all.push(p.town); });
     S.towns.forEach(function (o) { var d = gap(t, campOf(o)) - (o === b ? 30 : 0); if (d < bd) { bd = d; near = o; } });
-    x = { id: G.id(), name: null, war: w.id, what: w.name, a: t.home, b: b.id, by: c.id, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, place: { k: k, v: v, near: near.id }, way: t.st === 'back' ? 'home' : 'there', chose: null, st: 'seen', since: S.tick, next: S.tick + 6, round: 0, how: null, won: null, sides: { a: sa, d: sd }, hp: {}, arms: {} };
+    x = { id: G.id(), name: null, war: w.id, what: w.name, a: t.home, b: b.id, by: c.id, towns: all, x: Math.round(t.x * 10) / 10, y: Math.round(t.y * 10) / 10, place: { k: k, v: v, near: near.id }, way: t.st === 'back' ? 'home' : 'there', chose: null, st: 'seen', since: S.tick, next: S.tick + 6, round: 0, how: null, won: null, sides: { a: sa, d: sd }, hp: {}, arms: {} };
     count0(w, c); ['a', 'd'].forEach(function (s) { x.sides[s].ids.forEach(function (id) { arm(x, person(id), null, t); }); });
     (S.battles = S.battles || []).push(x); for (i = 0; S.battles.length > 30 && i < S.battles.length; i++) if (S.battles[i].st === 'over') S.battles.splice(i--, 1); return x;
   }
@@ -422,8 +432,8 @@
   function up(b, s) { return b.sides[s].ids.map(person).filter(function (p) { return p && b.hp[p.id] > 0; }); }
   /* What everybody and everything is called in the sentences about it. */
   function slots(b, o) {
-    var a = town(b.a), d = town(b.b), c = town(b.by), w = b.arms[b.sides.a.ids[0]], l = b.sides.a.ids.map(person).filter(Boolean), m = b.sides.d.ids.map(person).filter(Boolean);
-    return Object.assign(where(b.place.k), { a: a ? low(a) : 'the others', b: d ? low(d) : 'the town', c: c ? low(c) : 'the others', n: K.count(b.sides.a.n), m: K.count(b.sides.d.n), who: l.length ? names(l) : some(b.sides.a.names), them: m.length ? names(m) : some(b.sides.d.names), p: b.kin || b.sides.a.names[0], q: b.sides.d.names[0], arms: K.war.plural(w ? w.w : 'stick'), arms1: w && w.w !== 'stick' ? 'the ' + String(G.nameOf(w.w)).toLowerCase() : 'the stick' }, o);
+    var a = town(b.a), d = town(b.b), c = b.towns.map(town).filter(Boolean).map(low), w = b.arms[b.sides.a.ids[0]], l = b.sides.a.ids.map(person).filter(Boolean), m = b.sides.d.ids.map(person).filter(Boolean);
+    return Object.assign(where(b.place.k), { a: a ? low(a) : 'the others', b: d ? low(d) : 'the town', c: G.list(c) || 'the others', n: K.count(b.sides.a.n), m: K.count(b.sides.d.n), who: l.length ? names(l) : some(b.sides.a.names), them: m.length ? names(m) : some(b.sides.d.names), p: b.kin || b.sides.a.names[0], q: b.sides.d.names[0], arms: K.war.plural(w ? w.w : 'stick'), arms1: w && w.w !== 'stick' ? 'the ' + String(G.nameOf(w.w)).toLowerCase() : 'the stick' }, o);
   }
   function say(b, s, o, big, kind) { var text = tell(kind || 'war', fill(s, slots(b, o)), b.sides.a.ids.concat(b.sides.d.ids), big); (b.story = b.story || []).push({ t: G.S.tick, text: text }); return text; }
 
@@ -512,7 +522,7 @@
       else { K.war.tire(w, A, ON[how] ? 1 : 6); K.war.tire(w, B, 1); } if (!ON[how] && !home) { w.next = Math.max(w.next, pause(G.range(5, 9), 0.5)); w.turn = B.id; }
       if (blows) b.sides.a.ids.concat(b.sides.d.ids).map(person).forEach(function (p) { if (!p) return; if ((p.fought || NONE).indexOf(w.name) < 0) (p.fought = p.fought || []).push(w.name); p.need.joy = Math.max(6, p.need.joy - 12); G.bother(p, 'rest', 10); if (G.chance(0.3)) G.noteFeeling(p, 'war', 'ui_war', fill(G.pick(W.feels), where(b.place.k))); });
     }
-    if (D !== B && how !== 'peace') { K.warm(G.tie(D, A), b.bars ? -8 : -12); if (!b.bars) { K.warm(G.tie(D, B), 7); G.tie(D, B).stood = { by: D.id, tick: S.tick, war: b.what }; } }
+    if (how !== 'peace') b.towns.map(town).forEach(function (c) { if (!c || c === B || c === A) return; K.warm(G.tie(c, A), b.bars ? -8 : -12); if (b.bars) return; K.warm(G.tie(c, B), 7); G.tie(c, B).stood = { by: c.id, tick: S.tick, war: b.what }; });          // who has stood by whom
     /* and where everybody goes now */
     ms.forEach(function (q) { delete q.battle; q.camp = false; q.was = b.id; q.word.done = 1; l = q.crew.filter(function (id) { return (b.down || NONE).indexOf(id) >= 0 && (q.caught || NONE).indexOf(id) < 0; }); if (l.length) q.hurt = l; goHome(q); if (won === 'a') q.run = S.tick + 70; });
     if (t) { delete t.battle; t.camp = false; t.was = b.id; l = t.crew.filter(function (id) { return (b.down || NONE).indexOf(id) >= 0; }); if (l.length) t.hurt = (t.hurt || NONE).concat(l); departs(t, how, blows, won, home, l, ms); }
@@ -550,7 +560,7 @@
   function kept(b, won) {
     var out = [], A = low(town(b.a)), D = low(town(b.by)), q, d; function of(k) { var l = []; if (b.sides.a[k].length) l.push(some(b.sides.a[k]) + ' of ' + A); if (b.sides.d[k].length) l.push(some(b.sides.d[k]) + ' of ' + D); return { x: G.list(l), n: b.sides.a[k].length + b.sides.d[k].length }; }
     q = of('dead'); if (q.n) out.push(fill(one('kdead', W.kept.dead), q)); q = of('hurt'); if (q.n) out.push(fill(one(q.n > 1 ? 'khurt' : 'khurt1', q.n > 1 ? W.kept.hurt : W.kept.hurt1), q)); if (b.sides.a.held.length) out.push(fill(one('kheld', W.kept.held), { x: G.list(b.sides.a.held), c: D }));
-    d = won ? b.sides[won === 'a' ? 'd' : 'a'].drop : {}; if (Object.keys(d).length) { b.left = Object.assign({}, d); out.push(fill(one('kleft', W.kept.left), { x: goods(d), a: won === 'a' ? D : A, c: won === 'a' ? A : D, at: W.place[b.place.k].at })); } return out.join(' ');
+    d = won ? b.sides[won === 'a' ? 'd' : 'a'].drop : {}; if (Object.keys(d).length) { b.left = Object.assign({}, d); out.push(fill(one('kleft', W.kept.left), { x: goods(d), a: won === 'a' ? D : A, c: won === 'a' ? A : D, at: W.place[b.place.k].at })); } return out.map(G.cap).join(' ');
   }
   function christen(b) {
     var x = b.sides, kind = !b.round ? 'words' : x.a.dead.length + x.d.dead.length || x.a.hurt.length + x.d.hurt.length > 2 ? 'battle' : 'small', near = town(b.place.near) || town(b.b) || town(b.a), q = G.passAt && G.passAt(b.x, b.y), n = 1; b.base = q && q.name && kind === 'battle' ? 'the Battle of ' + q.name.replace(/^The /, 'the ') : W.names[kind][b.place.k].replace('{A}', near ? near.name.replace(/^The /, '') : 'Lost');
@@ -568,7 +578,7 @@
   };
   /* js/49-war.js: a band is home, and everything hangs on the wall. True if it is one of ours, or one that never got to where it was going. */
   G.fieldHome = function (t) {
-    var w = t.word || {}, b = battle(t.was), h = town(t.home), l = crewOf(t), foe = town(t.foe) || town(t.to), o, k, x, f, mine = w.k === 'meet'; if (!mine && !w.hurt && !t.turned) return false; if (!l.length || !h) return true;
+    var w = t.word || {}, b = battle(t.was), h = town(t.home), l = crewOf(t), foe = town(t.foe) || town(t.to), o, k, x, f, mine = w.k === 'meet', robbed = !!b && b.way === 'home' && !!b.gave; if (!mine && !w.hurt && !t.turned && !robbed) return false; if (!l.length || !h) return true;
     o = Object.assign(where(t.spot ? t.spot.k : 'field'), b ? where(b.place.k) : null, { a: mine ? foe ? low(foe) : 'the others' : low(h), b: foe ? low(foe) : 'there', c: low(h), who: mine ? foe ? 'the people of ' + low(foe) : 'the others' : names(l), them: names(l), m: K.count(l.length), why: W.why[t.how] || W.why.dark }); f = t.joins && trip(t.joins); f = f && f.fight;
     if (f && !f.over) {
       inTown(h, function () { l.forEach(function (p) { if (p.sick || f.d.indexOf(p.id) >= 0) return; G.release(p); p.pose = 'stand'; p.armed = f.arms[p.id] = t.keep[p.id] || { w: 'stick', s: 0, h: 0, p: 0.5 }; f.d.push(p.id); f.hp[p.id] = K.war.hearty(h, p); if (f.told) delete f.told[p.id]; }); });
@@ -576,7 +586,7 @@
     } else if (w.hurt) tell('war', fill(one(l.length > 1 ? 'hhurt' : 'hhurt1', l.length > 1 ? W.home.hurt : W.home.hurt1), o), ids(l));
     else {
       if (mine && b && b.sides.d.trips.indexOf(t.id) < 0) b = null; x = b ? (mine ? b.sides.d.dead : b.sides.a.dead.concat(b.sides.a.held)) : []; o.x = G.list(x);
-      k = !mine ? 'turned' : !b ? t.vain || 'vain' : b.won === 'd' || /^(turned|around|gone|kin)$/.test(b.how) ? 'won' : b.won === 'a' ? 'lost' : 'even'; if (x.length && (!mine || b.by === t.home)) k = 'less'; if (k !== 'even' || !mine || b.by === t.home) tell('war', fill(one('h' + k, W.home[k]), o), ids(l));
+      k = !mine ? (robbed ? 'robbed' : 'turned') : !b ? t.vain || 'vain' : b.won === 'd' || /^(turned|around|gone|kin)$/.test(b.how) ? 'won' : b.won === 'a' ? 'lost' : 'even'; if (x.length && (!mine || b.by === t.home)) k = 'less'; if (k !== 'even' || !mine || b.by === t.home) tell('war', fill(one('h' + k, W.home[k]), o), ids(l));
     }
     G.emit('war', { trip: t, tie: foe && foe !== h ? G.tie(h, foe) : null, what: 'home', friend: mine || !!w.hurt }); return true;
   };
@@ -645,7 +655,7 @@
     var w = t.word, b = battle(t.battle), h = town(t.home), foe = town(t.foe) || (w && w.foe ? town(w.foe) : null), o, k = null; if (!w || !h || t.inn || t.tail) return doing(t);
     o = Object.assign(where(b ? b.place.k : t.spot ? t.spot.k : 'field'), { foe: foe ? 'the people of ' + low(foe) : 'the others', home: low(h) });
     if (b) { if (main(t) && town(b.by)) o.foe = 'the people of ' + low(town(b.by)); k = b.st === 'blows' ? 'blows' : b.st === 'night' ? 'night' : 'face'; }
-    else if (t.warn) { o.to = low(town(t.warn.to) || h); k = 'warn'; } else if (t.chase) k = 'chase'; else if (t.run && G.S.tick < t.run && t.st === 'back') k = 'run'; else if (w.hurt) k = 'hurt'; else if (w.k === 'scout') k = t.st === 'stay' ? 'perch' : t.st === 'out' && !t.camp ? 'scout' : null; else if (w.k === 'parley') k = t.st === 'out' && !t.camp ? 'talk' : t.st === 'stay' ? 'wait' : null;
+    else if (t.warn) { o.t = low(town(t.warn.to) || h); k = 'warn'; } else if (t.chase) k = 'chase'; else if (t.run && G.S.tick < t.run && t.st === 'back') k = 'run'; else if (w.hurt) k = 'hurt'; else if (w.k === 'scout') k = t.st === 'stay' ? 'perch' : t.st === 'out' && !t.camp ? 'scout' : null; else if (w.k === 'parley') k = t.st === 'out' && !t.camp ? 'talk' : t.st === 'stay' ? 'wait' : null;
     else if (w.k === 'meet') { k = t.st === 'gather' ? (w.home ? 'after' : 'gather') : t.camp ? 'night' : t.st === 'out' ? (w.home ? 'after' : 'out') : t.st === 'stay' ? 'wait' : t.st === 'back' ? 'back' : null; if (k === 'night' && t.st !== 'stay') o.at = 'beside the road'; } else if (t.turned && t.st === 'back' && !t.camp) k = 'back';
     return k ? G.cap(fill(W.doing[k], o)) : doing(t);
   };

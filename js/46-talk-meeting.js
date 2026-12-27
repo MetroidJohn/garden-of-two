@@ -24,7 +24,7 @@
 
   /* ================================================================ the news */
   W.sees = [                                                                 // on the road, face to face with them. They turn around
-    '{p} came over a hill on the way to {to} and saw {n} people from {a} coming the other way, with {arms}. {p} put down everything that was heavy, and ran back.',
+    '{p} came over a hill on the way to {t} and saw {n} people from {a} coming the other way, with {arms}. {p} put down everything that was heavy, and ran back.',
     '{p} heard them before there was anything to see: {n} people from {a}, with {arms}, and none of them singing. {p} lay in the ditch until they were past, and then took the shorter way home.',
     '{p} was sitting beside the road with a loaf when {n} people from {a} came by with {arms}. They did not say where they were going. {p} left the loaf where it was.'
   ];
@@ -104,10 +104,11 @@
   /* ================================================================ home again, or not even there */
   W.home = {
     turned: ['{who} were back in {a} sooner than anybody had expected. They had got as far as {the}, and no farther.', '{who} came home to {a}. They hung everything back on the wall, and said that the others had been standing {at}.', '{who} are back in {a}. When somebody asked how it had been in {b}, they said that they had not been there.'],
+    robbed: ['{who} came home to {a} with empty hands. They had had their arms full as far as {the}.', '{who} are back in {a}. What they had set out for is not. It was theirs for part of a day, {who} say, and not a good one.'],
     won: ['{them} are home in {c} again. Somebody had kept the soup warm for all of them.', '{them} came home to {c}, and the little ones wanted to hear everything about it. They heard about the place, and what the weather had been like.', 'In {c} everybody stood outside when {them} came back. It took until dark before anybody went to bed.'],
     lost: ['{them} came home to {c} with less than they had taken along. Nobody asked.', '{them} are back in {c}. They had done what they could, and said so, more than once.', '{them} came back to {c} one after the other.'],
     even: ['{them} are back in {c}. Nobody had won, they said, and went to look at the goats.', '{them} came home to {c}. It had come to nothing, and they were glad of it.'],
-    less: ['{them} came home to {c}, without {x}.', '{them} are back in {c}, and {x} is not with them.'],
+    less: ['{them} came home to {c}, without {x}.', '{them} are back in {c}. {x} did not come back with them.'],
     vain: ['{them} had sat {at} for as long as the bread lasted. Nobody came. They went home to {c}, and said that it had been a nice spot.', '{them} came back to {c}. {At} there had been birds, and otherwise nobody.', '{them} waited {at}, and in the end they played a game with stones. Then they went home to {c}.'],
     empty: ['{them} came to the road, and the road was empty. There were footprints, and they were not fresh. They went home to {c}.', '{them} of {c} were too late. The others had gone by, and only the grass was still lying down.'],
     missed: ['{them} and {who} had walked past each other {why}. {them} noticed it when they found the ashes of a fire, and ran home to {c}.', '{them} never saw them. {who} must have gone by {why}, close enough to hear them breathe. {them} are running back to {c}.'],
@@ -129,7 +130,7 @@
   };
   W.doing = {
     gather: 'Going to meet {foe} on the way.', out: 'On the way {to}, to meet {foe} there.', wait: 'Waiting {at} for {foe}.', night: 'Awake around a small fire, {at}.', face: 'Standing across from {foe}, {at}.', blows: 'Fighting {at}.', back: 'Going home to {home}.', chase: 'Following them for a while.', run: 'Running.',
-    after: 'After those who carry things out of {home}.', scout: 'Riding out to look at the road.', perch: 'Sitting on a hill, looking at the road.', warn: 'Running to {to} with the news.', hurt: 'On the way home, slowly.', talk: 'On the way to meet {foe}, with a white cloth.'
+    after: 'After those who carry things out of {home}.', scout: 'Riding out to look at the road.', perch: 'Sitting on a hill, looking at the road.', warn: 'Running to {t} with the news.', hurt: 'On the way home, slowly.', talk: 'On the way to meet {foe}, with a white cloth.'
   };
 
   /* ================================================================ a whisper: js/44-hints.js */
