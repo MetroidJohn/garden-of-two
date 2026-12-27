@@ -381,6 +381,12 @@ module.exports = function ({ check, same, yes, settle, until, Platform, computer
 
   /* ================================================================ the app and files */
 
+  check('app: the game says where it was installed, or that it did not work', async p => {
+    for (const [answer, text] of [['installed', /It is installed\. Look for .Garden of two./], ['failed', /That did not work\. In the Claude desktop app/], ['cancelled', null]]) {
+      const c = await computer(p), a = await openPage(c, p, { install: 'available', answer }); await a.waitForFunction(() => G.claude.state.install === 'available'); await a.getByText('Install on this computer').first().click(); await a.waitForTimeout(300);
+      const said = await a.evaluate(() => [...document.querySelectorAll('[role=status]')].filter(q => q.offsetParent && /install/i.test(q.textContent)).map(q => q.textContent).join(' ')); if (text) assert(text.test(said), answer + ': ' + said); else same(said, '');
+    }
+  });
   check('app: installing from a click', async p => {
     const c = await computer(p), a = await openPage(c, p, { install: 'available' }); await a.waitForFunction(() => G.claude.state.install === 'available');
     await a.evaluate(() => { const b = document.createElement('button'); b.id = 'go'; b.textContent = 'Install'; b.onclick = () => G.claude.install().then(r => { window.result = r; }); document.body.append(b); });

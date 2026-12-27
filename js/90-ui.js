@@ -1881,9 +1881,19 @@
   }
   function installKey() {
     const s = G.claude && G.claude.state ? G.claude.state.install : 'none';
-    if (s === 'available') return button('plain', () => G.claude.install(), icon('ui_download', 1), 'Install on this computer');
+    if (s === 'available') return button('plain', () => Promise.resolve(G.claude.install()).then(tellInstall), icon('ui_download', 1), 'Install on this computer');
     if (s === 'installed') return button('plain', () => G.claude.openApp(), icon('ui_center', 1), 'Open the desktop app');
     return null;
+  }
+  /* Where the installed game is to be found, or why there is none: nobody looks for what nobody has told them about. */
+  const WHERE = /Win/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d on your desktop, or in the Start menu under Claude Apps.' : /Mac/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d among your apps.' : 'Look for \u201cGarden of two\u201d among your programs.';
+  let installSaid = '', installLines = [];
+  function tellInstall(s) {
+    installSaid = s === 'installed' ? 'It is installed. ' + WHERE : s === 'failed' || s === 'unavailable' ? 'That did not work. In the Claude desktop app, open the page of this game and choose Install as app in its menu.' : '';
+    installLines = installLines.filter(p => p.isConnected); installLines.forEach(p => { put(p, installSaid); show(p, !!installSaid); });
+  }
+  function installLine() {
+    const p = attr(el('p', 'dim'), 'role', 'status'), s = G.claude && G.claude.state ? G.claude.state.install : 'none', t = s === 'installed' ? 'It is installed. ' + WHERE : installSaid; put(p, t); show(p, !!t); installLines.push(p); return p;
   }
   const sound = {
     on() { const s = G.sound; return s.enabled ? s.enabled() : s.on !== undefined && typeof s.on !== 'function' ? !!s.on : true; },
@@ -1895,15 +1905,16 @@
     if (ui.querySelector('dialog')) return;
     const out = attr(el('p', 'dim'), 'role', 'status'), said = el('p', 'dim');
     const bytes = G.game.bytes ? sizeText(G.game.bytes()) : '', saved = G.game.savedAt ? agoText(G.game.savedAt) : '';
+    const seeds = G.S && G.S.seed ? el('p', 'dim', 'Its seed is ' + (G.S.seedName ? '\u201c' + G.S.seedName + '\u201d (' + G.S.seed + ')' : G.S.seed) + '. Whoever begins with the same one gets the same land.') : null;
     const world = 'Your world: ' + ([bytes, saved].filter(Boolean).join(', ') || 'it saves itself as you play') + '.' + (G.claude && G.claude.state && G.claude.state.cloud === 'error' ? ' Your Claude account could not be reached, so it is kept on this computer only.' : '');
     const install = installKey(), close = named(button('strip-key shut', () => d.close(), pic(G.icon('ui_close'), 1)), 'Close');
     const d = dialog('menu', [
       el('div', 'strip', el('h2', 'title', 'Menu'), el('span', 'grip'), close),
       el('div', 'scroll',
-        el('section', 'part', el('p', '', world), el('div', 'choices-row',
+        el('section', 'part', el('p', '', world), seeds, el('div', 'choices-row',
           button('plain', () => saveCopy(out), icon('ui_save', 1), 'Save a copy'),
           button('plain', () => ask('Open a copy?', 'The copy takes the place of the world you are in now.', [{ word: 'Choose a file', main: true, act: () => openCopy(out) }, { word: 'Save this one first', stay: true, act: () => saveCopy(out) }]), icon('ui_box', 1), 'Open a copy'),
-          button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), out),
+          button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
         el('section', 'part', G.sound ? toggle('Sound', '', sound.on, sound.set).node : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
@@ -1996,10 +2007,14 @@
     if (has) {
       const go = button('main big-key', () => G.game.resume(), 'Continue');
       swap(title.box, line, el('div', 'go', go, el('p', 'summary', summaryText(has))), c && c.cloud === 'error' ? el('p', 'dim', 'Your Claude account could not be reached. This is the copy kept on this computer.') : null,
-        el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), extra);
+        el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), installLine(), extra);
     } else {
       const n = twoNames(), her = nameBox('f', 'Her name', n.her), him = nameBox('m', 'His name', n.him), wrong = attr(el('p', 'wrong'), 'role', 'alert');
-      const form = el('form', '', el('div', 'names', her.node, him.node), wrong, button('main big-key', () => {}, 'Begin'));
+      const world = el('input'), roll = text => { G.game.suggested = { her: her.input.value.trim() || n.her, him: him.input.value.trim() || n.him }; const s = G.game.reseed(text); if (s) { title.state = ''; tellTitle(); } };
+      world.type = 'text'; world.id = 'world-seed'; world.maxLength = 24; world.autocomplete = 'off'; world.spellcheck = false; world.value = G.S ? G.S.seedName || G.S.seed || '' : ''; world.addEventListener('focus', () => world.select());
+      world.addEventListener('change', () => roll(world.value)); world.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); roll(world.value); } });
+      const seeds = el('div', 'seed-row', el('label', 'name-box', el('span', '', el('span', 'dim', 'Their world: a number, or any word'), world)), button('plain', () => roll(), icon('ui_star', 1), 'Another world'));
+      const form = el('form', '', el('div', 'names', her.node, him.node), seeds, wrong, button('main big-key', () => {}, 'Begin'));
       form.lastChild.type = 'submit';
       form.addEventListener('submit', e => {
         e.preventDefault();
@@ -2008,7 +2023,7 @@
         G.game.start({ her: a, him: b });
         note(touch.matches ? 'Drag to look around, pinch to come closer, and tap anybody to meet them.' : 'Drag to look around, scroll to come closer, and click anybody to meet them.', { pic: 'ui_center', ms: 12000 });
       });
-      swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey());
+      swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey(), installLine());
     }
   }
 

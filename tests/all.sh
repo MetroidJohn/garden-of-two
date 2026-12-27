@@ -14,6 +14,7 @@ attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
 attack-page|node tests/attack-page.js $E/attack only=watch speed=3
 heist|node tests/heist-test.js from=$W/w5.txt
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
+seed|node tests/seed-page.js $E/seed.png
 menu|node tests/menu-page.js $W/y91b.txt $E/menu.png
 gear|node tests/gear-test.js part=tools,carry,ways,leave,wait,old,save
 gear-sum|node tests/gear-test.js part=sum

@@ -4,7 +4,12 @@
   'use strict';
   var C = G.C, cost = 0.35, share = 0.6, skip = 0, meter = { t: 0, cal: 0, rate: 0, S: null }, owed = 0, last = 0, savedAt = 0, saveSoon = 0, size = 0, sizeAt = 0, ready = false;
 
-  function seed() { try { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] & 0x7fffffff; } catch (e) { return (performance.now() * 1000) & 0x7fffffff; } }
+  function seed() { try { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % 99999999 + 1; } catch (e) { return Math.floor(performance.now() * 1000) % 99999999 + 1; } }          // short enough to write down
+  /* A number is a seed, and so is any word: the same one always makes the same world. */
+  function seedFrom(text) {
+    var s = clean(text).toLowerCase(), h = 2166136261, i; if (!s) return 0; if (/^\d{1,10}$/.test(s)) return Math.max(1, +s % 2147483647);
+    for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return Math.max(1, (h >>> 0) & 0x7fffffff);
+  }
   function names() { var n = G.names || { f: ['Wren'], m: ['Ash'] }, r = G.seeded(seed()); return { her: n.f[Math.floor(r() * n.f.length)], him: n.m[Math.floor(r() * n.m.length)] }; }
   function summary() {
     var d = G.date(), first = G.S.people.filter(function (p) { return p.from === 'garden'; }).concat(G.S.gone.filter(function (p) { return p.from === 'garden'; }));
@@ -39,10 +44,15 @@
     /* How fast the calendar really runs just now, in days a second, measured over the last few seconds; 0 while it stands still or nobody knows yet. */
     rate: function () { return game.state === 'playing' && (game.speed > 0 || game.trip) ? meter.rate : 0; },
 
+    /* Another land behind the title: the one that belongs to this number or word, or any other. Only before a world has begun. */
+    reseed: function (text) {
+      if (game.state !== 'title' || game.hasSave) return 0; var n = seedFrom(text); if (n && G.S && G.S.seed === n && (G.S.seedName || '') === nameOf(text)) return n;
+      backdrop(n); if (n && nameOf(text)) G.S.seedName = nameOf(text); return G.S.seed;
+    },
     /* Begin: the land behind the title is the land they get. */
     start: function (o) {
       o = o || {};
-      G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him });
+      var word = G.S && G.S.seedName; G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him }); if (word) G.S.seedName = word;
       enter();
     },
     /* Continue, or take the world back from another window. */
@@ -78,6 +88,7 @@
     return true;
   }
   function keepSoon() { if (G.packing) keeping = keeping || G.packing(); else game.save(); }
+  function nameOf(s) { s = clean(s); return /^\d*$/.test(s) ? '' : s; }                 // what they have typed, if it was a word
   function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
   function keepHere(text, s) { try { localStorage.setItem('garden-of-two', JSON.stringify({ text: text, summary: s, savedAt: Date.now() })); return true; } catch (e) { return false; } }
   function findHere() { try { return JSON.parse(localStorage.getItem('garden-of-two')) || false; } catch (e) { return false; } }
@@ -94,8 +105,8 @@
   }
 
   /* What is seen behind the title: their own world if there is one, otherwise a new garden waiting for them. */
-  function backdrop() {
-    G.newWorld({ seed: seed(), her: game.suggested.her, him: game.suggested.him });
+  function backdrop(n) {
+    G.newWorld({ seed: n || seed(), her: game.suggested.her, him: game.suggested.him });
     if (G.view) { var c = G.S.map.camp; G.view.goTo(c.x + 0.5, c.y - 1, { ms: 0 }); }
   }
   function look() {
