@@ -134,7 +134,7 @@
 
   /* ================================================================ how two towns go together
      What people there hold to be right, what they believe, how things are decided and which laws they have, -1..1. */
-  var minds = null;                                                          // what a town thinks, kept at hand for the length of one morning
+  var minds = null; G.on('patched', function () { minds = null; });                                                         // what a town thinks, kept at hand for the length of one morning
   function mind(t) { var m = minds && minds[t.id]; if (!m) { m = { v: G.spirit(t), faith: K.follows(t), kind: t.rule ? t.rule.kind : null }; if (minds) minds[t.id] = m; } return m; }
   function kindred(a, b) {
     var x = mind(a), y = mind(b), s = 0, p = 0, q = 0, k, n;

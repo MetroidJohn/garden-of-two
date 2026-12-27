@@ -548,6 +548,7 @@
     var S = G.S, id; touch(); cap = null; stuff = { n: -1, S: null }; for (id in SLOT) if (!base[id]) delete SLOT[id]; for (id in USE) if (!FORM[id] && !base[id]) delete USE[id]; nope = {}; if (!S || !S.towns) return;
     if (!S.geared) { S.geared = 1; if (S.tick > DAY) S.towns.forEach(stockUp); } for (id in S.custom) G.slotOf(id); more_();
   });
+  G.on('patched', function () { touch(); cap = null; nope = {}; for (var id in G.S.custom) G.slotOf(id); });
   /* The other files come later than this one: reasons for a quarrel and for a bad conscience that are about things. */
   function more_() { var W = G.GEARWORDS, F = G._feuds, M = G._morals, D = G.DEALWORDS, k; if (!W) return; if (D && D.got && D.card && !D.got.lend) { D.got.lend = W.lend.got; D.card.making.lend = W.lend.making; D.card.done.lend = W.lend.done; } if (F && F.reasons) for (k in W.reasons) F.reasons[k] = W.reasons[k]; if (M && M.deeds && !M.deeds.lifted) { M.deeds.lifted = { s: [-0.7, -0.4, -0.7, -0.2, -1, -1, 0.25], it: { own: 0.5, free: 0.4 }, want: 'craft', bad: 46, j: 0.36, did: 'Took {x} from {q} at night' }; for (k in W.moral) M.say[k] = W.moral[k].map(function (s) { return s.replace(/'/g, '\u2019'); }); } }
 

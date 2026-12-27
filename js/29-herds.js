@@ -69,7 +69,7 @@
 
   /* ---- who is where. Looked up again only when somebody was born, has died or has moved ---- */
   var version = 0, X = { v: -1, S: null, n: -1, by: new Map(), at: {}, of: {}, busy: [] };
-  function touch() { version++; }
+  function touch() { version++; } G.on('patched', touch);
   function index() {
     var S = G.S, l = (S && S.beasts) || NONE, i, b; if (X.v === version && X.S === S && X.n === l.length) return X;
     X = { v: version, S: S, n: l.length, by: new Map(), at: {}, of: {}, busy: [] };

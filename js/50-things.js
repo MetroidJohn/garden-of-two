@@ -38,7 +38,7 @@
   }
   function has(t, id) { return (t && things(t)[id]) || 0; }
   G.hasThing = has;
-  function look() { shelf = new WeakMap(); }                                  // something has just been built, or broken
+  G.on('patched', look); function look() { shelf = new WeakMap(); }                                  // something has just been built, or broken
   ['new', 'made', 'learn', 'loaded'].forEach(function (k) { G.on(k, look); });
 
   /* The chronicle hears of it the first time, and then only when it has not been said for some years. */

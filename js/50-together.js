@@ -99,7 +99,7 @@
         if (what === 0 && typeof v === 'number' && typeof old === 'number' && typeof cur === 'number') m = both(k, old, cur, v);
         else { if (what === 2 ? cur !== undefined : !alike(cur, v)) clash(k, what === 2 ? 'gone' : 'set'); if (own) follow(o, k, cur); continue; }
       } else m = what === 2 ? undefined : keep(v);
-      x = bare(m); set(w, k, m); if (own) { if (x !== v && what === 0) o[k] = x; } else if (same(o[k], bare(cur))) { if (what === 2) delete o[k]; else o[k] = x; }
+      x = bare(m); set(w, k, m); if (own) { if (what === 2) { if (o[k] !== undefined) delete o[k]; } else if (o[k] !== x) o[k] = x; } else if (same(o[k], bare(cur))) { if (what === 2) delete o[k]; else o[k] = x; }
     }
   }
   function now(w, k) { var j; if (w.v2 === null) { j = at(w.k, k); return j < 0 ? undefined : w.v[j]; } j = w.k2 === w.k ? at(w.k, k) : w.k2.indexOf(k); return j < 0 ? undefined : w.v2[j]; }
@@ -210,7 +210,7 @@
   var done = { S: null, day: -1 };
   G.on('day', function (d) { done.S = G.S; done.day = d.days; });
   G.midnight = function* () {
-    var S = G.S, N = S.towns.length, day = Math.floor(S.tick / C.DAY), i; if (done.S !== S || done.day !== day) for (i = N + 1; i <= 2 * N + 7; i++) { G.chores(i); yield; }
+    var S = G.S, N = S.towns.length, day = Math.floor(S.tick / C.DAY), i; if (done.S !== S || done.day !== day) for (i = N + 1; i <= 2 * N + 7; i++) { G.chores(i, true); yield; }
     S.tick++; G.turnPage(); try { G.chores(0); } finally { S.tick--; }
   };
   /* The last tick of the span that begins now: of the day, or of a quarter of it. */
@@ -248,12 +248,17 @@
   G.partBegin = function (plan) {
     var S = G.S, first = null, i, M; for (i = 0; i < S.towns.length && !first; i++) if (plan.towns[S.towns[i].id]) first = S.towns[i]; spent = {};
     M = { towns: plan.towns, world: !plan.copy, first: first }; if (clock) { M.begin = function () { began = clock(); }; M.end = function (t) { spent[t.id] = (spent[t.id] || 0) + clock() - began; }; }
-    G.mine = M; G.streams(plan.streams.slice(), plan.copy, plan.copies);
+    G.mine = M; had = {}; S.people.forEach(function (p) { if (p.at ? M.world : M.towns[p.town]) had[p.id] = 1; }); G.streams(plan.streams.slice(), plan.copy, plan.copies);
   };
   /* Gives what each town has cost, and the numbers for things as far as this copy has used them. */
-  G.partEnd = function () { var s = G.streams(null); G.mine = null; G.idStep = 1; return { spent: spent, next: s[3], beasts: s[4] }; };
+  G.partEnd = function () {
+    var S = G.S, s = G.streams(null), day = Math.floor(S.tick / C.DAY), M = G.mine; mine = M.towns; if (G.packMinds) G.packMinds(S.people.filter(function (p) { return (p.at ? M.world : M.towns[p.town]) ? (p.id + day) % MINDS === 0 || !p.brain || !p.sense : had[p.id]; }));
+    G.mine = null; G.idStep = 1; return { spent: spent, next: s[3], beasts: s[4] };
+  };
+  /* Minds are kept outside of the world and written into it when it is saved (js/35-brain.js). A copy writes down those of its people every so many days, and at once when somebody has left for another town. */
+  var MINDS = 12, had = {}, mine = {};
   /* Everything that is looked up once and kept is out of date: other copies have changed the world. */
-  G.refreshed = function () { G.folkChanged(); G.buildsChanged(); G.emit('patched', {}); };
+  G.refreshed = function (all) { var own = {}; if (all) G.S.towns.forEach(function (t) { own[t.id] = 1; }); G.emit('patched', { mine: all ? own : mine }); };
 
   /* ================================================================ the whole world as text, exactly as it is, for a helper that begins */
   G.written = function* () {

@@ -356,6 +356,7 @@
       t.stray = Math.round(Math.min(1.5, t.stray + n / 330 * (G.since(t.tick || 0) < 1.5 ? 2.2 : 1)) * 1000) / 1000;
     });
   });
+  G.on('patched', function () { odd.clear(); G.S.people.forEach(function (p) { if (astray(p) || p.seek || p.posy || steps.has(p.id)) odd.add(p.id); }); });
   G.on('loaded', function () { steps.clear(); odd.clear(); G.S.people.forEach(function (p) { if (astray(p) || p.seek || p.posy) odd.add(p.id); }); G.S.people.forEach(function (p) { if (astray(p) && p.lost.on && !person(p.lost.on)) down(p); }); });
 
   /* ================================================================ words */

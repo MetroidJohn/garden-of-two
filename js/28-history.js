@@ -40,7 +40,7 @@
 
   /* ================================================================ is it time for it
      1: yes. 0: too much that is older is still unknown in this town. In between: now and then somebody is ahead of the others. */
-  var seen = { at: -1, town: null, n: -1, sum: null };
+  var seen = { at: -1, town: null, n: -1, sum: null }; G.on('patched', function () { seen.town = null; });
   function count(t) {                                                          // sum[i]: how many of the first i things of the list are known here
     var K = G.S.known, n = 0, i, s; for (i in K) n++; if (seen.town === t && seen.n === n && seen.S === G.S) return seen.sum; s = [0]; for (i = 0; i < LIST.length; i++) s.push(s[i] + (K[LIST[i]] ? 1 : 0)); seen = { town: t, n: n, S: G.S, sum: s }; return s;
   }

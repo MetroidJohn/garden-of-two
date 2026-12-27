@@ -63,7 +63,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
 
   /* Call after anything on the land changes. The work waits until somebody asks. */
   G.refreshGrid = function () { stale = true; };
-  G.on('loaded', G.refreshGrid);
+  G.on('loaded', G.refreshGrid); G.on('patched', G.refreshGrid);           // patched: other copies of the world have told what they have done, js/50-together.js
   function ready() {
     if (stale || S !== G.S || map !== G.S.map || S.nodes.length !== nodeCount || S.builds.length !== buildCount) rebuild();
   }

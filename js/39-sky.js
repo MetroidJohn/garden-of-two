@@ -105,7 +105,7 @@
   var dark = null, plainDark = G.darkness, plainNight = G.isNight;
   G.darkness = function (tick) { var d = plainDark(tick), c; if (dark && (c = covered(tick === undefined ? G.S.tick : tick)) > 0.5) d = Math.max(d, 0.94 * Math.pow((c - 0.5) * 2, 1.6)); return d; };
   G.isNight = function (tick) { return plainNight(tick) || (!!dark && covered(tick === undefined ? G.S.tick : tick) > 0.86); };
-  function darkAgain() { dark = null; if (G.S && G.S.sky2 && G.S.sky2.events) G.S.sky2.events.forEach(function (e) { if (e.k === 'eclipse' && !e.done && e.until > G.S.tick) dark = e; }); }
+  G.on('patched', darkAgain); function darkAgain() { dark = null; if (G.S && G.S.sky2 && G.S.sky2.events) G.S.sky2.events.forEach(function (e) { if (e.k === 'eclipse' && !e.done && e.until > G.S.tick) dark = e; }); }
   G.on('loaded', function () { field = null; dark = null; if (G.S) { heaven(); darkAgain(); } });
 
   /* Three times a year the stars fall, always in the same nights, and always out of the same corner. How strongly tonight, 0 to 1. */

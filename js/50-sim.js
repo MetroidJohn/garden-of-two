@@ -95,8 +95,8 @@
 
   /* ------------------------------------------------------------ once a day, in the small hours */
   /* The chores of a new day are spread over its first ticks, one step at a time, so that nobody watching feels a jolt. */
-  function morning(n) {
-    var S = G.S, d = G.date(), N = S.towns.length, t, now; if (G.mine && (n < 1 || n > N || !G.owns(S.towns[n - 1]))) return;          // with several cores at work the rest is done between two spans: G.midnight
+  function morning(n, between) {                                               // between: the chores that belong to no single town, done between two spans of several cores: G.midnight in js/50-together.js
+    var S = G.S, d = G.date(), N = S.towns.length, t, now; if (G.mine && (n < 1 || n > N + 1 || (n <= N && !G.owns(S.towns[n - 1])))) return;
     if (n === 0) {
       if (G.seasonsTurn) G.seasonsTurn(d); else if (G.today().newSeason) { S.seasons[d.season] = (S.seasons[d.season] || 0) + 1; G.emit('season', { season: d.season, year: d.year }); }
       G.enterTown(S.towns[0]);
@@ -111,7 +111,7 @@
       if (G.airDaily) { d = G.date(); G.airDaily(d); }                       // the season of this town, not that of the one in view
       fields(d); spoil(d); homes(); plans(); tidyProjects(); lights(); usedUp(); harvestFeast(d);
       if (G.diggingDaily) G.diggingDaily(t);
-    } else if (n === N + 1) { if (G.brainDaily) G.brainDaily(); if (G.faithDaily) G.faithDaily(); }
+    } else if (n === N + 1) { if (G.brainDaily && !between) G.brainDaily(); if (G.faithDaily && !G.mine) G.faithDaily(); }
     else if (n <= 2 * N + 5) { if (G.voyagesDaily) G.voyagesDaily(n - N - 2); }
     else if (n === 2 * N + 6) { if (G.lawsDaily) G.lawsDaily(); }
     else if (n === 2 * N + 7) {

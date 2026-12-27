@@ -130,7 +130,7 @@
   function lookup() { return book && book.world === G.S ? book : (book = { world: G.S, by: {}, kin: {}, blood: new Map() }); }
   function familyChanged() { lookup().kin = {}; }
   G.familyChanged = function () { familyChanged(); };                      // two of them have parted: js/44-hints.js
-  G.on('loaded', function () { book = null; });
+  G.on('loaded', function () { book = null; }); G.on('patched', function () { if (book) { book.by = {}; book.kin = {}; } });
 
   G.person = function (id) {
     if (!id || !G.S) return null;

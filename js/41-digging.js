@@ -13,6 +13,7 @@
   var IDEAS = ['quarry', 'mine', 'windlass', 'mine_lamp', 'mine_cart', 'mine_pump', 'oil_well', 'rock_drill', 'blasting', 'salted_fish', 'gem_ring'];
   var GEAR = { windlass: 'windlass', mine_lamp: 'lamp', mine_cart: 'cart', rock_drill: 'drill' };          // things from the stores that are set up in a mine and stay there
   var runs = {};                                                               // for every town: what it could not get lately. Never saved
+  G.on('patched', function (e) { for (var k in runs) if (!e.mine[k]) delete runs[k]; });
   G.on('loaded', function () { runs = {}; var S = G.S; if (!Array.isArray(S.mines)) S.mines = []; S.mines.forEach(function (m) { m.inside = m.inside || []; m.loose = m.loose || {}; m.owed = m.owed || {}; if (m.wood === undefined) m.wood = m.k === 'mine' ? 6 + Math.round((m.heap || 0) / 8) : 0; }); if (G.defNode && G.art && !G.art.nodes.digging) G.defNode('digging', { sw: 16, sh: 16, flat: true, line: false, snow: false, draw: function () {} }); });
 
   /* ------------------------------------------------------------ small lookups */

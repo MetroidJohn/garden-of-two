@@ -95,7 +95,7 @@
   /* Whom somebody is angry with. Asked often, so the list is kept at hand. */
   var book = { l: null, by: {} };
   G.on('loaded', function () { book = { l: null, by: {} }; });
-  function touch() { book.l = null; }
+  function touch() { book.l = null; } G.on('patched', touch);
   function sore(p) {
     var l = G.S.grudges || NONE; if (!l.length) return NONE;
     if (book.l !== l) { book = { l: l, by: {} }; l.forEach(function (g) { [g.a, g.b].forEach(function (id) { (book.by[id] = book.by[id] || []).push(g); }); }); }
