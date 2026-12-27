@@ -20,7 +20,7 @@ An 8-bit simulation of life. One man and one woman begin with nothing, in a gard
 ## Never losing anything
 
 - `main` is always the version that is in the app.
-- Every update of the app is a version of its own, with the day in its name. All of them are listed under *Commits* and *Tags*, and each can be brought back.
+- Every update of the app is a version of its own, with the day in its title. All of them are listed under *Commits*, and each can be brought back.
 - New parts are built on the side and only come into `main` once every check has passed: `bash tests/all.sh`
 
 The lettering is Pixelify Sans, under the SIL Open Font License (`fonts/OFL.txt`).
