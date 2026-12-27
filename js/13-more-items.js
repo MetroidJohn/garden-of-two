@@ -101,7 +101,7 @@
   item('ice_house', 'Ice house', 'place', 5, 'store', { uses: { brick: 6, log: 3, fiber: 4 }, with: ['digging_stick', 'bronze_tools'], needs: ['brick_house'], w: 2, h: 2, fx: { store: 1 } },
     'In winter I curse the ice and break it with my heel. In August I would give a goat for a piece of it.',
     'Food keeps through the summer.', 'Ice was cut in winter and packed in straw in a thick-walled house, half under the ground. King Zimri-Lim had one built at Terqa and wrote that no king before him had ever done so.', 'about 3,750 years ago, in Syria');
-  item('town_hall', 'Town hall', 'place', 5, 'learn', { uses: { brick: 8, plank: 4, glass: 2, mortar: 2 }, with: ['saw'], needs: ['glass_window'], w: 3, h: 3, fx: { joy: 1 } },
+  item('town_hall', 'Town hall', 'place', 5, 'learn', { uses: { brick: 8, plank: 4, limestone: 2, mortar: 2 }, with: ['saw'], needs: ['writing', 'brick_house'], w: 3, h: 3, fx: { joy: 1 } },
     'We have decided everything that matters standing in the rain. That may be why we decide so quickly.',
     'Meetings have a roof, more people come, and deciding together works for more of them.', 'In Athens five hundred people, drawn by lot, sat on wooden benches in a square hall and talked over what the whole city would vote on.', 'about 2,500 years ago, in Greece');
   item('post_house', 'Post house', 'place', 5, 'travel', { uses: { plank: 6, nails: 2, hide: 2 }, with: ['saw'], needs: ['cart', 'writing'], w: 2, h: 2, fx: { travel: 1 } },
@@ -121,7 +121,7 @@
   item('thermometer', 'Thermometer', 'tool', 6, 'health', { uses: { glass: 1, cinnabar: 1 }, with: ['iron_tools'], at: 'forge', needs: ['lens'], fx: { health: 1 } },
     'I put a hand on the forehead and say warm. You put a hand on it and say hot. Somebody has to know.',
     'Fevers are noticed early, and frost does not surprise the fields.', 'Cinnabar was heated until quicksilver ran out of it, and the quicksilver was sealed in a thin glass tube, where it climbs when it gets warm. Daniel Fahrenheit was the first to make two that agreed with each other.', '1714, in Amsterdam');
-  item('barometer', 'Barometer', 'tool', 6, 'safe', { uses: { glass: 1, cinnabar: 2, plank: 1 }, with: ['iron_tools'], needs: ['thermometer'] },
+  item('barometer', 'Barometer', 'tool', 6, 'safe', { uses: { glass: 1, cinnabar: 2, plank: 1 }, with: ['iron_tools'], needs: ['fire_pump'] },
     'My knee knows about the storm a day before. I would like a knee that everybody can read.',
     'Storms and blizzards are known a day before they come.', 'A tube of glass was filled with quicksilver and turned over in a bowl. The weight of the air held it up, a little higher on fine days and lower before a storm. Torricelli thought of it.', '1643, in Florence');
   item('lightning_rod', 'Lightning rod', 'goods', 6, 'safe', { uses: { iron: 2, copper: 1 }, with: ['iron_tools'], at: 'forge' },
@@ -136,7 +136,7 @@
   item('newspaper', 'Newspaper', 'goods', 6, 'learn', { uses: { paper: 2, ink: 1 }, at: 'printing_press', makes: 3, fx: { learn: 1, joy: 1 } },
     'By the time a story has walked around the whole town, the goat in it has turned into a bear.',
     'Everybody hears the news on the same day, and has an opinion about it the next.', 'Johann Carolus copied the news from other cities by hand for people who paid for it. When he had bought a printing press, he let the press do it, once a week.', '1605, in Strasbourg');
-  item('courthouse', 'Courthouse', 'place', 6, 'rest', { uses: { brick: 8, limestone: 4 }, with: ['iron_tools'], needs: ['town_hall', 'book'], w: 3, h: 2 },
+  item('courthouse', 'Courthouse', 'place', 6, 'rest', { uses: { brick: 8, limestone: 4 }, with: ['iron_tools'], needs: ['town_hall', 'law_stone'], w: 3, h: 2 },
     'They argued about that fence in my kitchen until midnight. There should be a house for this, and it should not be mine.',
     'Quarrels are heard here, and fewer of them end in blows.', 'In Rome the judges sat in the open air, until Cato had a long hall built for them beside the market square. Everybody could walk in and listen.', 'about 2,200 years ago, in Rome');
   item('encyclopedia', 'Encyclopedia', 'tool', 6, 'learn', { uses: { book: 3, ink: 2 }, with: ['spectacles'], needs: ['printing_press', 'library'], fx: { learn: 2 } },
