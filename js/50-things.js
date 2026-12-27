@@ -621,7 +621,7 @@
   /* Where there is a calendar the feast of the harvest is held, also after a poor year. */
   function feast(t) {
     var S = G.S, food = 0, id, it, d = G.date(), n; if (!has(t, 'calendar') || !G.harvestIn || !G.harvestIn() || t.feast === d.days || !G.built('campfire').length || (n = G.ownFolk().length) < 4) return;
-    for (id in S.stock) { it = G.item(id); if (it && it.food) food += it.food * S.stock[id]; } if (food < n * 12) return; t.feast = d.days; t.feasts = (t.feasts || 0) + 1; t.kept = (t.kept || 0) + 1;
+    for (id in S.stock) { it = G.item(id); if (it && it.food) food += it.food * S.stock[id]; } if (food < n * 12) return; t.feast = d.days; t.feasts = (t.feasts || 0) + 1;
   }
   var HOT = ['Awake, too hot to sleep', 'Awake, and turning the pillow over', 'Awake, listening to the others being awake'];
   /* js/50-sim.js, every tick. d: the time of the day. */
