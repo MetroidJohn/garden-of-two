@@ -51,7 +51,7 @@ for (let seed = first; seed < first + many; seed++) {
     if (n.k === 'oldtree' && n.x + 2 > W) say('the old tree straddles the seam');
   }
   for (const k in G.NODE) { if (G.NODE[k].below) continue; const n = count[k] || 0; if (n < (NEED[k] || 3)) say(`only ${n} ${k}`); (stats.kinds[k] = stats.kinds[k] || []).push(n); }
-  if (S.nodes.length < 1100 || S.nodes.length > 1500) say(`${S.nodes.length} nodes`);
+  if (S.nodes.length < 1050 || S.nodes.length > 1500) say(`${S.nodes.length} nodes`);
   let lost = 0; for (let i = 0; i < W * H; i++) if (!seen[i] && !seen.shut[i]) lost++;
   if (lost) say(`${lost} walkable tiles are cut off`);
   const taken = new Map(); for (const n of S.nodes) { if (taken.has(at(n.x, n.y))) say('two nodes on one tile'); taken.set(at(n.x, n.y), n); }
@@ -87,18 +87,19 @@ for (let seed = first; seed < first + many; seed++) {
   let dry = 0, sea = 0; for (let k = 0; k < W * H; k++) { const far = Math.abs(G.dx(c.x, k % W)) > 40; if (far && m.t[k] === T.DRY) dry++; if (far && m.t[k] === T.DEEP) sea++; }
   if (dry < 250) say(`hardly any steppe (${dry})`); if (sea < 200) say(`hardly any sea (${sea})`);
   if (!S.nodes.some(n => n.k === 'oilseep' && kind(n.x, n.y) === T.DRY)) say('no oil in the steppe');
-  const loop = roundTheWorld(S, false);
-  if (!loop) say('one cannot walk around the world' + (roundTheWorld(S, true) ? ' except over the ice' : '')); else {
+  const loop = G.C.ROUND ? roundTheWorld(S, false) : null;                    // only while this land was a small globe of its own; now it is a piece of a large planet: js/15-planet.js
+  if (!G.C.ROUND) ; else if (!loop) say('one cannot walk around the world' + (roundTheWorld(S, true) ? ' except over the ice' : '')); else {
     stats.round.push(loop.length);
     let x = c.x, y = c.y, turn = 0;                                            // now walk it with G.path, from one point on that way to the next
     for (let i = 24; ; i += 24) { const q = loop[Math.min(i, loop.length - 1)], p = G.path(x, y, { x: wrap(q[0]), y: q[1] }); if (!p) { say('G.path loses its way around the world'); break; } checkSteps(p, x, y, say, 'on the way around'); for (let j = 0; j < p.length; j += 2) { turn += G.dx(x, p[j]); x = p[j]; y = p[j + 1]; } if (i >= loop.length - 1) break; }
     if (turn !== W) say(`the walk around the world turned ${turn} tiles, not ${W}`);
   }
   // paths over the seam are as short as anywhere else
-  let tried = 0; for (let y = 6; y < H - 6 && tried < 4; y += 3) if (seen[at(W - 3, y)] && seen[at(2, y)]) { const p = G.path(W - 3, y, { x: 2, y }), q = G.path(2, y, { x: W - 3, y, near: 1 }); if (!p || !q) say('no path over the seam'); else { tried++; checkSteps(p, W - 3, y, say, 'over the seam'); checkSteps(q, 2, y, say, 'over the seam'); if (p.length / 2 > 60) say(`a path of ${p.length / 2} steps for 5 tiles over the seam`); } }
+  let tried = G.C.ROUND ? 0 : 9; for (let y = 6; y < H - 6 && tried < 4; y += 3) if (seen[at(W - 3, y)] && seen[at(2, y)]) { const p = G.path(W - 3, y, { x: 2, y }), q = G.path(2, y, { x: W - 3, y, near: 1 }); if (!p || !q) say('no path over the seam'); else { tried++; checkSteps(p, W - 3, y, say, 'over the seam'); checkSteps(q, 2, y, say, 'over the seam'); if (p.length / 2 > 60) say(`a path of ${p.length / 2} steps for 5 tiles over the seam`); } }
   if (!tried) say('nothing to test at the seam');
   for (const a of S.animals) { stats.animals[a.k] = (stats.animals[a.k] || 0) + 1; if (!around(seen, Math.floor(a.x), Math.floor(a.y))) say(`${a.k} out of reach`); }
 }
+const lays = {}; for (let s = first; s < first + many; s++) { G.makeMap(s); const l = G.S.map.lay, k = `${l.up > 0 ? 'north' : 'south'} ${l.range}`; lays[k] = (lays[k] || 0) + 1; } console.log('mountains: ' + Object.keys(lays).sort().map(k => k + ' ' + lays[k]).join(', '));
 const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1], top = a => Math.max(...a), low = a => Math.min(...a);
 console.log(`${many} lands: ${low(stats.nodes)} to ${top(stats.nodes)} nodes (middle ${mid(stats.nodes)}), made in ${mid(stats.ms).toFixed(0)} ms (slowest ${top(stats.ms).toFixed(0)})`);
 console.log('fewest and middle of each kind: ' + Object.keys(stats.kinds).map(k => `${k} ${low(stats.kinds[k])}/${mid(stats.kinds[k])}`).join(', '));

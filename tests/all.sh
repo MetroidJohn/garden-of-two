@@ -14,6 +14,9 @@ attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
 attack-page|node tests/attack-page.js $E/attack only=watch speed=3
 heist|node tests/heist-test.js from=$W/w5.txt
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
+lands-new|node tests/world-check.js 120 1
+seed|node tests/seed-page.js $E/seed.png
+child|node tests/child-page.js $W/y91b.txt $E/child.png
 menu|node tests/menu-page.js $W/y91b.txt $E/menu.png
 gear|node tests/gear-test.js part=tools,carry,ways,leave,wait,old,save
 gear-sum|node tests/gear-test.js part=sum
@@ -51,6 +54,8 @@ works|node tests/works-test.js from=$W/w5.txt years=3 limit=30
 page|node tests/real-page.js
 goals|node tests/goals-test.js
 offline|node tests/offline.js
+sounds|node tests/sounds-test.js
+sounds-page|node tests/sounds-page.js secs=20 world=$W/w5.txt
 save|node tests/save-test.js 10
 climate|node tests/climate-test.js
 nature|node tests/nature-test.js
@@ -60,6 +65,7 @@ under|node tests/under-test.js
 talk|node tools/talk-check.js
 sense|node tests/sense-test.js
 catalog|node tools/check-catalog.js
+tree|node tools/tree-check.js
 brain|node tests/brain-test.js
 LIST
 wait; n=$(wc -l < "$E/done"); bad=$(grep -vc "exit 0 " "$E/done"); grep -v "exit 0 " "$E/done"; echo "$((n - bad)) of $n passed. The logs are in $E"; [ "$bad" = 0 ]

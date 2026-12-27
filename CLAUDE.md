@@ -6,7 +6,7 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 
 1. `main` is exactly what is in the app. Build on a branch.
 2. `node --check` every file you touched, then the tests of that part, then the whole round: `bash tests/all.sh <folder for logs>` (about ten minutes, three at a time). A failing test gets understood, not loosened.
-3. Set `G.BUILD` in `js/00-core.js` to the day of the update. The menu shows it.
+3. Set `G.BUILD` in `js/00-core.js` to the day of the update and count `G.UPDATE` up by one. The menu shows both.
 4. Merge into `main` with a commit whose title begins with `App update YYYY-MM-DD:` and says what is new, and push. (Tags cannot be pushed from a cloud session.)
 5. Update the Claude artifact "Garden of two" (slug `86c2443c-9dff-409c-bddf-2ce91617ad77`) with the changed files of `index.html`, `css`, `js`, `fonts`, and nothing else. An open game keeps its version until it is reopened.
 6. Saved worlds must always load. Every new field needs a sensible value for a world that never had it (`tests/save-test.js`, `tests/old-live.js`).
@@ -24,6 +24,7 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 - Lines are long. A `//` comment in the middle of one switches off everything after it. Use `/* */`.
 - Two parts gave different functions the same name on `G`. `python3 tools/twice.py` finds those, `python3 tools/loose.py` finds names nobody defined.
 - What is meant for one town must run inside that town: `G.enterTown(t)`, and back.
+- One wrong link in the tree of inventions moves everything behind it. `node tools/tree-check.js list=1` shows all of them with their real dates, and what needs something that came later.
 - Measure over several worlds, not one: births, food, inventions and people should stay within a few percent. `node tools/history-run.js js <seed> <years> <seconds>`.
 
 ## Rules of this world, given by the person who plays it

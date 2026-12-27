@@ -80,41 +80,41 @@
   /* ================================================================ what lies where */
   var home = null, seed = 1;                                                 // the garden's own land, and the seed all else comes from
   var lift = 0;                                                              // how much the garden's part of the planet had to be raised out of the sea
+  var OLD = { up: 1, range: 'wall', side: 1, seas: 'both', woods: 1 }, lay = OLD;          // where the garden's mountains and seas lie: js/20-world.js, layOf
   P.home = function (map, s, same) {
     var i, sum = 0, a;
     if (same && map === home) return;
-    home = P.home.map = map; seed = (s | 0) & 0xffff; lands = {}; order = []; cache = {}; lift = 0;
+    home = P.home.map = map; lay = map.lay || OLD; seed = (s | 0) & 0xffff; lands = {}; order = []; cache = {}; lift = 0;
     for (i = 0; i < 24; i++) { a = i / 24 * TAU; sum += height(P.wrap(72 + Math.cos(a) * (1300 + i % 3 * 500)), 40 + Math.sin(a) * (1300 + i % 3 * 500), 400); }
     lift = G.clamp(0.13 - sum / 24, 0.08, 0.9); spotX.fill(-1); thaw();
   };
   /* The garden was made with ice at both ends, as if the world stopped there. It does not: the north is mountains, the south is shore and meadow. */
   function thaw() {
     var x, y, i, n;
-    for (y = 0; y < 16; y++) for (x = 0; x < P.CW; x++) if (home.t[y * P.CW + x] === ICE) home.t[y * P.CW + x] = CLIFF;
-    for (y = 60; y < P.CH; y++) for (x = 0; x < P.CW; x++) { i = y * P.CW + x; if (home.t[i] === ICE) { n = patch(x, y, 9, seed + 8); home.t[i] = n > 0.12 ? GRAVEL : n > -0.12 ? GRASS : n > -0.25 ? MEADOW : WOODS; } }
+    for (y = 0; y < P.CH; y++) for (x = 0; x < P.CW; x++) { i = y * P.CW + x; if (home.t[i] === ICE) { n = lay.up > 0 ? y : P.CH - 1 - y; if (n < 16 && (!G.rangeAt || G.rangeAt(lay, P.dx(72, x)) > 0.55)) { home.t[i] = CLIFF; continue; } if (n >= 16 && n < 60) continue; n = patch(x, y, 9, seed + 8); home.t[i] = n > 0.12 ? GRAVEL : n > -0.12 ? GRASS : n > -0.25 ? MEADOW : WOODS; } }
   }
   function near(a, b, v) { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }
 
   /* Height above the sea, -1 to 1, with bumps down to `fine` tiles. Leaves how mountainous it is in `rough`. */
   var rough = 0;
   function height(x, y, fine) {
-    var s = seed * 31, lat = Math.abs(P.lat(y)) / (Math.PI / 2), h, dx, dy, d, w, sea, r;
+    var s = seed * 31, lat = Math.abs(P.lat(y)) / (Math.PI / 2), h, dx, dy, d, w, sea, r, shut;
     aim(x, y);
     h = layers(5200, Math.max(fine, 9), 0.56, s + 1) * 2.5 + 0.015;
     r = 1 - Math.abs(layers(1500, Math.max(fine, 60), 0.5, s + 40)) * 7.5;       // long ridges where this noise crosses its middle
     rough = r > 0 ? r * near(-0.02, 0.22, h) * near(-0.12, 0.1, layers(3800, 1500, 0.5, s + 60)) : 0;
     h += (near(0.86, 1, lat) - near(0.62, 0.8, lat) * 0.1) * 0.5;               // land under the ice at both poles, and open water before it
     /* Around the garden: a sea to the east and one to the west, land to the north and the south. */
-    dx = P.dx(72, x); dy = y - 40; d = Math.sqrt(dx * dx + dy * dy);
+    dx = P.dx(72, x); dy = (y - 40) * lay.up; d = Math.sqrt(dx * dx + dy * dy); shut = lay.seas === 'one' ? near(30, 110, -dx * lay.woods) : 0;          // dy: below 0 is where the mountains are; shut: 1 where no sea is
     if (d < 4200) {                                                          // all of it on a large continent, and the way out to the oceans open
-      w = Math.abs(dx); sea = (1 - near(0.16, 0.6, Math.abs(dy) / Math.max(90, w) + layers(1000, Math.max(fine, 9), 0.66, s + 30) * 2.1 * near(60, 700, w))) * near(60, 260, w);
+      w = Math.abs(dx); sea = (1 - near(0.16, 0.6, Math.abs(dy) / Math.max(90, w) + layers(1000, Math.max(fine, 9), 0.66, s + 30) * 2.1 * near(60, 700, w))) * near(60, 260, w) * (1 - shut);
       h += lift * (1 - near(900, 3600, d)) * (1 - sea); h -= sea * 0.34 * (1 - near(1500, 4200, d));
     }
     if (d < 1100) {
       w = 1 - near(150, 1100, d); r = layers(300, Math.max(fine, 9), 0.6, s + 20);
-      sea = Math.abs(dy) - 36 - Math.max(0, Math.abs(dx) - 76) * 0.3 + r * 3.4 * (14 + 0.55 * Math.max(0, d - 70));           // two seas that open to the sides, with ragged coasts
+      sea = Math.abs(dy) - 36 - Math.max(0, Math.abs(dx) - 76) * 0.3 + r * 3.4 * (14 + 0.55 * Math.max(0, d - 70)) + shut * (110 + Math.max(0, Math.abs(dx) - 76) * 0.5);           // two seas that open to the sides, or one, with ragged coasts
       h += (G.clamp(sea / 240, -0.3, 0.26) + r * 0.1 - h) * w;
-      if (dy < -20 && Math.abs(dx) < 520) rough = Math.max(rough, near(-300, -60, dy) * near(520, 120, Math.abs(dx)) * (0.72 + layers(90, Math.max(fine, 20), 0.6, s + 25) * 1.5) * near(-0.01, 0.05, h));       // the mountains the river comes from
+      if (dy < -20 && Math.abs(dx) < 520) rough = Math.max(rough, (lay.range === 'far' ? near(-160, -330, dy) * near(-620, -430, dy) : near(-300, -60, dy) * (G.rangeAt ? G.rangeAt(lay, dx) : 1)) * near(520, 120, Math.abs(dx)) * (0.72 + layers(90, Math.max(fine, 20), 0.6, s + 25) * 1.5) * near(-0.01, 0.05, h));       // the mountains the river comes from
     }
     return h;
   }

@@ -322,11 +322,20 @@ button.tile:hover .plinth { border-image-source: var(--f-keylit); }
 .name-box { display: flex; align-items: center; gap: 9px; }
 .name-box > span { flex: 1; }
 .name-box input { width: 100%; height: 44px; padding: 0 9px; font-size: 18px; }
+.child-line { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 10px; background: var(--well); box-shadow: inset 3px 0 0 var(--pink); }
+.seed-row { display: flex; align-items: flex-end; gap: 9px; }
+.seed-row .name-box { flex: 1; }
+.seed-row > button { height: 44px; white-space: nowrap; }
 .choices-row { display: flex; flex-wrap: wrap; gap: 9px; }
 .switch { width: 100%; display: grid; grid-template-columns: 1fr 48px 26px; gap: 9px; align-items: center; text-align: left; }
 .switch .words { gap: 3px; } .switch .dim { font-size: 14px; }
 .knob { width: 48px; height: 27px; background: var(--ink); padding: 3px; }
 .knob i { display: block; width: 21px; height: 21px; background: var(--dim); }
+/* How loud: a bar that fills, in the shape of the switches. js/90-ui.js */
+.slider { display: grid; grid-template-columns: 1fr minmax(110px, 52%) 26px; gap: 9px; align-items: center; }
+.slide { -webkit-appearance: none; appearance: none; width: 100%; height: 27px; margin: 0; padding: 0; border: 0; border-radius: 0; cursor: pointer; background: linear-gradient(var(--leaf), var(--leaf)) 3px 3px / calc((100% - 6px) * var(--v, .7)) 21px no-repeat, var(--ink); }
+.slide::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 27px; border: 3px solid var(--ink); background: var(--text); border-radius: 0; }
+.slide::-moz-range-thumb { width: 9px; height: 21px; border: 3px solid var(--ink); background: var(--text); border-radius: 0; } .slide::-moz-range-track { background: none; }
 [aria-checked=true] .knob { background: var(--leaf); } [aria-checked=true] .knob i { margin-left: 21px; background: var(--text); }
 .cover { justify-content: center; background: rgb(28 19 38 / .82); pointer-events: auto; }
 .cover-box { width: min(460px, 100%); display: grid; gap: 12px; }

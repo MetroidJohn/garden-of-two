@@ -11,8 +11,8 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   for (const [what, id, at] of l) {
     await p.locator('[role=tab]', { hasText: 'People' }).first().click(); await p.waitForTimeout(150);
     const late = p.locator('.late[data-row="' + id + '"], [data-row="' + id + '"] .late').first(); if (await late.count()) await late.click(); else await p.evaluate(i => G.ui && G.ui.openPerson ? G.ui.openPerson(i) : null, id);
-    await p.waitForTimeout(2600); const now = await p.evaluate(() => ({ w: G.view.where(), m: G.view.mark, far: G.far.on, focus: G.town(G.focus).name })), d = now.m ? Math.hypot(now.w.x - now.m.x, now.w.y - now.m.y) : -1;
-    console.log(what + ': the view is ' + d.toFixed(1) + ' tiles from the pin, "' + (now.m && now.m.text) + '", town in view ' + now.focus + (at ? ', it was at ' + at : '')); assert(now.m && d < 3 && !now.far, 'the view did not go there'); if (at) assert(Math.hypot(now.m.x - at[0], now.m.y - at[1]) < 1.5);
+    const t0 = Date.now(); await p.waitForFunction(() => { const w = G.view.where(), m = G.view.mark; return m && !G.far.on && Math.hypot(w.x - m.x, w.y - m.y) < 3; }, null, { timeout: 8000 }).catch(() => {}); const took = Date.now() - t0; await p.waitForTimeout(700); const now = await p.evaluate(() => ({ w: G.view.where(), m: G.view.mark, far: G.far.on, focus: G.town(G.focus).name })), d = now.m ? Math.hypot(now.w.x - now.m.x, now.w.y - now.m.y) : -1;
+    console.log(what + ' (' + (took / 1000).toFixed(1) + ' s): the view is ' + d.toFixed(1) + ' tiles from the pin, "' + (now.m && now.m.text) + '", town in view ' + now.focus + (at ? ', it was at ' + at : '')); assert(now.m && d < 3 && !now.far, 'the view did not go there'); if (at) assert(Math.hypot(now.m.x - at[0], now.m.y - at[1]) < 1.5);
     shots.push((await p.screenshot()).toString('base64'));
   }
   await p.keyboard.press('Escape'); await p.waitForTimeout(200); console.log('after closing: ' + JSON.stringify(await p.evaluate(() => G.view.mark)));

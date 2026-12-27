@@ -11,11 +11,11 @@
   /* ================================================================ when it really was */
   /* Where the first one of all was something else than what is meant here, or where nobody can say. In years ago. */
   var MEANT = {
-    fire_drill: 420000, campfire: 400000, leaf_bed: 200000, digging_stick: 300000, cord: 52000, basket: 27000, water_skin: 24000, reed_cape: 30000, sandals: 10500, toy: 24000, memorial: 13000, drying_rack: 19000, story_circle: 300000,
+    fire_drill: 420000, campfire: 400000, leaf_bed: 200000, digging_stick: 300000, cord: 300000, pitch: 200000, basket: 27000, water_skin: 24000, reed_cape: 30000, sandals: 10500, toy: 24000, memorial: 13000, drying_rack: 19000, story_circle: 300000,
     stone_pick: 11000, lever: 9500, shoes: 5500, leather: 7000, herb_remedy: 9000, standing_stones: 6500, shield: 6000, ice_skates: 4000, wrestling_ring: 5000, bow: 20000, quern: 13000, flour: 13000, hut: 14000, woven_clothes: 8000, incense: 5000, palisade: 7500, flatbread: 12000, stew: 13500, pot: 14000, sickle: 13000, net: 10500, canoe: 10000,
     candle: 5000, feather_bed: 3400, scales: 4600, calendar: 5000, hide_map: 4000, tree_nursery: 2200, gold_pan: 6000, skep: 4400, seal: 5500, watchtower: 5500, storage_jar: 8000, bread: 5500, lyre: 4500,
-    statue: 5000, school: 4300, ink: 4800, plank: 5600, cart: 5100, wheel: 5200, gold_ring: 5000, mortar: 4500, windlass: 2700, mine_lamp: 3600, mine: 5400, storm_cellar: 2400, salted_fish: 2500, wool_cloak: 3400, bell: 3600, sailboat: 5000, ship: 4000,
-    nails: 3000, glass: 3500, timber_house: 2600, astrolabe: 2000, ice_house: 3000, spiced_stew: 2200, gem_ring: 2600, library: 2300, gears: 2200, greenhouse: 1900, fire_pump: 1700, umbrella: 1900, book: 1900, courthouse: 2200, medicine_chest: 900, plumbing: 150, wire: 260, steel: 175, concrete: 177, hospital: 130, modern_house: 100, refrigerator: 113, recycling_yard: 58, wind_turbine: 139
+    statue: 5000, school: 4300, ink: 4800, plank: 7000, cart: 5100, wheel: 5200, gold_ring: 5000, mortar: 4500, windlass: 2700, mine_lamp: 3600, mine: 5400, storm_cellar: 2400, salted_fish: 2500, wool_cloak: 3400, bell: 3600, sailboat: 5000, ship: 4000,
+    nails: 3000, glass: 3500, timber_house: 2600, astrolabe: 2000, ice_house: 3000, spiced_stew: 2200, gem_ring: 2600, library: 2300, gears: 2200, greenhouse: 1900, fire_pump: 1700, umbrella: 1900, book: 1900, courthouse: 2200, medicine_chest: 900, plumbing: 150, wire: 260, steel: 175, concrete: 177, hospital: 130, modern_house: 100, refrigerator: 113, recycling_yard: 58, spindle: 10000, yarn: 9700, loom: 9000, brick: 7300, wind_turbine: 85, lens: 1000, siren: 120, bicycle: 141, rocket: 69, iron: 3200
   };
   function dated(it) {
     var s = String(it.when || '').replace(/(\d),(\d)/g, '$1$2'), m; if (MEANT[it.id]) return MEANT[it.id];
@@ -36,6 +36,7 @@
   /* What everybody comes to sooner or later. A sword needs a war, a dike needs a flood, a harbor needs a sea: those come when they come. */
   function plain(it) { return !it.war && !it.dig && !it.more && it.on !== 'coast' && it.on !== 'sea' && it.from !== 'claude'; }
   order(); G.historyOrder = function () { return LIST.slice(); };
+  G.realDate = function (id) { return dated(G.INV[id]); };                       // before it is made to fit what it needs: tools/tree-check.js
 
   /* ================================================================ is it time for it
      1: yes. 0: too much that is older is still unknown in this town. In between: now and then somebody is ahead of the others. */

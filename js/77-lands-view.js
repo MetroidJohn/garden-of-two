@@ -226,7 +226,7 @@
   function copy(c, k) { var o = paper(c.width, c.height); o.className = 'px'; o.getContext('2d').drawImage(c, 0, 0); o.style.width = c.width * k + 'px'; o.style.height = c.height * k + 'px'; return o; }
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function heads(l) { var n = 0, k = G.ui && G.ui.kit; if (k && k.folkOf) return l.towns.reduce(function (n, i) { return n + k.folkOf(map.towns[i].t).length; }, 0); G.S.people.forEach(function (p) { if (!p.guest && l.towns.some(function (i) { return map.towns[i].id === p.town; })) n++; }); return n; }
-  function flagOf(l) { return G.flagPicOf ? G.flagPicOf(l.town, -1) : null; }
+  function flagOf(l) { var t = l.town || (l.towns.length && map.towns[l.towns[0]] || {}).t; return t && G.flagPicOf ? G.flagPicOf(t, -1) : null; }          // a country whose seat has just moved or gone still has a flag
   function year(tick) { return G.date(Math.max(0, tick || 0)).year; }
   function yearsOf(l) { return l.realm ? 'A country since year ' + year(l.since) : (l.town === G.S.towns[0] ? 'Lived in since the first day' : 'Here since year ' + year(l.since)); }
   /* What there is to say about a place: whose it is, how many live there, since when, who else says so, and who stands with them. */
@@ -254,7 +254,11 @@
   }
   function banner() { return new G.Px(16, 16).rect(3, 1, 2, 14, 'c').rect(3, 1, 1, 14, 'e').rect(5, 2, 8, 3, 'r').rect(5, 5, 8, 3, 'v').rect(5, 7, 8, 1, 'u').rect(11, 4, 2, 2, '.').outline().canvas(); }
   function mark() { if (flagKey) { flagKey.classList.toggle('down', on); flagKey.setAttribute('aria-pressed', on); } }
-  function toggle(yes) { turn(yes === undefined ? !on : yes); mark(); if (!on) hush(); told.legend = ''; return on; }
+  function toggle(yes) {
+    var k = G.ui && G.ui.kit; turn(yes === undefined ? !on : yes); mark(); if (!on) hush(); told.legend = '';
+    if (yes === undefined && k && k.note) k.note(on ? 'The borders are back.' : 'The borders are off now. The key B, or the flag at the edge of the map, brings them back.', { pic: 'ui_realm', ms: on ? 2500 : 7000 });          // whoever hits the key by accident should know what has happened
+    return on;
+  }
   L.show = toggle; L.shown = function () { return on; };
   function hush() { if (sign && !sign.hidden) sign.hidden = true; told.key = ''; }
   /* The place under the pointer, if it is somebody's land: the same as the colors say, so the sea is nobody's. */

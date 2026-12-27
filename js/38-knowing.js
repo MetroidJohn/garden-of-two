@@ -167,6 +167,12 @@
     });
   }
   /* Whoever lent a hand has seen how it is done. */
+  /* A master of the trade needs nobody to be shown: one look inside, and they can do it, too. */
+  var APART = ['Took {a} apart on the bench, looked for a long time, and put it back together. Knows how to {make} one now.', 'Turned {a} over and over until it gave up its secret. Can {make} one now.', 'Never made {a} before. Looked at one from below, and said: ah.'];
+  G.figuredOut = function (p, id) {
+    var t = G.hereTown(), e = t && t.known && t.known[id]; if (!e || !e.who || p.guest || e.who.indexOf(p.id) >= 0) return; e.who.push(p.id); few.delete(t);
+    if (G.note) G.note(p, 'feeling', id, fill(G.pick(APART), words(t, id, p, { q: p.name })), '', null);
+  };
   G.lentHand = function (id, crew) { var e = G.S.known[id]; if (e && e.who) crew.forEach(function (q) { if (!q.guest && G.age(q) >= 10 && e.who.indexOf(q.id) < 0 && G.chance(0.5)) e.who.push(q.id); }); };
   /* Two of them talk, and one has something to show; or somebody from elsewhere looks at a thing and asks. js/45-talk.js wants to know. */
   G.craftTalk = function (p, q) {

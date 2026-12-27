@@ -1490,22 +1490,23 @@
   /* ================================================================ how somebody thinks: their own small network at work */
 
   const WANT = { carry: 'Full arms', food: 'Hunger', warmth: 'Cold', rest: 'Poor sleep', gather: 'Slow gathering', craft: 'Slow making', joy: 'Boredom', health: 'Sickness', learn: 'Questions', wonder: 'Wonder', store: 'Spoiled food', safe: 'Fear', travel: 'Long walks', love: 'Missing someone', water: 'Thirst', company: 'Loneliness' };
-  const MIND = { w: 52, h: 105, cells: 10, up: ['K', 'p', 'q', 's', 'x'], down: ['K', 'l', 'm', 'n', 'o'] };
+  const MIND = { w: 64, h: 105, cells: 10, up: ['K', 'p', 'q', 's', 'x'], down: ['K', 'l', 'm', 'n', 'o'] };
   function glow(v) { return (v >= 0 ? MIND.up : MIND.down)[Math.min(4, Math.round(Math.abs(v) * 4.4))]; }
   function drawMind(canvas, m, step) {
     const W = MIND.w, H = MIND.h, px = new G.Px(W, H), ins = m.inputs.slice(0, 5), outs = m.ideas.slice(0, 3), cx = W >> 1;
-    const yIn = i => Math.round((i + 0.5) * H / 5), yOut = i => Math.round((i + 0.5) * H / 3), N = Math.max(MIND.cells, m.cells.length), yCell = i => Math.round((i + 0.5) * H / N), lines = [];
+    const yIn = i => Math.round((i + 0.5) * H / 5), yOut = i => Math.round((i + 0.5) * H / 3), N = Math.max(MIND.cells, m.cells.length), many = m.cells.length > 20, rows = Math.ceil(m.cells.length / 3), yCell = i => many ? Math.round((Math.floor(i / 3) + (i % 3 === 1 ? 0.7 : 0.32)) * H / rows) : Math.round((i + 0.5) * H / N), xCell = i => many ? cx + (i % 3 - 1) * 8 : cx, lines = [];          // a large mind stands in three rows, like seeds
     m.cells.forEach((c, j) => {
-      ins.forEach((q, i) => lines.push([0, yIn(i), cx - 4, yCell(j), Math.abs(c) * q.value, c, i * 10 + j]));
-      outs.forEach((q, i) => lines.push([cx + 4, yCell(j), W - 1, yOut(i), Math.abs(c) * q.score, c, 60 + i * 10 + j]));
+      ins.forEach((q, i) => lines.push([0, yIn(i), xCell(j) - (many ? 2 : 4), yCell(j), Math.abs(c) * q.value, c, i * 10 + j]));
+      outs.forEach((q, i) => lines.push([xCell(j) + (many ? 2 : 4), yCell(j), W - 1, yOut(i), Math.abs(c) * q.score, c, 60 + i * 10 + j]));
     });
-    lines.sort((a, b) => a[4] - b[4]).forEach(l => px.line(l[0], l[1], l[2], l[3], l[4] > 0.42 ? (l[5] >= 0 ? 'q' : 'm') : l[4] > 0.16 ? (l[5] >= 0 ? 'p' : 'l') : 'K'));
+    lines.sort((a, b) => a[4] - b[4]); if (many) lines.splice(0, lines.length - 90);                      // only what matters most, or one would see nothing at all
+    lines.forEach(l => px.line(l[0], l[1], l[2], l[3], l[4] > 0.42 ? (l[5] >= 0 ? 'q' : 'm') : l[4] > 0.16 ? (l[5] >= 0 ? 'p' : 'l') : 'K'));
     lines.filter(l => l[4] > 0.2).forEach(l => {                                           // sparks run along the lines that matter
       const t = (step / 16 + G.hash(l[6], 1, 3)) % 1.6;
       if (t < 1) px.set(l[0] + (l[2] - l[0]) * t, l[1] + (l[3] - l[1]) * t, l[5] >= 0 ? 'x' : 'O');
     });
     m.cells.forEach((c, j) => {
-      const y = yCell(j) - 3, g = glow(c);
+      const y = yCell(j) - 3, g = glow(c); if (many) { px.rect(xCell(j) - 2, y + 1, 5, 5, 'k').rect(xCell(j) - 1, y + 2, 3, 3, g); if (Math.abs(c) > 0.5) px.set(xCell(j) - 1, y + 2, 'w'); return; }
       px.rect(cx - 4, y - 1, 9, 9, 'k').rect(cx - 3, y, 7, 7, g);
       if (Math.abs(c) > 0.35) px.rect(cx - 2, y + 1, 2, 2, Math.abs(c) > 0.7 ? 'w' : c >= 0 ? 'S' : 'O');
     });
@@ -1527,7 +1528,7 @@
       put(says, 'What wears on ' + w.them + ' lights up ' + cn + ' small cells, and they light up ideas.'); put(capCells, G.cap(cn) + ' cells');
       const L = G.learnedOf ? G.learnedOf(p) : null, end = q => G.IDEALS[q.k][q.dir > 0 ? 0 : 1].text, low = s => s.charAt(0).toLowerCase() + s.slice(1); show(heart, !!L);
       if (L) put(heart, 'About living with others, ' + w.she + ' has learned from ' + (L.judged === 1 ? 'one thing' : L.judged + ' things') + ' that happened: ' + (Math.abs(L.likes.n) < 0.012 && Math.abs(L.mistrusts.n) < 0.012 ? 'nothing has made up ' + w.her + ' mind yet.' : 'to trust “' + low(end(L.likes)) + '”, and to be careful with “' + low(end(L.mistrusts)) + '”.'));
-      m = { inputs: m.inputs || [], cells: m.cells || [], ideas: m.ideas || [], lessons: m.lessons || 0, from: m.from || [], leans: m.leans || [] };
+      m = { inputs: m.inputs || [], cells: m.cells || [], ideas: m.ideas || [], lessons: m.lessons || 0, from: m.from || [], leans: m.leans || [] }; if (!G.game || !G.game.speed) drawMind(canvas, m, 0);          // nothing moves while the world stands still, but one can look
       Array.prototype.forEach.call(ins.children, (r, i) => {
         const q = m.inputs[i];
         mark(r, 'off', !q); if (!q) return;
@@ -1593,15 +1594,20 @@
       keep(past, g.past, q => q.until + q.words, q => el('li', '', q.text)); show(past, g.past.length > 0); show(before, g.past.length > 0);
     }) };
   }
+  /* A child is on the way: whose, and how long it will still take. Told in weeks and months, as people do. */
+  function childLine(p) {
+    if (!p.preg) return ''; const days = Math.max(0, (p.preg.due - G.cal()) / G.C.DAY), dad = G.person(p.preg.dad), n = days < 14 ? Math.round(days) : days < 63 ? Math.round(days / 7) : Math.round(days / 30.4);
+    return 'Expecting a child' + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? 'It can be any moment now.' : 'It is due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
+  }
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);
-    const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
+    const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), child = attr(el('p', 'child-line'), 'role', 'note'), childText = el('span'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
     const idea = el('section', 'part idea-now'), health = row('Health', icon('ui_health', 2)), needs = NEEDS.map(n => row(n[1], icon(n[2], 2))), bothers = el('ul', 'bothers'), bothersHead = el('h3', '', 'What wears on ' + w.them);
     const wish = wishPart(p), lives = goalPart(p);
     const traits = Object.keys(TRAIT).map(k => ({ k, r: row(TRAIT[k]) })), skills = el('div', 'bars'), skillsNone = el('p', 'dim', 'Too young to be good at anything but growing.'), best = el('p', 'dim');
     const worn = el('div', 'tiles worn'), home = el('div', 'home'), life = el('p', ''), belief = el('p', 'belief'), talkPart = part('Last talk'), heads = el('ul', 'minds'), headsPart = part('Thoughts', heads, button('quiet-key', () => { openTab('story'); tabView('story').go('thoughts', p.id); }, 'All of ' + w.her + ' thoughts')), close = tiles([], 'small'), closePart = part('Close to', close), family = el('div'), made = el('div');
     v.node = scroller('card person-card',
-      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
+      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), child, act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
       part('How ' + p.name + ' is', health.node, el('div', 'needs', needs.map(n => n.node)), bothersHead, bothers),
       mind.node, right ? right.node : null,
       part('Character', el('div', 'bars', traits.map(t => t.r.node))),
@@ -1609,6 +1615,7 @@
       part('Wearing', worn),
       part('Life', home, life, belief),
       family, closePart, made, headsPart);
+    add(child, [icon('ui_baby', 2), childText]); show(child, !!p.preg); put(childText, childLine(p));
     const lookUp = button('quiet-key look-up', () => G.view.skyView(true, { beside: p.id }), icon('ui_star', 2), 'Look up with ' + w.them); act.after(show(lookUp, false));
 
     const work = UI.jobPart ? UI.jobPart(p) : null; if (work) dream.node.after(work.node);              // what they do, for whom, and what they get for it: js/92-trades-ui.js
@@ -1617,7 +1624,7 @@
       if (work) work.tell(); if (gear) gear.tell();
       paint(portrait, faceArt(p), 5);
       put(sub, about(p));
-      put(mood, [G.feeling ? G.feeling(p) : '', p.preg ? 'Expecting a child' : ''].filter(Boolean).join('. '));
+      put(mood, G.feeling ? G.feeling(p) : ''); put(childText, childLine(p)); show(child, !!p.preg);
       health.set(p.health, true);
       NEEDS.forEach((n, i) => needs[i].set(p.need[n[0]], true));
       const b = (G.bothers ? G.bothers(p) : []).slice(0, 2);
@@ -1881,34 +1888,52 @@
   }
   function installKey() {
     const s = G.claude && G.claude.state ? G.claude.state.install : 'none';
-    if (s === 'available') return button('plain', () => G.claude.install(), icon('ui_download', 1), 'Install on this computer');
+    if (s === 'available') return button('plain', () => Promise.resolve(G.claude.install()).then(tellInstall), icon('ui_download', 1), 'Install on this computer');
     if (s === 'installed') return button('plain', () => G.claude.openApp(), icon('ui_center', 1), 'Open the desktop app');
     return null;
+  }
+  /* Where the installed game is to be found, or why there is none: nobody looks for what nobody has told them about. */
+  const WHERE = /Win/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d on your desktop, or in the Start menu under Claude Apps.' : /Mac/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d among your apps.' : 'Look for \u201cGarden of two\u201d among your programs.';
+  let installSaid = '', installLines = [];
+  function tellInstall(s) {
+    installSaid = s === 'installed' ? 'It is installed. ' + WHERE : s === 'failed' || s === 'unavailable' ? 'That did not work. In the Claude desktop app, open the page of this game and choose Install as app in its menu.' : '';
+    installLines = installLines.filter(p => p.isConnected); installLines.forEach(p => { put(p, installSaid); show(p, !!installSaid); });
+  }
+  function installLine() {
+    const p = attr(el('p', 'dim'), 'role', 'status'), s = G.claude && G.claude.state ? G.claude.state.install : 'none', t = s === 'installed' ? 'It is installed. ' + WHERE : installSaid; put(p, t); show(p, !!t); installLines.push(p); return p;
   }
   const sound = {
     on() { const s = G.sound; return s.enabled ? s.enabled() : s.on !== undefined && typeof s.on !== 'function' ? !!s.on : true; },
     set(v) { const s = G.sound; if (s.setEnabled) s.setEnabled(v); else if (s.set) s.set(v); else s.on = v; }
   };
-  const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
+  /* On or off, how loud, and whether everyday life can be heard as well: js/76-life-sounds.js */
+  function soundPart() {
+    const s = G.sound, more = [], tell = () => more.forEach(n => show(n, sound.on())), main = toggle('Sound', '', sound.on, v => { sound.set(v); tell(); }).node; if (!s.setLoud) return main;
+    const bar = attr(attr(attr(named(el('input', 'slide'), 'Loudness'), 'type', 'range'), 'min', 0), 'max', 100), num = el('span', 'state'), paintBar = () => { bar.style.setProperty('--v', bar.value / 100); put(num, bar.value); };
+    bar.value = Math.round(s.loud * 100); paintBar(); bar.addEventListener('input', () => { s.setLoud(bar.value / 100); paintBar(); }); bar.addEventListener('change', () => s.start('knock_wood', { news: true, more: true, wait: true }));
+    more.push(el('label', 'slider', el('span', 'words', el('b', '', 'Loudness')), bar, num), toggle('Everyday sounds', 'Steps, work and talk, and the fire, the water and the birds around them. Without them you hear only what happens.', () => s.everyday, s.setEveryday).node); tell(); return [main].concat(more);
+  }
+  const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['B', 'borders and countries on the map, on or off'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
 
   function openMenu() {
     if (ui.querySelector('dialog')) return;
     const out = attr(el('p', 'dim'), 'role', 'status'), said = el('p', 'dim');
     const bytes = G.game.bytes ? sizeText(G.game.bytes()) : '', saved = G.game.savedAt ? agoText(G.game.savedAt) : '';
+    const seeds = G.S && G.S.seed ? el('p', 'dim', 'Its seed is ' + (G.S.seedName ? '\u201c' + G.S.seedName + '\u201d (' + G.S.seed + ')' : G.S.seed) + '. Whoever begins with the same one gets the same land.') : null;
     const world = 'Your world: ' + ([bytes, saved].filter(Boolean).join(', ') || 'it saves itself as you play') + '.' + (G.claude && G.claude.state && G.claude.state.cloud === 'error' ? ' Your Claude account could not be reached, so it is kept on this computer only.' : '');
     const install = installKey(), close = named(button('strip-key shut', () => d.close(), pic(G.icon('ui_close'), 1)), 'Close');
     const d = dialog('menu', [
       el('div', 'strip', el('h2', 'title', 'Menu'), el('span', 'grip'), close),
       el('div', 'scroll',
-        el('section', 'part', el('p', '', world), el('div', 'choices-row',
+        el('section', 'part', el('p', '', world), seeds, el('div', 'choices-row',
           button('plain', () => saveCopy(out), icon('ui_save', 1), 'Save a copy'),
           button('plain', () => ask('Open a copy?', 'The copy takes the place of the world you are in now.', [{ word: 'Choose a file', main: true, act: () => openCopy(out) }, { word: 'Save this one first', stay: true, act: () => saveCopy(out) }]), icon('ui_box', 1), 'Open a copy'),
-          button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), out),
-        el('section', 'part', G.sound ? toggle('Sound', '', sound.on, sound.set).node : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
+          button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
+        el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
-        el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is the version of ' + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
+        el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is ' + (G.UPDATE ? 'update ' + G.UPDATE + ', from ' : 'the version of ') + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
     if (hasClaude()) { said._tell = () => { put(said, claudeText()); show(said, !!claudeText()); }; said._tell(); menuTell = said._tell; }
   }
   let menuTell = null;
@@ -1996,10 +2021,14 @@
     if (has) {
       const go = button('main big-key', () => G.game.resume(), 'Continue');
       swap(title.box, line, el('div', 'go', go, el('p', 'summary', summaryText(has))), c && c.cloud === 'error' ? el('p', 'dim', 'Your Claude account could not be reached. This is the copy kept on this computer.') : null,
-        el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), extra);
+        el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), installLine(), extra);
     } else {
       const n = twoNames(), her = nameBox('f', 'Her name', n.her), him = nameBox('m', 'His name', n.him), wrong = attr(el('p', 'wrong'), 'role', 'alert');
-      const form = el('form', '', el('div', 'names', her.node, him.node), wrong, button('main big-key', () => {}, 'Begin'));
+      const world = el('input'), roll = text => { G.game.suggested = { her: her.input.value.trim() || n.her, him: him.input.value.trim() || n.him }; const s = G.game.reseed(text); if (s) { title.state = ''; tellTitle(); } };
+      world.type = 'text'; world.id = 'world-seed'; world.maxLength = 24; world.autocomplete = 'off'; world.spellcheck = false; world.value = G.S ? G.S.seedName || G.S.seed || '' : ''; world.addEventListener('focus', () => world.select());
+      world.addEventListener('change', () => roll(world.value)); world.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); roll(world.value); } });
+      const seeds = el('div', 'seed-row', el('label', 'name-box', el('span', '', el('span', 'dim', 'Their world: a number, or any word'), world)), button('plain', () => roll(), icon('ui_star', 1), 'Another world'));
+      const form = el('form', '', el('div', 'names', her.node, him.node), seeds, wrong, button('main big-key', () => {}, 'Begin'));
       form.lastChild.type = 'submit';
       form.addEventListener('submit', e => {
         e.preventDefault();
@@ -2008,7 +2037,7 @@
         G.game.start({ her: a, him: b });
         note(touch.matches ? 'Drag to look around, pinch to come closer, and tap anybody to meet them.' : 'Drag to look around, scroll to come closer, and click anybody to meet them.', { pic: 'ui_center', ms: 12000 });
       });
-      swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey());
+      swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey(), installLine());
     }
   }
 

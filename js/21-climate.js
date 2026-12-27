@@ -308,7 +308,9 @@
       if (near) { p.need.company = Math.min(100, p.need.company + 5); p.need.joy = Math.min(100, p.need.joy + 2.5); }
     }
     if (s[2]) return a.n >= s[2] ? 1 : 0;
-    return (kind !== 'storm' && kind !== 'blizzard') || p.need.food < 16 || p.need.water < 16 ? 1 : 0;
+    if (p.need.food < 16 || p.need.water < 16) return 1; if (kind === 'storm' || kind === 'blizzard') return 0;
+    if (a.dry === undefined) a.dry = G.S.tick + (G.S.flow === 1 ? p.id % 13 * 6 : 0);                       // it is over: one looks out of the door, then the next
+    return G.S.tick >= a.dry ? 1 : 0;
   };
   var NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   function count(p) {                                                        // between the light and the noise
