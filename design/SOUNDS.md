@@ -76,7 +76,7 @@ Fire crackling, a river, the sea, wind in the trees, crickets on summer nights, 
 | `step_ice` | steps | 0.16 | a careful foot on ice |
 | `climb` | steps | 0.36 | hands and feet on steep rock, small stones going down |
 | `swim` | what people do | 0.6 | a stroke through the water |
-| `row` | what happens | 2.4 | two towns have fallen out: two horns that do not fit together |
+| `row` | what people do | 1 | an oar: wood creaks, the blade goes in, water swirls |
 | `cart` | what people do | 0.62 | wooden wheels, a load that rattles, an axle nobody has greased |
 | `sledge` | what people do | 0.55 | runners over the ground |
 | `skate` | what people do | 0.5 | a skate cutting the ice |
@@ -226,6 +226,7 @@ Fire crackling, a river, the sea, wind in the trees, crickets on summer nights, 
 | `envoy` | what happens | 4.4 | an envoy: three short trumpet notes, then hooves |
 | `treaty` | what happens | 3 | a treaty: a quill, then a seal |
 | `tear` | what happens | 1.3 | a treaty is broken: paper tears |
+| `discord` | what happens | 2.4 | two towns have fallen out: two horns that do not fit together |
 | `law` | what happens | 2.3 | a law: three knocks with a staff |
 | `law_gone` | what happens | 1.9 | a law goes: two knocks, downward |
 | `fanfare` | what happens | 3 | somebody new decides: a short fanfare |

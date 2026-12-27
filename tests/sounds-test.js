@@ -12,7 +12,7 @@ const source = fs.readdirSync(js).filter(f => /^([0-4]\d|50)-.*\.js$/.test(f)).m
 
 const part = {
   bake() {
-    const by = {}, t0 = performance.now(); let sec = 0, n = 0;
+    const by = {}, t0 = performance.now(), names = [...fs.readFileSync(path.join(js, '76-life-sounds-2.js'), 'utf8').matchAll(/^ *(?:S|L)\('([a-z_0-9]+)'/gm)].map(m => m[1]); let sec = 0, n = 0; names.filter((k, i) => names.indexOf(k) !== i).forEach(k => check(false, 'two sounds have the same name: ' + k));
     for (const id in S) for (let take = 0; take < Math.min(3, S[id].many || 1); take++) {
       const d = S[id], b = G.bakeSound(id, { take, seed: d.own ? 5 + take : undefined }), l = G.loudness(b), want = L[d.group] + (d.db || 0), top = l.peak, name = id + (take ? ' ' + (take + 1) : ''); n++; sec += b.length / G.SOUND_RATE;
       check(b.every(Number.isFinite), name + ' holds numbers that are none'); check(b.length / G.SOUND_RATE <= d.len + 0.01, name + ' is longer than it says: ' + (b.length / G.SOUND_RATE).toFixed(2)); check(b.length / G.SOUND_RATE > d.len * 0.12, name + ' is far shorter than it says: ' + (b.length / G.SOUND_RATE).toFixed(2) + ' of ' + d.len);
