@@ -246,36 +246,38 @@
 
   /* The tab: the page of the town in view, and a row of flags to go from one to the next. js/90-ui.js */
   UI.townTab = function () {
-    const row = el('div', 'town-pick'), hold = el('div', 'town-hold'), cards = {}, v = { id: 'tab:town', title: null, heading: 'This town', node: el('div', 'scroll town-tab', row, hold) }; let now = null, seen = null;
+    const row = el('div', 'town-pick'), hold = el('div', 'town-hold'), cards = {}, v = { id: 'tab:town', title: null, heading: 'This town', node: el('div', 'scroll town-tab', row, hold) }; let now = null, seen = null, all1 = null;
     function put1(t) { const c = cards[t.id] || (cards[t.id] = townCard(t)); if (now === c) return; if (now) { now.top = now.node.scrollTop; now.node.remove(); } now = c; c.id = 'tab:' + t.id; hold.append(c.node); c.node.scrollTop = c.top || 0; c.tell(true); }
     v.go = page => { if (now && now.go) now.go(page); };
     v.tell = force => {
       const l = K.towns(), here = K.townInView(); if (!here) return; if (!town(((now || {}).id || '').slice(4) * 1)) { if (now) now.node.remove(); now = null; seen = null; }
       if (seen !== here.id) { seen = here.id; put1(here); }                                 // the view has gone to another town, and the page goes along
       show(row, l.length > 1); v.heading = l.length > 1 ? l.length + ' towns' : 'Where they live';
-      keep(row, l, t => t.id, t => { const art = pic(townArt(t), 1), b = button('pick', () => { K.flyTo(t, t); }, art, el('span', 'name', t.name)); b._a = art; b.title = t.name; return b; }, (b, t) => { paint(b._a, ...inBadge(townArt(t), UI.flagOf(t) ? 1 : 2)); attr(b, 'aria-pressed', t.id === here.id); });
+      const few = l.length > 9 && UI.bySize ? UI.bySize(l).slice(0, 6) : l;                     // forty flags in a row are a wall: the largest ones, and a list of all of them
+      if (!all1 && UI.showTowns) { all1 = button('pick all', () => UI.showTowns(), ''); row.after(all1); all1.style.margin = '0 3px 8px'; all1.style.alignSelf = 'start'; } if (all1) { show(all1, l.length > 9); put(all1, 'All ' + l.length + ' towns'); }
+      keep(row, few, t => t.id, t => { const art = pic(townArt(t), 1), b = button('pick', () => { K.flyTo(t, t); }, art, el('span', 'name', t.name)); b._a = art; b.title = t.name; return b; }, (b, t) => { paint(b._a, ...inBadge(townArt(t), UI.flagOf(t) ? 1 : 2)); attr(b, 'aria-pressed', t.id === here.id); });
       now.tell(force);
     };
     return v;
   };
 
   function townCard(t) {
-    const v = { id: 'town:' + t.id, name: t.name, title: cardTitle(t.name) }, art = pic(townArt(t), 4), about = el('p', ''), born = el('p', 'dim'), ties = el('div', 'chips'), news = el('ul', 'news');
+    const v = { id: 'town:' + t.id, name: t.name, title: cardTitle(t.name) }, art = pic(townArt(t), 4), about = el('p', ''), born = el('p', 'dim'), ties = el('div', 'chips'), news = el('ul', 'news'), why = UI.whyLine ? UI.whyLine(t) : null;
     const here = button('key', () => K.flyTo(t, t), icon('ui_center', 1), 'Go there'), fight = button('key', () => K.lookAt(frayIn(t)), icon('ui_war', 1), 'Go to the fight');
     const pages = book(v, [todayPage(t), UI.workPage && UI.workPage(t), groupsPage(t), lawsPage(t), thingsPage(t), othersPage(t), pastPage(t)].filter(Boolean));
-    v.node = scroller('card town', el('header', 'portrait town-head', el('div', 'pole', el('span', 'frame', art), here), el('div', '', v.title, about, born, ties)), news, fight, pages.nodes);
+    v.node = scroller('card town', el('header', 'portrait town-head', el('div', 'pole', el('span', 'frame', art), here), el('div', '', v.title, about, born, ties)), why ? why.node : null, news, fight, pages.nodes);
     const head = every(900, () => {
       const S = G.S, first = t === K.towns()[0], by = (t.founders || []).map(nameOf).filter(Boolean), n = K.folkOf(t).length, rank = rankOf(t), r = t.rule, from = town(t.from), src = townArt(t), boss = t.under && town(t.under.to);
       paint(art, src, K.fit(src, 104, 84, 5));
       put(about, rank ? 'A ' + rank + ' of ' + people(n) : plural(n, 'person lives here', 'people live here'));
-      put(born, first ? 'Where it all began' : 'Founded in year ' + G.date(t.founded).year + (from ? ', from ' + inText(from.name) : by.length ? ' by ' + G.list(by.slice(0, 2)) : ''));
+      put(born, first ? 'Where it all began' : 'Founded in year ' + G.date(t.founded).year + (from ? ', from ' + inText(from.name) : t.fromName ? ', from ' + inText(t.fromName) : by.length ? ' by ' + G.list(by.slice(0, 2)) : ''));
       const l = [], realm = realmOf(t), f = r && r.kind === 'keepers' && one('faiths', r.faith);
       if (realm) l.push({ key: 'realm', art: realmFlag(realm), text: (realm.seat === t.id ? 'The seat of ' : 'Part of ') + realm.name, go: () => openRealm(realm.id) });
       blocsOf(t).forEach(b => l.push({ key: 'bloc' + b.id, art: blocArt(), text: 'A coalition: ' + b.name, go: () => openBloc(b.id) }));
       if (S.league && S.league.towns.indexOf(t.id) >= 0) l.push({ key: 'league', art: G.icon('ui_scroll'), text: 'Belongs to ' + S.league.name, go: () => v.go('others') });
       if (f) l.push({ key: 'faith', art: G.icon(f.symbol), text: G.cap(f.name) + ' and this town are one', go: () => K.openFaith(f.id) });
       if (boss) l.push({ key: 'under', art: townArt(boss), text: G.cap(inText(boss.name)) + ' decides for this town', go: () => openTown(boss.id) });
-      chips(ties, l);
+      chips(ties, l); if (why) why.tell();
       /* What nobody should miss: a war, a fight, the worst quarrel. */
       const tie = G.warOf && ask(() => G.warOf(t)), foe = tie && town(tie.a === t.id ? tie.b : tie.a), fray = frayIn(t), worst = feudsIn(t).filter(q => q.heat > 45 || q.state !== 'words')[0], bad = [];
       if (tie && tie.war && foe) bad.push({ key: 'war', art: G.icon('ui_war'), text: 'At war with ' + inText(foe.name), go: () => v.go('others') });
@@ -638,6 +640,7 @@
   /* ================================================================ the card of a country */
 
   const HOW = { grown: 'It grew. These towns come from one another, and one day somebody drew a line around all of them.', treaty: 'They sat down at one table, and signed one sheet of paper.', won: 'It was won in a war. Not every town in it was asked.' };
+  UI.townLine = t => townRow(t); UI.rowsOf = (box, list) => rows(box, list);
   function townRow(t, more) { const r = t.rule, n = K.folkOf(t).length, rank = rankOf(t); return Object.assign({ key: 't' + t.id, art: townArt(t), scale: UI.flagOf(t) ? 1 : 2, name: t.name, side: people(n), lines: [[(rank ? 'A ' + rank + '. ' : '') + (r ? G.RULE[r.kind].name + '. ' + step(CONTENT, has(r.trust) ? r.trust : 55) : 'Nobody has to decide anything there.'), 'dim']], bar: r ? { v: (has(r.trust) ? r.trust : 55) / 100, level: r.trust < 43 ? 'low' : r.trust < 58 ? 'mid' : 'good' } : null, go: () => openTown(t.id) }, more || {}); }
   function spiritOf(ts) { const v = {}; let n = 0; ts.forEach(t => { const s = ask(() => G.spirit(t)), m = grown(t).length; if (!s || !m) return; n += m; for (const k in s) v[k] = (v[k] || 0) + s[k] * m; }); return !n ? [] : Object.keys(v).map(k => ({ k, dir: v[k] >= 0 ? 1 : -1, n: Math.abs(v[k] / n) })).filter(q => q.n >= 4).sort((a, b) => b.n - a.n).slice(0, 3); }
   /* How a town feels about the country it belongs to. */
@@ -771,18 +774,20 @@
     () => {
       const now = el('ul', 'folk-rows'), quarrels = el('ul', 'folk-rows'), qPart = part('Quarrels', quarrels), gone = el('ul', 'folk-rows'), gPart = part('Groups that are no more', gone);
       return { id: 'groups', word: 'Groups', node: el('div', 'list', now, qPart, gPart), any: () => all('sides').length + all('feuds').length > 0, heading: () => 'Who stands together', tell: every(1500, () => {
-        const l = all('sides').filter(s => !over(s)).map(s => ({ s, n: membersOf(s).length })).sort((a, b) => b.n - a.n), sum = Math.max(1, G.S.people.filter(p => G.age(p) >= 16).length);
+        const seek = (UI.seek || '').toLowerCase(), l = all('sides').filter(s => !over(s) && (!seek || s.name.toLowerCase().includes(seek))).map(s => ({ s, n: membersOf(s).length })).sort((a, b) => b.n - a.n), sum = Math.max(1, G.S.people.filter(p => G.age(p) >= 16).length);
         rows(now, l.map(q => ({ key: q.s.id, art: emblemArt(q.s), name: G.cap(q.s.name), side: people(q.n), bar: { v: q.n / sum, ink: barInk(q.s) }, lines: [[quoted(endOf(q.s).text), ''], ['Begun by ' + q.s.founderName + ', year ' + G.date(q.s.born).year, 'when']], go: () => openSide(q.s.id) })));
-        const f = all('feuds').slice().sort((a, b) => b.heat - a.heat); rows(quarrels, f.map(feudRow)); show(qPart, f.length > 0);
+        const f = all('feuds').filter(q => !seek || q.name.toLowerCase().includes(seek)).sort((a, b) => b.heat - a.heat); rows(quarrels, f.map(feudRow)); show(qPart, f.length > 0);
         const old = all('sides').filter(over); rows(gone, old.map(s => ({ key: s.id, art: emblemArt(s), name: G.cap(s.name), lines: [['Year ' + G.date(s.born).year + ' to ' + G.date(s.ended).year, 'when']], go: () => openSide(s.id) }))); show(gPart, old.length > 0);
       }) };
     },
     () => {
-      const now = el('ul', 'folk-rows'), nPart = part('Countries', now), blocs = el('ul', 'folk-rows'), bPart = part('Coalitions', blocs), free = el('ul', 'folk-rows'), fPart = part('Towns on their own', free), gone = el('ul', 'folk-rows'), gPart = part('What fell apart', gone);
+      const now = el('ul', 'folk-rows'), nPart = part('Countries', now), blocs = el('ul', 'folk-rows'), bPart = part('Coalitions', blocs), free = el('ul', 'folk-rows'), fPart = part('Towns on their own', free), gone = el('ul', 'folk-rows'), gPart = part('What fell apart', gone); let more1 = null;
       return { id: 'countries', word: 'Countries', node: el('div', 'list', nPart, bPart, fPart, gPart), any: () => all('realms').length + all('blocs').length > 0, heading: () => 'Countries and coalitions', tell: every(1500, () => {
-        const r = all('realms').filter(q => !over(q)), b = all('blocs').filter(q => !over(q)), alone = K.towns().filter(t => !realmOf(t)), old = all('realms').filter(over).concat(all('blocs').filter(over));
+        const r = all('realms').filter(q => !over(q)), b = all('blocs').filter(q => !over(q)), alone = (UI.bySize ? UI.bySize(K.towns()) : K.towns()).filter(t => !realmOf(t)), old = all('realms').filter(over).concat(all('blocs').filter(over));
+        const n1 = UI.heads ? UI.heads() : {}, seek = (UI.seek || '').toLowerCase(), hit = q => !seek || q.name.toLowerCase().includes(seek) || (q.towns || []).some(id => { const t = town(id); return t && t.name.toLowerCase().includes(seek); }); [r, b, old].forEach(l => { for (let i = l.length - 1; i >= 0; i--) if (!hit(l[i])) l.splice(i, 1); }); r.sort((p, q) => townsOf(q).reduce((m, t) => m + (n1[t.id] || 0), 0) - townsOf(p).reduce((m, t) => m + (n1[t.id] || 0), 0));
+        const lone = alone.filter(hit), few = seek || lone.length < 13 ? lone : lone.slice(0, 10); if (!more1) { more1 = button('quiet-key', () => UI.showTowns && UI.showTowns(), ''); free.after(more1); } show(more1, few.length < lone.length && !!UI.showTowns); put(more1, 'and ' + (lone.length - few.length) + ' more');
         rows(now, r.map(q => { const ts = townsOf(q); return { key: q.id, art: realmFlag(q), scale: 1, name: G.cap(q.name), side: people(ts.reduce((n, t) => n + K.folkOf(t).length, 0)), lines: [[G.cap(G.list(ts.map(t => inText(t.name)))) + '.', 'dim'], ['Since year ' + G.date(q.since).year, 'when']], go: () => openRealm(q.id) }; })); show(nPart, r.length > 0);
-        rows(blocs, b.map(blocRow)); show(bPart, b.length > 0); rows(free, alone.map(t => townRow(t))); show(fPart, alone.length > 0 && r.length > 0);
+        rows(blocs, b.map(blocRow)); show(bPart, b.length > 0); rows(free, few.map(t => townRow(t))); show(fPart, few.length > 0 && (r.length > 0 || !!seek));
         rows(gone, old.map(q => ({ key: q.id, art: q.seat !== undefined ? realmFlag(q) : blocArt(), scale: q.seat !== undefined ? 1 : 2, name: G.cap(q.name), lines: [['Year ' + G.date(q.since).year + ' to ' + G.date(q.ended).year, 'when']], go: () => (q.seat !== undefined ? openRealm(q.id) : openBloc(q.id)) }))); show(gPart, old.length > 0);
       }) };
     }
@@ -790,10 +795,12 @@
 
   /* The tab: everything people belong to, the largest first: countries, coalitions, groups, faiths. js/90-ui.js */
   UI.factionTab = function () {
-    const made = UI.lists.map(f => f()), lands = made.find(q => q.id === 'countries'), groups = made.find(q => q.id !== 'countries'), faiths = el('ul', 'folk-rows'), fPart = part('Faiths', faiths), none = el('p', 'dim', 'Nobody belongs to anything yet, except to each other. When there are more of them, they will begin to agree with some and not with others.');
-    const v = { id: 'factions', name: 'factions', heading: 'What they belong to', node: scroller('factions', none, lands && lands.node, groups && groups.node, fPart) };
+    const made = UI.lists.map(f => f()), lands = made.find(q => q.id === 'countries'), groups = made.find(q => q.id !== 'countries'), faiths = el('ul', 'folk-rows'), fPart = part('Faiths', faiths), find = named(el('input'), 'Look for a country, a group or a faith'), seekBox = el('div', 'search', find), none = el('p', 'dim', 'Nobody belongs to anything yet, except to each other. When there are more of them, they will begin to agree with some and not with others.');
+    const v = { id: 'factions', name: 'factions', heading: 'What they belong to', node: scroller('factions', seekBox, none, lands && lands.node, groups && groups.node, fPart) };
+    find.type = 'search'; find.id = 'find-faction'; find.placeholder = 'Search'; find.autocomplete = 'off'; find.maxLength = 40; find.addEventListener('input', () => { UI.seek = find.value.trim(); v.tell(true); }); seekBox.style.marginBottom = '8px'; UI.seek = '';
     v.tell = force => {
-      const f = all('faiths').filter(q => !over(q)).map(q => ({ q, n: K.followers(q).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n), a = !!(lands && lands.any()), b = !!(groups && groups.any());
+      const seek = (UI.seek || '').toLowerCase(); show(seekBox, !!seek || all('realms').length + all('sides').length + all('faiths').length > 9);
+      const f = all('faiths').filter(q => !over(q) && (!seek || q.name.toLowerCase().includes(seek))).map(q => ({ q, n: K.followers(q).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n), a = !!(lands && lands.any()), b = !!(groups && groups.any());
       if (lands) { show(lands.node, a); if (a) lands.tell(force); } if (groups) { show(groups.node, b); if (b) groups.tell(force); }
       rows(faiths, f.map(x => ({ key: x.q.id, art: G.icon(x.q.symbol), name: G.cap(x.q.name), side: people(x.n), lines: [[(x.q.founderName ? 'Begun by ' + x.q.founderName : 'Begun') + (x.q.born !== undefined ? ', year ' + G.date(x.q.born).year : ''), 'when']], go: () => K.openFaith(x.q.id) }))); show(fPart, f.length > 0); show(none, !a && !b && !f.length);
       const n = (a ? all('realms').filter(q => !over(q)).length + all('blocs').filter(q => !over(q)).length : 0) + (b ? all('sides').filter(q => !over(q)).length : 0) + f.length; v.heading = n ? plural(n, 'faction', 'factions') : 'What they belong to';
