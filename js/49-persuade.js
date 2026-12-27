@@ -10,6 +10,8 @@
 (function () {
   'use strict';
   var C = G.C, DAY = C.DAY, P = G.politics;
+  var KINDS = {};                                                            // more things to be won over for: js/50-diplomacy.js
+  G.causeKind = function (k, o) { KINDS[k] = o; ICON[k] = o.icon; SAW[k] = o.saw; NOT[k] = o.not; };
   function person(id) { return G.byId(G.S.people, id); }
   function low(name) { return String(name).replace(/^The /, 'the '); }
   function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? '' : o[k]; }).replace(/(^|[.!?\u201d] )the /g, '$1The '); }
@@ -72,9 +74,9 @@
   function spirit(c) {
     var q, v, o = {}, k; if (c.k === 'law' || c.k === 'unlaw') { v = G.spiritOf({ id: c.to }); for (k in v) o[k] = c.k === 'law' ? v[k] : -v[k]; return o; }
     if (c.k === 'lead') { q = person(c.to); v = q ? G.idealsOf(q) : {}; for (k in v) o[k] = v[k] / 100; return o; }
-    return { war: { peace: -1 }, peace: { peace: 1 }, friend: { open: 0.7, peace: 0.4 }, join: { open: 0.7, own: -0.3 }, free: { free: 0.7, open: -0.3 }, topple: { free: 0.8 } }[c.k] || {};
+    return { war: { peace: -1 }, peace: { peace: 1 }, friend: { open: 0.7, peace: 0.4 }, join: { open: 0.7, own: -0.3 }, free: { free: 0.7, open: -0.3 }, topple: { free: 0.8 } }[c.k] || (KINDS[c.k] && KINDS[c.k].spirit) || {};
   }
-  function goal(c) { return { war: 'a war with ' + c.toName, peace: 'peace with ' + c.toName, friend: 'friendship with ' + c.toName, join: 'one country with ' + c.toName, free: 'a town that decides for itself', lead: c.to === c.by ? 'leading this town' : c.toName + ' as the one who leads', topple: 'a town without ' + c.toName + ' in charge', law: 'a law: ' + c.toName, unlaw: 'the end of a law: ' + c.toName }[c.k]; }
+  function goal(c) { return KINDS[c.k] ? KINDS[c.k].words(c) : { war: 'a war with ' + c.toName, peace: 'peace with ' + c.toName, friend: 'friendship with ' + c.toName, join: 'one country with ' + c.toName, free: 'a town that decides for itself', lead: c.to === c.by ? 'leading this town' : c.toName + ' as the one who leads', topple: 'a town without ' + c.toName + ' in charge', law: 'a law: ' + c.toName, unlaw: 'the end of a law: ' + c.toName }[c.k]; }
   G.causeGoal = goal;
   var ICON = { war: 'ui_war', peace: 'ui_peace', friend: 'ui_heart', join: 'ui_heart', free: 'sd_free1', lead: 'rule_leader', topple: 'ui_fist', law: 'ui_scroll', unlaw: 'ui_scroll' };
   G.causeIcon = function (c) { return ICON[c.k]; };
@@ -93,7 +95,7 @@
   G.takeToHeart = function (p, r, text) {
     var S = G.S, t = G.townOf(p), v = G.idealsOf(p), old = G.causeOf(p), c, yes, m = p.trait; if (!r || G.age(p) < 14) return null;
     if (old && old.k === r.k && old.to === r.to) { old.zeal = Math.min(100, old.zeal + 32); old.text = text; G.note(p, 'dream', ICON[old.k], fill(G.pick(['The same dream again. It must mean something.', 'Dreamed of {goal} once more, and got up before the others.']), { goal: goal(old) }), '', null); return old; }
-    c = { id: G.id(), k: r.k, by: p.id, byName: p.name, town: t.id, to: r.to, toName: r.toName, text: text, since: S.tick, zeal: 52 + Math.round(m.hardy * 16 + m.curious * 8 + G.rnd() * 14), with: [], tried: 0, asked: S.tick };
+    c = { id: G.id(), k: r.k, by: p.id, byName: p.name, town: t.id, to: r.to, toName: r.toName, text: text, since: S.tick, zeal: 52 + Math.round(m.hardy * 16 + m.curious * 8 + G.rnd() * 14), with: [], tried: 0, asked: S.tick }; if (r.item) c.item = r.item;
     yes = 0.66 + G.like(v, spirit(c)) * 0.4 + (r.k === 'war' ? (0.5 - m.kind) * 0.7 + (m.hardy - 0.5) * 0.4 - (p.fought ? 0.12 : 0) : r.k === 'lead' && r.to === p.id ? (m.hardy + m.playful - 1) * 0.3 : r.k === 'topple' ? (50 - G.approves(p, t)) / 90 : r.k === 'peace' ? 0.15 : 0) + (p.dreamt && p.dreamt.k === r.k && p.dreamt.to === r.to ? 0.3 * p.dreamt.n : 0);
     p.dreamt = p.dreamt && p.dreamt.k === r.k && p.dreamt.to === r.to ? { k: r.k, to: r.to, n: p.dreamt.n + 1 } : { k: r.k, to: r.to, n: 1 };
     if (r.k === 'war' && S.noWar) { G.note(p, 'dream', 'ui_war', 'Dreamed of a war with ' + c.toName + '. But there are no wars in this world, and in the morning nobody would have known how to begin one.', '', null); return null; }
@@ -136,7 +138,7 @@
   function say(c, text, big) { G.log('cause', fill(text, { p: c.byName, x: c.toName, town: low(G.town(c.town).name), goal: goal(c), Goal: G.cap(goal(c)), n: G.cap(P.count(c.with.length)), m: P.count(c.with.length) }), { who: [c.by].concat(c.with.slice(0, 3)), big: big }); }
   /* It comes before whoever decides. True if something has come of it. */
   function put(c) {
-    var S = G.S, t = G.town(c.town), p = person(c.by), r = t.rule, o, tie, v, law; c.asked = S.tick; c.tried++;
+    var S = G.S, t = G.town(c.town), p = person(c.by), r = t.rule, o, tie, v, law; c.asked = S.tick; c.tried++; if (KINDS[c.k]) return KINDS[c.k].put(c, t, p);
     if (c.k === 'war') {
       o = G.byId(S.towns, c.to); if (!o || S.noWar) { end(c, 'let go'); return false; } tie = G.tie(t, o); if (tie.war) { end(c, 'won'); return true; }
       if (G.sameSide && G.sameSide(t, o)) { say(c, '{n} people in {town} want to fight {x}. It was pointed out to them that they belong to the same country.'); c.zeal -= 30; return false; }
@@ -196,6 +198,7 @@
       else if (c.k === 'war' && c.tried && c.zeal > 62 && c.with.length >= 3 && !S.noWar && G.rare(0.05) && G.callWar && G.callWar(t, G.byId(S.towns, c.to), G.tie(t, G.town(c.to)), c, true) === 'war') end(c, 'won');         // without asking anybody
     });
   };
+  G._causes = { put: put, end: end, say: say, spirit: spirit };              // for js/50-diplomacy.js
   /* For the card of whoever dreamed it. */
   G.causeWords = function (p) {
     var c = G.causeOf(p), n, m, l; if (!c) { l = list().filter(function (q) { return q.by === p.id && q.over !== undefined && G.S.tick - q.over < DAY * 40; }).pop(); return l ? { icon: ICON[l.k], text: G.cap(goal(l)) + ': ' + { won: 'it has come to that.', lost: 'the others did not want it.', 'let go': 'the thought has faded.', gone: 'nobody talks about it anymore.' }[l.how] } : null; }

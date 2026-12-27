@@ -71,6 +71,7 @@ G.TALK = {};
     if (G.digTalk && (f = G.digTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                         // how far it is to the next stone, and what it is like below
     if (G.causeTalk && (f = G.causeTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                     // something somebody cannot stop thinking about
     if (G.goalTalk && (f = G.goalTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                       // what somebody lives for
+    if (G.diploTalk && (f = G.diploTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                    // treaties, borders, the guest from the other town: js/50-diplomacy.js
     if (G.scarceTalk && (f = G.scarceTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                  // what has become rare, and who has it
     /* who decides, what was decided, how it stands with the others, and what travelers saw */
     var home = G.townOf && G.townOf(p), r = home && home.rule, head = r && G.byId(S.people, r.head), t0, l0;

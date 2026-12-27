@@ -288,7 +288,7 @@
       if (ra.towns.length > rb.towns.length) { r = ra; ra = rb; rb = r; } l = townsOf(ra); ra.into = rb.id; m = ra.name; end(ra, 'merged'); l.forEach(function (t) { t.apart = undefined; enter(rb, t, 'treaty', 58); });
       tell('realm', rb, fill(one('merge', MERGE), { r: rb.name, q: m }) + ' ' + said(b, v), [idOf(x), idOf(y)], true);
     } else if (ra || rb) {
-      r = ra || rb; m = ra ? b : a; enter(r, m, 'treaty', 66);
+      r = ra || rb; m = ra ? b : a; if (G.houseJoins && !G.houseJoins(r, m)) { q.no = G.inYears(5); G.S.realmNext = G.inYears(1); K.warm(q, -2); return; } enter(r, m, 'treaty', 66);
       tell('realm', r, fill(one('joins', JOINS), { t: low(m.name), r: r.name, s: low(town(r.seat).name), n: count(r.towns.length), y: (ra ? y : x) ? (ra ? y : x).name : 'Somebody', x: (ra ? x : y) ? (ra ? x : y).name : 'Somebody' }) + ' ' + said(b, v), [idOf(x), idOf(y), idOf(who)], true);
     } else {
       l = pop(a) > pop(b) * 1.1 || (pop(a) >= pop(b) && a.founded < b.founded) ? [a, b] : [b, a]; r = found(l[0], [l[1]], 'treaty');
@@ -342,6 +342,7 @@
     if (r.towns.length > 2) add(-(r.towns.length - 2) * 2.6, 'There are many towns in it, and each is heard a little less'); if (pop(t) > pop(seat) * 1.25) add(-7, 'There are more people here than in ' + low(seat.name));
     add(old < 8 ? old * 0.6 : Math.max(-10, 4.8 - (old - 8) * 0.55), old < 15 ? 'They are used to it' : 'Hardly anybody remembers why they joined');              // a country is a habit, and habits wear out
     hungry = inTown(t, function () { return G.comfort(); }).food < 38; if (hungry) add(-7, 'They are hungry');
+    if (G.houseFeel) G.houseFeel(t, r).forEach(function (q) { add(q[0], q[1]); });      // a chair at the table, or a chain on the door: js/50-diplomacy.js
     return { n: G.clamp(s, 0, 100), why: why.sort(function (x, y) { return Math.abs(y[0]) - Math.abs(x[0]); }) };
   }
   /* For the card of a town: {realm, seat, mood, word, why: [words]}, or null outside of a country. */
@@ -369,7 +370,7 @@
     made = K.enact(t, l, h || { id: null, name: r.name }); made.realm = r.id; G.emit('law', { town: t, law: G.lawOf(made), by: h, own: false });
   }
   function lawForAll(r) {
-    var seat = town(r.seat), h = K.headOf(seat), k = mind(seat).kind, v = mind(seat).v, l, law, others, yes = [], no = [], sour = [], text, o; if (!seat.rule || !G.rare(K.ALONE[k] ? 0.03 : 0.018) || G.since(r.lawAt === undefined ? r.since : r.lawAt) < 3) return;
+    var seat = town(r.seat), h = K.headOf(seat), k = mind(seat).kind, v = mind(seat).v, l, law, others, yes = [], no = [], sour = [], text, o; if (G.houseLaw && G.houseLaw(r)) return; if (!seat.rule || !G.rare(K.ALONE[k] ? 0.03 : 0.018) || G.since(r.lawAt === undefined ? r.since : r.lawAt) < 3) return;
     others = townsOf(r).filter(function (t) { return t !== seat && t.rule && t.rule.laws.length < 17; });
     l = seat.rule.laws.filter(function (q) { return q.own !== 'remember' && q.own !== 'names' && !q.realm && others.some(function (t) { return !holds(q, t); }); }).map(function (q) { return [G.like(v, G.spiritOf(q)) + G.rnd() * 0.5, q]; }).sort(function (a, b) { return b[0] - a[0]; })[0]; if (!l) return;
     law = l[1]; r.lawAt = G.S.tick; o = { n: h ? h.name : 'Somebody', s: low(seat.name), r: r.name, law: K.lawName(law) };
@@ -390,7 +391,7 @@
   function seats(r) {
     var seat = town(r.seat), p = pop(seat), l, t, h, bold; if (p < 4) { t = best(r); if (t !== seat) { sit(r, t); tell('realm', r, fill(one('moves', MOVES), { r: r.name, a: low(seat.name), b: low(t.name) }), []); } return; }
     l = townsOf(r).filter(function (q) { return q !== seat && q.rule && pop(q) >= 13 && (pop(q) > p * 1.5 || (mind(q).kind === 'strong' && pop(q) > p)); }).sort(function (a, b) { return pop(b) - pop(a); }); t = l[0]; if (!t || G.since(r.sat === undefined ? r.since : r.sat) < 6) return; bold = mind(t).kind === 'strong';
-    if (!G.rare(bold ? 0.03 : 0.018)) return; h = K.headOf(t); sit(r, t); tell('realm', r, fill(one(bold ? 'grabs' : 'moves', bold ? GRABS : MOVES), { r: r.name, a: low(seat.name), b: low(t.name), n: h ? h.name : 'Somebody' }), [idOf(h)], true);
+    if (!G.rare(bold ? 0.03 : 0.018) || (!bold && G.houseMoves && !G.houseMoves(r, t))) return; h = K.headOf(t); sit(r, t); tell('realm', r, fill(one(bold ? 'grabs' : 'moves', bold ? GRABS : MOVES), { r: r.name, a: low(seat.name), b: low(t.name), n: h ? h.name : 'Somebody' }), [idOf(h)], true);
   }
 
   /* ================================================================ having had enough of it */
@@ -421,6 +422,7 @@
     var r = G.realmOf(t), b = t.belong, h = K.headOf(seat), k = mind(seat).kind, alone = !!K.ALONE[k], v, hold, o, q = G.tie(t, seat), l, x = 0, y = 0, p; if (!r || !b || r.seat !== seat.id || q.war) return; delete b.asking;
     v = alone && h ? G.idealsOf(h) : mind(seat).v; o = { t: low(t.name), s: low(seat.name), r: r.name, n: h ? h.name : 'Somebody', p: (p = voice(t)) ? p.name : 'Somebody' };
     hold = (k === 'strong' ? 0.46 : alone ? 0.17 : 0) - v.peace / 170 - v.free / 300 + (b.how === 'won' ? 0.12 : 0) + (pop(t) > pop(seat) * 0.9 ? 0.12 : 0) + (G.hearts(seat, 'war') ? 0.4 : 0) - (G.hearts(seat, 'peace') ? 0.4 : 0) - K.kind(seat) * 0.5 + 0.28 + G.range(-0.22, 0.22);
+    if (G.hasRight && G.hasRight(r, 'leave')) hold = -1;                        // it is written down that whoever wants to go may go
     if (hold > 0.3) {
       if (q.row) q.row = null; q.row = { id: 'free', text: G.cap(fill(one('refuses', REFUSES), o)), heat: 71 + (k === 'strong' ? 8 : 0), deep: 0.66, since: G.S.tick, n: { a: o.t, b: o.s, from: t.id, realm: r.id } }; q.closed = true; q.asked = 0; b.refused = G.S.tick; K.warm(q, -13);
       G.log('row', q.row.text, { who: [idOf(h)].filter(Boolean), big: true }); keep(r, q.row.text); G.emit('row', { tie: q }); return;
@@ -586,10 +588,11 @@
   function cannot(c, to) { return K.war.size(c) < 8 || K.war.volunteers(c).length < 3 ? 'few' : seasonAt(c) === 3 ? 'winter' : !G.roadTo(c, to) ? 'far' : null; }
   /* What a town answers when it is asked. {how, why, told} */
   function answer(c, o, foe, tie, why, attack) {
-    var w = tie.war, a = G.tie(c, o), b = G.tie(c, foe), seat = speaker(c), told, s, v, family = kin(c, foe), hungry, mood, last = G.S.wars.filter(function (q) { return (q.a === c.id || q.b === c.id) && G.since(q.until) < 4 && q.fights; }).length, k;
+    var w = tie.war, a = G.tie(c, o), b = G.tie(c, foe), seat = speaker(c), told, s, v, family = kin(c, foe), hungry, mood, by = G.standsBy ? G.standsBy(c, o, foe, why, attack) : 0, last = G.S.wars.filter(function (q) { return (q.a === c.id || q.b === c.id) && G.since(q.until) < 4 && q.fights; }).length, k;
+    if (by === null) return { how: 'sorry', why: 'both' };                      // it has promised to stay out of it
     if (G.oneCountry(c, foe) || (why !== 'realm' && (bound(c, foe) || (why !== 'bloc' && b.warmth > a.warmth - 6 && b.warmth > 58)))) return { how: 'sorry', why: 'both' };
     told = why === 'realm' && !!K.ALONE[mind(seat).kind] && seat !== c; mood = c.belong ? c.belong.mood : 60; hungry = inTown(c, function () { return G.comfort(); }).food < 42;
-    s = { realm: 0.2, bloc: 0.27, help: attack ? -0.3 : 0.1, friend: -0.05 }[why] + (told ? 0.35 : 0) + (why === 'realm' ? (mood - 52) / 120 : 0) + (a.warmth - 52) / 110 - (b.warmth - 42) / 125 - family * 0.9 - last * 0.35 + (a.stood && a.stood.by === o.id ? 0.3 : 0) - (a.broke && a.broke.by === o.id ? 0.55 * fade(a.broke.tick, 20) : 0) - (G.law('last', c) ? (attack ? 0.45 : 0.15) : 0) - (hungry ? 0.3 : 0);
+    s = { realm: 0.2, bloc: 0.27, help: attack ? -0.3 : 0.1, friend: -0.05 }[why] + by + (told ? 0.35 : 0) + (why === 'realm' ? (mood - 52) / 120 : 0) + (a.warmth - 52) / 110 - (b.warmth - 42) / 125 - family * 0.9 - last * 0.35 + (a.stood && a.stood.by === o.id ? 0.3 : 0) - (a.broke && a.broke.by === o.id ? 0.55 * fade(a.broke.tick, 20) : 0) - (G.law('last', c) ? (attack ? 0.45 : 0.15) : 0) - (hungry ? 0.3 : 0);
     v = ask(c, function (p) { return (G.standsBehind(p, { it: attack ? { peace: -0.7, own: -0.3 } : { own: -0.6, open: 0.3, peace: -0.2 }, want: 'safe', by: K.headOf(o) }) - 0.5) * 1.3 + s - (attack ? G.idealsOf(p).peace / 210 : 0) + G.range(-0.16, 0.16); });
     if (told && s > -0.2) v.ok = true; k = cannot(c, attack ? foe : o); if (v.ok && !k) return { how: 'band', why: why, told: told };
     if ((v.ok || (!attack && v.yes * 2 >= v.no && s > -0.1)) && !hungry && pantry(c) > pop(c) * 45 && G.roadTo(c, o)) return { how: 'food', why: why };
@@ -829,6 +832,6 @@
     minds = null;
   });
   G.on('loaded', function () { var S = G.S; minds = null; if (!S) return; if (!Array.isArray(S.realms)) S.realms = []; if (!Array.isArray(S.blocs)) S.blocs = []; });
-  G._realms = { found: found, enter: enter, out: out, end: end, pledge: pledge, dread: dread, kindred: kindred, feel: feel, parting: parting, union: union };      // for tests
+  G._realms = { ask: ask, said: said, give: give, sit: sit, holds: holds, dissolve: dissolve, helpers: helpers, away: away, found: found, enter: enter, out: out, end: end, pledge: pledge, dread: dread, kindred: kindred, feel: feel, parting: parting, union: union };      // for tests
   G.PLEDGING = { pledge: pledge, dissolve: dissolve, sides: sides, good: good, bound: bound, words: PLEDGE };      // for js/49-scarce.js
 })();

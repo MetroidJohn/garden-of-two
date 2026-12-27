@@ -95,15 +95,16 @@
     votes: ['{a} voted on whether to fight {b}: {y} pebbles for no, {x} for yes. Everybody went home and slept, if not very well.']
   };
   function decide(t, o, tie) {
-    var kind = t.rule ? t.rule.kind : 'elders', all = grown(t).filter(function (p) { return !p.at; }), who, x = 0, y = 0, sum = 0, head = K.headOf(t), yes, line, crowd;
+    var kind = t.rule ? t.rule.kind : 'elders', all = grown(t).filter(function (p) { return !p.at; }), who, x = 0, y = 0, sum = 0, head = K.headOf(t), yes, line, crowd, more;
     who = kind === 'votes' || kind === 'circle' ? all : K.ALONE[kind] && kind !== 'keepers' ? [head] : (t.rule ? t.rule.seats.map(person) : []).filter(function (p) { return p && p.town === t.id; }); if (!who.length) who = [head];
     who.forEach(function (p) { if (!p) return; var s = feels(p, t, o, tie); sum += s; if (s > 0) x++; else y++; });
     yes = kind === 'elders' ? sum > 0 && y <= who.length / 3 : kind === 'circle' ? y <= who.length * 0.24 : x > y;                                        // elders talk until nobody disagrees anymore
     if (G.law('last', t)) yes = yes && y <= (x + y) * 0.1;
+    more = yes && G.houseWar ? G.houseWar(t, o) : null; if (more && !more.ok) return { yes: false, x: more.yes, y: more.no, text: more.text };          // a country that decides together: js/50-diplomacy.js
     if (kind === 'house' || kind === 'strong') kind = 'leader';                    // one voice, whoever it belongs to
     crowd = kind === 'leader' ? all.filter(function (p) { return feels(p, t, o, tie) > 0; }).length > all.length / 2 : true;
     line = G.pick(yes ? YES[kind === 'leader' && !crowd ? 'alone' : !y && YES[kind + '0'] ? kind + '0' : kind] : NO[!x && NO[kind + '0'] ? kind + '0' : kind]);
-    return { yes: yes, x: x, y: y, text: K.fill(line, { a: low(t.name), b: low(o.name), x: x, y: y, name: head ? head.name : 'Somebody', arms: armsWord(t) }) };
+    return { yes: yes, x: x, y: y, text: K.fill(line, { a: low(t.name), b: low(o.name), x: x, y: y, name: head ? head.name : 'Somebody', arms: armsWord(t) }) + (more ? ' ' + more.text : '') };
   }
   /* What they would carry: the best they have for hunting, until somebody makes something for people. */
   var ARMS = ['musket', 'sword', 'bow', 'stone_spear', 'wooden_spear'];
@@ -535,6 +536,6 @@
     G.emit('war', { what: 'switch' });
   };
   G.on('loaded', function () { var S = G.S; if (!S) return; if (!Array.isArray(S.wars)) S.wars = []; });
-  Object.assign(K.war, { called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed });       // for js/49-warpath.js
+  Object.assign(K.war, { decide: decide, declare: declare, NAME: NAME, AFTER: AFTER, called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed });       // for js/49-warpath.js
   G._war = { equip: equip, armed: armed, armsWord: armsWord, span: span };      // js/49-feuds.js fights with the same weapons, and counts time in the same words
 })();

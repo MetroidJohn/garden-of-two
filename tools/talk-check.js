@@ -10,6 +10,7 @@ const SLOTS = { rule: 'name', vote: 'name', law: 'law', town: 'town', row: 'town
 SLOTS.how = SLOTS.hush = 'thing athing town';
 'comet eclipse redmoon shower lights'.split(' ').forEach(k => { SLOTS['heaven_' + k] = 'sign'; }); SLOTS.sign = 'sign';          // js/46-talk-sky.js
 Object.assign(SLOTS, { short: 'x', digthere: 'x town', dighere: 'x town' });      // js/46-talk-scarce.js
+Object.assign(SLOTS, { treaty: 'town', theybroke: 'town', webroke: 'town', guest: 'town name', border: 'town x', gate: 'town', lastword: 'town', table: 'town', chamber: 'town', paper: 'x' });      // js/46-talk-diplomacy.js
 const WANTS = 'carry food warmth rest gather craft joy health learn store travel love wonder'.split(' ');
 const FILL = { thing: 'basket', athing: 'a basket', part: 'reeds', tool: 'rock knife', place: 'by the river', name: 'Zola', me: 'Ash', you: 'Wren', baby: 'Mina', dead: 'Orin', kid: 'Tavi', dream: 'a log that carried him over the river', food: 'stew', side: 'the Open Door', idol: 'the Grandmother of Bark', goal: 'peace with Heronsmere' };
 Object.assign(SLOTS, { woe_now: 'what', woe: 'woe big' }); Object.assign(FILL, { what: 'the flood', woe: 'the Long Minute', big: 'the wall walked across the room' });
