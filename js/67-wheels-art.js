@@ -13,7 +13,7 @@
   var CAR = G.CARS = {
     chariot: { w: 48, h: 40, x: 20, y: 38, team: [-33, 0, -29, -5], paint: 'srq', sits: [[22, 25, 'stand', 2], [33, 25, 'stand', 2]], front: { w: 36, h: 34, y: 32 }, runs: 1 },
     carriage: { w: 62, h: 52, x: 16, y: 50, team: [-34, 0, -30, -5], paint: 'srq', sits: [[11, 21, 'bench', 2], [40, 14, 'head', 2, 13, 11], [23, 14, 'head', 3, 13, 11]], front: { w: 42, h: 50, y: 48 } },
-    sleigh: { w: 62, h: 42, x: 20, y: 40, team: [-38, 0, -34, -5], paint: 'HFD', sits: [[25, 27, 'bench', 2], [41, 26, 'bench', 2], [47, 24, 'bench', 2]], front: { w: 34, h: 38, y: 36 }, runners: 1 },
+    sleigh: { w: 62, h: 42, x: 20, y: 40, team: [-38, 0, -34, -5], paint: 'HFD', sits: [[25, 25, 'bench', 2], [40, 24, 'bench', 2], [47, 23, 'bench', 2], [33, 23, 'bench', 2]], front: { w: 34, h: 38, y: 36 }, runners: 1 },
     stagecoach: { w: 72, h: 60, x: 18, y: 58, team: [-35, 0, -31, -5], paint: 'xvu', sits: [[12, 22, 'bench', 2], [47, 18, 'head', 2, 13, 11], [30, 18, 'head', 3, 13, 11]], front: { w: 46, h: 58, y: 56 } },
     omnibus: { w: 88, h: 52, x: 16, y: 50, team: [-34, 0, -30, -5], paint: 'onm', sits: [[11, 20, 'bench', 2], [22, 13, 'head', 2, 12, 11], [36, 13, 'head', 3, 12, 11], [50, 13, 'head', 2, 12, 11], [64, 13, 'head', 3, 12, 11]], front: { w: 42, h: 50, y: 48 } },
     hay: { w: 60, h: 50, x: 24, y: 48, team: [-35, 0, -31, -5], paint: 'edb', sits: [[18, 29, 'bench', 2], [33, 21, 'bench', 2], [46, 22, 'bench', 3], [40, 18, 'bench', 2], [27, 22, 'bench', 3]], front: { w: 36, h: 48, y: 46 } }
@@ -112,7 +112,7 @@
     var i, j, k, a, b; for (j = 0; j < h; j++) { k = Math.max(0, (j - h * 0.5) / (h * 0.5)); a = Math.round(Math.pow(k, 2.2) * r); b = Math.round(Math.pow(k, 2.2) * r); for (i = a; i < w - b; i++) L.set(x + i, y + j, i < a + 2 ? t[0] : i > w - b - 4 || j > h - 4 ? t[2] : t[1]); }
   }
   /* Windows. Whoever sits behind one is drawn into it afterward: G.windowPx. */
-  function panes(P, l, o) { l.forEach(function (q) { P.rect(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2, 'v').rect(q[0], q[1], q[2], q[3], o.night ? 'u' : 'K').rect(q[0] - 1, q[1] + q[3], q[2] + 2, 1, 'u'); if (o.night) P.rect(q[0], q[1], q[2], 3, 't'); else P.line(q[0] + 1, q[1] + q[3] - 2, q[0] + 5, q[1] + 1, '5').line(q[0] + 2, q[1] + q[3] - 2, q[0] + 6, q[1] + 1, '5'); }); }
+  function panes(P, l, o) { l.forEach(function (q) { P.rect(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2, 'v').rect(q[0], q[1], q[2], q[3], o.night ? 'u' : '5').rect(q[0] - 1, q[1] + q[3], q[2] + 2, 1, 'u').rect(q[0], q[1], q[2], 1, o.night ? 't' : 'K'); if (!o.night) P.line(q[0] + 1, q[1] + q[3] - 2, q[0] + 5, q[1] + 2, '4').line(q[0] + 2, q[1] + q[3] - 2, q[0] + 6, q[1] + 2, '4'); }); }
 
   /* ================================================================ from the front and from behind */
   function ends(k, P, f, o, t, back, up) {                                     // back: the layer behind the people; up: they drive away from us
@@ -153,7 +153,7 @@
   };
   /* A head in a window: what one sees of somebody who sits inside. o: dir (which way they look), w, h, stage, night */
   G.windowPx = function (p, o) {
-    var q = Object.create(p), S, P = new G.Px(o.w, o.h), x, y, c, top = 99, a = 99, b = 0; q.umbrella = null; q.tool = null; q.carry = null; S = G.personPx(q, { dir: 2, pose: 'stand', frame: 0, stage: o.stage || (G.stage ? G.stage(p) : 'adult'), ribbon: o.ribbon });
+    var q = Object.create(p), S, P = new G.Px(o.w, o.h), x, y, c, top = 99, a = 99, b = 0; /* nobody keeps a hat on in there */ q.umbrella = null; q.tool = null; q.carry = null; q.head = null; S = G.personPx(q, { dir: 2, pose: 'stand', frame: 0, stage: o.stage || (G.stage ? G.stage(p) : 'adult'), ribbon: o.ribbon });
     for (y = 0; y < S.h; y++) for (x = 0; x < S.w; x++) if (S.get(x, y) !== '.') { if (y < top) top = y; if (y < top + 9) { if (x < a) a = x; if (x > b) b = x; } }
     for (y = 0; y < o.h; y++) for (x = 0; x < o.w; x++) { c = S.get(Math.round((a + b) / 2 - o.w / 2) + x + (a + b & 1 ? 1 : 0), top + 3 + y); if (c !== '.') P.set(x, y, c); }
     return o.dir === 3 ? P.flip() : P;
@@ -171,7 +171,7 @@
       car('front'); for (i = first; i < m; i++) { q = c.sits[i]; if (q && q[2] === 'head') sit(i, d === 3 ? c.x - q[0] - q[4] : q[0] - c.x, q[1] - c.y, 'head', d === 3 ? 5 - q[3] : q[3], q[4], q[5]); }
       if (n) l.push({ t: 'beast', i: 0, x: c.team[0] * s, y: c.team[1] }); return l;
     }
-    var stand = k === 'chariot', open = stand || k === 'sleigh' || k === 'hay', base = d ? 0 : -17, seat = stand ? -8 : k === 'sleigh' ? -15 : k === 'hay' ? -21 : -25;
+    var stand = k === 'chariot', open = stand || k === 'sleigh' || k === 'hay', base = d ? 0 : -17, seat = stand ? -13 : k === 'sleigh' ? -15 : k === 'hay' ? -21 : -25;
     if (d === 1) for (i = n - 1; i >= 0; i--) l.push({ t: 'beast', i: i, x: n > 1 ? (i ? 7 : -7) : 0, y: -24 });
     car('back'); if (open) for (i = m - 1; i >= first; i--) if (i < 3) sit(i, m > 1 ? [-5, 6, 0][i] + (m > 2 && i < 2 ? (i ? 2 : -2) : 0) : 0, base + seat - (k === 'hay' && i ? 7 : i === 2 ? 2 : 0), stand ? 'stand' : 'bench', d); if (!open && !first) sit(0, 0, base + seat - (d ? 8 : 0), 'bench', d);
     car('front'); if (d === 0) for (i = n - 1; i >= 0; i--) l.push({ t: 'beast', i: i, x: n > 1 ? (i ? 7 : -7) : 0, y: 5 }); return l;

@@ -87,12 +87,12 @@
 
   /* ================================================================ where they stand
      Beside the stable, or beside the pens, or the stores. The same place for the same one, so that js/79-wheels-view.js can draw them there and whoever wants one goes to the right place. */
-  var yards = new WeakMap(), PLACE = { chariot: [0, 1, 2], carriage: [3, 6], sleigh: [4], stagecoach: [5], omnibus: [7], wagon: [6] };
+  var yards = new WeakMap(), PLACE = { chariot: [0, 1, 2], carriage: [3, 6], sleigh: [4], stagecoach: [5], omnibus: [7], wagon: [8] };
   function yard(t) {
     var h = yards.get(t), b, c = t.camp, l = [], i, q, x, y; if (h && G.S.tick >= h.at && G.S.tick - h.at < 90 && h.S === G.S) return h.l;
     b = G.built('stable')[0] || G.built('pen')[0] || G.built('stock')[0] || { x: c.x, y: c.y, w: 1, h: 1 };
-    [[b.w + 2.4, b.h - 0.5], [b.w + 5.6, b.h - 0.5], [-2.2, b.h - 0.5], [-6.4, b.h - 0.5], [0.8, b.h + 2], [b.w + 2.6, b.h + 2], [-3.6, b.h + 2], [b.w + 7, b.h + 2], [0.8, b.h + 4.4], [b.w + 3, b.h + 4.4], [-4, b.h + 4.4], [b.w + 9.6, b.h - 0.5], [-10, b.h - 0.5], [b.w + 2.4, -2.6], [-2.4, -2.6], [b.w + 7, -2.6]].forEach(function (d) {
-      x = b.x + d[0]; y = b.y + d[1]; for (i = -1, q = true; i <= 1 && q; i++) q = y > 3 && G.canStand(Math.floor(x + i * 1.3), Math.floor(y)); if (q && !G.built('field').some(function (f) { return x > f.x - 2 && x < f.x + f.w + 2 && y > f.y - 0.5 && y < f.y + f.h + 1; })) l.push({ x: G.wrapX(x), y: y });
+    [[b.w + 1.7, b.h - 0.4], [b.w + 5.6, b.h - 0.4], [-4.8, b.h - 0.4], [0.2, b.h + 2.8], [4.8, b.h + 2.8], [-4.6, b.h + 2.8], [b.w + 5.6, b.h + 2.8], [0.2, b.h + 6], [5.4, b.h + 6], [-5.2, b.h + 6], [b.w + 9.8, b.h - 0.4], [-9.4, b.h - 0.4], [b.w + 1.7, -2], [-4.8, -2], [b.w + 6, -2], [-9.8, b.h + 2.8], [b.w + 10.4, b.h + 2.8]].forEach(function (d) {
+      x = b.x + d[0]; y = b.y + d[1]; for (i = -1, q = true; i <= 3 && q; i++) q = y > 4 && y < G.S.map.h - 2 && G.canStand(Math.floor(G.wrapX(x + i)), Math.floor(y)) && (i > 2 || G.tileAt(G.wrapX(x + i), y + 0.7) !== T.SHALLOW); if (q && !G.built('field').some(function (f) { return x > f.x - 4 && x < f.x + f.w + 1 && y > f.y - 0.5 && y < f.y + f.h + 1; })) l.push({ x: G.wrapX(x), y: y });          // the one who drives gets in where its front wheels stand, and the rest of it reaches to the right of that
     }); yards.set(t, { at: G.S.tick, l: l, S: G.S }); return l;
   }
   G.on('patched', function () { yards = new WeakMap(); });
@@ -299,7 +299,9 @@
       if (bad > 4 || pts.length < 34) continue;
       for (k = 0; k < 5; k++) { n = pts.length; pts = pts.map(function (p, i) { var u = pts[(i + n - 1) % n], v = pts[(i + 1) % n], x = (u[0] + 2 * p[0] + v[0]) / 4, y = (u[1] + 2 * p[1] + v[1]) / 4; return G.canStand(Math.floor(x), Math.floor(y)) ? [x, y] : p; }); }          // nobody drives around a corner
       len = 0; n = pts.length; for (i = 0; i < n; i++) len += G.dist(pts[i][0], pts[i][1], pts[(i + 1) % n][0], pts[(i + 1) % n][1]); m = Math.round(len); out = []; k = 0; a = 0; for (i = 0; i < m; i++) { x = i * len / m; for (;;) { y = G.dist(pts[k][0], pts[k][1], pts[(k + 1) % n][0], pts[(k + 1) % n][1]); if (a + y >= x || k >= n - 1) break; a += y; k++; } y = y > 0 ? Math.min(1, (x - a) / y) : 0; q = pts[(k + 1) % n]; out.push(Math.round((pts[k][0] + (q[0] - pts[k][0]) * y) * 10) / 10, Math.round((pts[k][1] + (q[1] - pts[k][1]) * y) * 10) / 10); }
-      return out;
+      /* it begins where there is room for everybody who wants to look */
+      n = out.length / 2; bad = -1; first = 0; for (i = 0; i < n; i += 2) { m = 0; for (y = -2; y <= 3; y++) for (x = -5; x <= 5; x++) if (G.canStand(Math.floor(out[i * 2]) + x, Math.floor(out[i * 2 + 1]) + y)) m += G.sides(Math.floor(out[i * 2]) + x, Math.floor(out[i * 2 + 1]) + y) & 16 ? 1.1 : 1; a = (i + 4) % n; k = (i + n - 4) % n; m += G.dist(out[a * 2], out[a * 2 + 1], out[k * 2], out[k * 2 + 1]) * 1.5; if (m > bad) { bad = m; first = i; } }
+      return out.slice(first * 2).concat(out.slice(0, first * 2));
     }
     return null;
   }
