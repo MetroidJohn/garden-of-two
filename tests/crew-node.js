@@ -15,21 +15,20 @@ exports.files = files;
 exports.logic = () => { if (!globalThis.G) files().forEach(load); return globalThis.G; };
 exports.world = name => { const f = [name, path.join(__dirname, 'worlds', name + '.txt')].find(q => fs.existsSync(q)), s = fs.readFileSync(f, 'utf8'); try { const q = JSON.parse(s); return typeof q === 'string' ? q : s; } catch (e) { return s; } };
 exports.start = (n, o) => {
-  o = o || {}; const G = globalThis.G, w = [], c = { workers: w, wake: null, ms: { page: 0, exchange: 0 }, spans: 0 };
+  o = o || {}; const G = globalThis.G, w = [], c = { workers: w, wake: null, ms: { page: 0, exchange: 0 }, spans: 0, seen: 0, to: 0, each: null };
   c.crew = G.crew(Array.from({ length: n }, (_, i) => { const t = new Worker(__filename, { workerData: { helper: 1 } }); w.push(t); t.on('message', m => { c.crew.hear(i + 1, m); if (c.wake) c.wake(); }); t.on('error', e => { c.crew.broken = 'error: ' + e.message; if (c.wake) c.wake(); }); t.on('exit', code => { if (!c.over) { c.crew.broken = 'it has ended'; if (c.wake) c.wake(); } }); t.postMessage({ do: 'logic', files: files() }); return m => t.postMessage(m); }),
-    Object.assign({ long: () => o.span || 480, check: o.check ? () => G.sameness() : null }, o.shares ? { shares: o.shares } : {}, o.before ? { before: () => o.before(c) } : {}, o.told ? { told: o.told } : {}));
+    Object.assign({ long: () => o.span || 480, check: o.check ? () => G.sameness() : null }, o.shares ? { shares: o.shares } : {}, o.told ? { told: o.told } : {},
+    { before: () => { const k = c.crew; if (k.round > c.seen) { c.seen = k.round; c.spans++; if (c.each) c.each(c); } k.rest = c.spans >= c.to; if (o.before) o.before(c); } }));
   return c;
 };
-/* Lives so many spans; the first may be a short one. each(c) after every one of them. If a helper breaks, the page goes on alone, and this comes back with c.crew.broken. */
+/* Lives so many spans; the first may be a short one. each(c) after every one of them, while the world is whole. If a helper breaks, the page goes on alone, and this comes back with c.crew.broken. */
 exports.spans = async (c, n, each) => {
-  const G = globalThis.G, k = c.crew, now = () => performance.now(); let to = c.spans + n, t0 = now(), waited = 0, silent = now(); if (k.round === 0) k.rest = false;
-  G.partTime(now);
+  const G = globalThis.G, k = c.crew, now = () => performance.now(), t0 = now(); let waited = 0, silent = now(); c.to = c.spans + n; c.each = each || null; G.partTime(now);
   for (;;) {
     const st = k.step(now() + 20, now);
-    if (st === 'live') { const t = now(); G.tick(); const ms = now() - t; k.lived(ms); c.ms.page += ms; if (k.left === 0) c.open = true; silent = now(); }
-    else if (st === 'wait' || st === 'alone') { if (k.broken) continue; const t = now(); await new Promise(r => { c.wake = r; setTimeout(r, 50); }); waited += now() - t; if (st === 'wait' && now() - silent > (c.patience || 60000)) k.broken = 'silence'; }
-    else if (st === 'end') break;
-    if (c.open && k.whole && k.left === 0) { c.open = false; c.spans++; if (each) each(c); if (c.spans >= to) break; }
+    if (st === 'live') { const t = now(); G.tick(); const ms = now() - t; k.lived(ms); c.ms.page += ms; silent = now(); }
+    else if (st === 'end' || (st === 'alone' && c.spans >= c.to)) break;
+    else if (st === 'wait' || st === 'alone') { const t = now(); if (!k.broken) await new Promise(r => { c.wake = r; setTimeout(r, 50); }); waited += now() - t; if (st === 'wait' && now() - silent > (c.patience || 60000)) k.broken = 'silence'; }
   }
   c.ms.all = (c.ms.all || 0) + now() - t0; c.ms.waited = (c.ms.waited || 0) + waited; return c;
 };
