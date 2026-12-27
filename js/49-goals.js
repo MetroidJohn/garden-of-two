@@ -351,7 +351,7 @@
   };
   function craft(ids) { var i, l; for (i = 0; i < ids.length; i++) { l = G.built(ids[i]).filter(function (b) { return !b.state && !(G.boats && G.boats.out(b)); }); if (l[0]) return l[0]; } return null; }
   function hasOne(ids) { return ids.some(function (k) { return G.built(k).length > 0; }); }
-  function ride(p, b, label) { return act(label, [go(b, 1), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], end('ride', b.k)], { busy: true }); }
+  function ride(p, b, label) { if (G.boats && G.boats.kind[b.k]) return act(label, [go(b, 1), ['row', b.id, 'round'], end('ride', b.k)], { busy: true, boat: b.id }); return act(label, [go(b, 1), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], end('ride', b.k)], { busy: true }); }
   K.fly = {
     icon: 'balloon', w: 1.7, age: [8, 12, 70, 90], young: 1, suit: { curious: 0.4, playful: 0.5 }, need: 4, small: 1,
     can: function (p) { return mem(p).fly === undefined && hasOne(['balloon', 'airplane']) ? { words: 'to see the land from above' } : null; }, n: function (p, g) { return mem(p).fly !== undefined ? 1 : Math.min(0.9, (g.m.c || 0) * 0.9); }, gone: function () { return !hasOne(['balloon', 'airplane']); },
