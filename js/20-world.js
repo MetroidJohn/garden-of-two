@@ -78,8 +78,9 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   function ready() {
     if (stale || S !== G.S || map !== G.S.map || S.nodes.length !== nodeCount || S.builds.length !== buildCount && !elsewhere()) rebuild();
   }
-  /* Something has been built or taken down, but nothing of it on this land, and nothing else has changed here since it was last looked over: then all of it is still right. */
-  var fresh = false, ours = [];
+  /* Something has been built or taken down, but nothing of it on this land: then all of it is still right. Only how long a walk takes may be a step or two off where a path has been trodden since (trod), and that is made good
+     in the morning, or as soon as anything else changes here. */
+  var fresh = false, trod = false, ours = [];
   function elsewhere() {
     var l, i; if (!fresh) return false; l = mine(); if (l.length !== ours.length) return false; for (i = 0; i < l.length; i++) if (l[i] !== ours[i]) return false;
     buildCount = S.builds.length; shore = undefined; return true;
@@ -90,7 +91,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
 
   function rebuild() {
     var k, n;
-    S = G.S; map = S.map; stale = false; labeled = false; version++;
+    S = G.S; map = S.map; stale = trod = false; labeled = false; version++;
     if (map.w !== W || map.h !== H) allocate(map.w, map.h);
     foot.fill(0); nodeAt.fill(0); fastest = 1;
     for (k = 0; k < N; k++) { cost[k] = crossing(k); if (cost[k] && cost[k] < fastest) fastest = cost[k]; }
@@ -574,7 +575,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var e = w(0), l = w(1), s = w(2), n = w(3);
     return (s && ((e && w(4)) || (l && w(5)))) || (n && ((e && w(6)) || (l && w(7))));
   }
-  function retread(k) { fresh = false;
+  function retread(k) {
+    trod = true;
     if (cost[k] > 0 && !foot[k]) cost[k] = crossing(k) + (nodeAt[k] ? PLANT : 0);
     if (cost[k] > 0 && cost[k] < fastest) fastest = cost[k];
     showsNew(colOf[k], rowOf[k]);
@@ -604,6 +606,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       v = Math.max(0, Math.floor(w - 2 - w * fade)); wear[k] = v;
       if (w >= DIRT && v < DIRT) retread(k);
     }
+    if (trod) stale = true;
   };
   /* Lay stone or road on the busiest trails, spreading out from the camp so that it all connects. Returns how many were laid. */
   G.pave = function (n, kind) {
