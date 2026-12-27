@@ -488,8 +488,10 @@
   /* What all of them have for or against them: the ground, for whoever was there first, the road in their legs, full arms, horses. */
   function edge(b, s) {
     var e = 1, l = b.sides[s].trips.map(trip).filter(Boolean), n = 0; if (b.chose === s) e += 0.08 + 0.34 * b.place.v; if (s === 'a' && l[0]) { l[0].legs.forEach(function (q) { if (!q.sea) n += q.len; }); e -= b.way === 'home' ? 0.14 : Math.min(0.14, 0.03 + n / 9000); } else if (b.way === 'home') e -= 0.05;
-    return e + (l.some(function (q) { return G.tripRide && G.tripRide(q) > 1; }) ? 0.14 : 0);
+    return l.length ? e + l.reduce(function (n, q) { return n + mounted(b, q) * q.crew.length; }, 0) / l.reduce(function (n, q) { return n + q.crew.length; }, 0.01) : e;
   }
+  /* Horses, and those who come on two wheels, for as much as the ground is worth to them: js/29-wheels.js. */
+  function mounted(b, q) { var c = G.chariotsOf ? G.chariotsOf(q, { x: b.x, y: b.y }) : null; return c && c.n ? c.force - 1 : G.tripRide && G.tripRide(q) > 1 ? 0.14 : 0; }
   function might(b, s) { return Math.max(0.1, up(b, s).reduce(function (n, p) { return n + worth(b, p); }, 0) * edge(b, s)); }
   function total(b, s) { return b.sides[s].ids.reduce(function (n, id) { return n + Math.max(0, b.hp[id] || 0); }, 0) || 1; }
   function shaken(l) { return avg(l, function (p) { return p.trait.careful - p.trait.hardy; }) * 0.5; }
