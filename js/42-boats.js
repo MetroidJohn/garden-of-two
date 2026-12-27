@@ -88,7 +88,7 @@
       if (b.ride) {                                                          // it is on the water. Is it coming here?
         r = b.ride.way; q = [r[r.length - 2], r[r.length - 1]]; to = ['go', q[0], q[1], 1, 1, 1]; if (over({ x: b.ride.land[0], y: b.ride.land[1] }) || k.length > b.ride.who.length) continue; if (over(p)) continue; wait = (r.length - b.ride.i) / 2 / KIND[b.k].v + (INN + OUT) * STEP;
       } else if (k.length && k.indexOf(p) < 0) { if (k.length >= KIND[b.k].n || !(lead = sailing(k[0], b)) || over(k[0]) !== over(p)) continue; } else if (!rower(p) && !k.some(rower)) continue;
-      if (!rower(p) && !lead && !(k[0] && k[0] !== p && rower(k[0]))) continue; if (!water().beside(p.x, p.y, to[1], to[2], to[3], to[4]) || G.dist(p.x, p.y, to[1] + to[3] / 2, to[2] + to[4] / 2) * 0.6 > most) continue;
+      if (!rower(p) && !lead && !(k[0] && k[0] !== p && rower(k[0]))) continue; if (!water().beside(p.x, p.y, to[1], to[2], to[3], to[4]) || (G.dist(p.x, p.y, to[1] + to[3] / 2, to[2] + to[4] / 2) + G.dist(q[0], q[1], goal.x + goal.w / 2, goal.y + goal.h / 2) - 4) * 0.6 + (INN + OUT) * STEP > most) continue;
       if (l.length === 1 && most > 1e8) c = wait + INN * STEP;                // no other boat and no other way: nothing to weigh
       else { w = G.path(px, py, { x: to[1], y: to[2], w: to[3], h: to[4], near: 1 }); if (!w) continue; c = Math.max(wait, water().cost(p.x, p.y, w)) + INN * STEP; if (c >= most) continue; }
       r = across(p, b, q, goal, most - c); if (!r) continue; land = r.land; c += r.cost;
@@ -142,14 +142,12 @@
 
   /* ================================================================ on the water */
   function crewOf(b) { var l = b.ride.who, out = [], i, p; for (i = 0; i < l.length; i++) { p = person(l[i][0]); if (p && p.boat === b.id && !p.at && p.town === town().id) out.push(p); } return out; }
-  var live = G.live, choose = G.choose;
-  G.live = function (p) { if (p.boat) aboard(p); else live(p); };
-  /* What somebody does who sits in a boat: nothing, or row. The one who rows takes all the others along. */
-  function aboard(p) {
+  /* What somebody does who sits in a boat: nothing, or row. The one who rows takes all the others along. js/40-mind.js calls this instead of everything else. */
+  A.sit = function (p) {
     var b = boat(p.boat), r = b && b.ride, q; G.feel(p); if (p.say && G.S.tick > p.say.until) p.say = null; if (!r) { p.px = p.x; p.py = p.y; ashore(p); return; }
     if (r.by !== p.id) { q = person(r.by); if (q && q.boat === b.id && !q.at && q.town === p.town) return; if (!rower(p) && crewOf(b).some(rower)) return; r.by = p.id; }          // whoever had the paddle is not there anymore
     row(b, p);
-  }
+  };
   function row(b, p) {
     var r = b.ride, n = r.way.length, v, dx, dy, d, x, y; r.px = r.x; r.py = r.y;
     if (r.inn < INN) { if (++r.inn === INN) G.fx('splash', r.x, r.y + 0.4); }
@@ -255,13 +253,12 @@
     return 1;
   };
   /* What they do until then: drink, eat what grows there, sleep under a tree, stand at the water and call. */
-  G.choose = function (p) { var a; if (p.shore && lived() && over(p) && (a = castaway(p))) return a; return choose(p); };
-  function castaway(p) {
-    var n = p.need, t = G.date().t, q = null, w, c; if (p.carry && !p.carry.parts && n.food < 40 && G.item(p.carry.id) && G.item(p.carry.id).food) { n.food = Math.min(100, n.food + 24); p.carry = null; }
+  A.stay = function (p) {
+    if (!lived() || !over(p)) return null; var n = p.need, t = G.date().t, q = null, w, c; if (p.carry && !p.carry.parts && n.food < 40 && G.item(p.carry.id) && G.item(p.carry.id).food) { n.food = Math.min(100, n.food + 24); p.carry = null; }
     if (n.water < 40 && (q = G.acts.drink(p))) return q; if (n.food < 40) { ['berry', 'fruit', 'nut', 'mushroom'].some(function (id) { var o = G.nearestNode(id, p.x, p.y, {}); if (o && G.dist(p.x, p.y, o.x, o.y) < 24) { q = [o, id]; return true; } return false; }); if (q) return act('eat', 'Eating what there is over here', [['go', q[0].x, q[0].y, 1, 1, 1], ['pose', 'eat', 24], ['do', 'graze', q[0].id, q[1]]]); }
     c = coming(p); if (p.shore.raft && !c && (q = raft(p))) return q; if ((t > C.NIGHT + 6 || t < 22) && !c) { q = G.nearestNode('leaf', p.x, p.y, {}); return act('sleep', 'Going to sleep on the other side of the water', (q && G.dist(p.x, p.y, q.x, q.y) < 14 ? [['go', q.x, q.y, 1, 1, 1]] : []).concat([['sleep']])); }
     w = water().launch(p.x, p.y); return act('shore', 'Waiting at the water', (w && G.dist(p.x, p.y, w.x, w.y) > 1.5 ? [go(w.x, w.y)] : []).concat([['ferry', 'call', w ? w.wx : 0, w ? w.wy : 0]]));
-  }
+  };
   var ferry = A.ferry;
   A.ferry = function (p, a, s) {
     if (s[1] !== 'call') return ferry(p, a, s); a.n++; p.tool = null; p.pose = a.n % 90 < 30 ? 'talk' : 'stand'; if (s[2]) face(p, s[2], s[3]); if (a.n % 90 === 2) say(p, 'ui_talk', 28, coming(p) ? '' : G.pick(SAID.call)); return a.n > 130 || !over(p) ? 1 : 0;

@@ -441,6 +441,7 @@
       if (q.sick && !q.helped && has('herb_remedy') && !taken('care', q.id)) opt(58 + p.trait.kind * 14, function () { return actHeal(p, q); });
     }
     if (st === 'baby') return babyAct(p);
+    if (p.shore && G.boats && (act = G.boats.stay(p))) return act;             // on the other side of the water, and no boat
     if (S.woe && S.woe.length && G.woeAct && (act = G.woeAct(p))) return act;     // the ground is moving, or the river is in the street: js/22-disasters.js
     if (S.trips && S.trips.length && (act = G.warAct(p))) return act;
     if (G.frayAct && S.frays && S.frays.length && (act = G.frayAct(p))) return act;          // a fight inside the town: js/49-feuds.js
@@ -1253,6 +1254,7 @@
 
   /* One tick of one person's life. */
   G.live = function (p) {
+    if (p.boat && G.boats) { G.boats.sit(p); return; }                         // on the water: js/42-boats.js
     p.px = p.x; p.py = p.y;
     G.feel(p);
     if (p.say && G.S.tick > p.say.until) p.say = null;
