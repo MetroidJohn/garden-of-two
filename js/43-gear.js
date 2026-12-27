@@ -159,9 +159,9 @@
 
   /* ---- carrying ---- */
   var CAN = { basket: 3, tray: 2, bucket: 2, wheelbarrow: 6, cart: 9, pouch: 1, shoulder_bag: 2, yoke: 4, backpack: 4, sledge: 4 }, SMALL = { basket: 1, tray: 1, bucket: 1, pouch: 1, shoulder_bag: 1 }, WET = { clay: 1, milk: 1, sand: 1, honey: 1, berry: 1, oil: 1 };
-  var stuff = { n: -1, S: null, forms: {}, carry: [] };          // which of the things people have made up here are of which form
+  var stuff = { of: null, forms: {}, carry: [] };                // which of the things people have made up here are of which form
   function index() {
-    var S = G.S, k, it, n = 0; for (k in S.custom) n++; if (stuff.S === S && stuff.n === n) return stuff; stuff = { S: S, n: n, forms: {}, carry: ['cart', 'basket', 'sledge'] };
+    var S = G.S, k, it, s = G.sorts(); if (stuff.of === s) return stuff; stuff = { of: s, forms: {}, carry: ['cart', 'basket', 'sledge'] };
     for (k in S.custom) { it = S.custom[k]; if (it.form) (stuff.forms[it.form] = stuff.forms[it.form] || []).push(k); if (it.fx && it.fx.carry && G.slotOf(k)) stuff.carry.push(k); } return stuff;
   }
   function formsHere(f) { return index().forms[f] || NONE; }

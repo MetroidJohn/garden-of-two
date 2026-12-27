@@ -34,10 +34,13 @@ G.calDay = function (d) {                                             // the day
   if (i && d < c[i][0]) { lo = 0; while (i - lo > 1) { m = (lo + i) >> 1; if (d < c[m][0]) i = m; else lo = m; } i = lo; }
   return c[i][1] + (d - c[i][0]) * c[i][2];
 };
-G.cal = function (tick) {                                             // a moment on the calendar, in ticks. Without a tick: now
-  if (tick === undefined) tick = G.S.tick;
-  var d = Math.floor(tick / G.C.DAY); return G.calDay(d) * G.C.DAY + tick - d * G.C.DAY;
-};
+G.cal = (function () {                                                // a moment on the calendar, in ticks. Without a tick: now, which is asked a hundred times in every tick and worked out once
+  var of = null, n = 0, at = -1, v = 0;
+  return function (tick) {
+    var S = G.S, now = tick === undefined || tick === S.tick, d; if (now) { if (at === S.tick && of === S.cal && of && n === of.length) return v; tick = S.tick; }
+    d = Math.floor(tick / G.C.DAY); d = G.calDay(d) * G.C.DAY + tick - d * G.C.DAY; if (now) { of = S.cal; n = of ? of.length : 0; at = tick; v = d; } return d;
+  };
+})();
 G.since = function (tick) { return (G.cal() - G.cal(tick)) / (G.C.DAY * G.C.YEAR); };              // years since a moment that was lived
 G.inYears = function (n) { return G.cal() + n * G.C.DAY * G.C.YEAR; };                             // a moment to come: compare it with G.cal()
 G.back = function (years) {                                           // the lived moment so many years ago, also from before the world began
@@ -81,17 +84,26 @@ G.turnPage = function () {
   var S = G.S, d = Math.floor(S.tick / G.C.DAY), l = S.cal[S.cal.length - 1], r = S.flow || 1;
   if (l[2] !== r && d > l[0]) S.cal.push([d, Math.ceil(G.calDay(d - 1) + r - 1e-6), r]);          // rounded forward: a calendar never runs back
 };
-G.date = function (tick) {
-  if (tick === undefined) tick = G.S.tick;
-  var C = G.C, d = Math.floor(tick / C.DAY), c = G.calDay(d) + 1e-6, y = Math.floor(c / C.YEAR), k = c - y * C.YEAR;
-  return {
-    year: y + 1,
-    day: Math.floor(k) + 1,
-    season: G.seasonAt ? G.seasonAt(k) : Math.min(3, Math.floor(k * 4 / C.YEAR)),               // 0 spring, 1 summer, 2 autumn, 3 winter, as it is in the town one is in: js/21-climate.js
-    t: tick - d * C.DAY,                                          // tick of the day
-    days: d                                                       // how many days have been lived
+G.date = (function () {
+  /* The day and the hour are the same for everybody while a tick lasts, and only the season is a matter of where one is: so there are at most four answers, and they are kept. Nobody may write into them. */
+  var of = null, len = 0, at = -1, k = 0, y = 0, d = 0, by = [null, null, null, null];
+  function read(tick) { var C = G.C, c; d = Math.floor(tick / C.DAY); c = G.calDay(d) + 1e-6; y = Math.floor(c / C.YEAR); k = c - y * C.YEAR; }
+  function season() { return G.seasonAt ? G.seasonAt(k) : Math.min(3, Math.floor(k * 4 / G.C.YEAR)); }               // 0 spring, 1 summer, 2 autumn, 3 winter, as it is in the town one is in: js/21-climate.js
+  function make(tick, s) {
+    return {
+      year: y + 1,
+      day: Math.floor(k) + 1,
+      season: s,
+      t: tick - d * G.C.DAY,                                      // tick of the day
+      days: d                                                     // how many days have been lived
+    };
+  }
+  return function (tick) {
+    var S = G.S, s; if (tick !== undefined && tick !== S.tick) { at = -1; read(tick); return make(tick, season()); }
+    if (at !== S.tick || of !== S.cal || !of || len !== of.length) { read(S.tick); at = S.tick; of = S.cal; len = of ? of.length : 0; by = [null, null, null, null]; }
+    s = season(); return by[s] || (by[s] = make(at, s));
   };
-};
+})();
 /* The same for a moment of the calendar, such as the day a child is due. */
 G.dateAt = function (cal) { var C = G.C, c = Math.floor(cal / C.DAY), y = Math.floor(c / C.YEAR), k = c - y * C.YEAR; return { year: y + 1, day: k + 1, season: G.seasonAt ? G.seasonAt(k) : Math.min(3, Math.floor(k * 4 / C.YEAR)) }; };
 /* "Year 1, Day 3" — the stamp every invention carries. */
@@ -145,11 +157,18 @@ G.seeded = function (seed) {
 G.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 /* The world is a globe: going east long enough brings you back from the west. Every distance and direction in x goes the
    short way round. North and south end at the poles. */
-G.dx = function (from, to) { if (!G.C.ROUND) return to - from; var W = G.C.W, d = (to - from) % W; return d > W / 2 ? d - W : d < -W / 2 ? d + W : d; };
+G.dx = function (from, to) { var C = G.C, W, d = to - from; if (!C.ROUND) return d; W = C.W; if (d >= W || d <= -W) d %= W; return d > W / 2 ? d - W : d < -W / 2 ? d + W : d; };
 G.wrapX = function (x) { var W = G.C.W; return G.C.ROUND ? (x < 0 ? x + W : x >= W ? x - W : x) : x < 0 ? 0 : x > W - 0.01 ? W - 0.01 : x; };
 G.dist = function (ax, ay, bx, by) { var dx = G.dx(ax, bx), dy = ay - by; return Math.sqrt(dx * dx + dy * dy); };
 G.id = function () { return G.S.next++; };
-G.byId = function (list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; };
+/* Whoever is asked for by number usually stands where they stood the last time, and no number is ever given twice: so one row of hints does for all lists. A hint that is wrong costs one more look, and nothing else. */
+G.byId = (function () {
+  var hint = new Int32Array(16384);
+  return function (list, id) {
+    var h = id & 16383, i = hint[h], n = list.length, q; if (i < n) { q = list[i]; if (q.id === id) return q; }
+    for (i = 0; i < n; i++) if (list[i].id === id) { hint[h] = i; return list[i]; } return null;
+  };
+})();
 G.cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
 /* "Ada", "Ada and Ben", "Ada, Ben and Cai" */
 G.list = function (a) {
