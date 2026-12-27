@@ -161,7 +161,7 @@
   }
   /* As many ticks as are owed, as long as there is time. With several cores at work the page may have to wait for the others, or put the world together: then nothing is forgotten, and the next pictures make up for it. */
   function live(until) {
-    var n = 0, many = G.cores && G.cores.on(); while (owed >= 1) { if (many) { if (!G.cores.tick(until)) break; } else G.tick(); n++; owed--; if (performance.now() > until) { if (!many) owed = Math.min(owed, 1.5); break; } } return n;
+    var n = 0, late = false, many = G.cores && G.cores.on(); while (owed >= 1) { if (many) { if (!G.cores.tick(until)) break; } else G.tick(); n++; owed--; if (performance.now() > until) { late = owed >= 1; if (!many) owed = Math.min(owed, 1.5); break; } } if (G.cores && !many) G.cores.late(late); return n;
   }
   /* Somebody has paused, slowed down or chosen another town in the middle of a span: the page is quick with the rest of it. */
   function hurry(now) { var until = performance.now() + 26; while (G.cores.hurry() && performance.now() < until && G.cores.tick(until)); owed = 0; if (G.view && game.speed >= 10 && !G.cores.hidden()) G.view.draw(1, now); }

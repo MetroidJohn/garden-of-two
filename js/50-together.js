@@ -319,13 +319,13 @@
     var copies = ports.length + 1, parts = {}, cost = null, took = 0, busy = 0, ready = 0, alone = true, work, crew = { copies: copies, left: 0, round: 0, state: 'new', rest: false, whole: true, out: false, broken: null, back: false, ms: [], share: null };
     function all(m) { ports.forEach(function (p) { p(m); }); }
     crew.hear = function (i, m) {                                              // i: from which helper, 1 is the first
-      if (m.is === 'ready') { ready++; if (o.check && m.same !== crew.same) crew.odd = 'a helper has read another world'; } else if (m.is === 'broken') crew.broken = m.why || 'broken';
+      if (m.is === 'ready') { ready++; if (crew.same && m.same !== crew.same) crew.odd = 'a helper has read another world'; } else if (m.is === 'broken') crew.broken = m.why || 'broken';
       else if (m.is === 'part' && m.round === crew.round) { parts[i] = m; crew.ms[i] = m.ms; ports.forEach(function (p, j) { if (j + 1 !== i) p({ do: 'part', copy: i, text: m.text }); }); if (crew.same && m.same !== crew.same) { crew.odd = 'span ' + m.round + ': helper ' + i + ' began in another world'; if (o.odd) o.odd(i, m); } }
     };
     crew.lived = function (ms) { took += ms || 0; };
     crew.step = function (until, now) { var r; do { r = work.next(); if (r.done) return (crew.state = 'end'); if (r.value) return (crew.state = r.value); } while (!until || now() < until); return (crew.state = 'work'); };
     function* life() {
-      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G.remember(); w = yield* G.written(); w.do = 'world'; w.check = !!o.check; if (o.check) crew.same = o.check(); all(w); w = null;
+      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G.remember(); w = yield* G.written(); w.do = 'world'; crew.same = o.check ? o.check() : 0; w.check = crew.same ? 1 : 0; all(w); w = null;
       while (ready < ports.length && !crew.broken) yield 'alone';
       while (!crew.broken) {
         /* the world is whole, and only the page touches it */

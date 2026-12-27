@@ -5,7 +5,7 @@
    did not exist. */
 (function () {
   'use strict';
-  var KEY = 'garden-cores', want = 0, crew = null, workers = [], trouble = '', refused = false, waited = 0, queue = [], rushed = false, C = G.C;
+  var KEY = 'garden-cores', lag = 0, want = 0, crew = null, workers = [], trouble = '', refused = false, waited = 0, queue = [], rushed = false, C = G.C;
   try { want = Math.max(0, Math.min(6, Math.floor(+localStorage.getItem(KEY)) || 0)); } catch (e) { /* no storage: fine */ }
   function now() { return performance.now(); }
   function has() { return navigator.hardwareConcurrency || 1; }
@@ -21,9 +21,9 @@
   /* The logic files, in the order in which the page has loaded them. */
   function files() { return Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.src; }).filter(function (s) { return /\/([0-4]\d|50)-[^\/]*\.js(\?|$)/.test(s); }); }
   function start(n) {
-    var l = files(), here = l.length && l[0].replace(/[^\/]*$/, 'helper.js'), i, mine; workers = []; waited = 0; rushed = false;
+    var l = files(), here = l.length && l[0].replace(/[^\/]*$/, 'helper.js'), i, mine = null; workers = []; waited = 0; rushed = false;
     try { for (i = 0; i < n; i++) workers.push(new Worker(here)); } catch (e) { refused = true; end(); return; }          // a page from a disk may not do that
-    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return G.steps() > 1 ? C.DAY / 8 : g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
+    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return G.steps() > 1 ? C.DAY / 8 : g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, check: function () { return mine && mine.round % 25 === 4 ? G.sameness() : 0; }, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
     workers.forEach(function (w, i) {
       w.onmessage = function (e) { if (crew !== mine) return; waited = 0; mine.hear(i + 1, e.data); };
       w.onerror = function (e) { if (crew !== mine) return; if (e && e.preventDefault) e.preventDefault(); if (!mine.round) refused = true; mine.broken = String((e && e.message) || 'a helper did not start'); }; w.postMessage({ do: 'logic', files: l });
@@ -34,7 +34,7 @@
   /* The world is whole. What has waited for that happens now, and the crew goes to rest when time does not run fast anymore. */
   function before() {
     var l = queue, soon = false; queue = []; rushed = false; l.forEach(function (f) { f(); }); if (!crew) return; if (G.game.dayAhead) soon = G.game.dayAhead();
-    if (!crew.more && crew.round > 30 && helpers() > workers.length) crew.more = true;          // the world has grown: more hands
+    if (!crew.more && (crew.odd || crew.round > 30 && helpers() > workers.length)) crew.more = true;          // the world has grown: more hands. Or now and then (check) it turns out that a helper has a slightly different one: then they get a new copy of it
     crew.rest = soon || !fast() || !!crew.more || !helpers();
   }
 
@@ -42,9 +42,11 @@
     /* Asked in every picture. */
     look: function (dt) {
       if (crew && crew.state === 'wait') { waited += Math.min(dt, 200); if (waited > 8000 && !crew.broken) crew.broken = 'a helper has not said anything for eight seconds'; } else waited = 0;
-      if (crew && crew.more && crew.whole) end(); if (!crew && fast() && helpers()) start(helpers());
+      if (crew && crew.more && crew.whole) end(); if (!crew && fast() && helpers() && (want || G.game.trip || lag > 0.5)) start(helpers());
     },
     on: function () { return !!crew && (fast() || !crew.whole); },
+    /* The page has not got through with what this picture owed. Without that, one core is enough, and the smoother choice: whoever shares work also has to tell each other about it. */
+    late: function (y) { lag += ((y ? 1 : 0) - lag) * 0.02; },
     /* One tick more, if there may be one now; false if the page has to wait for the others or has to put the world together, until the next picture. */
     tick: function (until) {
       var st, t; if (!crew) { G.tick(); return true; } st = crew.step(until, now); if (st === 'live') { t = now(); G.tick(); crew.lived(now() - t); return true; } if (st === 'alone') { if (!fast()) return false; G.tick(); return true; }
