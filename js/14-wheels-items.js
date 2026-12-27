@@ -35,7 +35,7 @@
       stagecoach: function (t) { return G.S.towns.length > 1 && G.built('post_house').length && n(t, ['horse']) > 1 ? 2.6 : 0; },
       omnibus: function (t) { var h = heads(t); return n(t, ['horse']) > 1 && h > 17 ? (h > 25 ? 2.2 : 1) : 0; }
     };
-    Object.keys(wish).forEach(function (k) { X.wish[k] = function (t) { var d = G.timeFor ? G.timeFor(G.INV[k]) : 1; return d > 0.35 ? wish[k](t) * d : 0; }; });          // everything in its time: js/28-history.js
+    Object.keys(wish).forEach(function (k) { X.wish[k] = function (t) { var d = G.timeFor ? G.timeFor(G.INV[k]) : 1; return d > 0.35 && !(k !== 'sleigh' && G.S.known.car) ? wish[k](t) * d : 0; }; });          // everything in its time (js/28-history.js), and nobody thinks of a stagecoach beside a car
     Object.assign(X.why, {
       chariot: ['{n} ran beside the horse as far as the big tree, and the horse waited there.', '{n} fell off the horse again, and said that one ought to be able to stand behind it.'],
       carriage: ['{n} came home from the next town and slept on the floor, because the floor holds still.', 'It rained the whole way, and {n} sat on the wagon in all of it.'],

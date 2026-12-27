@@ -18,10 +18,10 @@
 (function () {
   'use strict';
   var C = G.C, DAY = C.DAY, YEAR = C.YEAR, T = G.T, P = G.P, H = G._herds, NONE = [], version = 1, late = false; if (!H) return;
-  /* seats: besides the one who drives. v: how many times faster than on foot, with an ordinary horse on good ground; town: the same between the houses. closed: a roof and a door. */
+  /* seats: besides the one who drives. v: how many times faster than on foot, with an ordinary horse on good ground; town: the same between the houses. closed: a roof and a door. line: it goes back and forth, and everybody knows which one is meant. */
   var KIND = G.WHEELS = {
-    chariot: { seats: 1, v: 2.6, town: 2 }, carriage: { seats: 5, v: 1.95, town: 1.5, closed: 1 }, sleigh: { seats: 3, v: 2.6, town: 1.8, snow: 1 }, stagecoach: { seats: 6, v: 2.2, town: 1.5, closed: 1 },
-    omnibus: { seats: 7, v: 1.6, town: 1.35, closed: 1 }, hay: { seats: 4, v: 1.1, town: 0.9 }
+    chariot: { seats: 1, v: 2.6, town: 2 }, carriage: { seats: 5, v: 1.95, town: 1.5, closed: 1 }, sleigh: { seats: 3, v: 2.6, town: 1.8, snow: 1 }, stagecoach: { seats: 6, v: 2.2, town: 1.5, closed: 1, line: 1 },
+    omnibus: { seats: 7, v: 1.6, town: 1.35, closed: 1, line: 1 }, hay: { seats: 4, v: 1.1, town: 0.9 }
   };
   /* How well wheels get along on each kind of ground (grass, meadow, woods, sand, gravel, shallow water, deep water, cliff, hedge, garden, ice, steppe, jungle, sea), and how much a chariot is worth there in a fight. */
   var GROUND = [1, 1, 0.66, 0.7, 0.86, 0.6, 0.5, 0.5, 1, 1, 0.8, 1, 0.5, 1], OPEN = [1, 1, 0.15, 0.6, 0.75, 0, 0, 0, 0.3, 1, 0.5, 1, 0, 0];
@@ -44,6 +44,7 @@
   function real(c) { return c.st !== 'plan'; }
   function car(id) { return id ? G.byId(cars(), id) : null; }
   /* ---- words ---- */
+  function nth(n) { return ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'][n] || n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); }
   function him(p, a, b) { return p && p.sex === 'f' ? a : b; }
   function slots(t, p, more) { return Object.assign({ t: low(t), p: p ? p.name : 'Somebody', he: him(p, 'she', 'he'), him: him(p, 'her', 'him'), his: him(p, 'her', 'his') }, more); }
   function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { var v = o[k]; if (v === undefined && /^[A-Z]/.test(k)) { v = o[k.toLowerCase()]; if (v) v = G.cap(String(v)); } return v === undefined || v === null ? '' : v; }).replace(/(^|[.?] )([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
@@ -110,12 +111,20 @@
   var SIT = [[0.34, 0], [-0.34, 0], [0, -0.28], [0.34, -0.28], [-0.34, -0.28], [0.1, 0.28], [0.44, 0.28], [-0.3, 0.28]];
   function along(p, c) { var q = person(c.by), i = Math.max(0, c.who.indexOf(p.id)); if (!q) return; p.x = G.wrapX(q.x + SIT[i % 8][0]); p.y = q.y + SIT[i % 8][1]; p.dir = q.dir; p.pose = 'sit'; p.tool = null; if (!(G.S.tick % 1)) { if (KIND[c.k].closed) up(p, 'warm', 0.3); up(p, 'rest', 0.05); up(p, 'joy', 0.04); } }
   function alight(p, c) { var i = c ? c.who.indexOf(p.id) : -1, s; if (i >= 0) { c.who.splice(i, 1); touch(); } s = G.acts.spot(p.x, p.y, 1, 12); if (s) { p.x = s.x + 0.5; p.y = s.y + 0.5; } p.pose = 'stand'; }
+  function allOut(c) { c.who.slice().forEach(function (id) { var q = person(id); if (q) { alight(q, c); pleased(q, c, q.act || {}); } }); touch(); }          // the one who drives puts it away at once, and by then it has to have been good for something
   function near(p, x, y, r) { return Math.abs(G.dx(p.x, x)) <= r && Math.abs(p.y - y) <= r; }
+  /* Nobody had time after all: back to the stable with it. */
+  function nobody(p, a, c) { delete c.say; a.steps.splice(a.i + 1, 99, goTo(G.wheelSpot(G.hereTown(), item(c)), 1), ['do', 'herd', 'stabled', c.id]); a.label = fill(one('l_none'), { k: name(c) }); }
   var STEP = {
     /* Waiting until everybody is in it who is to come along, but not for ever. */
     load: function (p, a, s) {
       var c = car(s[2]), all; if (!c || c.by !== p.id || c.st === 'stand') return 1; p.pose = 'stand'; p.tool = null; if (c.st === 'war') { c.st = 'wait'; c.who = []; touch(); }
-      all = c.guests.every(function (id) { var q = person(id); return !q || c.who.indexOf(id) >= 0 || q.town !== p.town || q.at || q.sick && c.trip; }); if (!all && ++a.n < (s[3] || 150) * Math.min(4, G.steps())) return 0; c.st = 'roll'; touch(); return 1;
+      all = c.guests.every(function (id) { var q = person(id); return !q || c.who.indexOf(id) >= 0 || q.town !== p.town || q.at || q.sick && c.trip; }); if (!all && ++a.n < (s[3] || 150) * Math.min(4, G.steps())) return 0; c.st = 'roll'; touch(); if (c.say) { if (!c.who.length) { nobody(p, a, c); return 1; } tell(c.say.k, G.hereTown(), c.say.o, c.say.gap, { who: c.say.who, what: item(c) }); delete c.say; } return 1;
+    },
+    /* To whoever is to be fetched, wherever they are by now. */
+    fetch: function (p, a, s) {
+      var c = car(s[2]), q, b, x, y; if (!c || c.by !== p.id) return 1; q = c.guests.map(person).filter(function (q) { return q && q.town === p.town && !q.at && !q.leaving && !(q.act && q.act.busy); })[0]; if (!q) return 1; b = q.in && G.byId(G.S.builds, q.in); x = b ? b.x + b.w / 2 : q.x; y = b ? b.y + b.h : q.y; a.far = (a.far || 0) + 1;
+      if (near(p, x, y, b ? 2.5 + b.w / 2 : 4) || a.far > 6) return 1; b = b ? ['go', b.x, b.y, b.w, b.h, 2] : openNear(q.x, q.y, 3); if (!b) return 1; a.steps.splice(a.i, 0, b.x === undefined ? b : goTo(b, 2)); return 0;
     },
     /* To where it stands, and in, as soon as the animals are in front of it. */
     board: function (p, a, s) {
@@ -137,14 +146,15 @@
     hitchup: function (p, a, s) { return hitch(p, a, car(s[3])); },
     /* Somebody stands in front of a door and calls. Whoever is to come along comes out. */
     call: function (p, a, s) {
-      var c = car(s[3]); if (!c || c.by !== p.id) return 1; c.st = 'wait'; touch(); c.x = r2(p.x); c.y = r2(p.y);
-      c.guests = c.guests.filter(function (id) { var q = person(id); if (!q || q.town !== p.town || q.at || q.guest && !c.trip || q.leaving || (q.act && q.act.busy) || q.carry || G.dist(q.x, q.y, p.x, p.y) > 26) return false; G.release(q); q.pose = 'stand'; q.act = act('drive', fill(one('in_' + c.why), slots(G.hereTown(), q, { d: p.name })), [['herd', 'board', c.id, 60], ['herd', 'ride', c.id], ['do', 'herd', 'alight', c.id]], { car: c.id, busy: true }); return true; }); return 1;
+      var c = car(s[3]), wide; if (!c || c.by !== p.id) return 1; c.st = 'wait'; touch(); c.x = r2(p.x); c.y = r2(p.y); wide = s[4] || 14;
+      c.guests = c.guests.filter(function (id) { var q = person(id); if (!q || q.town !== p.town || q.at || q.guest && !c.trip || q.leaving || (q.act && q.act.busy) || G.dist(q.x, q.y, p.x, p.y) > wide) return false; G.release(q); q.pose = 'stand'; q.act = act('drive', fill(one('in_' + c.why), slots(G.hereTown(), q, { d: p.name })), [['herd', 'board', c.id, 60], ['herd', 'ride', c.id], ['do', 'herd', 'alight', c.id]], { car: c.id, busy: true }); return true; });
+      if (!c.guests.length) nobody(p, a, c); else if (!s[4]) a.steps.splice(a.steps.length - 3, 3, goTo({ x: p.x, y: p.y }, 1), a.steps[a.steps.length - 2], a.steps[a.steps.length - 3], a.steps[a.steps.length - 1]); return 1;          // and at the end back to that door, before it goes to the stable
     },
     alight: function (p, a, s) { var c = car(s[3]); if (c && c.who.indexOf(p.id) >= 0) alight(p, c); pleased(p, c, a); return 1; },
     /* The end of a ride: everybody gets out, and it is put away; or it is left standing, in a town that is not theirs. */
-    unload: function (p, a, s) { var c = car(s[3]); if (c && c.by === p.id) { c.who.slice().forEach(function (id) { var q = person(id); if (q) alight(q, c); }); touch(); } return 1; },
-    stabled: function (p, a, s) { var c = car(s[3]), t = G.hereTown(); if (!c || c.by !== p.id) return 1; c.who.slice().forEach(function (id) { var q = person(id); if (q) alight(q, c); }); if (c.home !== t.id) { leave(c, t); return 1; } c.trip = 0; back(c); if (p.skill) p.skill.farm = Math.min(100, (p.skill.farm || 0) + 0.3 * Math.max(0.05, G.share())); return 1; },
-    parked: function (p, a, s) { var c = car(s[3]); if (c && c.by === p.id) { c.x = r2(p.x); c.y = r2(p.y); c.who.slice().forEach(function (id) { var q = person(id); if (q) alight(q, c); }); leave(c, G.hereTown()); } return 1; },
+    unload: function (p, a, s) { var c = car(s[3]); if (c && c.by === p.id) allOut(c); return 1; },
+    stabled: function (p, a, s) { var c = car(s[3]), t = G.hereTown(); if (!c || c.by !== p.id) return 1; allOut(c); if (c.home !== t.id) { leave(c, t); return 1; } c.trip = 0; back(c); if (p.skill) p.skill.farm = Math.min(100, (p.skill.farm || 0) + 0.3 * Math.max(0.05, G.share())); return 1; },
+    parked: function (p, a, s) { var c = car(s[3]); if (c && c.by === p.id) { c.x = r2(p.x); c.y = r2(p.y); allOut(c); leave(c, G.hereTown()); } return 1; },
     stop: function (p, a, s) { var c = car(s[3]); if (c && c.by === p.id) { c.st = 'wait'; c.stop = s[4]; c.x = r2(p.x); c.y = r2(p.y); touch(); } return 1; },
     onward: function (p, a, s) { var c = car(s[3]); if (c && c.by === p.id) { c.st = 'roll'; delete c.stop; touch(); } return 1; },
     looked: function (p, a, s) { up(p, 'joy', 18); up(p, 'company', 14); return 1; }
@@ -212,11 +222,11 @@
     if (c.by === p.id && (c.tries = (c.tries || 0) + 1) > 7) { if (c.st === 'plan') drop(c); return null; }
     for (j = S.length - 1; j >= 0 && !(S[j][0] === 'do' && S[j][1] === 'depart'); j--); out = j; if (j >= 0) while (j > 0 && S[j][0] !== 'go') j--;          // j: the way to the edge, if they are leaving now and do not only fetch their spears
     a.car = c.id; a.busy = true;
-    if (c.by === p.id) { if (out >= 0) S.splice(j, 0, ['herd', 'load', c.id, 170]); if (c.st === 'plan' || c.st === 'stand') S.unshift(goTo(c.st === 'plan' ? G.wheelSpot(G.hereTown(), item(c), nth(c)) : c, c.st === 'plan' ? 1 : 2), ['do', 'herd', 'hitchup', c.id]); if (out >= 0) a.label = fill(one(t.st === 'pack' ? 'l_back' : 'l_out'), { k: name(c) }); }
+    if (c.by === p.id) { if (out >= 0) S.splice(j, 0, ['herd', 'load', c.id, 170]); if (c.st === 'plan' || c.st === 'stand') S.unshift(goTo(c.st === 'plan' ? G.wheelSpot(G.hereTown(), item(c), which(c)) : c, c.st === 'plan' ? 1 : 2), ['do', 'herd', 'hitchup', c.id]); if (out >= 0) a.label = fill(one(t.st === 'pack' ? 'l_back' : 'l_out'), { k: name(c) }); }
     else if (out >= 0) { S.splice(j, 0, ['herd', 'board', c.id, 240], ['herd', 'ride', c.id]); a.label = fill(one('l_in'), { k: name(c), d: (person(c.by) || { name: 'somebody' }).name }); }
     return a;
   };
-  function nth(c) { var l = cars().filter(function (q) { return q.st === 'plan' && item(q) === item(c); }), i = l.indexOf(c); return Math.max(0, Math.min(2, Math.floor(G.S.stock[item(c)] || 1) - 1 - i)); }          // several of a kind: not everybody goes to the same one
+  function which(c) { var l = cars().filter(function (q) { return q.st === 'plan' && item(q) === item(c); }), i = l.indexOf(c); return Math.max(0, Math.min(2, Math.floor(G.S.stock[item(c)] || 1) - 1 - i)); }          // several of a kind: not everybody goes to the same one
   function name(c) { return G.INV[item(c)] ? G.INV[item(c)].name.toLowerCase() : item(c); }
 
   /* Where they are, five times in a while. After js/29-herds.js has done the same for the animals. */
@@ -254,6 +264,14 @@
       l.map(person).forEach(function (q) { if (!q || q.at || q.town !== h.id || q.sick || (q.act && q.act.busy) || q.pose === 'sleep' || !near(q, p.x, p.y, 4)) return; c.guests.push(q.id); G.release(q); q.pose = 'stand'; q.act = act('drive', fill(one('l_in'), { k: name(c), d: p.name }), [['herd', 'board', c.id, 30], ['herd', 'ride', c.id]], { car: c.id, busy: true }); });
     });
   }
+  /* Somebody has died. On the road another one takes the reins at once; between the houses the horses stop, and it stands there until it is fetched. */
+  G.on('death', function (e) {
+    var id = e && e.rec && e.rec.id; if (!id || !cars().length) return; cars().slice().forEach(function (c) {
+      var i = c.who.indexOf(id), t, p; c.guests = c.guests.filter(function (x) { return x !== id; }); if (i >= 0) { c.who.splice(i, 1); touch(); } if (c.by !== id) return; if (c.st === 'plan') { drop(c); return; } if (c.st === 'stand') return;
+      if (c.st === 'road') { t = G.trip(c.trip); p = best((t ? t.crew : NONE).map(person).filter(function (q) { return q && q.at === t.id; }), function (q) { return (G.age(q) < 14 ? -999 : 0) + (q.skill.farm || 0); }); c.ids.map(G.beast).forEach(function (b) { if (b && b.with === id) { if (p) b.with = p.id; else delete b.with; } }); if (p) { c.by = p.id; c.who = c.who.filter(function (x) { return x !== p.id; }); } H.touch(); touch(); return; }          // and if nobody is left, roads() sees to it
+      if (c.st === 'war') { c.ids.map(G.beast).forEach(function (b) { if (b && b.with === id) H.free(b); }); H.touch(); return; } c.who.slice().forEach(function (x) { var q = person(x); if (q) { alight(q, c); if (q.act && q.act.car === c.id) G.release(q); q.pose = 'stand'; } }); c.who = []; c.st = 'stand'; c.since = G.S.tick; c.ids.map(G.beast).forEach(function (b) { if (b && b.with === id) H.free(b); }); H.touch(); touch();
+    });
+  });
   /* They have moved away for good. The horses and the carriage were only lent, and go home. */
   G.on('voyage', function (e) { var t = e && e.ship, r; if (!t || e.what !== 'home' || t.why !== 'move' || !cars().length) return; cars().slice().forEach(function (c) { if (c.trip !== t.id) return; r = H.party(t.id); if (r) r.ids = r.ids.filter(function (id) { return c.ids.indexOf(id) < 0; }); c.trip = 0; c.ids.map(G.beast).forEach(function (b) { if (b) H.home(b); }); back(c); }); });
 
@@ -285,7 +303,6 @@
     l.forEach(function (c) { [c.by].concat(c.who).forEach(function (id) { if (!(f.hp[id] > 0)) return; f.hp[id] += Math.round(22 * g); f.arms[id] = Object.assign({}, f.arms[id] || { w: 'stick', s: 0, h: 0, p: 0.5 }); f.arms[id].p = r2(f.arms[id].p + 1.5 * g); f.arms[id].car = 1; }); });
   });
   function openHere(o, e) { return !o || !e ? 0 : inTown(o, function () { var n = 0, s = 0, x, y, c = o.camp, i; for (i = 0; i < 40; i++) { x = Math.round(e.x + (c.x - e.x) * (i % 8) / 10 + (i % 5 - 2) * 2); y = Math.round(e.y + (c.y - e.y) * (i % 8) / 10 + (Math.floor(i / 8) - 2) * 2); n++; s += G.canStand(x, y) ? OPEN[G.tileAt(x, y)] || 0 : 0; } return s / n; }); }
-  G._openHere = openHere;
 
   /* ================================================================ a race
      Two to four of them, a course around the houses, and everybody who has time stands beside it. */
@@ -331,22 +348,22 @@
   }
   /* One step of one of them. Everybody has good stretches and bad ones, and whoever is behind does not give up. */
   function gallop(p, r, e) {
-    var n = r.loop.length / 2, all = n * r.laps, top = 0, v, q, i; for (i = 0; i < r.who.length; i++) if (r.who[i].end !== -1) top = Math.max(top, r.who[i].s);
-    v = 0.27 * 2.9 * e.f * (0.86 + 0.28 * G.hash(r.id, p.id, Math.floor(e.s / 6))) * (1 + Math.min(0.13, Math.max(0, top - e.s) * 0.012)) * (e.s > all - 14 ? 1 + 0.08 * p.trait.hardy : 1); e.s = r2(e.s + v); q = laneAt(r, Math.min(e.s, all + 1.5), e.lane); p.x = G.wrapX(q.x); p.y = q.y; p.dir = heading(q.dx, q.dy); p.pose = 'walk'; p.tool = null;
+    var n = r.loop.length / 2, all = n * r.laps, top = 0, v, q, i, x, y, far; for (i = 0; i < r.who.length; i++) if (r.who[i].end !== -1) top = Math.max(top, r.who[i].s);
+    v = 0.27 * 2.9 * e.f * (0.86 + 0.28 * G.hash(r.id, p.id, Math.floor(e.s / 6))) * (1 + Math.min(0.13, Math.max(0, top - e.s) * 0.012)) * (e.s > all - 14 ? 1 + 0.08 * p.trait.hardy : 1); e.s = r2(e.s + v); q = laneAt(r, Math.min(e.s, all + 1.5), e.lane); x = G.dx(p.x, q.x); y = q.y - p.y; far = Math.min(1, (v * 1.4 + 0.1) / (Math.sqrt(x * x + y * y) || 1)); p.x = G.wrapX(p.x + x * far); p.y += y * far; p.dir = heading(q.dx, q.dy); p.pose = 'walk'; p.tool = null;
     if (e.s < all) return 0; e.end = r.who.filter(function (x) { return x.end > 0; }).length + 1; if (!r.won) won(p, r); else { up(p, 'joy', 12); } return 1;
   }
   function won(p, r) {
     var t = G.hereTown(), o = mem(t), l = r.who.filter(function (e) { return e.p !== p.id && e.end !== -1; }).sort(function (a, b) { return b.s - a.s; }), q = l[0] && person(l[0].p), gap = l[0] ? r.loop.length / 2 * r.laps - l[0].s : 9, first = !book().told.raced, c = car(r.who.filter(function (e) { return e.p === p.id; })[0].c), b = c && c.ids.map(G.beast).filter(function (x) { return x && x.name; })[0];
     r.won = p.id; up(p, 'joy', 40); o.wins = o.wins || {}; o.wins[p.id] = (o.wins[p.id] || 0) + 1; o.raced = { t: G.S.tick, by: p.id, name: p.name, n: r.who.length, q: q ? q.name : '' }; if (b) { b.story = b.story || []; b.story.push({ t: G.S.tick, text: fill(one('s_won'), slots(t, p)) }); if (b.story.length > 4) b.story.splice(1, 1); }
-    book().told.raced = 1; G.S.people.forEach(function (x) { if (x.town === t.id && x !== p && !x.at && r.seen.indexOf(x.id) >= 0) { up(x, 'joy', 12); G.bond(x, p, 2); } }); tell(first ? 'race1' : gap < 1.6 ? 'race_close' : o.wins[p.id] > 2 ? 'race_again' : 'race', t, slots(t, p, { q: q ? q.name : 'nobody', n: num(r.who.length), w: num(o.wins[p.id]), b: b ? b.name : 'the horses', k: num(r.seen.length) }), 0, { who: [p.id].concat(q ? [q.id] : []), what: 'chariot', big: first });
+    book().told.raced = 1; G.S.people.forEach(function (x) { if (x.town === t.id && x !== p && !x.at && r.seen.indexOf(x.id) >= 0) { up(x, 'joy', 12); G.bond(x, p, 2); } }); tell(first ? 'race1' : gap < 1.6 ? 'race_close' : o.wins[p.id] > 2 ? 'race_again' : 'race', t, slots(t, p, { q: q ? q.name : 'nobody', n: num(r.who.length), w: nth(o.wins[p.id]), b: b ? b.name : 'the horses', k: num(r.seen.length) }), 0, { who: [p.id].concat(q ? [q.id] : []), what: 'chariot', big: first });
     note(p, 'won', 'chariot', slots(t, p, { q: q ? q.name : 'nobody' })); if (q) note(q, 'second', 'chariot', slots(t, q, { q: p.name })); G.fx('star', p.x, p.y - 1.6); G.emit('race', { what: 'won', race: r, town: t, p: p });
   }
 
   /* ================================================================ through the town
-     An outing: somebody hitches up, fetches whoever is to come along, and they go around. stops: places to pass by. */
+     An outing: somebody hitches up, fetches whoever is to come along, and they go around. stops: places to pass by. wide: from so far away they come running to the stable, and everybody else is fetched at the door. */
   function drive(t, k, why, by, guests, stops, more) {
-    var team = teamOf(t, k, k === 'hay' ? 1 : 2), c, S, q = guests[0], b, spot; if (!team.length) return null; c = add(t, k, by.id, team.map(function (b) { return b.id; }), Object.assign({ why: why, guests: guests.map(function (p) { return p.id; }) }, more)); b = q && q.in && G.byId(G.S.builds, q.in); spot = G.wheelSpot(t, item(c));
-    S = [goTo(spot, 1), ['do', 'herd', 'hitchup', c.id]]; if (q) S.push(b ? ['go', b.x, b.y, b.w, b.h, 2] : goTo(openNear(q.x, q.y, 3) || spot, 2), ['do', 'herd', 'call', c.id], ['herd', 'load', c.id, 60]); else S.push(['do', 'herd', 'onward', c.id]);
+    var team = teamOf(t, k, k === 'hay' ? 1 : 2), c, S, spot, wide = why === 'sleigh' || why === 'hay' ? Math.min(60, 26 + 6 * G.steps()) : 0; if (!team.length) return null; c = add(t, k, by.id, team.map(function (b) { return b.id; }), Object.assign({ why: why, guests: guests.map(function (p) { return p.id; }) }, more)); spot = G.wheelSpot(t, item(c));
+    S = [goTo(spot, 1), ['do', 'herd', 'hitchup', c.id]]; if (guests.length) { if (!wide) S.push(['herd', 'fetch', c.id]); S.push(['do', 'herd', 'call', c.id, wide], ['herd', 'load', c.id, wide ? 130 : 60]); } else S.push(['do', 'herd', 'onward', c.id]);
     stops.forEach(function (s) { S.push(s[0] === 'go' ? s : goTo(s, 2)); }); S.push(goTo(spot, 1), ['do', 'herd', 'unload', c.id], ['do', 'herd', 'stabled', c.id]);
     G.release(by); by.pose = 'stand'; by.act = act('drive', fill(one('l_' + why), { q: guests.length ? G.list(guests.slice(0, 2).map(function (p) { return p.name; })) : 'nobody', k: name(c) }), S, { car: c.id, busy: true }); G.emit('wheels', { what: why, town: t, car: c }); return c;
   }
@@ -361,32 +378,33 @@
     o = mem(t); w = o.want; if (o.race || S.woe && S.woe.length && G.woeIn && G.woeIn(t) || (G.fightIn && G.fightIn(t)) || cars().some(function (c) { return c.land === t.id && !c.trip && real(c) && c.why !== 'home'; })) return;
     if (w && w.day !== undefined && d.days > w.day + 2) { delete o.want; w = null; }
     if (WET.test(S.sky.kind) && !(w && w.k !== 'race')) return; snow = G.snowHere(t);
-    if (stock.chariot && d.t > 90 && d.t < 210 && snow < 0.35 && !(G.warOf && G.warOf(t)) && ((w && w.k === 'race') || (d.season !== 3 && o.next !== undefined && G.cal() >= o.next && G.folk().length > 7 && !pressed()))) { if (callRace(t, w)) { delete o.want; o.next = Math.round(G.inYears(G.range(0.3, 0.6))); } else if (!w) o.next = Math.round(G.inYears(0.04)); if (o.race) return; } else if (o.next === undefined && stock.chariot > 1) o.next = Math.round(G.inYears(G.range(0.01, 0.08)));
-    if ((o.fete === d.days || t.feast === d.days) && o.paraded !== d.days && d.t > 150 && (stock.chariot || stock.carriage)) { h = t.rule && person(t.rule.head); if (h && spareFolk(t, function (p) { return p === h; }).length && (by = driver(t, [h]))) { o.paraded = d.days; l = sights(t, 6, 13); if (l.length > 2 && drive(t, stock.chariot && !(stock.carriage && G.age(h) > 58) ? 'chariot' : 'carriage', 'parade', by, [h], l)) { tell('parade', t, slots(t, h, { d: by.name }), 5, { who: [h.id, by.id], what: 'chariot' }); return; } } }
+    if (stock.chariot && d.t > 90 && d.t < (G.steps() > 2 ? 250 : 210) && snow < 0.35 && !(G.warOf && G.warOf(t)) && ((w && w.k === 'race') || (d.season !== 3 && o.next !== undefined && G.cal() >= o.next && G.folk().length > 7 && !pressed()))) { if (callRace(t, w)) { delete o.want; o.next = Math.round(G.inYears(G.range(0.3, 0.6))); } else if (!w) o.next = Math.round(G.inYears(0.04)); if (o.race) return; } else if (o.next === undefined && stock.chariot > 1) o.next = Math.round(G.inYears(G.range(0.01, 0.08)));
+    if ((o.fete === d.days || t.feast === d.days) && o.paraded !== d.days && d.t > 150 && (stock.chariot || stock.carriage)) { h = t.rule && person(t.rule.head); if (h && spareFolk(t, function (p) { return p === h; }).length && (by = driver(t, [h]))) { o.paraded = d.days; l = sights(t, 6, 13); k = stock.chariot && !(stock.carriage && G.age(h) > 58) ? 'chariot' : 'carriage'; if (l.length > 2 && drive(t, k, 'parade', by, [h], l, { say: { k: 'parade', o: slots(t, h, { d: by.name, k: G.an(k) }), gap: 5, who: [h.id, by.id] } })) return; k = null; } }
     if (w && w.k === 'ride') { l = spareFolk(t, function (p) { return p.id === w.by; }); by = l.length && driver(t, l); if (by) { delete o.want; k = snow > 0.25 && stock.sleigh && w.car !== 'chariot' ? 'sleigh' : w.car === 'chariot' && stock.chariot || !stock.carriage && stock.chariot ? 'chariot' : stock.carriage ? 'carriage' : null; if (k) drive(t, k, k === 'sleigh' ? 'sleigh' : 'ride', by, l, sights(t, 5, 14)); } return; }
     if (flies() || o.out === d.days || d.t < 80 || G.hash(t.id, d.days, 97) > 0.62 || pressed()) return;                                // not every day
     [busDay, snowDay, airDay, hayDay].some(function (f, i, l) { return l[(i + d.days + t.id) % 4](t, o, d, snow, stock); });          // another one first on every day
   }
   function snowDay(t, o, d, snow, stock) {
     var l, by; if (!(snow > 0.3) || !stock.sleigh) return false; l = spareFolk(t, function (p) { return G.age(p) >= 4 && p.need.joy < 88; }).sort(function (a, b) { return a.need.joy - b.need.joy; }); by = driver(t, l.slice(0, 1)); if (!by || !l.length) return false; l = kinFirst(l, 3, by); o.out = d.days;
-    if (drive(t, 'sleigh', 'sleigh', by, l, sights(t, 5, 16))) tell('sleighday', t, slots(t, by, { q: l[0].name }), 6, { who: [by.id], what: 'sleigh' }); return true;
+    drive(t, 'sleigh', 'sleigh', by, l, sights(t, 5, 16), { say: { k: 'sleighday', o: slots(t, by, { q: l[0].name }), gap: 6, who: [by.id] } }); return true;
   }
   /* Those who are ill, those who cannot walk far anymore, and now and then whoever has to decide things: with a blanket, and slowly. */
   function airDay(t, o, d, snow, stock) {
     var l, by; if (!stock.carriage || snow > 0.4) return false; l = G.folk().filter(function (p) { return !p.guest && !p.at && !p.leaving && !(p.act && p.act.busy) && !p.carry && (p.sick ? d.t > 110 && !p.wound && p.need.food > 20 : (G.age(p) > 60 || (t.rule && t.rule.head === p.id && G.hash(p.id, d.days, 5) < 0.4)) && p.need.joy < 90 && p.pose !== 'sleep'); });
-    if (!l.length) return false; l = [l[Math.floor(G.rnd() * l.length)]]; by = driver(t, l); if (!by) return false; o.out = d.days; if (drive(t, 'carriage', 'ride', by, l, sights(t, 4, 12))) tell(l[0].sick ? 'sickride' : 'oldday', t, slots(t, l[0], { d: by.name }), 9, { who: [l[0].id, by.id], what: 'carriage' }); return true;
+    if (!l.length) return false; l = [l[Math.floor(G.rnd() * l.length)]]; by = driver(t, l); if (!by) return false; o.out = d.days; drive(t, 'carriage', 'ride', by, l, sights(t, 4, 12), { say: { k: l[0].sick ? 'sickride' : 'oldday', o: slots(t, l[0], { d: by.name }), gap: 9, who: [l[0].id, by.id] } }); return true;
   }
   function hayDay(t, o, d, snow, stock) {
     var l, by; if (!(d.season === 2 || (d.season === 1 && G.hash(t.id, d.days, 98) < 0.3)) || snow || !(stock.wagon >= 1 || stock.cart >= 1) || !(t.herd.hay > 2 || stock.grain > 12)) return false; l = spareFolk(t, function (p) { return G.age(p) >= 3 && G.age(p) < 14; }).sort(function (a, b) { return a.need.joy - b.need.joy; }).slice(0, 4);
-    if (l.length < 2 || !(by = driver(t, l))) return false; o.out = d.days; if (drive(t, 'hay', 'hay', by, l, sights(t, 4, 12), { of: stock.wagon >= 1 ? 'wagon' : 'cart' })) tell('hayday', t, slots(t, by, { n: num(l.length) }), 8, { who: [by.id], what: 'wagon' }); return true;
+    if (l.length < 2 || !(by = driver(t, l))) return false; o.out = d.days; drive(t, 'hay', 'hay', by, l, sights(t, 4, 12), { of: stock.wagon >= 1 ? 'wagon' : 'cart', say: { k: 'hayday', o: slots(t, by, { n: num(l.length) }), gap: 8, who: [by.id] } }); return true;
   }
   function kinFirst(l, n, by) { var a = l[0]; return [a].concat(l.slice(1).filter(function (p) { return p !== by && (p.mate === a.id || p.mom === a.id || p.dad === a.id || a.mom === p.id || a.dad === p.id || (a.bond[p.id] || 0) > 30); }).slice(0, n - 1)); }
 
   /* ================================================================ once around the town, and it stops for everybody
      stop: at which of the stops it stands right now. Whoever would like to come along goes to one of them and waits: G.herdUrge, below. */
   function busDay(t, o, d, snow, stock) {
-    var l, by, c, S, n, i, k, team; if (!stock.omnibus || snow > 0.2) return false; team = teamOf(t, 'omnibus', 2); if ( G.folk().length < 18 || team.length < 2 || d.t > 200 || !(by = driver(t))) return false; l = sights(t, 6, 15); if (l.length < 4) return false; o.out = d.days;
-    c = add(t, 'omnibus', by.id, team.map(function (b) { return b.id; }), { why: 'bus', stops: l.map(function (s) { return [s.x, s.y]; }) }); S = [goTo(G.wheelSpot(t, 'omnibus'), 1), ['do', 'herd', 'hitchup', c.id], ['do', 'herd', 'onward', c.id]]; n = l.length; for (k = 0; k < 2; k++) for (i = 0; i < n; i++) S.push(goTo(l[i], 1), ['do', 'herd', 'stop', c.id, i], ['pose', 'stand', 22], ['do', 'herd', 'onward', c.id]);
+    var l, by, c, S, n, i, k, team; if (!stock.omnibus || snow > 0.2) return false; team = teamOf(t, 'omnibus', 2); if ( G.folk().length < 18 || team.length < 2 || d.t > 200 || !(by = driver(t))) return false; n = G.steps() > 2; l = sights(t, n ? 6 : 4, 15); if (l.length < 4) return false; o.out = d.days;          // where a day is short, it goes around once
+   
+    c = add(t, 'omnibus', by.id, team.map(function (b) { return b.id; }), { why: 'bus', stops: l.map(function (s) { return [s.x, s.y]; }) }); S = [goTo(G.wheelSpot(t, 'omnibus'), 1), ['do', 'herd', 'hitchup', c.id], ['do', 'herd', 'onward', c.id]]; for (k = n ? 3 : 1, n = l.length; k > 0; k--) for (i = 0; i < n; i++) S.push(goTo(l[i], 1), ['do', 'herd', 'stop', c.id, i], ['pose', 'stand', G.steps() > 2 ? 26 : 14], ['do', 'herd', 'onward', c.id]);
     S.push(goTo(G.wheelSpot(t, 'omnibus'), 1), ['do', 'herd', 'unload', c.id], ['do', 'herd', 'stabled', c.id]); G.release(by); by.act = act('drive', fill(one('l_bus'), {}), S, { car: c.id, busy: true }); tell('busday', t, slots(t, by), 12, { who: [by.id], what: 'omnibus' }); G.emit('wheels', { what: 'bus', town: t, car: c }); return true;
   }
   function takesBus(p, t) {
@@ -454,13 +472,18 @@
 
   /* ================================================================ what the cards say */
   function others(c, p) { return [c.by].concat(c.who).filter(function (id) { return id !== p.id; }).map(person).filter(Boolean).map(function (q) { return q.name; }); }
-  function inA(c) { return c.k === 'chariot' ? 'in a chariot' : c.k === 'hay' ? 'on top of the hay' : 'in ' + G.an(c.k); }
+  function inA(c) { return c.k === 'chariot' ? 'in a chariot' : c.k === 'hay' ? 'on top of the hay' : 'in ' + (KIND[c.k].line ? 'the ' + c.k : G.an(c.k)); }
   G.carWords = function (p) {
-    var c = G.carOf(p), t = c && c.st === 'road' ? G.trip(c.trip) : null, l, w; if (!c || (t && (t.camp || t.st === 'stay'))) return null; l = others(c, p); w = (c.by === p.id ? 'Driving ' + G.an(item(c)) : G.cap(inA(c))) + (l.length ? ' with ' + (l.length > 3 ? l.slice(0, 2).join(', ') + ' and ' + num(l.length - 2) + ' more' : G.list(l)) : ''); if (t) w += t.st === 'back' ? ', on the way back to ' + low(town(t.home)) : t.to ? ', on the way to ' + low(town(t.to)) : ''; return w + '.';
+    var c = G.carOf(p), t = c && c.st === 'road' ? G.trip(c.trip) : null, l, w; if (!c || (t && (t.camp || t.st === 'stay'))) return null; l = others(c, p); w = (c.by === p.id ? 'Driving ' + (KIND[c.k].line ? 'the ' + c.k : G.an(item(c))) : G.cap(inA(c))) + (l.length ? ' with ' + (l.length > 3 ? l.slice(0, 2).join(', ') + ' and ' + num(l.length - 2) + ' more' : G.list(l)) : ''); if (t) w += t.st === 'back' ? ', on the way back to ' + low(town(t.home)) : t.to ? ', on the way to ' + low(town(t.to)) : ''; return w + '.';
   };
-  /* Beside the stable: what there is. */
-  function yardWords(t) { var l = ['chariot', 'carriage', 'sleigh', 'stagecoach', 'omnibus'].map(function (k) { var n = Math.floor(t.stock[k] || 0) + cars().filter(function (c) { return c.home === t.id && real(c) && item(c) === k; }).length; return n ? n === 1 ? G.an(k) : num(n) + ' ' + G.INV[k].name.toLowerCase() + (/ch$|s$/.test(k) ? 'es' : 's') : null; }).filter(Boolean); return l.length ? 'Beside the stable there is ' + G.list(l) + '.' : ''; }
-  var herdWords = G.herdWords; G.herdWords = function (t) { var w = herdWords(t), s = yardWords(t), o = seen(t), l; if (s) w.push(s.replace('there is two', 'there are two').replace('there is three', 'there are three').replace('there is four', 'there are four')); if (o && o.raced && G.since(o.raced.t) < 12) w.push(o.raced.name + ' won the last race.'); l = G.S.herds && G.S.herds.wheels && G.S.herds.wheels.lines.filter(function (q) { return (q.a === t.id || q.b === t.id) && q.n; })[0]; if (l) w.push('The stagecoach goes to ' + low(town(l.a === t.id ? l.b : l.a)) + ' and back.'); return w; };
+  /* Beside the stable: what there is, and what is on the road. */
+  function yardWords(t) {
+    var here = [], out = [], many = 0; ['chariot', 'carriage', 'sleigh', 'stagecoach', 'omnibus'].forEach(function (k) {
+      var l = cars().filter(function (c) { return c.home === t.id && real(c) && item(c) === k; }), away = l.filter(function (c) { return c.land !== t.id; }).length, n = Math.floor(t.stock[k] || 0) + l.length - away, w = G.INV[k].name.toLowerCase(), all = w + (/ch$|s$/.test(k) ? 'es' : 's'); if (n) here.push(n === 1 ? G.an(k) : num(n) + ' ' + all); if (n > 1 && here.length === 1) many = 1; if (away) out.push(away > 1 ? num(away) + ' ' + all : n ? 'one ' + w : 'the ' + w);
+    });
+    return (here.length ? 'Beside the stable there ' + (many ? 'are ' : 'is ') + G.list(here) + '.' : '') + (out.length ? (here.length ? ' ' : '') + G.cap(G.list(out)) + (out.length > 1 || /^(two|three|four)/.test(out[0]) ? ' are' : ' is') + ' on the road.' : '');
+  }
+  var herdWords = G.herdWords; G.herdWords = function (t) { var w = herdWords(t), s = yardWords(t), o = seen(t), l; if (s) w.push(s); if (o && o.raced && G.since(o.raced.t) < 12) w.push(o.raced.name + ' won the last race.'); l = G.S.herds && G.S.herds.wheels && G.S.herds.wheels.lines.filter(function (q) { return (q.a === t.id || q.b === t.id) && q.n; })[0]; if (l) w.push('The stagecoach goes to ' + low(town(l.a === t.id ? l.b : l.a)) + ' and back.'); return w; };
 
   /* ================================================================ whispers: "Hold a race", "Go to Goldmead by carriage", "Take a ride in the sleigh". Before those of js/29-herds.js, which would look for a horse */
   var RIDE = '(carriage|coach|stagecoach|chariot|chariots|sleigh|omnibus|bus)', herdHints = G.herdHints, herdIdeas = G.herdIdeas;
