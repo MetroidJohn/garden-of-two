@@ -155,6 +155,12 @@
     }
     function copy(r) { return { exit: Object.assign({}, r.exit), legs: [{ pts: r.pts.slice(), len: r.len, sea: false }], len: r.len, k: 'walk' }; }
   };
+  /* From anywhere to anywhere, for a party that is on the way already: through a pass, if that is shorter than `now`. {pts, len}, or null. */
+  G.passOn = function (x0, y0, x1, y1, now) {
+    if (of !== G.S) fresh(); var best = null; open.forEach(function (q) { for (var s = 0; s < 2; s++) {
+      var a = q.ends[s], b = q.ends[1 - s], n = q.tiles.length + 1, u, v, len; if (P.dist(x0, y0, a[0], a[1]) + n + P.dist(b[0], b[1], x1, y1) >= now) continue; u = G.wayOver(x0, y0, a[0] + 0.5, a[1] + 0.5, false); v = u && G.wayOver(b[0] + 0.5, b[1] + 0.5, x1, y1, false); if (!v) continue;
+      len = u.len + n + v.len; if (len < now) { now = len; best = { pts: u.pts.concat(v.pts), len: len, sea: false }; } } }); return best;
+  };
   function mouths(q, s) { var a = q.ends[s], b = q.ends[1 - s]; return [a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5]; }
   /* A party has come from one point of its way to the next. If those are the two ends of a pass, they have been through. */
   G.wentTo = function (t, x0, y0, x1, y1) {

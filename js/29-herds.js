@@ -546,6 +546,8 @@
      two or four of the others. S.herds.out = [{trip, home, to, ids, crew, who: {person: horse}, v: how much faster, here: the town they are in, 0 on the road, good: they are not coming back, sell, stolen}] */
   function party(id) { var l = (G.S.herds && G.S.herds.out) || NONE, i; for (i = 0; i < l.length; i++) if (l[i].trip === id) return l[i]; return null; }
   G.tripRide = function (t) { var r = party(t.id); return r && r.on ? r.v : 1; };
+  /* How much faster n people from a town would be on horseback, if there are horses for them: js/48-voyage.js weighs a ride against a boat. */
+  G.mountsFor = function (t, n) { var l = G.beastsOf(t).filter(function (b) { return b.k === 'horse' && b.land === t.id && !b.with && !b.sick && b.can >= 1 && able(b); }); return l.length && l.length * 2 >= n ? pace(t, l.slice(0, n), n) : 1; };
   function fitOut(t) {
     var home = town(t.home), crew = t.crew.map(person).filter(Boolean), walk = t.legs.every(function (l) { return !l.sea; }), here = G.beastsOf(home).filter(function (b) { return b.land === home.id && !b.with && !b.sick && !(b.young && b.young.due - G.cal() < DAY * 40); }), work = here.filter(function (b) { return b.can >= 1 && able(b); }), horses, pull, r, l, i, k;
     r = { trip: t.id, home: home.id, to: t.to || 0, ids: [], crew: t.crew.slice(), who: {}, v: 1, here: home.id };
