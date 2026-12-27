@@ -171,7 +171,7 @@
       car('front'); for (i = first; i < m; i++) { q = c.sits[i]; if (q && q[2] === 'head') sit(i, d === 3 ? c.x - q[0] - q[4] : q[0] - c.x, q[1] - c.y, 'head', d === 3 ? 5 - q[3] : q[3], q[4], q[5]); }
       if (n) l.push({ t: 'beast', i: 0, x: c.team[0] * s, y: c.team[1] }); return l;
     }
-    var stand = k === 'chariot', open = stand || k === 'sleigh' || k === 'hay', base = d ? 0 : -17, seat = stand ? -13 : k === 'sleigh' ? -15 : k === 'hay' ? -21 : -25;
+    var stand = k === 'chariot', open = stand || k === 'sleigh' || k === 'hay', base = d ? 0 : -17, seat = stand ? -13 : k === 'sleigh' ? (d ? -23 : -15) : k === 'hay' ? -21 : -25;
     if (d === 1) for (i = n - 1; i >= 0; i--) l.push({ t: 'beast', i: i, x: n > 1 ? (i ? 7 : -7) : 0, y: -24 });
     car('back'); if (open) for (i = m - 1; i >= first; i--) if (i < 3) sit(i, m > 1 ? [-5, 6, 0][i] + (m > 2 && i < 2 ? (i ? 2 : -2) : 0) : 0, base + seat - (k === 'hay' && i ? 7 : i === 2 ? 2 : 0), stand ? 'stand' : 'bench', d); if (!open && !first) sit(0, 0, base + seat - (d ? 8 : 0), 'bench', d);
     car('front'); if (d === 0) for (i = n - 1; i >= 0; i--) l.push({ t: 'beast', i: i, x: n > 1 ? (i ? 7 : -7) : 0, y: 5 }); return l;
