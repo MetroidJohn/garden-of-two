@@ -461,11 +461,11 @@
      Smaller, sharper and shorter than the league (js/49-laws.js). Every side of it is a country, or a town of its own. */
   var SEASON = ['Spring', 'Summer', 'Autumn', 'Winter'];
   function nameBloc(l, why, foe) {
-    var S = G.S, out = [], total = 0, i, r, x = K.headOf(l[0]), y = K.headOf(l[1]), f = why.k === 'faith' && G.byId(S.faiths, why.id);
+    var S = G.S, out = [], total = 0, i, r, v, x = K.headOf(l[0]), y = K.headOf(l[1]), f = why.k === 'faith' && G.byId(S.faiths, why.id);
     function add(w, name) { if (!S.blocs.some(function (b) { return b.name === name; })) { out.push([w, name]); total += w; } }
-    add(1.6, 'the Promise of ' + l[0].name.replace(/^The /, 'the ')); add(1.2, 'the ' + SEASON[seasonAt(l[0])] + ' Promise'); add(1.4, G.naming.bloc('few', l.length, G.rnd())); add(2, G.naming.bloc('sign', l.length, G.rnd())); if (x && y && x !== y) add(1.1, x.name + ' and ' + y.name + '\u2019s Handshake');
+    add(1.6, 'the Promise of ' + l[0].name.replace(/^The /, 'the ')); v = G.rnd(); add(1.2, 'the ' + SEASON[seasonAt(l[0])] + ' ' + ['Promise', 'Oath', 'Pledge', 'Word', 'Vow', 'Handshake'][Math.floor(v * 977) % 6]); add(1.4, G.naming.bloc('few', l.length, v)); add(2, G.naming.bloc('sign', l.length, G.rnd())); if (x && y && x !== y) add(1.1, x.name + ' and ' + y.name + '\u2019s Handshake');
     if (f) { add(2.4, 'the Friends of ' + low(f.name)); } if (why.k === 'ideal') add(2, 'the ' + { own: ['Careful Hands', 'Full Bowls'], open: ['Unlocked Doors', 'Drawn Curtains'], new: ['Rolled-up Sleeves', 'Grandmothers'], peace: ['Empty Hands', 'Folded Arms'], free: ['Loose Shoelaces', 'Straight Backs'], earth: ['Tall Trees\u2019 Neighbors', 'Good Nails'], sky: ['Raised Heads', 'Level Heads'] }[why.key][why.dir > 0 ? 0 : 1]);
-    if (foe) { add(1.8, 'Everybody but ' + low(foe.name)); add(1.4, 'the Careful Neighbors'); } if (why.k === 'war') add(2.2, 'the Friends of ' + low(l[0].name));
+    if (foe) { add(1.8, 'Everybody but ' + low(foe.name)); add(1.4, G.naming.bloc('close', l.length, v)); } if (why.k === 'war') add(2.2, 'the Friends of ' + low(l[0].name));
     if (why.names) why.names.forEach(function (n) { add(2.4, n); });
     r = G.rnd() * total; for (i = 0; i < out.length - 1 && (r -= out[i][0]) > 0; ) i++; return out[i][1];
   }
