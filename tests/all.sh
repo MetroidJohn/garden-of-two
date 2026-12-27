@@ -23,6 +23,8 @@ attack-page|node tests/attack-page.js $E/attack only=watch speed=3
 heist|node tests/heist-test.js from=$W/w5.txt
 ways|node tests/ways-test.js part=bend,straight,flow,days,lost,save,wish
 ways-old|node tests/ways-test.js part=old,trips
+boats|node tests/boats-test.js part=over,choice,two,bridge,save,trips,again,words
+boats-left|node tests/boats-test.js part=left,years
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
 lands-new|node tests/world-check.js 120 1
 seed|node tests/seed-page.js $E/seed.png

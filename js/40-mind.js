@@ -1005,14 +1005,16 @@
   }
   function face(p, x, y) { var dx = G.dx(p.x, x), dy = y - p.y; p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : (dy < 0 ? 1 : 0); }
 
-  /* Walking: the route is worked out once and followed; a new wall on the way means thinking again. */
+  /* Walking: the route is worked out and followed; a new wall on the way means thinking again, and on a long way they look up now and then (r.again, js/47-ways.js) and find the rest of it from where they are by then. */
   function walk(p, a, x, y, w, h, nearBy) {
     var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, gx, gy, m = 1, age;          // ki, kx, ky: for which step of what they do, and to where; r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
-    if (!r || r.ki !== a.i || r.kx !== x || r.ky !== y) {
+    if (!r || r.again || r.ki !== a.i || r.kx !== x || r.ky !== y) {
+      var was = r && r.again && r.ki === a.i && r.kx === x && r.ky === y ? r : null;
       var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
       if (G.byBoat && a.steps[a.i][0] === 'go' && G.byBoat(p, a, a.steps[a.i], route)) return 0;          // over the water it is faster, or there is no other way: js/42-boats.js has put that in front of this step
       if (!route) return -1;
       r = X.paths[p.id] = { ki: a.i, kx: x, ky: y, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
+      if (was) { r.m = was.m; r.pace = was.pace; r.n = 1; r.kid = was.kid; if (was.stop > was.i) r.stop = Math.min(was.stop - was.i, Math.max(2, route.length - 4)); }          // the same errand, and whatever is going to come in between still does
     }
     m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
     p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);

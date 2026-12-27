@@ -114,7 +114,17 @@
       if (c.on) { r = { pts: [P.wrap(c.x), c.y].concat(c.on), len: 0, sea: false }; for (j = 2; j < r.pts.length; j += 2) r.len += P.dist(r.pts[j - 2], r.pts[j - 1], r.pts[j], r.pts[j + 1]); } else r = way(c.x, c.y, x, y, false); if (!r) continue;
       r = { exit: { x: b.x, y: b.y, w: b.w, h: b.h }, legs: [w, r], len: w.len + r.len, k: b.k, ship: b.id }; d = daysOf(town, r, o); if (d < top) { top = d; best = r; }
     }
-    return best;
+    if (best) best.len = ashore(best.legs); return best;
+  }
+  /* The boat goes right up to the beach: nobody has to walk the last stretch through the waves. legs: over the water, and then on foot. */
+  function ashore(legs) {
+    var w = legs[0], r = legs[1], p = r.pts, u = p[0], v = p[1], i, j, n, k, x, y, seen = 0; for (i = 2; i < p.length && seen < 140; i += 2) {
+      n = Math.max(1, Math.ceil(P.dist(p[i - 2], p[i - 1], p[i], p[i + 1]))); for (j = 1; j <= n && seen < 140; j++, seen++) {
+        x = P.wrap(p[i - 2] + P.dx(p[i - 2], p[i]) * j / n); y = p[i - 1] + (p[i + 1] - p[i - 1]) * j / n; k = P.tile(x, y); if (k === 5 || k === 6 || k === 13) { u = x; v = y; continue; }
+        if (seen) { x = P.dist(p[0], p[1], u, v); w.pts.push(u, v); w.len += x; r.pts = [u, v].concat(p.slice(i)); r.len = Math.max(1, r.len - x); } return w.len + r.len;
+      }
+    }
+    return w.len + r.len;
   }
   function turned(legs) {                                                    // the same way back
     return legs.slice().reverse().map(function (l) { var p = [], i; for (i = l.pts.length - 2; i >= 0; i -= 2) p.push(l.pts[i], l.pts[i + 1]); return { sea: l.sea, len: l.len, pts: p }; });
@@ -384,7 +394,7 @@
     if (!s || !l) return null;
     w = way(s.x, s.y, l.x, l.y, true); if (!w) return null;
     w.pts.unshift(at.x, at.y); dx = P.dx(l.x, q.x); dy = q.y - l.y; d = Math.sqrt(dx * dx + dy * dy) || 1; e = { x: P.wrap(q.x + dx / d * inland), y: q.y + dy / d * inland };
-    r = way(l.x, l.y, e.x, e.y, false) || { pts: [l.x, l.y, q.x, q.y], len: d, sea: false };
+    r = way(l.x, l.y, e.x, e.y, false) || { pts: [l.x, l.y, q.x, q.y], len: d, sea: false }; ashore([w, r]);
     return { exit: { x: b.x, y: b.y, w: b.w, h: b.h }, legs: [w, r], len: w.len + r.len, k: b.k, ship: b.id };
   }
 

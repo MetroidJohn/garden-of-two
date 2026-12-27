@@ -73,13 +73,29 @@
     }
     if (recs.size > 60) recs.forEach(function (q, id) { if (q.mark !== stamp) recs.delete(id); });
   }
+  /* ---- journeys (js/48-voyage.js) ---- */
+  var voyages = new Map();
+  function aboard(p) { var s = G.stage ? G.stage(p) : 'adult'; return { id: p.id, p: p, stage: s, look: [s, p.wear && p.wear.id, p.head, p.feet, p.look && p.look.hair].join('.') }; }
+  /* A canoe or a sailboat on the open water, with everybody who sits in it. js/70-view.js asks before it draws a boat; a ship it draws by itself. */
+  function voyage(q) {
+    var t = q.trip, r; if (!LOOK[t.k]) return false; r = voyages.get(t.id); if (!r) { if (voyages.size > 30) voyages.clear(); r = { b: { k: t.k, v: 0.5 }, off: G.hash(t.id, 4, 91) * 5000, crew: [], left: true, tie: null, at: -1 }; voyages.set(t.id, r); }
+    if (r.at !== t.crew.length) { r.at = t.crew.length; r.crew = t.crew.map(function (id) { return G.byId(G.S.people, id); }).filter(function (p) { return p && G.age(p) >= 2; }).slice(0, LOOK[t.k].at.length).map(aboard); } r.x = q.x; r.y = q.y + 4; r.moves = true; r.left = t.face < 0; show({ r: r }); return true;
+  }
+  /* While they walk on, the boat waits where they went ashore. */
+  function waiting() {
+    var l = G.S.trips, M = K.map(), i, t, r, x, y; if (!l || !M || !G.P) return; for (i = 0; i < l.length; i++) {
+      t = l[i]; if (!t.anchor || t.sea || !t.ship || (t.st === 'back' && !t.legs.some(function (g, k) { return g.sea && k >= t.leg; }))) continue; x = G.P.dx(G.P.wrap((M.cx || 0) * G.P.CW), t.anchor.x) * T; y = (t.anchor.y - (M.cy || 0) * G.P.CH) * T; if (!inView(x, y)) continue;
+      r = recs.get('t' + t.id); if (!r) { r = { b: { k: t.k, v: 0.5 }, off: G.hash(t.id, 4, 91) * 5000, crew: [], left: true, tie: null, moves: false, prop: { type: 'prop', foot: 0, draw: LOOK[t.k] ? show : great } }; r.prop.r = r; recs.set('t' + t.id, r); } r.mark = stamp; r.x = x; r.y = y + 8; r.prop.foot = r.y; K.add(r.prop);
+    }
+  }
+  function great(q) { var r = q.r, img = kept('ship' + (K.sky.dark > 0.5 ? 'n' : ''), function () { return G.buildArt(r.b.k, { frame: 0, season: 1, night: K.sky.dark > 0.5, state: 0, v: 0.5 }); }); if (img) K.put(img, Math.round(r.x - img.width / 2), Math.round(r.y - img.height) + (K.calm() ? 0 : Math.round(Math.sin((clock.life + r.off) / 900)))); }
   function inView(x, y) { var s = K.see; return x > s.x0 - 40 && x < s.x1 + 40 && y > s.y0 - 10 && y < s.y1 + 66; }
   /* Where it belongs there are two posts, and nothing between them. */
   function posts(r, e) { var q = r.posts || (r.posts = { type: 'prop', foot: 0, draw: drawPosts }); q.e = e; q.foot = e.base - 3; K.add(q); }
   function drawPosts(q) { var e = q.e, w = e.o.w * T; K.put(post(), Math.round(e.mid - w / 2) + 3, e.base - 14); K.put(post(), Math.round(e.mid + w / 2) - 10, e.base - 14); }
-  V.more.move = function (dt) { move(dt); look(dt); };
+  V.more.move = function (dt) { move(dt); look(dt); waiting(); };
   /* js/70-view.js asks before it draws somebody: whoever sits in a boat is drawn with it. */
-  V.boats = { person: function (r) { return rowing.has(r.id) && !r.p.at; }, recs: recs };
+  V.boats = { person: function (r) { return rowing.has(r.id) && !r.p.at; }, voyage: voyage, recs: recs };
 
   /* An oar: wood creaks, the blade goes in. The others in the boat are quiet, and a sail does it by itself. */
   var soundOf = G.soundOf; if (soundOf) G.soundOf = function (p, beat) { var k = p.boat ? rowing.get(p.id) : 0; b; if (!p.boat) return soundOf(p, beat); b = k === 1 ? B.boat(p.boat) : null; return b && b.k !== 'sailboat' ? 'row' : null; };

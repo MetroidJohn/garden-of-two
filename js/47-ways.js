@@ -118,6 +118,7 @@
     if (h) { if (now < h.t) { stand(p, h); return 0; } a.halt = undefined; if (over(p, a, h)) return 0; }
     if (!r.s) { r.wake = G.soon(40); r.m = 1; return 1; }
     r.wake = G.soon(5); if (r.n++ === 0) { plan(p, a, r); if (p.act !== a) return 0; r.m = r.pace = tempo(p, a); } else if (r.n % 5 === 0) r.pace = tempo(p, a);
+    if (r.n % 13 === 0 && r.r.length - r.i > 44 && a.steps[a.i][0] === 'go' && !astray(p)) r.again = true;          // a long way is walked in pieces: where are we, what is the fastest way from here, and has somebody left a boat?
     if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G.sideways(p); if (o) { r.wake = -1; turnAside(p, a, o); return 0; } }
     passing(p, r); if (r.n % 2 && strays(p, a)) return 0;
     if (r.kid) { k = (G.beat() + p.id * 17) % 50; r.m = r.pace * (k < 18 ? 1.4 : 0.95); if (k >= 18 && k < 23 && r.i > 4 && r.i < r.r.length - 6 && r.k !== now) { a.halt = { k: 'back', s: now, t: G.soon(6) }; r.k = now; r.wake = -1; p.dir ^= 1; stand(p, a.halt); return 0; } } else r.m = r.pace;          // ahead, and back to see where everybody is
