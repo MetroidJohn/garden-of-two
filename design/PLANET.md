@@ -35,6 +35,7 @@ All other functions of js/20-world.js keep their names and meaning (design/ENGIN
 ## The land itself
 
 - Home: the garden region that already exists (garden, river, mountains, woods, meadow, lake) stays as it is, set into its continent with ragged, natural transitions.
+  Where its mountains and seas lie comes from the seed (`map.lay`, js/20-world.js `layOf`): mountains to the north or the south, all along the edge, close by, in one corner, with a gap in the middle, or far away; the sea on both sides or on one. `node tools/lands.js out.png` shows a dozen of them side by side. Worlds from before have no `lay` and keep theirs: mountains to the north, two seas.
 - Beyond: continents, seas, islands, mountain ranges, deserts (DRY), jungles (JUNGLE), woods, meadows, lakes, winding rivers with fords, tundra and ice, from layered noise that is seamless around the globe: height, wetness, and warmth by latitude. It should be worth traveling: change of country every few hundred tiles, coasts with bays,
   rare sights. The home continent is big. Going around the whole world on foot must be possible along some band (land bridges, ice, or island chains with wadeable water).
 - Every kind of node grows in its country. Density like the current map near home, a little thinner far away.
