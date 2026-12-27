@@ -348,12 +348,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   G.waterNear = function (x, y, opt) {
     ready(); drinks(); label();
-    var k = footing(x, y), j, d, i, bd = 1e9, out;
+    var k = footing(x, y), j, d, i, bd = 1e9, out, first = -1;
     if (k < 0) return null;
     if (wetAt(k)) j = k; else if (drinkWalk[k] < 1e9) j = drinkAt[k]; else return null;
-    if (!map.seen[j]) for (i = 0; i < shores.length; i++) {                  // nobody knows of that water yet: the nearest they have seen
-      d = line(k, colOf[shores[i]], rowOf[shores[i]]);
-      if (d < bd && region[shores[i]] === region[k] && map.seen[shores[i]]) { bd = d; j = shores[i]; }
+    if (!map.seen[j]) {                                                      // nobody knows of that water yet: the nearest they have seen, unless that is so far away that whoever is thirsty rather looks around
+      for (i = 0; i < shores.length; i++) { d = line(k, colOf[shores[i]], rowOf[shores[i]]); if (d < bd && region[shores[i]] === region[k] && map.seen[shores[i]]) { bd = d; first = shores[i]; } }
+      if (first >= 0 && bd < drinkWalk[k] * 1.25 + 20) j = first;
     }
     if (opt && opt.wade) for (d = 0; d < 4; d++) if (wetAt(next[j * 8 + d]) && cost[next[j * 8 + d]] > 0) { j = next[j * 8 + d]; break; }
     out = spot(j); out.dir = 0;
