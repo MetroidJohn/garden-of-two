@@ -863,6 +863,7 @@
     under: function (p, a, s) { return G.underStep ? G.underStep(p, a, s) : 1; },                                       // a tunnel out of a cellar: js/42-under.js
     whisper: function (p, a, s) { return G.hintStep ? G.hintStep(p, a, s) : 1; },
     herd: function (p, a, s) { return G.herdStep ? G.herdStep(p, a, s) : 1; },                                       // sitting still with a hand full of grain: js/29-herds.js
+    way: function (p, a, s) { return G.wayStep ? G.wayStep(p, a, s) : 1; },                                            // things on the way, and being lost: js/47-ways.js
     nap: function (p, a, s) { p.pose = 'sleep'; p.tool = null; p.need.rest = Math.min(100, p.need.rest + 0.5); if (++a.n < s[1] && p.need.food > 12 && p.need.water > 12 && G.date().t < C.NIGHT) return 0; p.pose = 'stand'; p.need.joy = Math.min(100, p.need.joy + 3); return 1; },
     sleep: function (p, a) {
       var b = buildById(p.in), it = b && G.item(b.k), bed = (it && it.rest) || 0, t = G.date().t, day = t >= C.DAWN + (p.id % 9) * 2 && t < C.NIGHT;
@@ -960,26 +961,27 @@
 
   /* Walking: the route is worked out once and followed; a new wall on the way means thinking again. */
   function walk(p, a, x, y, w, h, nearBy) {
-    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, key = a.i + ':' + x + ',' + y;
+    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, key = a.i + ':' + x + ',' + y, gx, gy, m = 1;          // r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
     if (!r || r.key !== key) {
-      var route = G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
+      var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
       if (!route) return -1;
-      r = X.paths[p.id] = { key: key, r: route, i: 0 };
+      r = X.paths[p.id] = { key: key, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
     }
-    p.pose = p.carry ? 'carry' : 'walk'; p.tool = null;
-    step = 0.27 * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1);
+    m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
+    p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);
+    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
     while (step > 0) {
       if (r.i >= r.r.length) { X.paths[p.id] = null; p.pose = 'stand'; return 1; }
-      tx = r.r[r.i] + 0.5; ty = r.r[r.i + 1] + 0.5;
-      if (!G.canStand(r.r[r.i], r.r[r.i + 1])) { X.paths[p.id] = null; return ++a.lost > 3 ? -1 : (a.lost = a.lost || 1, 0); }
+      gx = r.r[r.i]; gy = r.r[r.i + 1]; tx = r.s ? r.s[r.i] : gx + 0.5; ty = r.s ? r.s[r.i + 1] : gy + 0.5;
+      if (!G.canStand(gx, gy)) { X.paths[p.id] = null; return ++a.lost > 3 ? -1 : (a.lost = a.lost || 1, 0); }
       d = G.dist(p.x, p.y, tx, ty);
       var dx = G.dx(p.x, tx);
-      if (Math.abs(dx) > Math.abs(ty - p.y)) p.dir = dx < 0 ? 2 : 3; else if (d > 0.01) p.dir = ty < p.y ? 1 : 0;
+      if (Math.abs(dx) > Math.abs(ty - p.y) * (!r.s ? 1 : p.dir > 1 ? 0.7 : 1.4)) p.dir = dx < 0 ? 2 : 3; else if (d > 0.01) p.dir = ty < p.y ? 1 : 0;          // on a soft line nobody turns the head at every step
       if (d <= step) {
         p.x = tx; p.y = ty; step -= d; r.i += 2;
-        G.tread(tx - 0.5, ty - 0.5);
-        G.reveal(tx - 0.5, ty - 0.5, 6);
-        p.day.steps++; bother(p, 'travel', G.paceAt(tx - 0.5, ty - 0.5) < 0.6 ? 0.5 : 0.035);
+        G.tread(gx, gy);
+        G.reveal(gx, gy, 6);
+        p.day.steps++; bother(p, 'travel', G.paceAt(gx, gy) < 0.6 ? 0.5 : 0.035);
       } else { p.x = G.wrapX(p.x + dx / d * step); p.y += (ty - p.y) / d * step; step = 0; }
     }
     return 0;

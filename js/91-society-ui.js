@@ -235,7 +235,7 @@
   const news = {};
   function inNews(page, ids) { ids.forEach(id => { if (has(id)) news[id] = { page, at: performance.now() }; }); }
   G.on('law', e => inNews('laws', [e.town.id])); G.on('rule', e => inNews('today', [e.town.id])); G.on('pact', e => inNews('others', e.league ? e.league.towns : [e.tie.a, e.tie.b])); G.on('row', e => inNews('others', [e.tie.a, e.tie.b]));
-  G.on('war', e => { if (e.tie) inNews('others', [e.tie.a, e.tie.b]); }); G.on('lost', e => inNews('things', [(e.town || {}).id])); G.on('learn', e => inNews('things', [(e.town || {}).id]));
+  G.on('war', e => { if (e.tie) inNews('others', [e.tie.a, e.tie.b]); }); G.on('lost', e => { if (e.id) inNews('things', [(e.town || {}).id]); }); G.on('learn', e => inNews('things', [(e.town || {}).id]));
 
   function openTown(id, page) {
     const t = town(id); if (!t) return;
