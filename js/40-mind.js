@@ -964,7 +964,7 @@
     }
     m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
     p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);
-    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1);
+    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
     while (step > 0) {
       if (r.i >= r.r.length) { X.paths[p.id] = null; p.pose = 'stand'; return 1; }
       gx = r.r[r.i]; gy = r.r[r.i + 1]; tx = r.s ? r.s[r.i] : gx + 0.5; ty = r.s ? r.s[r.i + 1] : gy + 0.5;

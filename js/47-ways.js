@@ -332,7 +332,7 @@
     if (l && l.why && l.on) { q = person(l.on); if (!lived()) end(p); else if (!q || q.at || q.in || q.town !== p.town || !q.seek || q.seek.on !== p.id || q.pose === 'sleep') { down(p); G.release(p); } else { G.feel(p); keep(n); p.pose = 'sit'; return; } }
     live(p);
     if (l && l.why && p.lost === l) { l.went = Math.round((l.went + G.dist(p.px, p.py, p.x, p.y)) * 10) / 10; keep(n); if ((now + p.id) % 10 === 0 && lived() && !p.at && (l.st === 'sure' || l.st === 'doubt')) missed(p); }
-    if (p.seek && !p.at) { q = person(p.seek.who); if (p.seek.on) { if (q && q.lost && q.lost.on === p.id) { q.px = p.px; q.py = p.py - 0.72; q.x = p.x; q.y = p.y - 0.72; q.dir = p.dir; } } else if (!p.seek.home && (now + p.id) % 6 === 0 && q && astray(q) && !q.at && (q.lost.st === 'sure' || q.lost.st === 'doubt') && G.dist(p.x, p.y, q.x, q.y) < (G.S.sky.kind === 'fog' ? 6 : 9)) found(q, p); }
+    if (p.seek && !p.at) { q = person(p.seek.who); if (p.seek.on) { if (q && q.lost && q.lost.on === p.id) { q.px = p.px; q.py = p.py - 0.94; q.x = p.x; q.y = p.y - 0.94; q.dir = p.dir; } } else if (!p.seek.home && (now + p.id) % 6 === 0 && q && astray(q) && !q.at && (q.lost.st === 'sure' || q.lost.st === 'doubt') && G.dist(p.x, p.y, q.x, q.y) < (G.S.sky.kind === 'fog' ? 6 : 9)) found(q, p); }
     if (p.posy && (now + p.id) % 8 === 0) hands(p);
     if (steps.has(id)) sideStep(p); else if (!astray(p) && !p.seek && !p.posy) odd.delete(id);
   };
