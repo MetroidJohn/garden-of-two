@@ -8,6 +8,7 @@ node tools/make-offline.js > "$E/make-offline.log" 2>&1
 one() { local n="$1" c="$2" t0=$(date +%s); timeout 240 bash -c "$c" > "$E/$n.log" 2>&1; echo "$n: exit $? ($(( $(date +%s) - t0 )) s)" >> "$E/done"; }
 while IFS='|' read -r n c; do [ -z "$n" ] && continue; [ -n "$ONLY" ] && [[ "$n" != *$ONLY* ]] && continue; while [ "$(jobs -rp | wc -l)" -ge "$N" ]; do wait -n; done; one "$n" "$c" < /dev/null & done <<LIST
 lands|node tests/lands-test.js
+speeds|node tests/speeds-page.js secs=14
 lands-old|node tests/lands-test.js from=$W/y91a.txt
 attack|node tests/attack-test.js saves=1
 attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1

@@ -818,7 +818,7 @@
     img = e.img;
     if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
     if (e.frames > 1) {
-      f = Math.floor((clock.life + e.turn * 4000) / (BEAT[e.kind] || (e.frames > 2 ? 150 : 480))) % e.frames;
+      f = BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
       pic = buildPic(e, f); img = pic.img;
     }
     if (!e.sway || !gust(e)) { put(img, e.x, e.y); return; }
@@ -852,12 +852,18 @@
     recs.length = list.length;
     if (by.size !== list.length) { by.clear(); for (i = 0; i < recs.length; i++) by.set(recs[i].id, recs[i]); }
   }
-  /* Slide between the last tick and this one. In a rushing world a little lag takes the jitter out. */
-  function slide(r, alpha) {
-    var p = r.p, tx = (p.px + (p.x - p.px) * alpha) * T, ty = (p.py + (p.y - p.py) * alpha) * T, k;
-    if (speed() < 10) { r.x = tx; r.y = ty; return; }
-    k = 1 - Math.exp(-clock.dt / 60);
-    r.x += (tx - r.x) * k; r.y += (ty - r.y) * k;
+  /* Between the last tick and this one, exactly where they are at this moment, at every speed. */
+  function slide(r, alpha) { var p = r.p; r.x = (p.px + (p.x - p.px) * alpha) * T; r.y = (p.py + (p.y - p.py) * alpha) * T; }
+  /* Everything that goes round and round, with ms for one picture of it: as fast as time runs, up to `least` ms for a picture. Faster than that a screen cannot show it, and wheels would seem to turn backward. */
+  var beats = {};
+  function beat(ms, least) { var b = beats[ms] || (beats[ms] = { n: 0, least: least || 27 }); return b.n; }
+  function beatAll(dt) { for (var k in beats) { beats[k].n += dt * Math.min(clock.n / k, 1 / beats[k].least); if (beats[k].n > 1e6) beats[k].n -= 1e6; } }
+  /* The feet go by the way that was walked, so that nobody glides. Whoever is faster takes longer steps and more of them; with three times the speed everybody's feet are three times
+     as quick. More than about thirty pictures of them in a second nobody could tell apart. */
+  function gait(r, x0, y0) {
+    var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v; if (!n || !dt || d > 9) return;
+    v = d / (dt / 1000 * G.C.TPS * n) / 0.27; r.v = r.v === undefined ? v : r.v + (v - r.v) * 0.14;          // 1: how they walked in the first year
+    r.leg = (r.leg || 0) + Math.min(dt / 27, dt / STEP[1] * n * Math.pow(G.clamp(r.v, 0.4, 5), 0.36) * (r.stage === 'child' ? 1.15 : 1)); if (r.leg > 4000) r.leg -= 4000;
   }
 
   /* The people at home in the town in view. */
@@ -873,7 +879,7 @@
      them a pose without touching the person. */
   var roving = new Map();
   function moveTravelers(dt) {
-    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110), crew, kids, key;
+    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110 * G.clamp(clock.n, 1, 5)), crew, kids, key, x0, y0;
     rovers.length = fires.length = 0;
     for (i = 0; i < list.length; i++) {
       t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to && !t.tail) || (t.inn && !t.tail)) continue;          // tail: those who have not stepped over the edge yet
@@ -893,7 +899,7 @@
         if (t.why === 'dig' && t.st === 'stay' && !t.camp) { r.p.pose = 'work'; r.p.tool = G.digIcon ? G.digIcon(t) : 'stone_pick'; r.p.dir = t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; }
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k;
+        x0 = r.x; y0 = r.y; r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0);
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
       if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
@@ -907,18 +913,18 @@
   function amongWhom(r) { if (r.x >= 0 && r.y >= 0 && r.x < M.w * T && r.y < M.h * T) movers[moving++] = r; else rovers.push(r); }
   var fires = [];                                   // travelers' fires this frame, for the night light
   function drawBoat(r) {
-    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G.buildArt(t.k, { frame: speed() ? Math.floor(clock.life / 420) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
+    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
     cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
     for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
     cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
   }
 
   function moveFolk(alpha) {
-    var i, r, p, e, n;
+    var i, r, p, e, n, x0, y0;
     follow(locals(), folk, folkBy, newFolk);
     for (i = 0; i < works.length; i++) works[i].inside = works[i].asleep = 0;
     for (i = 0; i < folk.length; i++) {
-      r = folk[i]; p = r.p; slide(r, alpha);
+      r = folk[i]; p = r.p; x0 = r.x; y0 = r.y; slide(r, alpha); if (p.pose === 'walk' || p.pose === 'carry') gait(r, x0, y0);
       e = p.in ? things.get(p.in) : null; r.place = e; r.bed = !!e && !!OPEN_BEDS[e.k]; r.out = (!e || r.bed) && !(G.under && G.under(p.x, p.y, G.town(G.focus))) && !(p.beyond && p.act && p.act.type === 'dig');
       if (e) { n = e.inside++; if (p.pose === 'sleep') e.asleep++; if (r.bed) lieDown(r, e, n); }
       r.foot = r.bed ? e.foot + 0.5 + n * 0.1 : r.y;
@@ -971,10 +977,10 @@
 
   function frameOf(r, pose) {
     var t = clock.life + r.off, n = FRAMES[pose];
-    if (n === 1) return 0;
-    if (pose === 3) return t % 560 < 340 ? 0 : 1;                                      // a slow lift and a quick stroke
+    if (n === 1) return 0; if ((pose === 1 || pose === 2) && r.leg !== undefined) return Math.floor(r.leg) % n;
+    if (pose === 3) return (beat(560, 54) + r.off / 560) % 1 < 0.607 ? 0 : 1;           // a slow lift and a quick stroke
     if (pose === 6) return G.hash(Math.floor(t / 260), r.id, 4) < 0.5 ? 0 : 1;          // nobody talks in time with a clock
-    return Math.floor(t / STEP[pose]) % n;
+    return Math.floor(beat(STEP[pose]) + r.off / STEP[pose]) % n;
   }
   function personPic(r, pose, dir, frame) {
     var i = (pose * 4 + dir) * 4 + frame, img = r.arts[i], o;
@@ -1052,9 +1058,9 @@
   }
   function drawBeast(r) {
     var a = r.p, def = G.art.animals[a.k], t = clock.life + r.off, frame = 0, img, rx;
-    if (a.k === 'butterfly') frame = Math.floor(t / 130) % 2;
-    else if (a.k === 'bird') frame = r.up > 3 ? Math.floor(t / 110) % 2 : 1;
-    else if (r.goes && speed() !== 0) frame = 1 + Math.floor(t / (a.st === 'flee' ? 90 : 170)) % 2;
+    if (a.k === 'butterfly') frame = Math.floor(beat(130) + r.off / 130) % 2;
+    else if (a.k === 'bird') frame = r.up > 3 ? Math.floor(beat(110) + r.off / 110) % 2 : 1;
+    else if (r.goes && speed() !== 0) { t = a.st === 'flee' ? 90 : 170; frame = 1 + Math.floor(beat(t) + r.off / t) % 2; }
     if (def && frame >= def.frames) frame = def.frames - 1; else if (!def) frame = 0;
     img = beastPic(r, frame, a.face === 1);
     r.w = img.width; r.h = img.height;
@@ -1079,7 +1085,7 @@
       t.on = true; t.t = 0; t.n++; t.far = 0;
       if (b.k === 'car') planDrive(e); else t.ms = LAP[b.k];
     }
-    t.t += dt * clock.pace;
+    t.t += dt * clock.n;
     if (b.k === 'rocket') flyRocket(e, t);
     else {
       if (t.t >= t.ms) { t.t -= t.ms; t.n++; if (b.state !== 1) { t.on = false; t.x = t.y = t.up = 0; t.right = false; return; } if (b.k === 'car') planDrive(e); }
@@ -1103,7 +1109,7 @@
     t.x = t.y = 0;
     if (t.t < CLIMB) { t.up = 0; t.x = speed() ? Math.floor(t.t / 60) % 2 : 0; }
     else if (t.t < CLIMB + UP) { k = (t.t - CLIMB) / UP; t.up = 1500 * k * k * k; }
-    else if (t.far < 6000 || e.o.state === 1) { t.far += clock.dt * clock.pace; t.t = CLIMB + UP; t.up = 1e5; }   // out of sight until it is called home
+    else if (t.far < 6000 || e.o.state === 1) { t.far += clock.dt * clock.n; t.t = CLIMB + UP; t.up = 1e5; }   // out of sight until it is called home
     else { k = (t.t - CLIMB - UP) / DOWN; t.up = 1500 * Math.pow(1 - Math.min(1, k), 3); if (k >= 1) { t.on = false; t.up = 0; burst('soot', e.mid, e.base - 2, 12, 14); return; } }
     if (t.up < 60 && clock.frame % 4 === 0 && speed()) burst('soot', e.mid, e.base - 2, 2, 16);
   }
@@ -1130,7 +1136,7 @@
     pts = [];
     for (i = best; i >= 0; i = from[i]) pts.push([(i % M.w + 0.5) * T, (Math.floor(i / M.w) + 0.8) * T]);
     pts.push([e.mid, e.base - 1]); pts.reverse();
-    t.path = soften(pts); t.ms = Math.max(4000, t.path.len * 2 / T * 270 + 2600);
+    t.path = soften(pts); t.ms = Math.max(4000, t.path.len * 2 / T * 105 + 2600);          // faster than anybody on foot, or why would they have built it
   }
   function shutTiles(own) {
     var shut = new Uint8Array(M.w * M.h), i, k, x, y;
@@ -1177,7 +1183,7 @@
     return c;
   }
   function vehiclePic(e) {
-    var t = e.trip, f = e.frames > 1 && speed() ? Math.floor(clock.life / (BEAT[e.kind] || 120)) % e.frames : 0, img = buildPic(e, f).art;
+    var t = e.trip, f = e.frames > 1 && speed() ? Math.floor(beat(BEAT[e.kind] || 120)) % e.frames : 0, img = buildPic(e, f).art;
     return t.right ? mirror(img) : img;
   }
   function vehicleShade(e) {
@@ -1336,7 +1342,7 @@
     if (V.air && M) kind = V.air.read(G.P.wrap(cam.x + originX()), cam.y + originY(), clock.dt);       // js/73-weather-view.js
     if (speed() >= 30) sky.dark = Math.min(sky.dark, 0.5);          // days fly by here: a soft dusk, not a flashing light
     sky.wet += ((kind === 'rain' || kind === 'storm' ? 1 : 0) - sky.wet) * k; sky.snow += ((kind === 'snow' || kind === 'blizzard' ? 1 : 0) - sky.snow) * k; sky.gray += ((kind === 'clear' || kind === 'heat' || kind === 'wind' ? 0 : 1) - sky.gray) * k;
-    sky.blow = (sky.blow || 0) + clock.dt * clock.pace * 0.0052 * (1 + (V.air ? V.air.state.wind * 3 : 0));                // gusts come faster in the wind
+    sky.blow = (sky.blow || 0) + clock.dt * clock.soft * 0.0052 * (1 + (V.air ? V.air.state.wind * 3 : 0));                // gusts come faster in the wind
   }
   function drawWeather() {
     var room = Math.min(1.6, W * H / (Z * Z) / 180000), s = sky.season, few = calm ? 0.35 : 1, i, x, y, slot, z = Math.round(Z);
@@ -1802,11 +1808,12 @@
     if (alpha === undefined) alpha = 1;
     clock.dt = dt = G.clamp(now - clock.now, 0, 100); clock.now = now; clock.frame++;
     if (!ready()) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); return; }
-    clock.pace = speed() ? 1 + Math.log(speed()) * 0.42 : 0; clock.life += dt * clock.pace;
+    clock.n = speed(); clock.soft = clock.n ? 1 + Math.log(clock.n) * 0.42 : 0;                      // how many times as fast time really runs, and what the wind in the trees makes of it
+    clock.pace = clock.n > 3 ? 3 + Math.log(clock.n / 3) * 0.42 : clock.n; clock.life += dt * clock.pace; beatAll(dt);          // smoke, rain and voices keep up as long as an eye and an ear can
     if (G.sky && G.sky.on && (readSky(alpha), G.sky.frame(W, H, dpr, dt, margin, sky, calm))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
     if (G.far && G.far.on && (readSky(alpha), G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm))) { V.stats.frames++; if (G.far.landing && G.far.landing()) landingWork(Math.max(performance.now() + 3, began + 10)); else if (performance.now() - began < 7) spare(began, true); return; }
     V.stats.drawn = moving = 0;
-    readSky(alpha); tendThings(); moveFolk(alpha); moveCamera(dt); moveBeasts(alpha); moveVehicles(dt); sortMovers(); moveBits(dt * Math.min(1.6, clock.pace)); shedLeaf();
+    readSky(alpha); tendThings(); moveFolk(alpha); moveCamera(dt); moveBeasts(alpha); moveVehicles(dt); sortMovers(); moveBits(dt * Math.min(2.4, clock.pace)); shedLeaf();
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
     cx.imageSmoothingEnabled = false;
     if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;
@@ -2079,5 +2086,5 @@
   G.on('fx', onFx);
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
-  V.kit.dice = dice; V.kit.held = heldPic;
+  V.kit.dice = dice; V.kit.held = heldPic; V.kit.beat = beat; V.kit.probe = function () { return { beats: beats, beasts: beasts, cars: works.filter(function (e) { return e.trip; }).map(function (e) { return { id: e.id, on: e.trip.on, t: e.trip.t }; }) }; };          // for tests/speeds-page.js
 })();
