@@ -208,12 +208,12 @@
   G.SOUND_RATE = SR;
 
   /* ---- the bank: what has been baked or decoded, and nothing that has not been asked for. When it grows too large, what has not been heard for the longest time goes first. ---- */
-  var ROOM = 7.2e6, bank = {}, jobs = [], work = null, resting = false, io = null, now = 0, S0 = null;
+  var ROOM = 15e6, bank = {}, jobs = [], work = null, resting = false, io = null, now = 0, S0 = null;
   var stats = G.soundStats = { turns: 0, over: 0, baked: 0, decoded: 0, worst: 0, spent: 0, bytes: 0, played: {}, dropped: {}, ms: 0, slow: 0, pictures: 0, last: new Float32Array(600), lastTurns: new Float32Array(300) };
   function defOf(id) { return SOUNDS[id] || (G.RECORDED && G.RECORDED[id] ? (SOUNDS[id] = { group: 'act', len: 5, db: 3, foreign: true, say: 'a sound of another file', make: function (s) { s.add(0, 0.01, function () {}); } }) : null); }
   function entry(id, how) { var k = id + (how && how.seed ? ':' + how.seed : '') + (how && how.w ? '~' : ''); return bank[k] || (bank[k] = { k: k, id: id, how: how, takes: [], files: [], used: 0, bytes: 0, next: 0, asked: false, hunt: 0 }); }
   function ask(e, soon) {                                // one more take of it, or its recordings
-    var d = defOf(e.id), r = recorded(e.id); if (r && e.hunt < r.length && !e.loading) { e.loading = true; jobs.unshift({ e: e, url: r[e.hunt++] }); rest(); }
+    var d = defOf(e.id), r = recorded(e.id, e.how); if (r && e.hunt < r.length && !e.loading) { e.loading = true; jobs.unshift({ e: e, url: r[e.hunt++] }); rest(); }
     if (d.foreign) { rest(); return; } if (e.files.length || e.asked || e.takes.length >= (d.many || 1)) return; e.asked = true; jobs[soon ? 'unshift' : 'push']({ e: e, take: e.takes.length }); rest();
   }
   function keep(e, list, samples) { var b = io && io.hold ? io.hold(samples, SR) : { data: samples, length: samples.length, duration: samples.length / SR }; list.push(b); e.bytes += samples.length * 4; stats.bytes += samples.length * 4; if (stats.bytes > ROOM) tidy(); }
@@ -224,7 +224,7 @@
   function pump(ms) {                                     // a little work, never more than so many milliseconds
     var t = performance.now(), end = t + ms, d; while (performance.now() < end) {
       if (!work) { work = jobs.shift(); if (!work) break; if (work.url) { fetchOne(work); work = null; continue; } work.b = work.raw ? refine(work) : begin(work.e.id, Object.assign({ take: work.take }, work.e.how)); }
-      if (!goOn(work.b, end)) break; keep(work.e, work.raw ? work.e.files : work.e.takes, work.b.done); if (work.raw) { work.e.loading = false; stats.decoded++; drop(work.e); if (work.e.hunt < (recorded(work.e.id) || []).length) ask(work.e); } else { work.e.asked = false; stats.baked++; } work = null;
+      if (!goOn(work.b, end)) break; keep(work.e, work.raw ? work.e.files : work.e.takes, work.b.done); if (work.raw) { work.e.loading = false; stats.decoded++; drop(work.e); if (work.e.hunt < (recorded(work.e.id, work.e.how) || []).length) ask(work.e); } else { work.e.asked = false; stats.baked++; } work = null;
     }
     d = performance.now() - t; stats.spent += d; stats.lastTurns[stats.turns++ % 300] = d; if (d > 4) stats.over++; if (d > stats.worst) stats.worst = d;
   }
@@ -238,11 +238,12 @@
 
   /* ---- recordings. G.RECORDED[id]: a data URI, or the path of a file next to the page, or a list of either. They are not in the repository: whoever opens the game from a folder, and every test, simply hears the calculated
      sound and no error. On a computer of its own (localhost) they are only looked for when the address ends in ?sounds ---- */
-  var gaveUp = 0, found = 0;
-  function recorded(id) { var r = G.RECORDED && G.RECORDED[id], l; if (!r || !io || !io.decode) return null; l = Array.isArray(r) ? r : [r]; return l[0] && (l[0].slice(0, 5) === 'data:' || reachable()) ? l : null; }
+  var gaveUp = 0, found = 0, real = store('garden-of-two-real') !== 'off';
+  /* {w: [...], m: [...]} for what sounds different from a woman (or a child) and a man */
+  function recorded(id, how) { var r = G.RECORDED && G.RECORDED[id], l; if (!r || !real || !io || !io.decode) return null; if (!Array.isArray(r) && typeof r === 'object') r = (how && how.w ? r.w : r.m) || []; l = Array.isArray(r) ? r : [r]; return l[0] && (l[0].slice(0, 5) === 'data:' || reachable()) ? l : null; }
   function reachable() { var l = typeof location !== 'undefined' && location; return !!l && typeof fetch === 'function' && gaveUp < 3 && l.protocol !== 'file:' && (!/^(localhost|127\.|\[?::1)/.test(l.hostname) || /[?&]sounds/.test(l.search)); }
   function fetchOne(j) {
-    function no() { j.e.loading = false; if (j.url.slice(0, 5) !== 'data:' && !found) gaveUp++; if (j.e.hunt < (recorded(j.e.id) || []).length) { ask(j.e); rest(); } }
+    function no() { j.e.loading = false; if (j.url.slice(0, 5) !== 'data:' && !found) gaveUp++; if (j.e.hunt < (recorded(j.e.id, j.e.how) || []).length) { ask(j.e); rest(); } }
     function yes(data) { found++; io.decode(data, function (a) { jobs.unshift({ e: j.e, raw: a }); rest(); }, no); }
     try {
       if (j.url.slice(0, 5) === 'data:') { var c = j.url.indexOf(','), t = atob(j.url.slice(c + 1)), n = t.length, u = new Uint8Array(n), i; for (i = 0; i < n; i++) u[i] = t.charCodeAt(i); yes(u.buffer); }
@@ -251,7 +252,9 @@
   }
   /* From whatever it was to one ear at 22050 Hz, and, unless it says clean, held to eleven thousand steps a second and 128 of loudness, so that it belongs to this world. Then the same last touch as for all others. */
   function refine(j) {
-    var a = j.raw, d = defOf(j.e.id), n = Math.min(a.length, Math.round(a.sampleRate * 14)), r = a.sampleRate / SR, m = Math.floor(n / r), ch = [], i, top = 0; for (i = 0; i < a.numberOfChannels; i++) ch.push(a.getChannelData(i));
+    var a = j.raw, d = defOf(j.e.id), n = Math.min(a.length, Math.round(a.sampleRate * 14)), r = a.sampleRate / SR, m, ch = [], i, k, top = 0, from = 0, late = d.loop ? 0 : Math.round(a.sampleRate * 0.075); for (i = 0; i < a.numberOfChannels; i++) ch.push(a.getChannelData(i));
+    for (i = 0; i < Math.min(late, n); i++) { for (k = 0, from = -1; k < ch.length; k++) if (Math.abs(ch[k][i]) > 0.006) from = i; if (from >= 0) break; }          // the breath that every mp3 takes before it begins
+    from = Math.max(0, (from < 0 ? Math.min(late, n) : from) - 40); n -= from; m = Math.floor(n / r); for (i = 0; i < ch.length; i++) ch[i] = ch[i].subarray(from);
     function mix(buf, p, k) { var i, q, c, e, x, w; for (i = p; i < p + k; i++) { x = 0; w = 0; e = Math.max(Math.floor(i * r) + 1, Math.floor((i + 1) * r)); for (q = Math.floor(i * r); q < e && q < n; q++, w++) for (c = 0; c < ch.length; c++) x += ch[c][q]; x /= Math.max(1, w * ch.length); buf[i] = x; if (Math.abs(x) > top) top = Math.abs(x); } }
     function old(buf, p, k) { var i, x; for (i = p; i < p + k; i++) { x = i & 1 ? buf[i - 1] : Math.round((buf[i] + (i + 1 < m ? buf[i + 1] : buf[i])) / 2 / top * 64) / 64 * top; buf[i] = x; } }
     return { id: j.e.id, def: d, own: true, V: [{ a: 0, n: m, pos: 0, run: mix }].concat(d.clean ? [] : [{ a: 0, n: m, pos: 0, run: old }]), vi: 0, last: 0, at: 0, buf: new Float32Array(m), done: null };
@@ -634,7 +637,13 @@
   Object.defineProperty(G.sound, 'loud', { get: function () { return loud; }, configurable: true }); Object.defineProperty(G.sound, 'everyday', { get: function () { return daily; }, configurable: true });
   G.sound.setLoud = function (v) { loud = clamp(+v || 0, 0, 1); store('garden-of-two-loud', String(Math.round(loud * 100) / 100)); if (io && io.volume) io.volume(loud); };
   G.sound.setEveryday = function (v) { daily = !!v; store('garden-of-two-everyday', daily ? 'on' : 'off'); if (!daily) { live.forEach(function (l) { l.h.stop(0.2); }); live = []; hushLoops(); } };
-  G.sound.wire = function (ctx, out) { on = true; loops = {}; live = []; io = speakers(ctx, out); ['step_grass', 'step_earth', 'say_m1', 'say_f1', 'new', 'idea', 'fire', 'horses_in', 'birth', 'farewell'].forEach(function (id) { ask(entry(id)); }); rest(); };          // the common ones first
+  /* Real recordings where there are any, or everything calculated, as on an old machine: whoever plays decides. */
+  G.sound.real = function () { return real; };
+  G.sound.hasReal = function () { return !!G.RECORDED && reachable(); };
+  G.sound.setReal = function (v) { var k; real = !!v; store('garden-of-two-real', real ? 'on' : 'off'); for (k in loops) { loops[k].h.stop(0.4); delete loops[k]; } bank = {}; jobs = []; work = null; stats.bytes = 0; gaveUp = 0; };
+  /* Whether a recording lies ready; if not, it is sent for. */
+  G.sound.ready = function (id) { var e; if (!io || !recorded(id)) return false; e = entry(id); if (e.files.length) return true; if (!e.loading) ask(e, true); return false; };
+  G.sound.wire = function (ctx, out) { on = true; loops = {}; live = []; io = speakers(ctx, out); ['step_grass', 'step_earth', 'say_m1', 'say_f1', 'new', 'idea', 'fire', 'horses_in', 'birth', 'farewell'].concat(recorded('chop') ? G.sound.early || [] : []).forEach(function (id) { ask(entry(id)); }); rest(); };          // the common ones first
   G.sound.unwire = function () { on = false; io = null; loops = {}; live = []; pending = []; bank = {}; jobs = []; work = null; stats.bytes = 0; };
   G.sound.use = function (other) { io = other; on = true; loops = {}; live = []; bigs = []; last = {}; bigUntil = 0; };          // a test listens here instead of loudspeakers
   G.sound.hear = hear; G.sound.start = start; G.sound.tell = tell; G.sound.place = place; G.sound.loops = function () { return loops; }; G.sound.live = function () { return live; };

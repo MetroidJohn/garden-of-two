@@ -56,6 +56,7 @@ page|node tests/real-page.js
 goals|node tests/goals-test.js
 offline|node tests/offline.js
 sounds|node tests/sounds-test.js
+recorded-page|node tests/recorded-page.js
 sounds-page|node tests/sounds-page.js secs=20 world=$W/w5.txt
 save|node tests/save-test.js 10
 climate|node tests/climate-test.js
