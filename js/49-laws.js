@@ -281,7 +281,8 @@
   /* Travelers from one town have arrived in another. js/48-voyage.js tells us. */
   G.meetTowns = function (trip, town) {
     var home = G.town(trip.home), tie = G.tie(home, town), w = trip.word, who = person(trip.crew[0]), luck;
-    tie.met++; warm(tie, trip.why === 'trade' ? 1.3 : 1); if (G.law('guests', town)) warm(tie, 0.6); if (G.law('measure', town) && G.law('measure', home)) warm(tie, 0.4);
+    tie.met++; warm(tie, (trip.why === 'trade' ? 1.3 : 1) / Math.pow(G.tripDays ? G.tripDays() : 1, 0.4));          // while years fly by they come more often on a day, and each time counts for less
+    if (G.law('guests', town)) warm(tie, 0.6); if (G.law('measure', town) && G.law('measure', home)) warm(tie, 0.4);
     if (trip.why === 'trade') tie.trades++;
     if (trip.why !== 'envoy' || !w) return;
     if (w.k === 'truce') { G.askPeace(trip, town, tie); return; }
