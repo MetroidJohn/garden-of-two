@@ -946,8 +946,8 @@
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
   function speech(r) {
-    var s = r.p.say;
-    if (!s || G.S.tick > s.until) { r.sayId = null; r.sayText = ''; return; }
+    var s = r.p.say, m = V.aside ? V.aside(r) : null; r.soft = !!m; r.way = m && m.way !== undefined ? m.way : 0.5; if (m) s = m.text ? m : null;          // what they say to themselves while nobody talks with them: js/78-chatter-view.js
+    if (!s || (!m && G.S.tick > s.until)) { r.sayId = null; r.sayText = ''; return; }
     if (s.icon === r.sayId && s.kind === r.sayKind && (s.text || '') === r.sayText) return;
     r.sayId = s.icon || 'ui_talk'; r.sayKind = s.kind; r.sayText = s.text || ''; r.sayPic = iconOf(r.sayId); r.sayAt = clock.now; r.fresh = true;
   }
@@ -1603,13 +1603,13 @@
     return (tails[key] = (flip ? p.flip() : p).canvas());
   }
 
-  /* Who is talking in view, the first to speak first. */
+  /* Who is talking in view, the first to speak first. Whoever only mutters (soft) comes after all of them and has to look for a place. */
   function gatherTalk() {
     var i, j, r, names = '';
     talking = 0;
     for (i = 0; i < moving; i++) { r = movers[i]; if (r.type === 'person' && wordy(r)) talkers[talking++] = r; }
     talkers.length = talking;
-    for (i = 1; i < talking; i++) { r = talkers[i]; for (j = i - 1; j >= 0 && talkers[j].sayAt > r.sayAt; j--) talkers[j + 1] = talkers[j]; talkers[j + 1] = r; }
+    for (i = 1; i < talking; i++) { r = talkers[i]; for (j = i - 1; j >= 0 && (!r.soft === !talkers[j].soft ? talkers[j].sayAt > r.sayAt : !r.soft); j--) talkers[j + 1] = talkers[j]; talkers[j + 1] = r; }
     for (i = 0; i < talking; i++) names += talkers[i].id + ':' + talkers[i].sayAt + ' ';
     if (talking && (names !== arrangedFor || clock.now - arrangedAt > 500)) { arrangedFor = names; arrangedAt = clock.now; arrange(); }
   }
@@ -1624,6 +1624,8 @@
     return o;
   }
   function overlap(a, x, y, w, h) { return Math.max(0, Math.min(a.x + a.w, x + w) - Math.max(a.x, x)) * Math.max(0, Math.min(a.y + a.h, y + h) - Math.max(a.y, y)); }
+  /* How much of it lies behind the plates and panels of the page: V.kit.walls, in CSS pixels, kept by js/78-chatter-view.js. */
+  function behind(o) { var l = V.kit.walls, n = 0, i; if (l) for (i = 0; i < l.length; i++) n += overlap(o, l[i].x * dpr, l[i].y * dpr, l[i].w * dpr, l[i].h * dpr); return n; }
   var LEANS = [0.5, 0.2, 0.8, 0, 1], laid = [];
   /* Hang each bubble where it covers neither an earlier one nor a face, keeping what it had when that is still good. */
   function arrange() {
@@ -1632,14 +1634,24 @@
       r = talkers[i]; best = 1e12; lift = r.sayKind === 'think' ? 26 : 20;
       for (l = 0; l < 6; l++) for (k = 0; k < LEANS.length; k++) {
         o = wordSpot(r, LEANS[k], l * lift * dpr);
-        cost = o.out * 60 * dpr + Math.abs(LEANS[k] - 0.5) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
-        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * 14;
+        cost = o.out * 60 * dpr + behind(o) * (r.soft ? 200 : 6) + Math.abs(LEANS[k] - (r.way === undefined ? 0.5 : r.way)) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
+        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * (r.soft ? 200 : 14) + (l ? overlap(laid[j], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 30 : 0);          // and its tail does not go through somebody else's words
         for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z) * 5; }
         if (cost < best) { best = cost; r.leanTo = LEANS[k]; r.riseTo = l * lift * dpr; }
       }
       if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
       o = wordSpot(r, r.leanTo, r.riseTo); l = laid[i] || (laid[i] = { x: 0, y: 0, w: 0, h: 0 }); l.x = o.x; l.y = o.y; l.w = o.w; l.h = o.h;
+      r.over = 0; if (r.soft) r.over = Math.max(0, behind(o) - o.w * o.h * 0.04); if (r.soft) for (j = 0; j < i; j++) r.over += overlap(o, laid[j].x, laid[j].y, laid[j].w, laid[j].h);
     }
+  }
+  /* Would there be room for a few words over somebody? How much of other bubbles, of faces and of the edge it would cover at best, in CSS pixels, or 1e9 where there is no view of them. */
+  function room(r, text) {
+    var was = [r.sayText, r.sayKind], best = 1e9, i, k, l, o, n, q, gap = 4 * dpr; r.sayText = text; r.sayKind = 'say';
+    for (l = 0; l < 4 && best > 0; l++) for (k = 0; k < LEANS.length; k++) {
+      o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h + behind(o) * 4; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4 + (l ? overlap(laid[i], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 4 : 0);
+      for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
+    }
+    r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;
   }
   function drawWords(r) {
     var k = 1 - Math.exp(-clock.dt / 90), u = Math.max(1, Math.round(2 * dpr)), o, t, n, flip, x, age = clock.now - r.sayAt;
@@ -1715,7 +1727,7 @@
     var i, r, b;
     for (i = 0; i < moving; i++) { r = movers[i]; if (r.type === 'person' && r.sayId && !wordy(r)) drawBubble(r); }
     gatherTalk();
-    for (i = 0; i < talking; i++) drawWords(talkers[i]);
+    for (i = 0; i < talking; i++) if (talkers[i].soft && !talkers[i].over) drawWords(talkers[i]); for (i = 0; i < talking; i++) if (!talkers[i].soft) drawWords(talkers[i]);          // a real conversation is never covered
     b = whereIs(picked);
     if (b) {
       if (b.person) {
@@ -2088,4 +2100,6 @@
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
   V.kit.dice = dice; V.kit.held = heldPic; V.kit.beat = beat; V.kit.probe = function () { return { beats: beats, beasts: beasts, cars: works.filter(function (e) { return e.trip; }).map(function (e) { return { id: e.id, on: e.trip.on, t: e.trip.t }; }) }; };          // for tests/speeds-page.js
+  V.kit.room = room; V.kit.margin = margin;
+  V.kit.words = function () { return talkers.slice(0, talking).map(function (r, i) { var l = laid[i]; return { id: r.id, soft: !!r.soft, text: r.sayText, x: l.x, y: l.y, w: l.w, h: l.h, over: r.over || 0 }; }); };          // the bubbles in view, in device pixels, for tests
 })();
