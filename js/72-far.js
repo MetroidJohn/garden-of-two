@@ -335,8 +335,31 @@
       var o = P.originOf(t.id), n = G.peopleOf(t).length;
       list.push({ x: o.x + t.camp.x + 0.5, y: o.y + t.camp.y + 0.5, name: t.name + ', ' + (n === 1 ? '1 person' : n + ' people'), town: t.id, war: !!G.warOf(t) });
     });
-    (S.trips || []).forEach(function (t) { if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to)) return; list.push({ x: t.x, y: t.y, name: t.title || 'Travelers', small: true, trip: t.id, sail: t.sea, war: t.why === 'war' }); });
+    (S.trips || []).forEach(function (t) {
+      var war = t.why === 'war', there = t.st === 'stay' && t.to; if (t.st === 'gather' || t.st === 'pack' || (there && !war)) return;
+      list.push({ x: t.x, y: t.y, name: war ? bandName(t) : t.title || 'Travelers', small: true, trip: t.id, sail: t.sea, war: war, band: war ? t : null, there: there });
+    });
     return list;
+  }
+  /* Soldiers on the map: whose they are, how many, and where they are going, in the color of their country, or of their town if it stands alone. */
+  function bandName(t) {
+    var home = G.town(t.home), to = G.town(t.to), r = home && G.realmOf ? G.realmOf(home) : null, n = t.crew.length, side = t.word && t.word.side ? G.town(t.word.side) : null, at = to ? to.name.replace(/^The /, 'the ') : 'somewhere far away';
+    return (r ? G.cap(r.name) : home ? home.name : 'Somebody') + ': ' + n + (n === 1 ? ' soldier' : ' soldiers') + (t.st === 'back' ? ', on the way home' : t.st === 'stay' ? ' in ' + at : side && side !== to ? ', coming to help ' + side.name.replace(/^The /, 'the ') : side ? ', on the way to guard ' + at : ', marching on ' + at);
+  }
+  function bandInk(t) { var home = G.town(t.home), r = home && G.realmOf ? G.realmOf(home) : null, l = G.REALM_INK || []; return l[r ? r.color : home && home.hue >= 0 ? home.hue : 1] || ['s', 'r', 'q']; }
+  var bandPins = {};
+  function bandPin(t) { var c = bandInk(t), k = c.join(''); return bandPins[k] || (bandPins[k] = G.Px.rows(PIN.map(function (r) { return r.replace(/[rqs]/g, function (m) { return { r: c[1], q: c[2], s: c[0] }[m]; }); })).canvas()); }
+  /* The way they still have to go: dots that wander toward the goal. */
+  function drawMarch(t) {
+    var c = G.PAL[bandInk(t)[0]] || '#fde37a', left = 0, k, l, p, i, a, b, n, j, x, y, run = calm ? 0 : clock / 90 % 12, step = 12, from = toScreen(t.x, t.y), last = from, max = 900;
+    for (k = t.leg; k < t.legs.length && max > 0; k++) {
+      l = t.legs[k]; p = l.pts; if (!p) return;
+      for (i = k === t.leg ? t.i * 2 + 2 : 0; i < p.length && max > 0; i += 2) {
+        b = toScreen(p[i], p[i + 1]); a = last; last = b; if (!a.seen || !b.seen) { left = 0; continue; } n = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y)); if (n < 0.01) continue;
+        for (j = step - left - (step - run) % step; j <= n; j += step) if (j >= 0) { x = a.x + (b.x - a.x) * j / n; y = a.y + (b.y - a.y) * j / n; if (x > -9 && y > -9 && x < W + 9 && y < H + 9) { box(x - 2, y - 2, 4, 4, 'rgba(28,19,38,0.8)'); box(x - 1, y - 1, 2, 2, c); } max--; }
+        left = (left + n) % step;
+      }
+    }
   }
   /* From space, towns close to each other share a pin. */
   function gather(list) {
@@ -361,15 +384,19 @@
     if (!pinPic) { pinPic = G.Px.rows(PIN).canvas(); pinTeal = G.Px.rows(PIN.map(function (r) { return r.replace(/r/g, 'F').replace(/q/g, 'D').replace(/s/g, 'H'); })).canvas(); }
     pins = listPins();
     if (curl() > 0.5) pins = gather(pins); else (G.S.passes || []).forEach(drawPass);
+    if (curl() <= 0.5) pins.forEach(function (p) { if (p.band && p.band.st !== 'stay') drawMarch(p.band); });
     for (i = pins.length - 1; i >= 0; i--) {
-      p = pins[i]; q = toScreen(p.x, p.y); p.sx = q.x; p.sy = q.y; p.seen = q.seen && q.x > -30 && q.y > -30 && q.x < W + 30 && q.y < H + 40;
+      p = pins[i]; q = toScreen(p.x, p.y); if (p.there) { q.x -= 30; q.y += 5; }                // beside the town, not on top of it
+      p.sx = q.x; p.sy = q.y; p.seen = q.seen && q.x > -30 && q.y > -30 && q.x < W + 30 && q.y < H + 40;
       if (!p.seen) continue;
-      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small ? 1.5 : 3); u = p.small ? 1.5 : hot ? 2.5 : 2; w = 9 * u; h = 11 * u; c = p.small ? pinTeal : pinPic;
+      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small && !p.band ? 1.5 : 3); u = p.band ? 2 : p.small ? 1.5 : hot ? 2.5 : 2; w = 9 * u; h = 11 * u; c = p.band ? bandPin(p.band) : p.small ? pinTeal : pinPic;
       box(q.x - 4, q.y - 1, 8, 2, 'rgba(12,8,30,0.45)');
-      if (!(p.small && p.war)) cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
+      cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
+      if (p.trip && G.riderPic && (c = G.riderPic(p.trip, clock))) { w = c.width * 1.5; h = c.height * 1.5; cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - 2) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // they ride: js/79-herds-view.js
       if (p.town !== undefined && G.flagPicOf && (c = G.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
-      if (p.war) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? -w / 2 : 7)) * dpr), Math.round((q.y - (p.small ? 24 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
-      if (((F.names !== false && (!p.small || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
+      if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x - 19) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
+      if (p.war) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? 5 : 7)) * dpr), Math.round((q.y - (p.small ? 32 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
+      if (((F.names !== false && (!p.small || p.band || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
     }
     writeNames(named);
   }

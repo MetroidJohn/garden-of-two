@@ -98,6 +98,7 @@ G.TALK = {};
     if (G.airTalk) G.airTalk(p).forEach(function (x) { put(x[0], x[1]); });                             // storms, fog, the heat, the line
     if (late) put(4, 'night');
     if (G.natureTalk && (f = G.natureTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                   // bees, and what has come up by itself
+    if (G.herdTalk && (f = G.herdTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                       // a dog, a goat on the roof, a horse that has been born
     if (G.skyTalk && (f = G.skyTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                         // what was up there last night
     put(3.4, season(d));
     return out;

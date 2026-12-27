@@ -68,7 +68,7 @@
     l = want ? [want] : Object.keys(S).filter(function (k) { return S[k] >= 1 && k !== 'stick' && k !== 'leaf'; }).sort(function (a, b) { return val(b) * Math.min(S[b], 4) - val(a) * Math.min(S[a], 4); }).slice(0, 2);
     l.forEach(function (k) { var it = G.item(k), m = Math.min(Math.floor(S[k] || 0), it && it.tool ? 1 : Math.max(1, most - n)); if (m < 1 || n >= most) return; S[k] -= m; if (!(S[k] > 0)) delete S[k]; got[k] = m; n += m; }); return n ? got : null;
   }
-  function seen(p, t, more) { return G.chance(G.clamp(0.34 + (G.law && G.law('watch', t) ? 0.2 : 0) + (more || 0) - p.trait.careful * 0.2, 0.08, 0.75)); }
+  function seen(p, t, more) { return G.chance(G.clamp(0.34 + (G.law && G.law('watch', t) ? 0.2 : 0) + (G.barks ? G.barks(t) * 0.2 : 0) + (more || 0) - p.trait.careful * 0.2, 0.08, 0.75)); }
   function blame(q, p, n) { if (G.grudge && q && G.age(q) > 13) G.grudge(q, p, n, 'work', {}); G.bond(q, p, -14); if (G.S.people.length > 3) G.noteFeeling && G.noteFeeling(q, 'robbed', 'ui_question', 'Something is missing, and it did not walk away by itself.'); }
   var done = G.hintDo;
   G.hintDo = function (p, a, s) {

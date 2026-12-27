@@ -1004,6 +1004,7 @@
     return spot;
   }
   function drawPerson(r) {
+    if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
     var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
     if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
     if (r.part) { y -= r.lift; h = V.more.play(r, pose, dir, frame); if (h) { pose = h[0]; dir = h[1]; frame = h[2]; } }        // on a stump with something to say, or in front of the jar
@@ -1676,6 +1677,7 @@
     var r, e;
     if (!what) return null;
     box.person = null;
+    if (what.type === 'beast') return V.herds ? V.herds.box(what.id, box) : null;
     if (what.type === 'person') {
       r = folkBy.get(what.id); if (!r) return null;
       box.person = r; box.name = r.p.name; e = r.out ? null : r.place;
@@ -1954,6 +1956,7 @@
     }
     if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }
     if (best) return { type: 'person', id: best.id };
+    if (V.herds && (e = V.herds.at(x, y, pad))) return e;                      // an animal in its pen lies in front of the pen
     for (i = 0; i < works.length; i++) {
       e = works[i]; if (e.hid) continue;
       r = e.trip && e.trip.on ? e.trip : null; d = outside(e, x - (r ? r.x : 0), y - (r ? r.y - r.up : 0));
@@ -1987,6 +1990,7 @@
     mouse.fresh = false;
     var hit = find(mouse.x, mouse.y, false);
     over = hit && (hit.type === 'person' || hit.type === 'build') ? hit : null;
+    if (hit && hit.type === 'beast') over = hit;
     cv.style.cursor = hit ? 'pointer' : 'grab';
   }
 

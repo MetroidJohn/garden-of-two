@@ -417,7 +417,7 @@
   G.QUIET = {
     'type:hide': 'they hold their breath', 'type:fight': 'blows are heard when they land: event clash', 'type:think': 'a thought makes no noise', 'type:stars': 'looking up is quiet, until one of them falls', 'type:look': 'they only look', 'pose:think': 'a thought makes no noise', 'pose:sleep': 'four in ten snore, the others do not', 'step:watch': 'they stand and look, and the others can be heard', 'step:hide': 'they hold their breath', 'step:stars': 'looking up is quiet', 'step:fight': 'blows are heard when they land: clash',
     'type:talk|stand': 'whoever listens is quiet, whoever speaks is not', 'type:talk|sit': 'whoever listens is quiet', 'type:learn|stand': 'they watch, and are quiet', 'type:learn|sit': 'they listen', 'type:teach|sit': 'they listen', 'type:war|stand': 'they catch their breath', 'type:war|sit': 'they catch their breath', 'type:together|sit': 'one tells, the others listen', 'type:rite|stand': 'they listen',
-    'step:war': 'their feet and what they take from the rack can be heard',
+    'step:war': 'their feet and what they take from the rack can be heard', 'step:herd': 'they sit still, or the animal itself can be heard', 'do:herd': 'the animal itself can be heard: event beast',
     'step:sleep': 'four in ten snore, the others do not', 'step:nap': 'four in ten snore, the others do not', 'step:weather': 'the weather is louder', 'step:hold': 'only what makes a noise in the hand', 'step:attend': 'whoever listens is quiet, whoever speaks is not', 'step:meet': 'their feet can be heard', 'step:stalk': 'their feet can be heard', 'step:go': 'their feet can be heard', 'step:do': 'see do:', 'step:woe': 'the earth is louder'
   };
 

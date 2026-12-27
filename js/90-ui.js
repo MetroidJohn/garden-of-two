@@ -2181,6 +2181,7 @@
       const wasOpen = panel.open;
       panel.stack = [];
       if (q.type === 'person') openPerson(q.id, { help: true }); else if (q.type === 'build') openPlace(q.id); else if (q.type === 'node') openNature(q.id); else if (q.type === 'animal') openAnimal(q.id); else if (q.type === 'ship') openShip(q.id);
+      if (q.type === 'beast' && UI.beast) UI.beast(q.id);                                  // js/92-herds-ui.js
       if (panel.stack[0]) { panel.stack[0].picked = true; panel.stack[0].wasOpen = wasOpen; }
     });
     window.addEventListener('keydown', onKey);

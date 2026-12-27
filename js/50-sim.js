@@ -703,6 +703,7 @@
       o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
     }
     delete o.map; o.v = 2; o.focus = G.focus;
+    if (G.packHerds && o.beasts) o.beasts = G.packHerds(o.beasts);                 // js/29-herds.js
     yield* write(o, 3, out); w.text = out.join('');
   }
   /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
@@ -746,6 +747,7 @@
     ['builds', 'gone', 'pool', 'asks', 'trials', 'log', 'talks', 'thoughts', 'faiths', 'ships', 'lands', 'trips', 'wars', 'sides', 'meets', 'feuds', 'grudges', 'frays', 'idols', 'causes'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
     ['known', 'custom', 'found', 'shelved', 'worn', 'seasons', 'trod', 'ties'].forEach(function (k) { if (!o[k]) o[k] = {}; });
     if (!Array.isArray(o.works)) o.works = [];
+    if (G.unpackHerds && Array.isArray(o.beasts)) o.beasts = G.unpackHerds(o.beasts);
     ['woes', 'woe', 'peaks'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
     G.S = o; if (!Array.isArray(o.cal) || !o.cal.length) adopt(o);
     try {

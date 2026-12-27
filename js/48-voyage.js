@@ -164,6 +164,7 @@
     var l = t.legs[t.leg], nx, ny, dx, dy, d, v = pace(t) * (G.starPace ? G.starPace(t) : 1) * (G.wayPace ? G.wayPace(t) : 1);                    // whoever knows the pictures in the stars walks straighter
     if (!t.sea && G.darkness() > 0.75) { t.camp = true; return; }                // walkers sleep at night, sailors take turns
     t.camp = false; if (!t.sea && G.steepAt) v *= G.steepAt(t);                  // bare rock has to be climbed
+    if (!t.sea && G.tripRide) v *= G.tripRide(t);                              // on horseback: js/29-herds.js
     if (!t.sea && G.pavedTo && G.pavedTo(t.home, t.to)) v *= 1.25;               // somebody has built a road: js/49-works.js
     if (G.wayAir) v *= G.wayAir(t);                                          // the weather out there, and the line: js/21-climate.js
     while (v > 0 && l) {

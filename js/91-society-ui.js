@@ -307,6 +307,7 @@
     const polled = el('p', 'when'), voted = el('p', 'dim'), votes = el('ul', 'ballots'), election = part('The last election', polled, votes, voted);
     const what = el('div', 'scales'), taught = el('p', 'dim'), matters = part('What matters to people here', what, taught);
     const live = el('p', 'live'), chest = el('p', 'dim'), omen = el('p', 'dim'), how = part('How they live', live, chest, omen), stuff = stuffPart(t);
+    if (UI.herdPart) UI.herdPart(t, stuff);                                                 // the animals: js/92-herds-ui.js
     const green = el('p', 'dim'), land = part('The land around', green, el('p', 'dim risk'), el('p', 'dim climate')), trees = el('p', 'dim');      // js/26-nature.js; the other two are filled in by js/74-disaster-view.js and js/73-weather-view.js
     const tell = every(900, () => {
       const S = G.S, r = t.rule, n = K.folkOf(t).length;

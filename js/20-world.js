@@ -473,6 +473,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     map.wear[k] = Math.min(250, w + STEP_WEAR);
     if (w < DIRT && map.wear[k] >= DIRT) retread(k);
   };
+  /* Many hooves in one place: grass becomes earth, whether it makes a path or not. js/29-herds.js */
+  G.trample = function (x, y) {
+    ready(); var k = at(x, y), w = map.wear[k]; if (k === N || w >= DIRT + 24 || wetAt(k) || map.t[k] === T.ICE || nodeAt[k] || foot[k]) return;
+    map.wear[k] = Math.min(DIRT + 24, w + 34); if (w < DIRT && map.wear[k] >= DIRT) retread(k);
+  };
   G.fadePaths = function () {
     ready();
     var wear = map.wear, n = 0, k, w, v, fade;
@@ -886,6 +891,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   function herdSize(k, beyond) {
     var s = G.date().season;
+    if (k === 'hen' && G.beastsOf) return 0;                                 // they are somebody's now: js/29-herds.js
     if (k === 'hen') return beyond ? 0 : Math.min(5, 2 * mine().filter(function (b) { return b.k === 'pen'; }).length);
     return Math.ceil((beyond ? BEASTS[k].beyond : BEASTS[k].herd) * (k === 'butterfly' ? [0.8, 1, 0.5, 0][s] : k === 'bird' && s === 3 ? 0.5 : 1));
   }
