@@ -583,7 +583,7 @@
     var from = r.here, n = 0; r.here = 0; r.tries = {};
     r.ids = r.ids.filter(function (id) {
       var b = G.beast(id), p; if (!b) return false; p = person(b.with);
-      if (!p || p.at !== t.id) { if (b.with) free(b); if (from === r.home) { dropped(r, id); return false; } b.with = crew[0].id; }          // nobody has fetched it, so it stays at home; but nothing is left behind in a strange town
+      if (!p || p.at !== t.id) { if (b.with) free(b); if (from === r.home) { dropped(r, id); if (!b.land) home(b); return false; } b.with = crew[0].id; }          // nobody has fetched it, so it stays at home; but nothing is left behind in a strange town
       if (b.st === 'ridden') n++; else b.st = 'away'; b.land = 0; delete b.tied; return true;
     });
     r.on = n ? n * 2 >= crew.length : !!(r.pack && r.ids.length); touch();
