@@ -76,11 +76,11 @@ part('war', () => {                                                            /
 
 part('word', () => {                                                           // a last word that is taken seriously, one that is not, and one that was never meant
   const S = load(o.world), n = {}; G.on('press', e => { n[e.what] = (n[e.what] || 0) + 1; }); let wars = 0, over = 0;
-  for (let i = 0; i < 46; i++) {
+  let i = 0; for (; i < 46 || (!n.offers && i < 140); i++) {          /* the rarest of the four comes about once in twenty times */
     const [a, b, q] = pair(S); S.noWar = false; S.warEnd = undefined; K.quarrel(q, i % 3 ? 'border' : 'broken', { a: a.name, b: b.name, x: 'the ridge', by: a.id, of: b.id }, 0.6); if (!q.line) D.newLine(q); D.press(q, a, b, 'embargo'); ok(q.closed, 'nothing sold, and the gate is open'); D.press(q, a, b, 'word'); q.press.wants = { k: i % 2 ? 'pay' : 'sorry', item: 'grain', n: 8 }; q.press.meant = i % 3 !== 0; D.spoken(q, null); ok(q.press.until > G.cal() / DAY, 'a last word without a day');
     pass(2.4, () => !q.press || q.war); if (q.war) { wars++; K.war.peace(q, 'hush', null); } else if (!q.press) over++; else fail('the day has passed, and nothing has happened: ' + JSON.stringify(q.press)); ok(q.war || !q.row || !q.press, 'pressure without a quarrel'); S.trips.length = 0; S.people.forEach(p => { p.at = p.leaving = null; if (p.guest && !G.trip(p.guest)) p.guest = null; });
   }
-  ok(wars > 1, 'nobody ever means it'); ok(n.yields > 1, 'nobody ever gives in'); ok(n.bluff > 1, 'nobody is ever found out'); ok(n.offers > 0, 'nobody offers something else'); done.push(`  46 last words: ${wars} wars, ${n.yields || 0} gave in, ${n.offers || 0} offered something else, ${n.bluff || 0} were not meant`);
+  ok(wars > 1, 'nobody ever means it'); ok(n.yields > 1, 'nobody ever gives in'); ok(n.bluff > 1, 'nobody is ever found out'); ok(n.offers > 0, 'nobody offers something else'); done.push(`  ${i} last words: ${wars} wars, ${n.yields || 0} gave in, ${n.offers || 0} offered something else, ${n.bluff || 0} were not meant`);
 });
 
 part('post', () => {                                                           // from the first day to the way home, and when war comes
