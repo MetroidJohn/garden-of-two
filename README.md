@@ -15,7 +15,7 @@ An 8-bit simulation of life. One man and one woman begin with nothing, in a gard
 | `design` | the plans: how each part is meant to work |
 | `research` | how the things people invent were really made, and when |
 | `tests` | the checks, with twelve saved worlds to try them on in `tests/worlds` |
-| `tools` | small helpers: the offline copy, checks for the catalog and the conversations, measuring long histories |
+| `tools` | small helpers: the offline copy, checks for the catalog and the conversations, long histories, and politics over centuries (`tools/centuries.js`) |
 
 ## Never losing anything
 
