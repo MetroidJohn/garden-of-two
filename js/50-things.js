@@ -146,7 +146,7 @@
     if (!G.chance(0.12 + p.trait.curious * 0.4) || S.projects.some(function (q) { return q.first && (q.by === p.id || (G.INV[q.what] || {}).more); })) return false;
     l = wishes(p); if (!l.length) { t.nextMore = Math.round(G.inYears(0.25)); return false; }
     c = G.brainPick ? G.brainPick(p, l) : G.pick(l); G.release(p);
-    p.act = { type: 'think', label: 'Struck by an idea', steps: [['pose', 'think', 26], ['do', 'inspired', c.id, c.it.want, null]], i: 0, n: 0, busy: true }; p.say = { icon: 'ui_idea', until: S.tick + 60, kind: 'think' };
+    p.act = { type: 'think', label: 'Struck by an idea', steps: [['pose', 'think', 26], ['do', 'inspired', c.id, c.it.want, null]], i: 0, n: 0, busy: true }; p.say = { icon: 'ui_idea', until: G.soon(60), kind: 'think' };
     if (c.x && G.brainTry) G.brainTry(p, c, c.it.want); t.nextMore = Math.round(G.inYears(wait(t))); return true;
   }
   /* Why just now, and why this one. */

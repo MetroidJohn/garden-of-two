@@ -1206,7 +1206,7 @@
     };
     S.faiths.push(f); S.faithAt = S.tick; join(p, f, 62 + G.rnd() * 20); p.wonder = 30; p.doubt = 0;
     G.log('faith', f.from + ' ' + (from ? 'Some of ' + from.name + ' see it the same way. They are ' + f.name + ' now, and nobody is cross about it.' : 'It is the beginning of ' + f.name + '. ' + f.about), { who: [p.id], big: true });
-    p.say = { icon: f.symbol, until: S.tick + 90, kind: 'think' }; G.emit('faith', { faith: f }); return f;
+    p.say = { icon: f.symbol, until: G.soon(90), kind: 'think' }; G.emit('faith', { faith: f }); return f;
   }
   function join(p, f, depth, grew) { p.faith = { id: f.id, depth: Math.round(depth * 10) / 10, since: G.S.tick }; if (grew) p.faith.grew = 1; }
   function leaveIt(p) { p.left = p.faith.id; p.faith = null; p.doubt = 15; p.wonder = Math.min(p.wonder || 0, 35); }

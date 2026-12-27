@@ -113,7 +113,7 @@
   /* The chronicle hears of these things rarely: not twice within so many years. */
   function spare(years) { return G.S.moralAt === undefined || G.since(G.S.moralAt) > years; }
   function log(text, who, big) { G.S.moralAt = G.S.tick; return G.log('moral', text, { who: who, big: !!big }); }
-  function bubble(p, icon, ticks) { p.say = { icon: icon, until: G.S.tick + (ticks || 60), kind: 'think' }; }
+  function bubble(p, icon, ticks) { p.say = { icon: icon, until: G.soon(ticks || 60), kind: 'think' }; }
 
   /* Something big has happened. For a year everything is softer, and one thing moves at once: which one depends on who they are. */
   function shake(p, cause, d) {
@@ -306,7 +306,7 @@
     watered: { by: [0.1, 1, 0.1, 0.15, 0, 0, 0], hour: 'day',
       find: function (p, c) { var m = G.S.map.camp, l = G.S.animals.filter(function (a) { return a.k !== 'butterfly' && a.k !== 'hen' && G.dist(a.x, a.y, m.x, m.y) < 26; }), a = l.length ? G.pick(l) : null, s = a && spot(m.x + G.dx(m.x, a.x) * 0.7, m.y + (a.y - m.y) * 0.7, 2); return s && { px: s.x, py: s.y }; },
       act: function (p, h) { var w = G.waterNear(p.x, p.y); return w && act('Putting out water for the animals', [stand(w), ['pose', 'work', 10], show(known('pot') ? 'pot' : 'leaf'), ['go', h.px, h.py, 1, 1, 0], ['pose', 'work', 14], end()]); },
-      done: function (p) { G.S.animals.forEach(function (a) { if (G.dist(a.x, a.y, p.x, p.y) < 14) a.calm = G.S.tick + 260; }); G.fx('splash', p.x, p.y); } },
+      done: function (p) { G.S.animals.forEach(function (a) { if (G.dist(a.x, a.y, p.x, p.y) < 14) a.calm = G.soon(260); }); G.fx('splash', p.x, p.y); } },
     planted: { by: [0, 1, 0.1, 0.1, 0.05, 0, 0.05], hour: 'day',
       find: function (p, c) { var m = G.S.map.camp, l = G.S.nodes.filter(function (n) { return n.cut && G.dist(n.x, n.y, m.x, m.y) < 20; }), n = l.length ? G.pick(l) : null, s = n ? spot(n.x, n.y, 2) : around(8); return c.season < 3 && s && { px: s.x, py: s.y }; },
       act: function (p, h) { return act('Planting something back', [['go', h.px, h.py, 1, 1, 0], work(30, G.toolFor('dig').id), ['do', 'planted'], end()]); },

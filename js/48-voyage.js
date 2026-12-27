@@ -166,11 +166,11 @@
   }
   /* A journey takes the same number of days of the calendar whether every day is lived or one stands for many: nobody on the road loses the days that nobody watched. So everything about
      journeys, how far they get, how long they rest and how often somebody sets out, counts how many days this one stands for. */
-  function many() { return Math.max(1, G.S.flow || 1); }
+  function many() { return Math.max(1, G.S.flow || 1); }                         // days of the calendar that this one stands for
   function rest(days, least) { return G.S.tick + Math.round(C.DAY * Math.max(least, days / many())); }
   G.tripDays = many;
   function move(t) {
-    var l = t.legs[t.leg], nx, ny, dx, dy, d, x0, y0, n = many(), v = pace(t) * (G.starPace ? G.starPace(t) : 1) * (G.wayPace ? G.wayPace(t) : 1);                    // whoever knows the pictures in the stars walks straighter
+    var l = t.legs[t.leg], nx, ny, dx, dy, d, x0, y0, n = many() * P.WALK / G.steps(), v = pace(t) * (G.starPace ? G.starPace(t) : 1) * (G.wayPace ? G.wayPace(t) : 1);                    // whoever knows the pictures in the stars walks straighter
     if (!t.sea && G.darkness() > 0.75) { t.camp = true; return; }                // walkers sleep at night, sailors take turns
     t.camp = false; if (!t.sea && G.steepAt) v *= G.steepAt(t);                  // bare rock has to be climbed
     if (!t.sea && G.tripRide) v *= G.tripRide(t);                              // on horseback: js/29-herds.js
@@ -179,13 +179,12 @@
     v *= n;
     while (v > 0 && l) {
       if (t.i * 2 + 3 >= l.pts.length + 0) { t.leg++; t.i = 0; l = t.legs[t.leg]; if (!l) { reach(t); return; } if (t.sea && !l.sea) landed(t); t.sea = l.sea; continue; }
-      nx = l.pts[t.i * 2 + 2]; ny = l.pts[t.i * 2 + 3]; dx = P.dx(t.x, nx); dy = ny - t.y; d = Math.sqrt(dx * dx + dy * dy); x0 = n > 1 ? Math.min(v, 10) : v;          // in small pieces, or they would run past what there is to see
+      nx = l.pts[t.i * 2 + 2]; ny = l.pts[t.i * 2 + 3]; dx = P.dx(t.x, nx); dy = ny - t.y; d = Math.sqrt(dx * dx + dy * dy); x0 = Math.min(v, 10);          // in small pieces, or they would run past what there is to see
       if (Math.abs(dx) > 0.5) t.face = dx < 0 ? -1 : 1;
       t.up = Math.abs(dy) > Math.abs(dx) * 1.4 ? (dy < 0 ? -1 : 1) : 0;
-      if (d <= x0) { t.x = nx; t.y = ny; t.i++; v -= d; y0 = d; if (!t.sea && G.wentTo) G.wentTo(t, l.pts[t.i * 2 - 2], l.pts[t.i * 2 - 1], nx, ny); } else { t.x = P.wrap(t.x + dx / d * x0); t.y += dy / d * x0; v -= x0; y0 = x0; if (n === 1) v = 0; }
-      if (n > 1 && (t.seen = (t.seen || 0) + y0) >= 10) { t.seen = 0; look(t); }
+      if (d <= x0) { t.x = nx; t.y = ny; t.i++; v -= d; y0 = d; if (!t.sea && G.wentTo) G.wentTo(t, l.pts[t.i * 2 - 2], l.pts[t.i * 2 - 1], nx, ny); } else { t.x = P.wrap(t.x + dx / d * x0); t.y += dy / d * x0; v -= x0; y0 = x0; }
+      if ((t.seen = Math.round(((t.seen || 0) + y0) * 100) / 100) >= 10) { t.seen = 0; look(t); }
     }
-    if (n === 1 && (G.S.tick + t.id) % 30 === 0) look(t);
   }
   function look(t) { P.discover(t.x, t.y, t.sea ? 30 : 20 + (G.knows(G.town(t.home), 'lens') ? 6 : 0)); notice(t); }
   function landed(t) { t.anchor = { x: t.x, y: t.y }; if (t.why === 'explore') G.emit('voyage', { ship: t, what: 'land' }); }
@@ -320,7 +319,7 @@
     if (away(town, 'explore').length || !G.knows(town, 'basket') && !G.knows(town, 'water_skin')) return;
     crew = wanderers(town, G.chance(0.6) ? 2 : 1); if (!crew.length) return;
     far = inTown(town, function () { return G.folk().length; });                 // the more of them there are, the farther somebody goes to look for a place
-    d = (80 + 38 * G.eraOf(town).id + 5 * G.levelIn(town, 'travel') + G.clamp(far - 14, 0, 26) * 15) * G.range(0.7, 1.25);
+    d = (80 + 38 * G.eraOf(town).id + 5 * G.levelIn(town, 'travel') + G.clamp(far - 14, 0, 26) * 15) * G.range(0.7, 1.25) * 3;
     if (ship && ship.k === 'ship' && ship.state !== 1 && G.chance(0.6)) {       // out to sea, until there is land again
       crew = wanderers(town, 3); a = G.rnd() * 6.2832;
       for (i = 0; i < 14; i++, a += 0.45) {
@@ -515,7 +514,7 @@
       if (G.chance(0.5)) { swap = a; a = b; b = swap; }
       crew = wanderers(a, G.chance(0.4) ? 2 : 1); if (!crew.length || inTown(a, function () { return G.ownFolk().length; }) < 6) continue;
       c = campOf(b); road = route(a, c.x, c.y, 2600); if (!road) { if (tie) tie.next = S.tick + C.DAY * 12; continue; }
-      if (tie) tie.next = S.tick + Math.round((C.DAY * G.range(6, 11) + road.len / 60 * C.DAY * 0.5) / Math.pow(many(), 0.7));
+      if (tie) tie.next = S.tick + Math.round((C.DAY * G.range(6, 11) + road.len / P.STEP * C.DAY) / Math.pow(many(), 0.7));
       if (tie && G.nearer) tie.next = S.tick + Math.round((tie.next - S.tick) * G.nearer(a, b));       // one country, or friends for good
       start({ why: 'trade', town: a, to: b.id, crew: crew, road: road, cargo: goods(a, b) });
       return;

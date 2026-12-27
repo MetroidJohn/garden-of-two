@@ -25,7 +25,7 @@
     s = s.replace(/\{(\w+)\}/g, function (m, k) { var v = w[k] === undefined ? w[k.charAt(0).toLowerCase() + k.slice(1)] : w[k]; return v === undefined || v === null ? '' : /^[A-Z]/.test(k) ? G.cap(String(v)) : v; });
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
-  function say(p, icon, n, text, kind) { p.say = { icon: icon, until: G.S.tick + n, kind: kind || (text ? 'say' : 'think'), text: text || '' }; }
+  function say(p, icon, n, text, kind) { p.say = { icon: icon, until: G.soon(n), kind: kind || (text ? 'say' : 'think'), text: text || '' }; }
   function face(p, x, y) { var dx = G.dx(p.x, x), dy = y - p.y; p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : (dy < 0 ? 1 : 0); }
   function up(p, k, n) { p.need[k] = G.clamp(p.need[k] + n, 4, 100); }
   function go(x, y, near) { return ['go', Math.floor(x), Math.floor(y), 1, 1, near || 0]; }
@@ -96,7 +96,7 @@
     for (i = 0; i < l.length; i++) {
       q = l[i]; dy = q.y - p.y; if (dy > 1.8 || dy < -1.8 || q === p || q.in) continue; dx = G.dx(p.x, q.x); if (dx > 1.8 || dx < -1.8) continue;
       d = dx * vx + dy * vy; if (d < -0.05 || Math.abs(dx * vy - dy * vx) > 0.45 || (q.x - (q.px === undefined ? q.x : q.px)) * vx + (q.y - (q.py === undefined ? q.y : q.py)) * vy > 0.05 && (d > 0.3 || p.id < q.id)) continue;
-      r.room = G.S.tick + 12; for (j = r.i; j <= r.i + 2; j += 2) { x = r.r[j]; y = r.r[j + 1]; r.s[j] = G.clamp(r.s[j] - vy * 0.34, x + 0.12, x + 0.88); r.s[j + 1] = G.clamp(r.s[j + 1] + vx * 0.34, y + 0.12, y + 0.88); } return;
+      r.room = G.soon(12); for (j = r.i; j <= r.i + 2; j += 2) { x = r.r[j]; y = r.r[j + 1]; r.s[j] = G.clamp(r.s[j] - vy * 0.34, x + 0.12, x + 0.88); r.s[j + 1] = G.clamp(r.s[j + 1] + vx * 0.34, y + 0.12, y + 0.88); } return;
     }
   }
 
@@ -116,11 +116,11 @@
     var now = G.S.tick, h, k, o;
     h = a.halt; if (!lived()) { if (h) a.halt = undefined; r.m = 1; return 1; }
     if (h) { if (now < h.t) { stand(p, h); return 0; } a.halt = undefined; if (over(p, a, h)) return 0; }
-    if (!r.s) { r.wake = now + 40; r.m = 1; return 1; }
-    r.wake = now + 5; if (r.n++ === 0) { plan(p, a, r); if (p.act !== a) return 0; r.m = r.pace = tempo(p, a); } else if (r.n % 5 === 0) r.pace = tempo(p, a);
+    if (!r.s) { r.wake = G.soon(40); r.m = 1; return 1; }
+    r.wake = G.soon(5); if (r.n++ === 0) { plan(p, a, r); if (p.act !== a) return 0; r.m = r.pace = tempo(p, a); } else if (r.n % 5 === 0) r.pace = tempo(p, a);
     if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G.sideways(p); if (o) { r.wake = -1; turnAside(p, a, o); return 0; } }
     passing(p, r); if (r.n % 2 && strays(p, a)) return 0;
-    if (r.kid) { k = (now + p.id * 17) % 50; r.m = r.pace * (k < 18 ? 1.4 : 0.95); if (k >= 18 && k < 23 && r.i > 4 && r.i < r.r.length - 6 && r.k !== now) { a.halt = { k: 'back', s: now, t: now + 6 }; r.k = now; r.wake = -1; p.dir ^= 1; stand(p, a.halt); return 0; } } else r.m = r.pace;          // ahead, and back to see where everybody is
+    if (r.kid) { k = (G.beat() + p.id * 17) % 50; r.m = r.pace * (k < 18 ? 1.4 : 0.95); if (k >= 18 && k < 23 && r.i > 4 && r.i < r.r.length - 6 && r.k !== now) { a.halt = { k: 'back', s: now, t: G.soon(6) }; r.k = now; r.wake = -1; p.dir ^= 1; stand(p, a.halt); return 0; } } else r.m = r.pace;          // ahead, and back to see where everybody is
     return r.m;
   };
 
@@ -172,10 +172,10 @@
     var S = G.S, i, q; a.side = (a.side || 0) + 1;
     if (o.k === 'nearer') { q = a; i = a.i; G.release(p); q.node = o.node.id; q.steps[i] = ['go', o.node.x, o.node.y, 1, 1, 1]; q.steps[i + 1][1] = o.node.id; p.act = q; say(p, q.gain.id, 16); return; }          // this one will do
     if (o.steps) { a.steps.splice.apply(a.steps, [a.i, 0].concat(o.steps)); a.n = 0; a.turn = o.w; return; }
-    a.halt = { k: o.k, s: S.tick, t: S.tick + o.n, w: o.w }; if (o.x !== undefined) { a.halt.x = Math.round(o.x * 10) / 10; a.halt.y = Math.round(o.y * 10) / 10; } if (o.who) a.halt.who = o.who;
+    a.halt = { k: o.k, s: S.tick, t: G.soon(o.n), w: o.w }; if (o.x !== undefined) { a.halt.x = Math.round(o.x * 10) / 10; a.halt.y = Math.round(o.y * 10) / 10; } if (o.who) a.halt.who = o.who;
     if (MOMENT[o.k][3]) say(p, MOMENT[o.k][3], Math.min(28, o.n)); if (o.k === 'wave' && (q = person(o.who))) { face(q, p.x, p.y); if (!q.say) say(q, 'ui_heart', 14); } stand(p, a.halt);
   }
-  function stand(p, h) { var n = G.S.tick - h.s; p.tool = null; p.pose = MOMENT[h.k] ? MOMENT[h.k][2] : 'stand'; if (h.k === 'back') return; if (h.k === 'blank') p.dir = [0, 2, 0, 3][(n >> 3) & 3]; else if (h.k === 'shoe' || h.k === 'thorn') p.dir = 0; else if (h.x !== undefined) face(p, h.x, h.y); }
+  function stand(p, h) { var n = G.moments(h.s); p.tool = null; p.pose = MOMENT[h.k] ? MOMENT[h.k][2] : 'stand'; if (h.k === 'back') return; if (h.k === 'blank') p.dir = [0, 2, 0, 3][(n >> 3) & 3]; else if (h.k === 'shoe' || h.k === 'thorn') p.dir = 0; else if (h.x !== undefined) face(p, h.x, h.y); }
   /* The moment is over. Now and then somebody who could not remember goes and does something else. */
   function over(p, a, h) {
     var q; up(p, 'joy', (MOMENT[h.k] || NONE)[4] || 0); if (h.k === 'breath') up(p, 'rest', 2); if (h.k === 'wave' && (q = person(h.who))) { up(p, 'company', 7); up(q, 'company', 7); G.bond(p, q, 0.8); }
@@ -328,8 +328,8 @@
   /* Asked for every person at every tick, so most of them have to be done with after one look: only those who are lost, look for somebody or carry a flower are in `odd`. */
   var odd = new Set(), steps = new Map();
   G.live = function (p) {
-    var id = p.id, l, q, n, now; if (!odd.has(id)) { live(p); if ((G.S.tick + id) % 14 === 0) { if (astray(p) || p.seek || p.posy) odd.add(id); else if (lived() && !p.in && !p.at && p.pose !== 'sleep' && p.x === p.px && p.y === p.py) elbows(p); } return; }
-    l = p.lost; n = p.need; now = G.S.tick;
+    var id = p.id, l, q, n, now; if (!odd.has(id)) { live(p); if ((G.beat() + id) % 14 === 0) { if (astray(p) || p.seek || p.posy) odd.add(id); else if (lived() && !p.in && !p.at && p.pose !== 'sleep' && p.x === p.px && p.y === p.py) elbows(p); } return; }
+    l = p.lost; n = p.need; now = G.beat();
     if (l && l.why && l.on) { q = person(l.on); if (!lived()) end(p); else if (!q || q.at || q.in || q.town !== p.town || !q.seek || q.seek.on !== p.id || q.pose === 'sleep') { down(p); G.release(p); } else { G.feel(p); keep(n); p.pose = 'sit'; return; } }
     live(p);
     if (l && l.why && p.lost === l) { l.went = Math.round((l.went + G.dist(p.px, p.py, p.x, p.y)) * 10) / 10; keep(n); if ((now + p.id) % 10 === 0 && lived() && !p.at && (l.st === 'sure' || l.st === 'doubt')) missed(p); }
@@ -417,7 +417,7 @@
       if (!t.wrong && !t.word && /^(explore|trade)$/.test(t.why) && l.len > 70 && G.chance(0.12 / (1 + 0.25 * (G.signsOf ? G.signsOf(G.town(t.home)).length : 0)) * (t.crew.map(person).some(function (q) { return q && wayThing(q); }) ? 0.3 : 1))) {
         for (n = 0; n < 6 && !t.wrong; n++) { j = 2 * G.int(1, p.length / 2 - 1); if (gate(p[j - 2], p[j - 1], p[j], p[j + 1])) continue; dx = P.dx(p[j - 2], p[j]); dy = p[j + 1] - p[j - 1]; d = Math.sqrt(dx * dx + dy * dy) || 1; side = G.chance(0.5) ? 1 : -1; k = G.range(50, 120); x = P.wrap(p[j - 2] + dx * 0.6 - dy / d * k * side); y = p[j - 1] + dy * 0.6 + dx / d * k * side; if (dry(x, y) && clear(p[j - 2], p[j - 1], x, y) && clear(x, y, p[j], p[j + 1])) { p = p.slice(0, j).concat([x, y], p.slice(j)); t.wrong = { x: x, y: y }; } }
       }
-      l = bent({ pts: p }, 16); if (t.wrong && !t.wrong.late) t.wrong.late = Math.max(1, Math.round((l.len - t.legs[i].len) / 62)); t.legs[i] = l;
+      l = bent({ pts: p }, 16); if (t.wrong && !t.wrong.late) t.wrong.late = Math.max(1, Math.round((l.len - t.legs[i].len) / G.P.STEP)); t.legs[i] = l;
     }
     t.len = Math.round(t.legs.reduce(function (n, l) { return n + l.len; }, 0));
   });

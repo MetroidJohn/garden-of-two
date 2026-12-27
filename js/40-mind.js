@@ -190,11 +190,12 @@
     return (a < 12 ? 0.6 : a < 18 ? 0.85 : a < 60 ? 1 : 0.75) * (p.sick ? 0.5 : 1) * (p.need.food < 15 || p.need.rest < 12 ? 0.7 : 1);
   }
   /* Practice. In a year that is lived day by day there is much more of it, and each time counts for less. */
-  function skillUp(p, k, n) { p.skill[k] = Math.min(100, (p.skill[k] || 0) + (100 - (p.skill[k] || 0)) * 0.012 * (n || 1) * Math.max(0.05, G.share()) * (G.law && p.trade === k && G.law('trades') ? 1.35 : 1) * (G.custom && G.custom('teach') ? 1.15 : 1)); }
+  function skillUp(p, k, n) { p.skill[k] = Math.min(100, (p.skill[k] || 0) + (100 - (p.skill[k] || 0)) * 0.012 * (n || 1) * (G.living > 1 ? 0.35 : 1) * Math.max(0.05, G.share()) * (G.law && p.trade === k && G.law('trades') ? 1.35 : 1) * (G.custom && G.custom('teach') ? 1.15 : 1)); }
   function speed(p, domain, skill) { return (1 + 0.05 * (G.levelOf ? G.levelOf(p, domain) : G.level(domain))) * (0.75 + (p.skill[skill] || 0) * 0.008) * vigor(p) * (G.rulePace ? G.rulePace(domain) : 1) * (domain !== 'craft' || !G.law ? 1 : G.law('own') ? 1.12 : G.law('common') ? 0.94 : 1) * (G.jobSpeed ? G.jobSpeed(p, skill) : 1); }
-  function bother(p, want, n) { if (n > 0 && G.age(p) >= 10) p.bother[want] = Math.min(100, (p.bother[want] || 0) + n); }
+  /* On a long day they walk, carry and work more often than on a short one, and are not worse off for it: each time counts for less. G.living: js/50-sim.js. */
+  function bother(p, want, n) { if (n > 0 && G.age(p) >= 10) p.bother[want] = Math.min(100, (p.bother[want] || 0) + (G.living > 1 ? n * 0.3 : n)); }
   G.bother = bother;
-  function say(p, icon, ticks, kind) { p.say = { icon: icon, until: G.S.tick + ticks, kind: kind || 'say' }; }
+  function say(p, icon, ticks, kind) { p.say = { icon: icon, until: G.soon(ticks), kind: kind || 'say' }; }
   function near(p, x, y, r) { return Math.abs(G.dx(p.x, x)) <= r && Math.abs(p.y - y) <= r; }
   function camp() { return G.S.map.camp; }
   function pile() { return G.built('stock')[0]; }
@@ -207,7 +208,7 @@
     a = 1 + 0.025 * G.level('joy'); b = G.law && G.law('word') ? 0.94 : 1; c = G.rulePace ? G.rulePace('joy') : 1; return (R.dull = { levels: R.levels, laws: l, n: n, kind: k, awake: 0.05 / a * b * c, asleep: 0.006 / a * b * c });
   }
   G.feel = function (p) {
-    var S = G.S, n = p.need, asleep = p.pose === 'sleep', k = asleep ? 0.4 : 1, a;
+    var S = G.S, n = p.need, asleep = p.pose === 'sleep', k = asleep ? 0.4 : 1, a; if (S.tick % 1) return;          // nobody gets hungrier between two ticks of the clock, however many steps they take
     n.food = Math.max(0, n.food - 0.082 * k);
     n.water = Math.max(0, n.water - (G.thirst ? G.thirst(p) : known('water_skin') ? 0.075 : 0.1) * k);
     if (!asleep) n.rest = Math.max(0, n.rest - 0.15);
@@ -243,7 +244,7 @@
   var FORAGE = ['fruit', 'berry', 'nut', 'mushroom', 'root', 'egg'], PLACES3 = ['body', 'feet', 'head'], PENS = ['pen', 'fish_trap'], TRAPS = ['fish_trap'], LAID_IN = [['stone', 4], ['stick', 8], ['fiber', 3], ['clay', 3], ['log', 3], ['flint', 2], ['reed', 3]];
   function board() {
     var S = G.S;
-    if (R.board && S.tick - R.boardAt < 14) return R.board;
+    if (R.board && G.moments(R.boardAt) < 14) return R.board;
     R.boardAt = S.tick;
     fillProjects();
     var stock = S.stock, used = new Map(), soon = coming(), gather = {}, jobs = [], makes = {}, tooled = new Map(), held = G.inUse ? G.inUse(T) : {}, here = folk(), own = G.ownFolk(), pop = own.length, grown = 0, season = G.date().season, i, k, n, id, it, l, b;
@@ -432,7 +433,7 @@
 
   /* ------------------------------------------------------------ choosing what to do next */
   G.choose = function (p) {
-    var S = G.S, n = p.need, t = G.date().t, a = G.age(p), st = G.stage(p), night = t >= C.NIGHT || t < 14, evening = t >= C.DUSK && !night, opts = [], i, act;
+    var S = G.S, n = p.need, t = G.date().t, a = G.age(p), st = G.stage(p), night = t >= C.NIGHT || t < 14, evening = t >= C.DUSK && !night, opts = [], i, act, idle = false;
     function opt(score, fn) { opts.push([score + G.rnd() * 9, fn]); }
     function helping(q) {
       if (q.need.food < 60 && G.stage(q) === 'baby' && !taken('care', q.id)) opt((p.kids.indexOf(q.id) >= 0 ? 78 : G.law && G.law('many') ? 70 : 40) - q.need.food * 0.2, function () { return actCare(p, q); });
@@ -493,7 +494,10 @@
     var beast = G.herdUrge && a >= 5 ? G.herdUrge(p, evening, night) : null; if (beast) opt(beast.u, beast.act);          // somebody sits with the wild ones, or goes out with a dog: js/29-herds.js
     var thing = G.thingUrge ? G.thingUrge(p, evening, night) : null; if (thing) opt(thing.u, thing.act);          // a pond to look after, a ring to step into, ice to fall on: js/50-things.js
     opts.sort(function (x, y) { return y[0] - x[0]; });
-    for (i = 0; i < opts.length; i++) { act = opts[i][1](p); if (act) return act; }
+    for (i = 0; i < opts.length; i++) {
+      if (opts[i][0] < 32 && !idle && G.spare) { idle = true; act = G.spare(p, evening, night); if (act) return act; }          // nothing presses, and the work is done: js/46-spare.js
+      act = opts[i][1](p); if (act) return act;
+    }
     return actIdle(p);
   };
 
@@ -501,7 +505,7 @@
   function toBuild(b, nearBy) { return ['go', b.x, b.y, b.w, b.h, nearBy === undefined ? 1 : nearBy]; }
   function toPile() { var b = pile(); return b ? toBuild(b) : ['go', camp().x, camp().y, 1, 1, 1]; }
   /* What people know how to do, for other files. */
-  G.acts = { make: A, toBuild: toBuild, toPile: toPile, spot: spotNear, goSpot: goSpot, free: freeToTalk, eat: actEat, drink: actDrink, nap: actNap, sleep: actSleep, warm: actWarm, fireside: actFireside, stars: actStars, fun: actFun, play: actPlay, care: actCare, heal: actHeal, grieve: actGrieve, dress: actDress, job: function (p, j) { return (JOB[j.k] || G.digJob)(p, j); } };
+  G.acts = { make: A, toBuild: toBuild, toPile: toPile, spot: spotNear, goSpot: goSpot, free: freeToTalk, eat: actEat, drink: actDrink, nap: actNap, sleep: actSleep, warm: actWarm, fireside: actFireside, stars: actStars, talk: actTalk, fun: actFun, play: actPlay, care: actCare, heal: actHeal, grieve: actGrieve, dress: actDress, job: function (p, j) { return (JOB[j.k] || G.digJob)(p, j); } };
   /* A free tile within r of a place, to stand, sit or dance. */
   function spotNear(x, y, r, tries) {
     for (var i = 0; i < (tries || 14); i++) {
@@ -868,7 +872,7 @@
       var q = person(s[1]), t = a.talk, i = Math.floor(a.n / LINE), w;
       p.pose = 'talk';
       if (!q || !t || !t.lines.length) return ++a.n >= 26 ? 1 : 0;
-      if (a.n % LINE === 0 && t.lines[i]) { w = i % 2 ? q : p; w.say = { icon: i % 2 ? 'ui_talk' : topicPic(t, w), text: t.lines[i], until: G.S.tick + LINE - 2, kind: 'say' }; }
+      if (a.n % LINE === 0 && t.lines[i]) { w = i % 2 ? q : p; w.say = { icon: i % 2 ? 'ui_talk' : topicPic(t, w), text: t.lines[i], until: G.soon(LINE - 2), kind: 'say' }; }
       return ++a.n >= t.lines.length * LINE ? 1 : 0;
     },
     hold: function (p, a, s) { p.pose = 'think'; p.tool = s[2]; return ++a.n >= s[1] ? 1 : 0; },
@@ -882,19 +886,19 @@
     },
     /* Speaking to the others, listening, sitting in the circle, putting a pebble in a jar, or simply not getting up. */
     attend: function (p, a, s) {
-      var m = G.meeting(s[1]), g; if (!m || G.S.tick > m.until) return 1; a.n++;
+      var m = G.meeting(s[1]), g, long = s[3] * G.steps(); if (!m || G.S.tick > m.until) return 1; a.n++;          // long: a speech and a circle last as long as the clock says, not as long as somebody's steps
       if (s[2] === 'speak') { p.pose = 'talk'; p.dir = 0; g = G.sideOf(p); if (a.n % 46 === 2) say(p, g ? g.symbol : 'ui_speech', 40); return G.S.tick >= m.until - 6 ? 1 : 0; }
       if (s[2] === 'shout') { p.pose = (a.n + p.id * 9) % 38 < 25 ? 'talk' : 'stand'; face(p, m.x, m.y); g = G.sideOf(p); if ((a.n + p.id * 9) % 38 === 4) say(p, g ? g.symbol : 'ui_speech', 24); if (a.n === 20 && G.atMeeting) G.atMeeting(p, m.id); return a.n >= s[3] ? 1 : 0; }
       if (s[2] === 'count') { p.pose = 'work'; if (a.n === 8) G.fx('chip', p.x, p.y - 0.4, 'stone'); return a.n >= s[3] ? 1 : 0; }
       p.pose = 'sit'; face(p, m.x, m.y); if (a.n === 20 && G.atMeeting) G.atMeeting(p, m.id);                // whoever has sat down for a while has been there
-      return a.n >= s[3] || p.need.food < 14 || p.need.water < 14 ? 1 : 0;
+      return a.n >= long || p.need.food < 14 || p.need.water < 14 ? 1 : 0;
     },
-    rite: function (p, a, s) { p.pose = s[1] === 'dance' || (s[1] === 'walk' && a.n % 30 < 15) ? 'dance' : 'sit'; if (a.n % 24 === p.id % 24) G.fx(s[1] === 'dance' ? 'note' : 'star', p.x, p.y - 1); return ++a.n >= s[2] ? 1 : 0; },
+    rite: function (p, a, s) { p.pose = s[1] === 'dance' || (s[1] === 'walk' && a.n % 30 < 15) ? 'dance' : 'sit'; if (a.n % 24 === p.id % 24) G.fx(s[1] === 'dance' ? 'note' : 'star', p.x, p.y - 1); return ++a.n >= s[2] * Math.min(4, G.steps()) ? 1 : 0; },
     /* js/49-war.js knows whom they face and what they hold; this only walks them there. */
     fight: function (p, a) { return G.clash(p, a, function (q, d) { if (a.n % (d > 12 ? 30 : 12) === 1) X.paths[p.id] = null; walk(p, a, Math.floor(q.x), Math.floor(q.y), 1, 1, 1); }); },
     /* Standing there and looking at a fight, until it is over or until a certain tick. */
     watch: function (p, a, s) { var t = G.trip(s[1]), f = t && t.fight, q = f && !f.over && person(f.a.indexOf(p.id) >= 0 ? f.d[0] : f.a[0]); p.pose = 'stand'; if (q) face(p, q.x, q.y); return !f || f.over || (s[2] && G.S.tick >= s[2]) ? 1 : 0; },
-    hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.S.tick >= t.fight.over + p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
+    hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.moments(t.fight.over) >= p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
     splash: function (p, a, s) { p.pose = 'dance'; if (a.n % 10 === 0) G.fx('splash', p.x, p.y); return ++a.n >= s[1] ? 1 : 0; },
     woe: function (p, a, s) { return G.woeStep ? G.woeStep(p, a, s) : 1; },
     war: function (p, a, s) { return G.warStep ? G.warStep(p, a, s) : 1; },                                             // to the stores for a weapon, waiting for the others, and all of it back again: js/49-warpath.js
@@ -902,12 +906,12 @@
     whisper: function (p, a, s) { return G.hintStep ? G.hintStep(p, a, s) : 1; },
     herd: function (p, a, s) { return G.herdStep ? G.herdStep(p, a, s) : 1; },                                       // sitting still with a hand full of grain: js/29-herds.js
     way: function (p, a, s) { return G.wayStep ? G.wayStep(p, a, s) : 1; },                                            // things on the way, and being lost: js/47-ways.js
-    nap: function (p, a, s) { p.pose = 'sleep'; p.tool = null; p.need.rest = Math.min(100, p.need.rest + 0.5); if (++a.n < s[1] && p.need.food > 12 && p.need.water > 12 && G.date().t < C.NIGHT) return 0; p.pose = 'stand'; p.need.joy = Math.min(100, p.need.joy + 3); return 1; },
+    nap: function (p, a, s) { p.pose = 'sleep'; p.tool = null; p.need.rest = Math.min(100, p.need.rest + 0.5 / G.steps()); a.n += 1 / G.steps(); if (a.n < s[1] && p.need.food > 12 && p.need.water > 12 && G.date().t < C.NIGHT) return 0; p.pose = 'stand'; p.need.joy = Math.min(100, p.need.joy + 3); return 1; },
     sleep: function (p, a) {
       var b = buildById(p.in), it = b && G.item(b.k), bed = (it && it.rest) || 0, t = G.date().t, day = t >= C.DAWN + (p.id % 9) * 2 && t < C.NIGHT;
       p.pose = 'sleep'; p.tool = null;
+      if (a.n === 0) a.label = p.sick ? 'Resting, not well' : 'Asleep'; a.n += 1 / G.steps(); if (G.S.tick % 1) return 0;          // a night is as long as the clock says, however many steps fit into it
       p.need.rest = Math.min(100, p.need.rest + 0.62 + bed * 0.07 + G.level('rest') * 0.02 + (G.law && G.law('quiet') ? 0.1 : 0) + (G.custom && G.custom('wake') ? 0.08 : 0));
-      if (a.n++ === 0) a.label = p.sick ? 'Resting, not well' : 'Asleep';
       if (p.need.food < 6 || p.need.water < 6) { wake(p, bed); return 1; }
       if ((day && (p.need.rest > 62 || t > 74 + (p.id * 13 + G.date().days * 7) % 64)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN + (p.id * 5 + G.date().days * 3) % 23 * 2)) { if (p.sick && a.n < 260) return 0; wake(p, bed); return 1; }
       return 0;
@@ -1049,6 +1053,7 @@
       return 1;
     },
     goal: function (p, a, s) { return G.goalDo ? G.goalDo(p, a, s) : 1; },
+    spare: function (p, a, s) { return G.spareDo ? G.spareDo(p, a, s) : 1; },
     whisper: function (p, a, s) { return G.hintDo ? G.hintDo(p, a, s) : 1; },
     trade: function (p, a, s) { return G.tradeDo ? G.tradeDo(p, a, s) : 1; },
     herd: function (p, a, s) { return G.herdDo ? G.herdDo(p, a, s) : 1; },

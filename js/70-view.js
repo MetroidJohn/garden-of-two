@@ -1338,7 +1338,7 @@
 
   /* How strongly it rains, snows or clouds over now, easing from one to the other. */
   function readSky(alpha) {
-    var C = G.C, tick = G.S.tick - 1 + alpha, d = Math.floor(tick / C.DAY), kind = G.S.sky ? G.S.sky.kind : 'clear', k = Math.min(1, clock.dt / 1400);
+    var C = G.C, tick = G.S.tick - (1 - alpha) / G.steps(), d = Math.floor(tick / C.DAY), kind = G.S.sky ? G.S.sky.kind : 'clear', k = Math.min(1, clock.dt / 1400);
     sky.t = tick - d * C.DAY; sky.season = G.lookSeason && M ? G.lookSeason(Math.max(0, Math.floor(tick)), G.P.wrap(cam.x + originX()), cam.y + originY()) : G.date(Math.max(0, Math.floor(tick))).season; sky.dark = G.darkness(tick);
     if (V.air && M) kind = V.air.read(G.P.wrap(cam.x + originX()), cam.y + originY(), clock.dt);       // js/73-weather-view.js
     if (speed() >= 30) sky.dark = Math.min(sky.dark, 0.5);          // days fly by here: a soft dusk, not a flashing light

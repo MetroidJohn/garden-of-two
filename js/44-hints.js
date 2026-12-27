@@ -258,7 +258,7 @@
   var POSE = { look: 'stand', wave: 'dance', dance: 'dance', sing: 'dance', sit: 'sit', think: 'think', talk: 'talk', work: 'work', search: 'work', eat: 'eat', flower: 'talk', anger: 'talk', take: 'work' }, SIGN = { look: 'ui_star', wave: 'ui_star', sing: 'ui_heart', think: 'ui_idea', flower: 'flower', anger: 'ui_fist', talk: 'ui_talk', sit: 'ui_star' };
   G.hintStep = function (p, a, s) {
     var k = s[1], h = p.hint || {}, q; p.pose = POSE[k] || 'stand'; p.tool = null; if (k === 'look' || k === 'wave') p.dir = 0; a.n++;
-    if (a.n === 1) { q = p.dream && p.dream.reply; q = q && /\u201c([^\u201d]+)\u201d/.exec(q); p.say = { icon: SIGN[k] || 'ui_talk', until: G.S.tick + Math.min(60, s[2]), kind: k === 'think' ? 'think' : 'say', text: k === 'look' && q ? q[1] : k === 'wave' && a.type === 'whisper' && h.k === 'hello' ? 'Hello up there.' : '' }; }
+    if (a.n === 1) { q = p.dream && p.dream.reply; q = q && /\u201c([^\u201d]+)\u201d/.exec(q); p.say = { icon: SIGN[k] || 'ui_talk', until: G.soon(Math.min(60, s[2])), kind: k === 'think' ? 'think' : 'say', text: k === 'look' && q ? q[1] : k === 'wave' && a.type === 'whisper' && h.k === 'hello' ? 'Hello up there.' : '' }; }
     if ((k === 'sing' || k === 'dance') && a.n % 14 === 5) G.fx('note', p.x, p.y - 1.2); if (k === 'wave' && a.n % 12 === 6) G.fx('star', p.x, p.y - 1.6);
     if (k === 'take' && a.n === 6 && h.item && G.takeGear) G.takeGear(p, h.item);
     return a.n >= s[2] ? 1 : 0;

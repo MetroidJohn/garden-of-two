@@ -48,6 +48,16 @@ G.back = function (years) {                                           // the liv
   while (i && to < c[i][1]) i--;
   return Math.round((c[i][0] + (to - c[i][1]) / c[i][2]) * G.C.DAY);
 };
+/* ---- how long a day is ----
+   People walk, work and talk in steps, ten of them in a second at normal speed. The day has C.DAY ticks, and while days are lived one after the other, C.STEPS steps fit into each of them: the clock then moves on by
+   a part of a tick with every step (S.tick is no whole number in between), and whatever looks at the clock at whole ticks happens as often in a day as ever. With 8 steps a day takes six and a half minutes, and
+   people get done in it what they have to do. While years fly by, and on a journey to another year, one step is one tick. The tests live with one step a tick, unless they say otherwise; js/99-main.js sets it for
+   whoever plays. */
+G.C.STEPS = 1;
+G.steps = function () { var S = G.S; return !S || S.flow > 2 || S.brisk ? 1 : G.C.STEPS; };
+G.soon = function (n) { return G.S.tick + n / G.steps(); };                        // the moment in n steps: for whatever a person watches happen, such as how long words hang in the air
+G.moments = function (since) { return (G.S.tick - since) * G.steps(); };           // how many steps ago that was
+G.beat = function () { return Math.round(G.S.tick * G.steps()); };                 // the steps counted, a whole number: for whatever happens every so many steps
 /* What a new day brings: how many days of the calendar have passed since yesterday, which share of a leap that is, and what turned with it. */
 var today = { day: -1, S: null };
 G.today = function () {

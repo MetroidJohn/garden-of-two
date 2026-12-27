@@ -40,7 +40,7 @@
   /* ================================================================ the swarm */
   var cloud = { type: 'prop' };
   function swarm(life) {
-    var s = town.nature && town.nature.swarm, now = G.S.tick - 1 + mod(sky.t || 0, 1), x, y, i, a, r, u, to, hung, m; if (!s || s.held || now < s.at - 34 || now > s.until + 46) return;
+    var s = town.nature && town.nature.swarm, now = G.S.tick - (1 - mod(sky.t || 0, 1)) / G.steps(), x, y, i, a, r, u, to, hung, m; if (!s || s.held || now < s.at - 34 || now > s.until + 46) return;
     hung = { x: (s.x + 0.5) * T + 5, y: (s.y + 1) * T - 24 }; m = 26;
     if (now < s.at) { u = (now - s.at + 34) / 34; x = (s.fx + 0.5) * T + (hung.x - (s.fx + 0.5) * T) * u; y = (s.fy + 1) * T - 14 + (hung.y - (s.fy + 1) * T + 14) * u - Math.sin(u * Math.PI) * 18; r = 13; m = 46; }
     else if (now > s.until) { to = s.to && (G.byId(town.nodes, s.to) || G.byId(G.S.builds, s.to)); u = (now - s.until) / 46; x = hung.x + (to ? ((to.x + 0.5) * T - hung.x) * u : u * 260); y = hung.y + (to ? ((to.y + 1) * T - 14 - hung.y) * u : -u * 130) - Math.sin(u * Math.PI) * 20; r = 13; m = 46; }

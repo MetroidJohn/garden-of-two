@@ -64,8 +64,9 @@
 
   /* ------------------------------------------------------------ one tick */
   G.tick = function () {
-    var S = G.S, M = G.mine, i, j, list, t, town, p;                          // M: only some of the towns, while others live on other cores: js/50-together.js
-    S.tick++;
+    var S = G.S, M = G.mine, i, j, list, t, town, p, n = G.steps();              // M: only some of the towns, while others live on other cores: js/50-together.js
+    if (n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1) { S.tick += 1 / n; between(); return; }          // one more step, and the clock has not struck yet: js/00-core.js
+    S.tick = Math.floor(S.tick) + 1;
     t = S.tick % C.DAY;
     if (t === 0) G.turnPage();
     if (G.skyTick && G.owns()) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
@@ -82,7 +83,7 @@
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
       G.enterTown(town); G.animalsTick();
       if (t === C.DUSK - 14) feedFires();
-      for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); }
+      G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); } G.living = 0;
       if (S.tick % 60 === 30) pileUp();
       if (M && M.end) M.end(town);
     }
@@ -92,6 +93,21 @@
     if (G.minesTick) G.minesTick();                                            // who is down there: js/41-digging.js
     G.enterTown(G.town(G.focus));
   };
+
+  /* A step between two ticks of the clock: feet, hands, words, animals, bands, blows and whoever is on the road go on. Nothing grows, nothing is decided for a town, and nobody gets hungrier. */
+  function between() {
+    var S = G.S, M = G.mine, list = S.people, i, j, town, p;
+    if (G.voyages) G.voyages();
+    if (G.fraysTick && S.frays && S.frays.length) G.fraysTick();
+    if (G.woeSteps && S.woe && S.woe.length) G.woeSteps();
+    G.living = G.steps();
+    for (j = 0; j < S.towns.length; j++) {
+      town = S.towns[j]; if (M && !M.towns[town.id]) continue;
+      G.enterTown(town); G.animalsTick(); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) G.live(p); }
+    }
+    G.living = 0; G.enterTown(G.town(G.focus));
+  }
+  G.living = 0;                                                                  // while people live a step: how many of them there are to a tick, otherwise 0
 
   /* ------------------------------------------------------------ once a day, in the small hours */
   /* The chores of a new day are spread over its first ticks, one step at a time, so that nobody watching feels a jolt. */
@@ -466,7 +482,7 @@
   function startDream(p) {
     var d = p.dream, it = d.id && G.item(d.id);
     d.state = 'dreaming'; d.began = G.S.tick;
-    p.say = { icon: it && it.era <= G.era().id + 1 ? d.id : d.want ? G.wantIcon(d.want) : 'ui_star', until: G.S.tick + 90, kind: 'think' };
+    p.say = { icon: it && it.era <= G.era().id + 1 ? d.id : d.want ? G.wantIcon(d.want) : 'ui_star', until: G.soon(90), kind: 'think' };
     G.emit('dream', { p: p });
   }
   function endDream(p) {
@@ -537,7 +553,7 @@
         p.dreamIdea = null; if (p.dream && p.dream.id === q.id) { p.dream.became = st; p.dream.woke = G.S.tick; G.emit('dream', { p: p }); }
         G.release(p);
         p.act = { type: 'think', label: 'Thinking about a dream', steps: [['pose', 'think', 30], ['do', 'inspired', st, q.want, st === q.id ? null : q.id]], i: 0, n: 0, busy: true };
-        p.say = { icon: 'ui_idea', until: G.S.tick + 60, kind: 'think' };
+        p.say = { icon: 'ui_idea', until: G.soon(60), kind: 'think' };
       }
     }
   };

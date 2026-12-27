@@ -224,7 +224,7 @@
       if (t.climb) n = G.fromBelow(t, f, n);
       list = called(t, town, n);
       f.d = list.map(function (p) { return p.id; }); f.arms = equip(town, list); f.rally = rally(t);
-      list.forEach(function (p) { p.armed = f.arms[p.id]; f.hp[p.id] = hearty(town, p); p.say = { icon: 'ui_war', until: S.tick + 40, kind: 'say' }; });
+      list.forEach(function (p) { p.armed = f.arms[p.id]; f.hp[p.id] = hearty(town, p); p.say = { icon: 'ui_war', until: G.soon(40), kind: 'say' }; });
       crew.forEach(function (p) { p.armed = f.arms[p.id] = p.armed || { w: 'stick', s: 0, h: 0, p: 0.5 }; f.hp[p.id] = bold(p); });
       G.S.people.forEach(function (p) { if (p.town === town.id && !p.at && G.age(p) >= 2) { G.release(p); p.pose = 'stand'; } });               // everybody drops what they are doing
     });
@@ -331,9 +331,9 @@
     if (!a.length || a.length < f.a.length * 0.4) { finish(t, 'd'); return; }
     if (!d.length || d.length < f.d.length * 0.34) { finish(t, 'a'); return; }
     if (S.tick > f.until) { finish(t, null); return; }
-    if (f.guns && (S.tick - f.since) % 84 === 40) {                             // the cannon by the gate
+    if (f.guns && Math.round(G.moments(f.since)) % 84 === 40) {                             // the cannon by the gate
       town = G.town(t.to); q = G.pick(a);
-      inTown(town, function () { c = G.built('cannon')[Math.floor((S.tick - f.since) / 84) % f.guns] || G.built('cannon')[0]; if (!c) return; c.fired = S.tick; G.fx('puff', c.x + c.w / 2, c.y); G.fx('chip', q.x, q.y, 'stone'); G.emit('clash', { town: t.to, x: c.x, y: c.y, gun: true }); });
+      inTown(town, function () { c = G.built('cannon')[Math.floor(G.moments(f.since) / 84) % f.guns] || G.built('cannon')[0]; if (!c) return; c.fired = S.tick; G.fx('puff', c.x + c.w / 2, c.y); G.fx('chip', q.x, q.y, 'stone'); G.emit('clash', { town: t.to, x: c.x, y: c.y, gun: true }); });
       if (c && G.chance(0.6)) { f.hp[q.id] = Math.round(f.hp[q.id] - 45); if (f.hp[q.id] <= 0) { f.hp[q.id] = 0; inTown(town, function () { fall(t, f, q, true); }); } }
     }
   };
@@ -346,7 +346,7 @@
   function finish(t, who) {
     if (t.why === 'fray') { G.frayOver(t, who); return; }
     var S = G.S, f = t.fight, home = G.town(t.home), town = G.town(t.to), tie = G.tie(home, town), w = tie.war, back = standing(f, f.a), loot = [], broken = null, dead = { a: 0, d: 0 }, down = 0, line, i;
-    f.over = S.tick; f.won = who; t.until = S.tick + (who === 'a' ? 120 : 45);
+    f.over = S.tick; f.won = who; t.until = G.soon(who === 'a' ? 120 : 45);
     f.dead.forEach(function (d) { dead[d.side]++; }); f.a.concat(f.d).forEach(function (id) { if (f.hp[id] === 0) down++; }); down -= f.dead.length;
     f.d.map(person).filter(Boolean).forEach(function (p) { if (p.act && p.act.type === 'fight') G.release(p); p.pose = 'stand'; if (!(G.keepsArms && G.keepsArms(t, p))) disarm(p); });
     f.a.map(person).filter(Boolean).forEach(function (p) { if (p.act) G.release(p); p.pose = 'stand'; });

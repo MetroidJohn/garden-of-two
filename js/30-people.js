@@ -212,7 +212,7 @@
   G.bond = function (a, b, n) {
     a = one(a); b = one(b);
     if (!a || !b || a === b || !a.bond || !b.bond) return 0;
-    if (Math.abs(n) < 8 && G.S.people.length > 6) n *= Math.max(0.15, Math.sqrt(G.share()));                  // small things add up over a year, not over a week. The first few have only each other
+    if (Math.abs(n) < 8 && G.S.people.length > 6) n *= Math.max(0.15, Math.sqrt(G.share())) * (G.living > 1 ? 0.35 : 1);                  // small things add up over a year, not over a week. The first few have only each other
     if (n > 0 && G.law && G.S.towns && a.town !== undefined) { var at = G.town(a.town); if (at.rule) n *= G.law('common', at) ? 1.25 : G.law('own', at) ? 0.85 : 1; }
     var was = a.bond[b.id] || 0, now = G.clamp(was + n, 0, 100);
     if (now > FRIENDS && n > 0 && (G.age(a) < ADULT || G.age(b) < ADULT) && !G.related(a, b)) now = Math.max(was, FRIENDS);     // friends, nothing more, until both are grown
@@ -465,7 +465,7 @@
   }
   function tell(kind, text, who, big) { if (G.log) G.log(kind, text, { who: who, big: !!big }); }
   function hearts(p) { G.fx('heart', p.x, p.y - 1.1); }
-  function say(p, icon) { if (p.died === undefined) p.say = { icon: icon, until: G.S.tick + 70, kind: 'say' }; }
+  function say(p, icon) { if (p.died === undefined) p.say = { icon: icon, until: G.soon(70), kind: 'say' }; }
   function fire() { return known('campfire'); }
 
   var FIRST_LOVE = [

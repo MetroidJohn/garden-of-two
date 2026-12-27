@@ -670,7 +670,7 @@
   /* Whoever stands guard here stands in front of the doors as well. */
   function guard(t, f, o) {
     return crewOf(t).filter(function (p) { return p.town === o.id && !p.at && !p.leaving && !p.sick && f.d.indexOf(p.id) < 0; }).map(function (p) {
-      G.release(p); p.pose = 'stand'; p.armed = f.arms[p.id] = p.armed || (t.arms || {})[p.id] || { w: 'stick', s: 0, h: 0, p: 0.5 }; f.d.push(p.id); f.hp[p.id] = Math.round(76 + p.trait.hardy * 24 + (p.armed.h ? 10 : 0)); p.say = { icon: 'ui_war', until: G.S.tick + 40, kind: 'say' }; return p;
+      G.release(p); p.pose = 'stand'; p.armed = f.arms[p.id] = p.armed || (t.arms || {})[p.id] || { w: 'stick', s: 0, h: 0, p: 0.5 }; f.d.push(p.id); f.hp[p.id] = Math.round(76 + p.trait.hardy * 24 + (p.armed.h ? 10 : 0)); p.say = { icon: 'ui_war', until: G.soon(40), kind: 'say' }; return p;
     });
   }
   G.friendsGuard = function (t, f) { var tie = warTie(t.word && t.word.war), o = town(t.to); return !tie ? [] : crews(tie.war.id, 'guard').filter(function (q) { return q.to === t.to && q.st === 'stay'; }).reduce(function (l, q) { return l.concat(guard(q, f, o)); }, []); };

@@ -517,7 +517,7 @@
   /* ================================================================ the steps
      js/40-mind.js: ['herd', 'sit', how long, with what in the hand] goes on until it returns 1, ['do', 'herd', what, ...] happens at once. */
   G.herdStep = function (p, a, s) {
-    if (s[1] !== 'sit') return 1; p.pose = 'sit'; p.tool = s[3]; if (a.n === 8) p.say = { icon: s[3] === 'bone' ? 'bone' : 'grain', until: G.S.tick + 40, kind: 'think' }; return ++a.n >= s[2] ? 1 : 0;
+    if (s[1] !== 'sit') return 1; p.pose = 'sit'; p.tool = s[3]; if (a.n === 8) p.say = { icon: s[3] === 'bone' ? 'bone' : 'grain', until: G.soon(40), kind: 'think' }; return ++a.n >= s[2] ? 1 : 0;
   };
   function lead(b, p, st, a) { b.with = p.id; b.st = st; delete b.tied; (a.beasts = a.beasts || []).push(b.id); if (st === 'ridden') p.ride = b.id; touch(); }
   G.herdDo = function (p, a, s) {
@@ -643,10 +643,11 @@
     }
     for (i = 0; i < 7; i++) { a = G.hash(b.id, slot, i) * TAU; r = r0 + G.hash(b.id, slot, i + 20) * (r1 - r0); q = { x: G.wrapX(x + Math.cos(a) * r), y: y + Math.sin(a) * r * 0.8, pen: pen }; if (G.canStand(Math.floor(q.x), Math.floor(q.y)) && !sown(q)) return q; } return { x: x, y: pen ? pen.y + pen.h + 0.5 : y, pen: pen };
   }
+  function slotOf(b, now) { return Math.floor((now * G.steps() + b.id * 37) / SLOT); }          // for how many steps they stay at one place
   function restful(b, slot, inn) { var h = G.hash(b.id, slot, 77); return inn && !b.band ? (b.k === 'horse' && h < 0.7 ? 'stand' : h < 0.8 ? 'lie' : 'stand') : G.isNight() ? (h < 0.6 ? 'lie' : 'stand') : h < 0.58 ? 'graze' : h < 0.84 ? 'stand' : 'lie'; }
   function put(b, t, now) {
     var p = b.with && person(b.with), s, inn; if (p) { if (!p.at && p.town === t.id) { b.x = r2(p.x); b.y = r2(p.y); } b.px = b.x; b.py = b.y; b.go = null; return; }
-    inn = indoors(t); s = spotOf(b, t, Math.floor((now + b.id * 37) / SLOT), inn); b.x = b.px = r2(s.x); b.y = b.py = r2(s.y); b.go = null; b.pose = restful(b, Math.floor((now + b.id * 37) / SLOT), inn); if (!b.band) b.st = inn && s.pen && s.pen.k === 'stable' ? 'stable' : 'pasture';
+    inn = indoors(t); s = spotOf(b, t, slotOf(b, now), inn); b.x = b.px = r2(s.x); b.y = b.py = r2(s.y); b.go = null; b.pose = restful(b, slotOf(b, now), inn); if (!b.band) b.st = inn && s.pen && s.pen.k === 'stable' ? 'stable' : 'pasture';
   }
   function passes(x, y, pen) { x = Math.floor(x); y = Math.floor(y); return G.canStand(x, y) || (pen && x >= pen.x && x < pen.x + pen.w && y >= pen.y && y < pen.y + pen.h); }
   function stride(b, t, now) {
@@ -655,8 +656,8 @@
       p = person(b.with); if (!p || p.at || p.town !== t.id) return; dx = G.dx(b.x, p.x); dy = p.y - b.y; d = Math.sqrt(dx * dx + dy * dy); if (Math.abs(dx) > 0.05) b.face = dx < 0 ? -1 : 1; if (b.st === 'ridden') { b.x = r2(p.x); b.y = r2(p.y); if (p.dir === 2) b.face = -1; if (p.dir === 3) b.face = 1; b.pose = d > 0.02 ? 'run' : 'stand'; return; }
       gap = 0.95 + (p.act && p.act.beasts ? Math.max(0, p.act.beasts.indexOf(b.id)) * 0.45 : 0); if (d > 14) { b.x = r2(p.x); b.y = r2(p.y); } else if (d > gap) { v = Math.min(d - gap, 0.6); b.x = r2(G.wrapX(b.x + dx / d * v)); b.y = r2(b.y + dy / d * v); b.pose = 'walk'; } else b.pose = 'stand'; return;
     }
-    inn = indoors(t); slot = Math.floor((now + b.id * 37) / SLOT); g = b.go; if (!g || g.slot !== slot || g.inn !== inn) { g = b.go = spotOf(b, t, slot, inn); g.slot = slot; g.inn = inn; if (!b.band) b.st = inn && g.pen && g.pen.k === 'stable' ? 'stable' : 'pasture'; }
-    if (b.band && (now + b.id) % 7 === 0 && !g.run) flee(b, t, g, now);
+    inn = indoors(t); slot = slotOf(b, now); g = b.go; if (!g || g.slot !== slot || g.inn !== inn) { g = b.go = spotOf(b, t, slot, inn); g.slot = slot; g.inn = inn; if (!b.band) b.st = inn && g.pen && g.pen.k === 'stable' ? 'stable' : 'pasture'; }
+    if (b.band && (G.beat() + b.id) % 7 === 0 && !g.run) flee(b, t, g, now);
     if (g.way) { if (g.i >= g.way.length) g.way = null; else { nx = g.way[g.i] + 0.5; ny = g.way[g.i + 1] + 0.5; } } if (!g.way) { nx = g.x; ny = g.y; } dx = G.dx(b.x, nx); dy = ny - b.y; d = Math.sqrt(dx * dx + dy * dy);
     v = g.run ? 0.15 : b.k === 'hen' ? 0.03 : G.dist(b.x, b.y, g.x, g.y) > 6 ? 0.11 : 0.045; if (d <= v + 0.01) { if (g.way) { g.i += 2; return; } if (d > 0) { b.x = r2(nx); b.y = r2(ny); } g.run = 0; b.pose = g.held && b.town ? 'stand' : restful(b, slot, inn); return; }
     dx = dx / d * v; dy = dy / d * v; if (Math.abs(dx) > 0.004) b.face = dx < 0 ? -1 : 1;

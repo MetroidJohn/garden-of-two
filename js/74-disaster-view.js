@@ -26,7 +26,7 @@
   var props = [], used = 0;
   function stand(x, y, foot, draw, a) { var r = props[used] || (props[used] = { type: 'prop' }); used++; r.x = x; r.y = y; r.foot = foot; r.draw = draw; r.a = a; K.add(r); }
   function begin(dt) {
-    var i, l, w; cx = K.ctx(); K.at(o); S = G.S; M = K.map(); town = G.town(G.focus); now = K.clock.now; life = K.clock.life; step = dt; tick = S.tick - 1 + mod(sky.t, 1); used = 0; woes.length = 0; l = S.woe || [];
+    var i, l, w; cx = K.ctx(); K.at(o); S = G.S; M = K.map(); town = G.town(G.focus); now = K.clock.now; life = K.clock.life; step = dt; tick = S.tick - (1 - mod(sky.t, 1)) / G.steps(); used = 0; woes.length = 0; l = S.woe || [];
     for (i = 0; i < l.length; i++) { w = l[i]; if (w.town === town.id || (w.falls && w.falls[town.id])) woes.push(w); }
     burning.clear(); for (i = 0; i < woes.length; i++) if (woes[i].burns) lightUp(woes[i]);
     ash = Math.max(ashNow(), 0); V.woe.thing = ash > 0.05 || burning.size || (town.earth && ((town.earth.ways && town.earth.ways.stilts) || town.earth.scars.some(function (q) { return q.k === 'burnt'; }))) ? thing : null;

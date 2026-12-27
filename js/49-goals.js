@@ -47,7 +47,7 @@
 
   /* How much one hour for it counts. Weighed for a year of which eight days are lived, when somebody has about ten such hours in seven years. When every day is
      lived there are many more of them, and each counts for less; for small things, which are for children, it does not count for quite so little. */
-  function often() { return 0.22 + 0.14 * (1 - Math.min(1, G.share() * 3)); }
+  function often() { return G.steps() > 1 ? 0.9 : 0.22 + 0.14 * (1 - Math.min(1, G.share() * 3)); }          // on a long day there is an hour for it nearly every day
   function hour(small) { return Math.min(1, Math.pow(G.share(), small ? 0.5 : 1) * 0.17 / often()); }
 
   /* ---- places and things to do ---- */
@@ -757,7 +757,7 @@
     d = G.date(); q = kind(g); if (d.t < 30 || d.t > (q.late ? 374 : C.NIGHT - 18) || n.food < 38 || n.water < 34 || n.rest < 26 || n.warm < 32) return null;
     a = G.age(p); always = q.always && q.always(p, g);
     if (!always && (p.hour === d.days || G.hash(p.id, d.days, 61) > often() * (a < 18 || a > 62 ? 1.5 : 1) || (!q.day && d.t < 205 && a >= 16 && a < 62) || pressed())) return null;
-    return { u: always ? 70 : 59, act: function () { var o = q.act ? q.act(p, g, d.t) : null; if (!o) return null; p.hour = d.days; o.for = g.since; p.say = { icon: q.icon, until: G.S.tick + 56, kind: 'think' }; return o; } };
+    return { u: always ? 70 : 59, act: function () { var o = q.act ? q.act(p, g, d.t) : null; if (!o) return null; p.hour = d.days; o.for = g.since; p.say = { icon: q.icon, until: G.soon(56), kind: 'think' }; return o; } };
   };
   function step(p, g, luck) { var q = kind(g); g.m.c = r3(Math.min(1, (g.m.c || 0) + (luck === undefined ? 1 : luck) * hour(q.small) * (0.75 + G.rnd() * 0.5) / (q.need || 6) / (q.small ? 1.3 : 2.3))); }
   function measure(p, g) { var q = kind(g), n = q.n ? q.n(p, g) : g.m.c || 0; if (g.done !== undefined) return; if (n >= 1) reach(p, g); else g.n = r3(G.clamp(n || 0, 0, 0.99)); }
@@ -879,7 +879,7 @@
   function begin(p, c, quiet, old) {
     var g = p.goal = { k: c.k, to: c.to === undefined ? null : c.to, words: c.words, since: G.S.tick, from: c.from || 'nature', n: 0, m: {} }; ['x', 'y', 's', 'of', 'why'].forEach(function (f) { if (c[f] !== undefined && c[f] !== null) g[f] = c[f]; });
     if (/^(trees|garden|treefor)$/.test(g.s || g.k)) g.m.id = G.S.next; inTown(town(p), function () { measure(p, g); });
-    if (!quiet) { G.note(p, 'feeling', kind(g).icon, fill(G.pick(old ? TURNS : WANTS), p, { goal: g.words, old: old }), g.why || '', null); if (!p.at) p.say = { icon: kind(g).icon, until: G.S.tick + 70, kind: 'think' }; }
+    if (!quiet) { G.note(p, 'feeling', kind(g).icon, fill(G.pick(old ? TURNS : WANTS), p, { goal: g.words, old: old }), g.why || '', null); if (!p.at) p.say = { icon: kind(g).icon, until: G.soon(70), kind: 'think' }; }
     G.emit('goal', { p: p, what: old ? 'changed' : 'new' }); return g;
   }
 
@@ -895,7 +895,7 @@
     text = fill(G.pick(q.got), p, o) + (g.of ? ' ' + fill(G.pick(FOR), p, o) : ''); g.v = keep(p, g, 'reached', q.was).v;
     G.note(p, 'feeling', q.icon, text, '', null); g.k === 'even' ? 0 : (p.need.joy = Math.min(100, p.need.joy + 45), p.need.company = Math.min(100, p.need.company + 10));
     g.rest = r3(G.range(1.5, 4.5) * (a > 58 ? 1.5 : a < 20 ? 0.8 : 1)); if (a > 56 && G.chance(0.16 + (a - 56) * 0.022)) g.enough = 1;                                                 // and for some it is enough
-    if (!p.at) { p.say = { icon: q.icon, until: S.tick + 90, kind: 'say' }; if (!p.guest) inTown(town(p), function () { G.fx('star', p.x, p.y - 1.5); G.fx('heart', p.x, p.y - 1.1); }); }
+    if (!p.at) { p.say = { icon: q.icon, until: G.soon(90), kind: 'say' }; if (!p.guest) inTown(town(p), function () { G.fx('star', p.x, p.y - 1.5); G.fx('heart', p.x, p.y - 1.1); }); }
     o.y = years(G.since(g.since)); o.goal = g.words;
     if (!told && G.since(g.since) > 0.9 && (q.tell || G.chance(0.5)) && (S.goalAt === undefined || G.since(S.goalAt) > 1.1)) { S.goalAt = S.tick; G.log('goal', q.tell && !g.of ? fill(q.tell, p, o) : fill(G.pick(DONE), p, o) + ' ' + text, { who: [p.id], big: G.since(g.since) > 12 }); }
     G.emit('goal', { p: p, what: 'reached' });

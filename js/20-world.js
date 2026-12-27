@@ -821,19 +821,19 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
 
   G.animalsTick = function () {
     ready(); outN = -1;
-    var list = S.animals, now = S.tick, i, a, b, tame = G.tame && (!G.customs || G.customs('tame').length > 0);
+    var list = S.animals, now = S.tick, beat = G.beat(), i, a, b, tame = G.tame && (!G.customs || G.customs('tame').length > 0);
     for (i = 0; i < list.length; i++) {
       a = list[i]; b = BEASTS[a.k]; a.px = a.x; a.py = a.y;
       if (!b) continue;
       if (a.hx === undefined) settle(a, a.x, a.y);
       if (a.st === 'flee' && !a.run) bolt(a, b, 5.5);                        // startled by something outside this file, such as a missed shot
-      else if (b.shy && !a.run && (now + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
+      else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
       if (a.st !== 'stand') stride(a, b); else if (now >= a.t) decide(a, b, now);
     }
   };
   /* What an animal keeps in mind: hx, hy home; tx, ty where it is going; t when to think again; run; calm until when it will not shy again. */
   function settle(a, hx, hy) { a.hx = Math.floor(hx); a.hy = Math.floor(hy); a.tx = a.x; a.ty = a.y; a.t = S.tick + G.int(5, 90); a.run = 0; a.calm = 0; a.st = 'stand'; }
-  function halt(a, wait) { a.st = 'stand'; a.run = 0; a.t = S.tick + wait; }
+  function halt(a, wait) { a.st = 'stand'; a.run = 0; a.t = G.soon(wait); }
 
   /* May this animal be on this tile? Not in or on anything built, not in the clearing while people are about. */
   function roams(k, b, x, y) {
@@ -857,14 +857,14 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   function decide(a, b, now) {
     var night = G.isNight(), away = G.dist(a.x, a.y, a.hx, a.hy), home, i;
-    if (away <= b.roam && G.rnd() < (night ? 0.85 : 0.4)) { if (G.rnd() < 0.5) a.face = -a.face; a.t = now + Math.round(b.rest * G.range(0.4, 1.4) * (night ? 2 : 1)); return; }
+    if (away <= b.roam && G.rnd() < (night ? 0.85 : 0.4)) { if (G.rnd() < 0.5) a.face = -a.face; a.t = G.soon(Math.round(b.rest * G.range(0.4, 1.4) * (night ? 2 : 1))); return; }
     home = Math.atan2(a.hy - a.y, G.dx(a.x, a.hx));
     for (i = 0; i < 6; i++) if (head(a, b, away > b.roam ? home + G.range(-0.5, 0.5) * (1 + i) : G.rnd() * 6.283, G.range(1.2, away > b.roam ? 6 : b.roam * 0.6))) return;
-    a.t = now + G.int(10, 30);
+    a.t = G.soon(G.int(10, 30));
   }
   function stride(a, b) {
     var dx = G.dx(a.x, a.tx), dy = a.ty - a.y, d = Math.sqrt(dx * dx + dy * dy), v = a.run ? b.run : b.step, nx, ny;
-    if (d <= v) { a.x = a.tx; a.y = a.ty; if (a.run) { a.calm = S.tick + G.int(70, 130); halt(a, G.int(25, 60)); } else halt(a, Math.round(b.rest * G.range(0.3, 1.2))); return; }
+    if (d <= v) { a.x = a.tx; a.y = a.ty; if (a.run) { a.calm = G.soon(G.int(70, 130)); halt(a, G.int(25, 60)); } else halt(a, Math.round(b.rest * G.range(0.3, 1.2))); return; }
     nx = G.wrapX(a.x + dx / d * v); ny = a.y + dy / d * v;
     if (!b.flies && (Math.floor(nx) !== Math.floor(a.x) || Math.floor(ny) !== Math.floor(a.y)) && !roams(a.k, b, nx, ny) && roams(a.k, b, a.x, a.y)) { halt(a, G.int(5, 20)); return; }
     a.x = nx; a.y = ny;
@@ -886,7 +886,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var p = nearestPerson(a, 9), turn = p ? Math.atan2(a.y - p.y, G.dx(p.x, a.x)) : G.rnd() * 6.283, side = G.rnd() < 0.5 ? 1 : -1, i;
     a.run = 1;
     for (i = 0; i < 7; i++) if (head(a, b, turn + (i + 1 >> 1) * 0.5 * (i % 2 ? side : -side), i > 4 ? far * 0.6 : far)) { if (!b.flies) a.st = 'flee'; return; }
-    a.calm = S.tick + 40; halt(a, 20);
+    a.calm = G.soon(40); halt(a, 20);
   }
 
   /* What there is to hunt from here: on known ground, within reach, and not out on deep water. */

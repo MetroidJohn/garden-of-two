@@ -27,7 +27,7 @@
   function law(id, t) { return !!(G.law && G.law(id, t)); }
   function custom(own, t) { return !!(G.custom && G.custom(own, t)); }
   function glad(p, n) { p.need.joy = G.clamp(p.need.joy + n, 6, 100); }
-  function bubble(p, icon) { p.say = { icon: icon, until: G.S.tick + 56, kind: 'think' }; }
+  function bubble(p, icon) { p.say = { icon: icon, until: G.soon(56), kind: 'think' }; }
   /* So many days from now on the calendar, but at least so many lived ones: when years fly by, one lived day is six weeks. */
   function later(days, lived) { return Math.round(G.cal() + DAY * Math.max(days, lived * G.today().passed)); }
   function roll(l) { var s = 0, r, i; l.forEach(function (q) { s += q[0]; }); r = G.rnd() * s; for (i = 0; i < l.length - 1; i++) if ((r -= l[i][0]) < 0) break; return l[i]; }

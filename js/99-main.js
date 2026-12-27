@@ -16,6 +16,14 @@
     return { year: d.year, day: d.day, season: d.season, people: G.S.people.length, inventions: Object.keys(G.S.firsts || G.S.known).length, names: first.length ? first.map(function (p) { return p.name; }) : G.S.people.slice(0, 2).map(function (p) { return p.name; }), bytes: game.bytes() };
   }
 
+  /* How long a day is, in steps for every tick of the clock: js/00-core.js. Kept for this computer. */
+  var DAYS = { short: 1, long: 4, full: 8, slow: 16 };
+  G.dayLength = function (k) {
+    if (k === undefined) { try { k = localStorage.getItem('garden-day'); } catch (e) { k = null; } return DAYS[k] ? k : 'full'; }
+    if (DAYS[k]) { G.C.STEPS = DAYS[k]; try { localStorage.setItem('garden-day', k); } catch (e) { /* no storage: fine */ } G.emit('game'); } return k;
+  };
+  G.C.STEPS = DAYS[G.dayLength()];
+
   var game = G.game = {
     speed: 1, flow: 1, state: 'title', hasSave: null, suggested: names(), savedAt: 0, trip: null,
 
@@ -31,10 +39,10 @@
     travel: function (year, whole) {
       var now = G.S && G.date(); year = Math.floor(+year); if (!now || game.state !== 'playing' || !(year > now.year) || year > 9999) return false;
       game.trip = { to: year, at: (year - 1) * C.YEAR, whole: !!whole, run: 0, year: now.year, day: now.day, from: G.calDay(now.days), tick: G.S.tick, people: G.S.people.map(function (p) { return p.id; }), gone: G.S.gone.length, towns: G.S.towns.length, era: G.era().id };
-      game.speed = 30; game.flow = 1; owed = 0; G.emit('game'); return true;
+      game.speed = 30; game.flow = 1; owed = 0; G.S.brisk = 1; G.emit('game'); return true;          // brisk: one step a tick, also if every day is lived
     },
     /* Here is fine: back to ordinary time. */
-    stay: function (there) { var t = game.trip; if (!t) return; game.trip = null; game.speed = 1; game.flow = 1; owed = 0; G.S.flow = 1; t.end = G.S.tick; t.there = !!there; saveWhole(); G.emit('game'); G.emit('trip', t); },
+    stay: function (there) { var t = game.trip; if (!t) return; game.trip = null; game.speed = 1; game.flow = 1; owed = 0; G.S.flow = 1; delete G.S.brisk; t.end = G.S.tick; t.there = !!there; saveWhole(); G.emit('game'); G.emit('trip', t); },
     /* How long it would take, in seconds, give or take: this computer knows by now how long a tick takes it. */
     guess: function (year, whole) {
       var c = G.S ? (year - 1) * C.YEAR - G.calShown() : 0, t = game.trip, d = whole ? c : c / C.LEAP + 3, y = c / C.YEAR, g = Math.min(1.1, 0.011 * y), more = g > 0.01 ? (Math.exp(g) - 1) / g : 1;             // more people on the way, and more to do for them

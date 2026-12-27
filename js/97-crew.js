@@ -12,7 +12,7 @@
   /* Four tenths of the cores there are, at most five and the page: a computer has other things to do as well. */
   function most() { var n = has(); return want ? Math.min(want - 1, Math.max(0, n - 1)) : G.manyCores ? n < 4 ? 0 : Math.min(5, Math.max(1, Math.floor(n * 0.4))) : 0; }          // G.manyCores: not on by themselves until every test of tests/cores-test.js is through
   function helpers() { var S = G.S; return !S || refused || trouble || typeof Worker !== 'function' || S.towns.length < 3 || S.people.length < 60 ? 0 : Math.min(most(), S.towns.length - 1); }
-  function fast() { var g = G.game; return !!g && g.state === 'playing' && (g.speed >= 10 || !!g.trip); }
+  function fast() { var g = G.game; return !!g && g.state === 'playing' && G.steps() === 1 && (g.speed >= 10 || !!g.trip); }
 
   /* The logic files, in the order in which the page has loaded them. */
   function files() { return Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.src; }).filter(function (s) { return /\/([0-4]\d|50)-[^\/]*\.js(\?|$)/.test(s); }); }

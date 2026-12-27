@@ -281,10 +281,10 @@
   var STRENGTH = { fists: 92, brawl: 62, street: 74 };
   /* o: {grudge or feud: id, title, about: words, at: {x, y}, hold and long: ticks, gap: tiles, arms, see: [people who watch]} */
   function fray(t, kind, a, d, o) {
-    var S = G.S, f, w, all = a.concat(d), c, hold = S.tick + (o.hold || 0); if (S.noWar || !a.length || !d.length || G.fightIn(t) || frayAt(t.id) || G.warOf(t)) return null;
+    var S = G.S, f, w, all = a.concat(d), c, hold = G.soon(o.hold || 0); if (S.noWar || !a.length || !d.length || G.fightIn(t) || frayAt(t.id) || G.warOf(t)) return null;
     return inTown(t, function () {
       c = o.at || { x: G.wrapX(a[0].x + G.dx(a[0].x, d[0].x) / 2), y: (a[0].y + d[0].y) / 2 };
-      w = { since: S.tick, until: Math.round(hold + o.long), hold: hold, a: ids(a), d: ids(d), hp: {}, full: {}, arms: o.arms || {}, dead: [], walls: 0, tower: false, guns: 0, over: 0, won: null, fists: kind === 'fists' || kind === 'brawl', watch: [], by: null, part: 0, marks: null };
+      w = { since: S.tick, until: hold + G.soon(o.long) - S.tick, hold: hold, a: ids(a), d: ids(d), hp: {}, full: {}, arms: o.arms || {}, dead: [], walls: 0, tower: false, guns: 0, over: 0, won: null, fists: kind === 'fists' || kind === 'brawl', watch: [], by: null, part: 0, marks: null };
       f = { id: G.id(), why: 'fray', kind: kind, home: t.id, to: t.id, st: 'stay', exit: { x: Math.floor(c.x), y: Math.floor(c.y), w: 1, h: 1 }, crew: [], title: G.cap(o.title), feud: o.feud || null, grudge: o.grudge || null, until: 0, fight: w }; if (o.about) w.about = o.about;
       all.forEach(function (p) {
         var stick = kind === 'brawl' && G.chance(0.55); w.hp[p.id] = w.full[p.id] = kind === 'duel' ? 6 : Math.round(STRENGTH[kind] + p.trait.hardy * 26);
@@ -292,7 +292,7 @@
       });
       if (o.hold) { w.marks = {}; [a, d].forEach(function (l, s) { l.forEach(function (p, i) { var m = ground(c.x + (s ? 1 : -1) * (o.gap || 3), c.y + (i - (l.length - 1) / 2) * 1.5); if (m) w.marks[p.id] = m; }); }); }          // two rows, facing each other
       if (kind === 'street') S.people.forEach(function (p) { if (p.town === t.id && !p.at && G.age(p) >= 2) drop(p); }); else all.forEach(drop);             // everybody drops what they are doing
-      crowd(f, t, c, all, o); all.forEach(function (p) { p.say = { icon: w.fists ? 'ui_fist' : 'ui_war', until: S.tick + 40, kind: 'say' }; });
+      crowd(f, t, c, all, o); all.forEach(function (p) { p.say = { icon: w.fists ? 'ui_fist' : 'ui_war', until: G.soon(40), kind: 'say' }; });
       S.frays.push(f); return f;
     });
   }
@@ -303,8 +303,8 @@
     (o.see || l.filter(function (p) { return far(p) < 14; }).slice(0, 5)).forEach(function (p) { drop(p); w.watch.push(p.id); });
     if (f.kind === 'duel' || (f.kind === 'brawl' && G.chance(0.6))) return;
     by = l.slice(0, 6).sort(function (p, q) { return brave(q) - brave(p); })[0]; if (!by) return;
-    meet = G.S.tick + (o.hold || 0) + G.dist(all[0].x, all[0].y, all[all.length - 1].x, all[all.length - 1].y) * 2;
-    w.by = by.id; w.part = Math.round(Math.max(meet, meet + 34 + G.rnd() * (f.kind === 'fists' ? 95 : 150) - far(by) * 2.5));
+    meet = (o.hold || 0) + G.dist(all[0].x, all[0].y, all[all.length - 1].x, all[all.length - 1].y) * 2;
+    w.by = by.id; w.part = G.soon(Math.round(Math.max(meet, meet + 34 + G.rnd() * (f.kind === 'fists' ? 95 : 150) - far(by) * 2.5)));
   }
   function brave(p) { return p.trait.kind + p.trait.hardy * 0.6 + (G.age(p) > 70 ? -0.8 : 0) + (p.preg ? -1 : 0); }
   function struck(w) { for (var id in w.hp) if (w.hp[id] < w.full[id]) return true; return false; }
@@ -318,7 +318,7 @@
       m = S.tick < w.hold && w.marks && w.marks[p.id]; q = foes.length === 1 && person(foes[0]);
       return act('fight', q ? (t.kind === 'duel' ? 'Facing ' + q.name + ' at dawn' : 'Fighting with ' + q.name) : t.kind === 'street' ? 'Fighting in the street' : 'In the middle of a brawl', m ? [['go', m[0], m[1], 1, 1, 0], ['watch', t.id, w.hold], ['fight', t.id]] : [['watch', t.id, w.hold], ['fight', t.id]]);
     }
-    if (w.by === p.id && S.tick >= w.part) { q = person(w.a[0]) || person(w.d[0]); return q ? act('part', 'Getting in between', [['go', Math.floor(q.x), Math.floor(q.y), 1, 1, 1], ['watch', t.id, S.tick + 14]]) : null; }
+    if (w.by === p.id && S.tick >= w.part) { q = person(w.a[0]) || person(w.d[0]); return q ? act('part', 'Getting in between', [['go', Math.floor(q.x), Math.floor(q.y), 1, 1, 1], ['watch', t.id, G.soon(14)]]) : null; }
     if (w.watch.indexOf(p.id) >= 0) return act('stare', G.pick(LOOKS), [['go', t.exit.x, t.exit.y, 1, 1, 3], ['watch', t.id, 0]]);
     if (t.kind !== 'street') return null;
     b = p.home && G.byId(S.builds, p.home);                                    // everybody else is behind a door until it is over
@@ -360,7 +360,7 @@
   }
   /* js/49-war.js: it is over. who: 'a' | 'd' | null. */
   G.frayOver = function (t, who) {
-    var S = G.S, w = t.fight, town = G.town(t.to); w.over = S.tick; w.won = who; t.until = S.tick + 40;
+    var S = G.S, w = t.fight, town = G.town(t.to); w.over = S.tick; w.won = who; t.until = G.soon(40);
     inTown(town, function () { S.people.forEach(function (p) { if (p.town === town.id && p.act && /^(fight|part|stare)$/.test(p.act.type) && p.act.steps.some(function (s) { return s[1] === t.id; })) drop(p); }); });
     w.a.concat(w.d).map(person).forEach(function (p) { if (p) { p.pose = 'stand'; p.tool = null; } });
     if (w.how === 'stopped' || (!struck(w) && w.how !== 'lower' && !w.dead.length)) { t.until = S.tick; if (t.feud) afterNothing(t); return; }      // they never got hold of each other
@@ -808,7 +808,7 @@
   /* They run into each other between the houses. It does not take more than that. */
   function pass() {
     var S = G.S, l = S.grudges || NONE, day = G.date().days, f = pace();
-    l.forEach(function (g) { var p, q; if (g.saw === day) return; p = person(g.a); q = person(g.b); if (!p || !q || !G.owns(p.town) || p.town !== q.town || !free(p) || !free(q) || G.dist(p.x, p.y, q.x, q.y) > 3) return; g.saw = day; warm(g, 0.8 * f); if (!p.say && g.heat > 20) p.say = { icon: 'ui_grudge', until: S.tick + 26, kind: 'think' }; });
+    l.forEach(function (g) { var p, q; if (g.saw === day) return; p = person(g.a); q = person(g.b); if (!p || !q || !G.owns(p.town) || p.town !== q.town || !free(p) || !free(q) || G.dist(p.x, p.y, q.x, q.y) > 3) return; g.saw = day; warm(g, 0.8 * f); if (!p.say && g.heat > 20) p.say = { icon: 'ui_grudge', until: G.soon(26), kind: 'think' }; });
   }
   /* Two proud people, two weapons and a few friends who would rather be in bed. */
   function duel(g, p, q, t) {

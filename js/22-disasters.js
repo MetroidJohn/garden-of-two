@@ -416,7 +416,7 @@
 
   /* ---- one thing after the other ---- */
   function strike(w) {
-    var t = w.town !== null ? G.byId(G.S.towns, w.town) : null, W = G.WOE; w.st = 'on'; w.plan = []; w.rest = 60; if (PLAN[w.k]) PLAN[w.k](w, t);
+    var t = w.town !== null ? G.byId(G.S.towns, w.town) : null, W = G.WOE; w.st = 'on'; w.plan = []; w.rest = 60; if (PLAN[w.k]) PLAN[w.k](w, t); swift(w);
     w.plan.sort(function (a, b) { return a[0] - b[0]; }); w.n = w.plan.reduce(function (n, e) { return n + (e[1] === 'house' || e[1] === 'fall' ? 1 : 0); }, 0); w.end2 = undefined;
     if (t) { startle(t, 1); scatter(w); }
     G.emit('woe', { woe: w, what: 'begins' });
@@ -462,14 +462,14 @@
     wood: function (w, e) { ['stick', 'log'].forEach(function (k) { var n = Math.floor((G.S.stock[k] || 0) * e[2]); if (n > 0) G.addStock(k, -n); }); },
     scar: function (w, e, t) { scar(t, e[2]); },
     ash: function (w, e) { var t = G.byId(G.S.towns, e[2]), q; if (!t) return; q = earth(t); q.ash = { n: Math.min(1, Math.round(((q.ash ? q.ash.n : 0) + e[3]) * 100) / 100), t: G.S.tick }; if (e[3] > 0.12) q.rich = Math.round(G.inYears(12)); },
-    again: function (w, e, t) { startle(t, 0.5); folkOf(t).forEach(function (p) { if (!p.in && G.chance(0.3)) p.say = { icon: 'ui_question', until: G.S.tick + 30, kind: 'say' }; }); },
+    again: function (w, e, t) { startle(t, 0.5); folkOf(t).forEach(function (p) { if (!p.in && G.chance(0.3)) p.say = { icon: 'ui_question', until: G.soon(30), kind: 'say' }; }); },
     sky: function (w, e, t) { sky(e[2], e[3], t); },
     flash: function (w, e, t) { G.emit('flash', { town: t.id }); },
     rocks: function (w, e, t) {                                               // stones that were up there and are down here now. Never so that anybody is shut in by them
       var i, n = 0, a = w.way, u, x, y, ok, j, k; for (i = 0; i < 60 && n < e[2]; i++) { u = G.range(0.25, 1.05); x = Math.round(a[0] + (a[2] - a[0]) * u + G.range(-w.wide, w.wide)); y = Math.round(a[1] + (a[3] - a[1]) * u + G.range(-w.wide, w.wide)); for (ok = !G.nodeAt(x, y), j = -1; j <= 1 && ok; j++) for (k = -1; k <= 1; k++) if (!G.canStand(x + k, y + j) || G.wearAt(x + k, y + j) > 80) { ok = false; break; } if (ok && G.addNode('rocks', x, y)) n++; }
     },
     hen: function (w, e, t) { var l = t.animals, i, q = G.woeSpot(w, G.S.tick), best = -1, bd = 1e9, d; for (i = 0; i < l.length; i++) if (l[i].k === 'hen') { d = q ? G.dist(l[i].x, l[i].y, q.x, q.y) : 0; if (d < bd) { bd = d; best = i; } } if (best >= 0) w.hen = l.splice(best, 1)[0]; },
-    land: function (w, e, t) { var a = w.hen, q; if (!a) return; q = G.woeSpot(w, G.S.tick); if (q && G.canStand(Math.floor(q.x), Math.floor(q.y))) { a.x = a.px = Math.floor(q.x) + 0.5; a.y = a.py = Math.floor(q.y) + 0.5; } a.st = 'stand'; a.run = 0; a.t = G.S.tick + 70; a.calm = G.S.tick + 200; a.tx = a.x; a.ty = a.y; t.animals.push(a); G.fx('leaf', a.x, a.y - 0.6); w.hen = 1; }
+    land: function (w, e, t) { var a = w.hen, q; if (!a) return; q = G.woeSpot(w, G.S.tick); if (q && G.canStand(Math.floor(q.x), Math.floor(q.y))) { a.x = a.px = Math.floor(q.x) + 0.5; a.y = a.py = Math.floor(q.y) + 0.5; } a.st = 'stand'; a.run = 0; a.t = G.soon(70); a.calm = G.soon(200); a.tx = a.x; a.ty = a.y; t.animals.push(a); G.fx('leaf', a.x, a.y - 0.6); w.hen = 1; }
   };
   function scar(t, q) { var e = earth(t); q.t = G.S.tick; if (q.k === 'mud' || q.k === 'track') e.scars = e.scars.filter(function (o) { return o.k !== q.k; }); e.scars.push(q); if (e.scars.length > 26) e.scars.shift(); G.emit('scar', { town: t, scar: q }); }
   function hurtBy(w, p, n) { G.release(p); w.hurt++; p.pose = 'stand'; p.sick = G.S.tick + G.int(1, 1 + n) * DAY; p.wound = G.S.tick; p.helped = false; p.health = Math.max(20, p.health - 18 - n * 8); G.fx('tear', p.x, p.y - 1.2); if (G.WOE) G.noteFeeling(p, 'woehurt', G.WOE.icon(w.k), G.WOE.pick(G.WOE.HURT)); }
@@ -480,6 +480,13 @@
     var S = G.S, i; if (S.calm && !(S.woe && S.woe.length)) return; if (n >= 40 && n <= 41 + S.towns.length && G.owns(S.towns[n - 41])) dice(function () { ready(); daily(n - 40); });
     if (S.woe && S.woe.length) for (i = S.woe.length - 1; i >= 0; i--) if (S.woe[i] && G.owns(S.woe[i].town)) go(S.woe[i]);
   };
+  /* What is over in seconds on a real clock (the ground shakes, a slope gives way, a twister passes) also is on a long day: everything between the first blow and the last moves closer together. */
+  var SWIFT = { tremor: 1, quake: 1, slide: 1, twister: 1 };
+  function swift(w) {
+    var k = G.steps(), d = w.dur; if (k < 2 || !SWIFT[w.k]) return; function at(n) { n -= w.at; return w.at + (n <= d ? n / k : d / k + n - d); }
+    w.plan.forEach(function (e) { e[0] = at(e[0]); }); (w.shakes || []).forEach(function (q) { q[0] = at(q[0]); q[1] /= k; }); w.dur = d / k;
+  }
+  G.woeSteps = function () { var l = G.S.woe, i; if (l) for (i = l.length - 1; i >= 0; i--) if (l[i] && SWIFT[l[i].k] && l[i].st === 'on' && G.owns(l[i].town)) go(l[i]); };          // between two ticks of the clock: js/50-sim.js
   function go(w) {
     var S = G.S, t = w.town !== null ? G.byId(S.towns, w.town) : null, now = S.tick, e;
     if (w.st === 'signs') { if (now < w.at) return; if (t && fighting(t)) { w.at += 90; return; } dice(function () { if (t) inTown(t, function () { strike(w); }); else strike(w); }); return; }
@@ -621,7 +628,7 @@
     for (r = 0; r < 11; r++) for (i = 0; i < 9; i++) { a = (i / 9 + G.hash(p.id, r, 7)) * TAU; u = Math.floor(x + Math.cos(a) * r); v = Math.floor(y + Math.sin(a) * r * 0.8); if (!G.canStand(u, v) || G.nodeAt(u, v) || l.some(function (b) { return u > b.x - (far || 2) - 1 && u < b.x + b.w + (far || 2) && v > b.y - 2 && v < b.y + b.h + (far || 2); })) continue; return { x: u, y: v }; } return null;
   }
   function kidsOf(p, max) { return p.kids.map(person).filter(function (q) { return q && q.town === p.town && !q.at && G.age(q) < max; }); }
-  function say(p, icon, n) { p.say = { icon: icon, until: G.S.tick + n, kind: 'say' }; }
+  function say(p, icon, n) { p.say = { icon: icon, until: G.soon(n), kind: 'say' }; }
   function able(p) { var a = G.age(p); return a >= 15 && a < 68 && !p.sick && !p.preg; }
   function hungry(p) { return p.need.food < 26 || p.need.water < 26; }
   function digging(p, w) {

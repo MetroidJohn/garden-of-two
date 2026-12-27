@@ -357,7 +357,7 @@
     }
     t.figure = null; t.figured = S.tick; think(p, o, 'done');
     list.forEach(function (q) { cheer(q, q === p ? 26 : 10); deepen(q, 2); if (q.bother.wonder) q.bother.wonder *= 0.7; g.hands.forEach(function (id) { if (id !== q.id && g.hands.indexOf(q.id) >= 0) G.bond(q, person(id), 2); }); });
-    p.say = { icon: f.symbol, until: S.tick + 80, kind: 'think' }; G.fx('new', s.x + 0.5, s.y + 0.6); G.fx('star', s.x + 0.5, s.y - 0.6);
+    p.say = { icon: f.symbol, until: G.soon(80), kind: 'think' }; G.fx('new', s.x + 0.5, s.y + 0.6); G.fx('star', s.x + 0.5, s.y - 0.6);
     G.emit('idol', { idol: o, what: was ? 'greater' : 'made', town: t, by: p });
   }
 
