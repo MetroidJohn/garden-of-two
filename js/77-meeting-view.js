@@ -62,7 +62,7 @@
       var t = p.band || (p.trip && trip(p.trip)), b = t && by[t.battle], i; if (!b || b.st === 'over') return; i = b.sides.d.trips.indexOf(t.id); p.push = [-(t.face || 1) * room, i > 0 ? (i & 1 ? -1 : 1) * 34 * Math.ceil(i / 2) : 0];
     });
     (S.trips || NONE).forEach(function (t) {
-      if (!meets(t)) return; var o = G._field ? G.MET.place[t.spot.k] : null, name = o ? G.cap(o.the) + ', where ' + low(town(t.home)) + ' means to meet them' : 'Here they mean to meet them';
+      if (!meets(t)) return; var name = G.cap(G.MET.place[t.spot.k].the) + ', where ' + low(town(t.home)) + ' means to meet them';
       list.push({ x: t.spot.x, y: t.spot.y, name: name, small: true, quiet: true, tells: t.st !== 'stay' && s <= 1, paint: corners(t), go: function () { F.land(t.spot.x, t.spot.y, { home: true }); } });
     });
     now.forEach(function (b) {

@@ -72,8 +72,8 @@
     else if (e.what === 'out') note(e.text || K.told('war', 'Somebody goes out to meet them.'), { pic: pin, ms: 11000, go: 'Show me where', act: () => { const t = trip(e.trip && e.trip.id), s = t && spotOf(t); if (s) onMap(s.x, s.y); else K.openTown(e.town.id); } });
     else if (e.what === 'talk') note(K.told('war', 'Somebody goes out to talk to them.'), { pic: 'ui_peace', ms: 10000, go: 'Show me where', act: () => { const t = trip(e.trip.id), s = t && spotOf(t); if (s) onMap(s.x, s.y); else K.openTown(e.town.id); } });
     else if (e.what === 'wall') note(K.told('war', G.cap(low(e.town)) + ' waits behind its doors.'), { pic: pin, ms: 7000, act: () => K.openTown(e.town.id) });
-    else if (e.what === 'met') note(K.told('war', 'Two bands have met on the road.'), { pic: pin, ms: 12000, go, act: () => goTo(b.x, b.y) });
-    else if (e.what === 'blows' && performance.now() - last > 9000) { last = performance.now(); note('They are fighting ' + G.battlePlace(b).at + '.', { pic: pin, ms: 9000, go, act: () => goTo(b.x, b.y) }); }
+    else if (e.what === 'met') { last = performance.now(); note(K.told('war', 'Two bands have met on the road.'), { pic: pin, ms: 12000, go, act: () => goTo(b.x, b.y) }); }
+    else if (e.what === 'blows' && performance.now() - last > 9000) note('They are fighting ' + G.battlePlace(b).at + '.', { pic: pin, ms: 9000, go, act: () => goTo(b.x, b.y) });          // not in one breath with the last one
     else if (e.what === 'over' && b.how !== 'peace') note(b.text || K.told('war', 'It is over.'), { pic: b.how === 'truce' ? 'ui_peace' : pin, gold: !!b.round, ms: 13000, go: 'Who was there', act: () => UI.battle(b.id) });
   });
 })();

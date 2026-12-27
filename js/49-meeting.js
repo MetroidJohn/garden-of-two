@@ -218,8 +218,8 @@
     var S = G.S; if (!slow() || S.noWar) return; G.warsNow().forEach(function (tie) {
       [tie.a, tie.b].forEach(function (id) {
         var c = town(id), foe = town(tie.a === id ? tie.b : tie.a), l, p, road, n, i, t; if (!c || !foe || (tie.war.tired[id] || 0) > 80 || S.trips.some(function (q) { return q.home === id && (q.why === 'war' || (q.word && q.word.k === 'scout')); }) || (G.noMarch && G.noMarch(c, foe)) || horses(c) < 2 || !G.chance(0.62)) return;
-        l = able(c); if (l.length < 4) return; p = l.sort(function (x, y) { return (y.skill.explore || 0) + y.trait.curious * 40 - (x.skill.explore || 0) - x.trait.curious * 40; })[0]; road = G.roadTo(c, foe); if (!road || road.k !== 'walk') return;
-        n = cut(road.legs[0].pts, Math.min(330, road.len * 0.55)); i = n.length - 2; t = V.start({ why: 'envoy', town: c, to: null, crew: [p], road: { k: 'walk', exit: road.exit, legs: [legOf(n)], len: lengthOf(n) }, word: { k: 'scout', war: tie.war.id, foe: foe.id }, goal: { x: n[i], y: n[i + 1] } }); t.title = p.name + ', on the lookout';
+        l = able(c); if (l.length < 4) return; p = l.sort(function (x, y) { return (y.skill.explore || 0) + y.trait.curious * 40 - (x.skill.explore || 0) - x.trait.curious * 40; })[0]; road = G.roadTo(foe, c); if (!road || road.k !== 'walk') return;          // the way the others would come
+        n = cut(turned(road.legs[0].pts), Math.min(330, road.len * 0.55)); i = n.length - 2; road = V.route(c, n[i], n[i + 1], 1600); if (!road || road.k !== 'walk') return; t = V.start({ why: 'envoy', town: c, to: null, crew: [p], road: road, word: { k: 'scout', war: tie.war.id, foe: foe.id }, goal: { x: n[i], y: n[i + 1] } }); t.title = p.name + ', on the lookout';
         if (tie.war.rode !== id) { tie.war.rode = id; tell('war', fill(one('scout', W.scout), { p: p.name, c: low(c), a: low(foe) }), [p.id]); } emit('scout', { trip: t, town: c });
       });
     });
@@ -247,12 +247,12 @@
     o = { a: low(a), b: low(c), c: low(c), who: names(crewOf(t)), h: h ? h.name : 'somebody', n: K.count(n), arms: armsOf(crewOf(t), a), arms2: K.war.armsWord(c) };
     if (!best) { q.did = 'late'; if (slow()) tell('war', fill(one('late', W.late), o)); return; }
     /* Somebody could simply ask them. */
-    x = clamp(0.03 + (K.kind(c) - 0.5) * 0.42 + (w.tired[c.id] || 0) / 480 + (G.hearts(c, 'peace') ? 0.4 : 0) + (mine.length < n ? 0.08 : 0) - (G.hearts(c, 'war') ? 0.2 : 0) - (wish ? 0.4 : 0), 0, 0.6);
+    x = clamp(0.03 + (K.kind(c) - 0.5) * 0.42 + (w.tired[c.id] || 0) / 480 + (G.hearts(c, 'peace') ? 0.4 : 0) + (mine.length < n ? 0.08 : 0) - (G.hearts(c, 'war') ? 0.2 : 0) - (wish ? 0.4 : 0), 0, 0.6) * 0.75;
     if (G.chance(x) && parley(t, c, best, o, q)) { q.did = 'talk'; return; }
     if (mine.length < 3 || mine.length < n * 0.75) { q.did = 'wall'; if (slow()) tell('war', fill(one('few', W.few), o)); emit('wall', { trip: t, town: c }); return; }
     been = w.fights.filter(function (f) { return f.at === c.id && f.won === a.id; }).length;          // they have been here before, and gone home with something
     v = G._realms.ask(c, function (p) {
-      return -0.08 + clamp((mine.length / n - 1.4) * 0.3, -0.35, 0.3) + best.v * 0.42 + p.trait.hardy * 0.5 - p.trait.careful * 0.42 - Math.min(0.55, wall * 0.07) + (G.law('arms', c) ? 0.1 : 0) + Math.min(0.2, been * 0.1) + (G.hearts(c, 'war') ? 0.2 : 0)
+      return -0.2 + clamp((mine.length / n - 1.4) * 0.3, -0.35, 0.3) + best.v * 0.42 + p.trait.hardy * 0.5 - p.trait.careful * 0.42 - Math.min(0.55, wall * 0.07) + (G.law('arms', c) ? 0.1 : 0) + Math.min(0.2, been * 0.1) + (G.hearts(c, 'war') ? 0.2 : 0)
         + (!wish ? 0 : (wish.k === 'road' ? 0.6 : wish.k === 'pass' ? (best.v >= 0.7 ? 0.7 : 0.15) : wish.k === 'wall' ? -0.9 : 0) + (wish.by === p.id && wish.k !== 'wall' ? 0.6 : 0)) + G.range(-0.24, 0.24);
     });
     crew = v.ok ? pickOut(c, n) : NONE; m = crew.length < 3 ? null : slow() ? send(t, c, crew, best, {}) : best;
@@ -490,7 +490,7 @@
     }); });
     hits.forEach(function (h) { var q = h[0]; if (!(b.hp[q.id] > 0)) return; b.hp[q.id] = Math.max(0, Math.round(b.hp[q.id] - h[1])); if (!b.hp[q.id]) fall(b, q, h[2]); }); emit('round', { battle: b, hits: hits.length });
     a = up(b, 'a'); d = up(b, 'd'); na = a.length / b.sides.a.n; nd = d.length / b.sides.d.n; ha = total(b, 'a') / b.hp0[0]; hd = total(b, 'd') / b.hp0[1];
-    ra = na < 0.5 || (ha < 0.62 && G.chance(0.45 + shaken(a))); rd = nd < 0.45 || (hd < 0.58 && G.chance(0.4 + shaken(d))); if (ra && rd) { if (ha > hd) ra = false; else rd = false; }
+    ra = na < 0.5 || (ha < 0.54 && G.chance(0.42 + shaken(a))); rd = nd < 0.45 || (hd < 0.5 && G.chance(0.38 + shaken(d))); if (ra && rd) { if (ha > hd) ra = false; else rd = false; }
     if (ra) end(b, na < 0.5 || G.chance(0.3) ? 'rout' : 'back'); else if (rd) end(b, a.length > 1 && na >= 0.4 ? 'through' : 'broken'); else if (b.round > 8) end(b, 'apart');
   }
   /* Somebody cannot go on. Most of them lie in bed for some days. Not everybody: the measure is that of js/49-war.js. */
