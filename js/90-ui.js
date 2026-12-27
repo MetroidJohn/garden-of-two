@@ -1593,15 +1593,20 @@
       keep(past, g.past, q => q.until + q.words, q => el('li', '', q.text)); show(past, g.past.length > 0); show(before, g.past.length > 0);
     }) };
   }
+  /* A child is on the way: whose, and how long it will still take. Told in weeks and months, as people do. */
+  function childLine(p) {
+    if (!p.preg) return ''; const days = Math.max(0, (p.preg.due - G.cal()) / G.C.DAY), dad = G.person(p.preg.dad), n = days < 14 ? Math.round(days) : days < 63 ? Math.round(days / 7) : Math.round(days / 30.4);
+    return 'Expecting a child' + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? 'It can be any moment now.' : 'It is due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
+  }
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);
-    const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
+    const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), child = attr(el('p', 'child-line'), 'role', 'note'), childText = el('span'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
     const idea = el('section', 'part idea-now'), health = row('Health', icon('ui_health', 2)), needs = NEEDS.map(n => row(n[1], icon(n[2], 2))), bothers = el('ul', 'bothers'), bothersHead = el('h3', '', 'What wears on ' + w.them);
     const wish = wishPart(p), lives = goalPart(p);
     const traits = Object.keys(TRAIT).map(k => ({ k, r: row(TRAIT[k]) })), skills = el('div', 'bars'), skillsNone = el('p', 'dim', 'Too young to be good at anything but growing.'), best = el('p', 'dim');
     const worn = el('div', 'tiles worn'), home = el('div', 'home'), life = el('p', ''), belief = el('p', 'belief'), talkPart = part('Last talk'), heads = el('ul', 'minds'), headsPart = part('Thoughts', heads, button('quiet-key', () => { openTab('story'); tabView('story').go('thoughts', p.id); }, 'All of ' + w.her + ' thoughts')), close = tiles([], 'small'), closePart = part('Close to', close), family = el('div'), made = el('div');
     v.node = scroller('card person-card',
-      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
+      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), child, act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
       part('How ' + p.name + ' is', health.node, el('div', 'needs', needs.map(n => n.node)), bothersHead, bothers),
       mind.node, right ? right.node : null,
       part('Character', el('div', 'bars', traits.map(t => t.r.node))),
@@ -1609,6 +1614,7 @@
       part('Wearing', worn),
       part('Life', home, life, belief),
       family, closePart, made, headsPart);
+    add(child, [icon('ui_baby', 2), childText]); show(child, !!p.preg); put(childText, childLine(p));
     const lookUp = button('quiet-key look-up', () => G.view.skyView(true, { beside: p.id }), icon('ui_star', 2), 'Look up with ' + w.them); act.after(show(lookUp, false));
 
     const work = UI.jobPart ? UI.jobPart(p) : null; if (work) dream.node.after(work.node);              // what they do, for whom, and what they get for it: js/92-trades-ui.js
@@ -1617,7 +1623,7 @@
       if (work) work.tell(); if (gear) gear.tell();
       paint(portrait, faceArt(p), 5);
       put(sub, about(p));
-      put(mood, [G.feeling ? G.feeling(p) : '', p.preg ? 'Expecting a child' : ''].filter(Boolean).join('. '));
+      put(mood, G.feeling ? G.feeling(p) : ''); put(childText, childLine(p)); show(child, !!p.preg);
       health.set(p.health, true);
       NEEDS.forEach((n, i) => needs[i].set(p.need[n[0]], true));
       const b = (G.bothers ? G.bothers(p) : []).slice(0, 2);

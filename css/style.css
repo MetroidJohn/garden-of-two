@@ -322,6 +322,7 @@ button.tile:hover .plinth { border-image-source: var(--f-keylit); }
 .name-box { display: flex; align-items: center; gap: 9px; }
 .name-box > span { flex: 1; }
 .name-box input { width: 100%; height: 44px; padding: 0 9px; font-size: 18px; }
+.child-line { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 10px; background: var(--well); box-shadow: inset 3px 0 0 var(--pink); }
 .seed-row { display: flex; align-items: flex-end; gap: 9px; }
 .seed-row .name-box { flex: 1; }
 .seed-row > button { height: 44px; white-space: nowrap; }

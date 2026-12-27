@@ -15,6 +15,7 @@ waits.sort((a, b) => a - b); console.log(`${all} notes sent in the morning: ${by
 /* 2. sitting by the fire, in the shade, under the stars */
 G.newWorld({ seed: 5 * 7919, her: 'Wren', him: 'Ash' }); while (G.S.tick < DAY * 6 + 200) G.tick();
 for (const type of ['fireside', 'shade', 'stars', 'meet']) {
+  G.S.towns[0].sky = G.S.sky = { kind: 'clear', until: G.S.tick + DAY * 4 };          // nobody has to run from a storm just now
   const p = G.S.people[0]; G.release(p); p.dream = null; G.sendDream(p, 'be kind to each other'); p.dream.sent = G.S.tick; p.need.food = p.need.water = p.need.rest = 90; p.pose = 'sit'; p.act = { type, label: 'Sitting', steps: [['pose', 'sit', 60]], i: 0, n: 0 };
   let seen = 0; for (let i = 0; i < 80 && p.dream.state !== 'dreamt'; i++) { G.tick(); if (p.dream.state === 'dreaming') { seen++; assert.strictEqual(p.act.type, type); } } assert(seen > 15 && p.dream.state === 'dreamt', type + ': ' + seen + ' ' + p.dream.state); assert(p.pose !== 'sleep', 'and wakes up again');
 }

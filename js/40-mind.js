@@ -865,7 +865,7 @@
       p.need.rest = Math.min(100, p.need.rest + 0.62 + bed * 0.07 + G.level('rest') * 0.02 + (G.law && G.law('quiet') ? 0.1 : 0) + (G.custom && G.custom('wake') ? 0.08 : 0));
       if (a.n++ === 0) a.label = p.sick ? 'Resting, not well' : 'Asleep';
       if (p.need.food < 6 || p.need.water < 6) { wake(p, bed); return 1; }
-      if ((day && (p.need.rest > 62 || t > 90)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN)) { if (p.sick && a.n < 260) return 0; wake(p, bed); return 1; }
+      if ((day && (p.need.rest > 62 || t > 74 + (p.id * 13 + G.date().days * 7) % 64)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN + (p.id * 5 + G.date().days * 3) % 23 * 2)) { if (p.sick && a.n < 260) return 0; wake(p, bed); return 1; }
       return 0;
     },
     /* Take things one by one from a tree, bush or rock; move on to the next if it runs out. */
