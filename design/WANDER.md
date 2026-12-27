@@ -35,3 +35,12 @@ The bent line itself. A question mark, a hand above the eyes, somebody turning a
 - Bands in a war, people in danger, those who carry somebody, and the last way home at night go straight.
 - At most 0.05 ms a tick more in a village of forty.
 - Trails still form where many walk.
+
+## As built (js/47-ways.js)
+- Four manners of walking: 0 like a soldier (bands, fights, flight, woes, the armed), 1 the shortest way on a soft line (the hungry, the sick, the busy, whoever carries somebody or goes to bed), 2 as people walk, 3 the long way (children, and who has been told to). In years that fly by it is always 0 and the dice are not touched: a history comes out line for line as before.
+- `p.lost` was taken already: js/43-gear.js calls a thing that is missing p.lost, {id, t, by, n}. Both names stay. Whoever is lost has `why`, a missing thing has `id`, and somebody who gets lost keeps the other one in `p.lost.thing` until they are home. Ask for `p.lost && p.lost.why`.
+- The event `lost` was taken as well: js/38-knowing.js sends it with an `id` when something is forgotten. Ours has `what`, `p`, `by` and `town`. Whoever listens has to look which one it is.
+- How often: `town.stray` grows by about one in 330 days for every person (double for children, guests and new towns), and only when it is due and the land, the weather and the hour are right does somebody lose the way.
+- Searchers go out at dusk, for a child after an hour, and again the next morning. A child under nine rides home on somebody's shoulders.
+- Things on the way: look, water, flower, beast, shoe or thorn, breath, listen, wave, blank, berry, posy (a flower for somebody), house, forgot, nearer. `act.halt`, `act.side`, `act.turn`.
+- Not built: slower uphill only counts beside cliffs, since the land has no height; no dog fetches anybody until there are dogs (js/47-ways.js looks for an animal of the kind `dog`).

@@ -7,7 +7,7 @@
    Saved, all plain data:
      p.lost     {since, why: 'fog' | 'snow' | 'night' | 'woods' | 'far' | 'child', went: tiles walked, saw: what they ran after or came past,
                  st: 'sure' (does not know it yet) | 'doubt' | 'back' (knows the way again) | 'with' (somebody has found them), n: how often they have set out in some direction, a, turn: where they are heading
-                 and to which side it bends, tree: [x, y], by: who found them, how: what showed them the way, sent: day on which somebody went to look, on: whose shoulders, at: where they were found}
+                 and to which side it bends, tree: [x, y], land: 1 if nobody had ever been out there, by: who found them, how: what showed them the way, sent: day on which somebody went to look, on: whose shoulders, at: where they were found}
                 js/43-gear.js calls a thing that is missing p.lost as well: {id, t, by, n}. The two are told apart by `why` and `id`. Whoever gets lost keeps the other one in `thing` until they are home.
      p.seek     {who, t, n, home, on}: out to look for somebody      p.posy {who, t}: a flower in the hand, and for whom      p.round: until when they go the long way round      p.sawNew: the last new house they stood in front of
      act.halt   {k, s, t, x, y, w, who}: standing there for a moment, until tick t      act.side: how often they have turned aside on this errand      act.light: what they hold up while walking in the dark
@@ -223,7 +223,7 @@
   function leg(p, l, a, len) {
     var m = G.S.map, c = m.camp, i, b, x, y; for (i = 0; i < 13; i++) {
       b = a + (i & 1 ? 1 : -1) * ((i + 1) >> 1) * 0.45; x = Math.floor(p.x + Math.cos(b) * len); y = Math.floor(p.y + Math.sin(b) * len * 0.9);
-      if (x < 4 || y < 4 || x > m.w - 5 || y > m.h - 5 || G.dist(x, y, c.x, c.y) > 46 || !G.canStand(x, y) || G.tileAt(x, y) === G.T.SHALLOW) continue; l.a = Math.round(b * 100) / 100; return go(x, y, 1);
+      if (x < 4 || y < 4 || x > m.w - 5 || y > m.h - 5 || G.dist(x, y, c.x, c.y) > 46 || !G.canStand(x, y) || G.tileAt(x, y) === G.T.SHALLOW) continue; if (!G.seenAt(x, y)) l.land = 1; l.a = Math.round(b * 100) / 100; return go(x, y, 1);
     }
     l.a = Math.atan2(c.y - p.y, G.dx(p.x, c.x)); return ['way', 'doubt', 12];
   }
@@ -282,6 +282,7 @@
     var S = G.S, l = p.lost, T = G.hereTown(), q, a = null; if (l.thing) p.lost = l.thing; else delete p.lost; up(p, 'joy', -4); G.bother(p, 'travel', 12); p.tale = { tick: S.tick, text: G.pick(TALE[l.why] || TALE.far) };
     if (!l.by) { G.log('note', fill(G.pick(ALONE), p, { where: WHERE[l.why], since: since(l.since, 1), how: fill(HOW[l.how || 'luck'], p) }), { who: [p.id] }); G.emit('lost', { p: p, what: 'found', by: null, town: T }); }
     if (!p.carry && G.age(p) >= 7 && G.RAW.mushroom && G.date().season !== 3 && l.why !== 'snow' && G.chance(0.4)) { p.carry = { id: 'mushroom', n: G.int(2, 4) }; G.note(p, 'feeling', 'mushroom', fill('Came home with {n} mushrooms, and says that this was the plan all along.', p, { n: ['two', 'three', 'four'][p.carry.n - 2] }), '', null); }
+    if (l.land) { G.note(p, 'feeling', 'ui_star', G.pick(LAND), '', null); p.skill.explore = Math.min(100, (p.skill.explore || 0) + 2); }
     q = G.folk().filter(function (o) { return o !== p && o.id !== l.by && !o.in && o.pose !== 'sleep' && G.age(o) >= 12 && (kin(p, o) || p.bond[o.id] > 50) && G.acts.free(o) && G.dist(o.x, o.y, p.x, p.y) < 24; }).sort(function (x, y) { return (kin(p, y) ? 100 : 0) + (p.bond[y.id] || 0) - (kin(p, x) ? 100 : 0) - (p.bond[x.id] || 0); })[0];
     if (q) a = act('talk', 'Home again', [['meet', q.id], ['way', 'where', 52, q.id]], { with: q.id }); return a;
   }
@@ -368,6 +369,7 @@
   var ALONE = ['{p} had been lost {where} {since}, and came home alone. {how}.', '{p} is back. {He} had been lost {where} {since}. {how}.'];
   var HOW = { trail: 'There had been a path, and it was the right one', river: '{He} had followed the water down', smoke: '{He} had seen the smoke', lights: '{He} had seen a light between the trees', stars: '{He} had asked the stars, and they knew', compass: '{He} had looked at the compass, in the end', map: '{He} had turned the map the other way up', dog: 'A dog had come to fetch {him}', luck: '{He} walked out of the trees behind the houses, and was as surprised as anybody' };
   var TALE = { fog: ['the fog, and what was in it', 'the day the hills were gone'], snow: ['the white afternoon', 'footprints that went in a circle'], night: ['a night with too many trees in it', 'walking home by ear'], woods: ['a tree that kept coming back', 'the wrong side of the woods'], far: ['a hill that should have been somewhere else', 'the long way home'], child: ['the place where the butterflies go', 'being lost, and how loud an owl is'] };
+  var LAND = ['Has been where nobody from here has ever been, and could not say where that is.', 'There is more behind the last hill than anybody thought. It was dark, but it was there.', 'Has seen a piece of land that nobody has a name for.'];
   var ASKED = [['Where were you?', 'Over there. Then somewhere else.'], ['I counted the trees until you came.', 'So did I.'], ['The soup is cold.', 'I could smell it from the hill.'], ['You said you would be back at noon.', 'I was. It was the wrong place.'], ['You smell like a fox.', 'I met one.'], ['I looked everywhere.', 'I was in the part that is not everywhere.']], EARLY = [['Where you?', 'There. Then there. Then here.'], ['You gone long.', 'Tree all same.'], ['Me look for you.', 'Me too.']];
   var GLAD = ['{p} is back. Has checked twice.', 'Has put {p} next to the fire, and does not intend to let {him} go anywhere tomorrow.', 'Wanted to be angry with {p}, and then it did not work.'], CROSS = ['Has not slept, thanks to {p}.', '{p} is back, and thinks it is funny. It is not funny.', 'Told {p} what could have happened. All of it, one after the other.'];
   /* On the card it is today, in the story it is told afterward. */
@@ -436,5 +438,5 @@
     }
   };
   STEP.smell = function (p, a, s) { p.pose = a.n < 10 ? 'stand' : 'think'; p.dir = 0; return a.n >= s[2] ? 1 : 0; };
-  G._ways = { manner: manner, easy: easy, sheet: sheet, lostAct: lostAct, seekAct: seekAct, found: found, missed: missed, arrive: arrive, end: end, bent: bent, moments: MOMENT, aside: ASIDE, turnAside: turnAside, plan: plan, why: WHERE, how: HOW, words: [DOUBT, DUSK, NOON, FOUND, SURE, FOUNDCHILD, ALONE, HOW, TALE, ASKED, EARLY, GLAD, CROSS, WRONG], fill: fill, since: since, when: when, place: place };          // for tests
+  G._ways = { manner: manner, easy: easy, sheet: sheet, lostAct: lostAct, seekAct: seekAct, found: found, missed: missed, arrive: arrive, end: end, bent: bent, moments: MOMENT, aside: ASIDE, turnAside: turnAside, plan: plan, why: WHERE, how: HOW, words: [DOUBT, DUSK, NOON, FOUND, SURE, FOUNDCHILD, ALONE, HOW, TALE, LAND, ASKED, EARLY, GLAD, CROSS, WRONG], fill: fill, since: since, when: when, place: place };          // for tests
 })();
