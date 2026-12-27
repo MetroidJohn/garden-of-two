@@ -215,7 +215,7 @@
   /* Called every tick while there is a meeting somewhere. */
   G.meetsTick = function () {
     var S = G.S, l = S.meets, i, m; if (!l || !l.length || S.tick % 6) return;
-    for (i = l.length - 1; i >= 0; i--) { m = l[i]; if (S.tick <= m.until) continue; l.splice(i, 1); if (m.kind === 'speech') spoken(m); else if (G.politics.met) G.politics.met(G.town(m.town), m); }
+    for (i = l.length - 1; i >= 0; i--) { m = l[i]; if (S.tick <= m.until || !G.owns(m.town)) continue; l.splice(i, 1); if (m.kind === 'speech') spoken(m); else if (G.politics.met) G.politics.met(G.town(m.town), m); }
   };
   function spoken(m) {
     var s = side(m.side), p = person(m.by), t = G.town(m.town), n = m.who.length, c = m.cause && G.byId(G.S.causes || [], m.cause);

@@ -231,7 +231,7 @@
 
   /* ================================================================ deals: keeping them in order */
   var OPEN = { asked: 1, agreed: 1, made: 1 }, index = { l: null, v: -1, by: {} }, version = 0;
-  function touch() { version++; }
+  function touch() { version++; } G.on('patched', function () { touch(); guess = {}; shelf = { t: null, day: -1 }; });
   function all() { return G.S.deals || (G.S.deals = []); }
   function deal(id) { return G.byId(all(), id); }
   /* What somebody has to do with, of what is going on. Asked very often, so it is kept at hand. */

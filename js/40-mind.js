@@ -49,6 +49,11 @@
   G.setProjects = setProjects;
   reset();
   G.on('loaded', reset);
+  /* Other copies of the world have told what they have done (js/50-together.js). What is only looked up is looked up again. What a town had in mind stays, if it was lived here. */
+  G.on('patched', function (e) {
+    var k, r, p, t = T; for (k in RT) { r = RT[k]; if (!e.mine[k]) { delete RT[k]; continue; } r.folkAt = -1; r.byKind = null; r.boardAt = r.toolsAt = -99; r.openAt = -999; r.levels = r.late = r.kinds = r.skills = null; }
+    for (k in X.paths) if (X.paths[k]) { p = G.byId(G.S.people, +k); if (!p || !e.mine[p.town]) delete X.paths[k]; } T = null; G.enterTown(t || G.S.towns[0]);
+  });
 
   /* ------------------------------------------------------------ small lookups */
   function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }

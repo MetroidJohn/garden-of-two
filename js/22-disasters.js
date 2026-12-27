@@ -477,8 +477,8 @@
   /* ================================================================ every tick */
   function ready() { var S = G.S; if (!Array.isArray(S.woe)) S.woe = []; if (!Array.isArray(S.woes)) S.woes = []; if (S.woe.length || !S.calm) peaks(); }
   G.woesTick = function (n) {
-    var S = G.S, i; if (S.calm && !(S.woe && S.woe.length)) return; if (n >= 40 && n <= 41 + S.towns.length) dice(function () { ready(); daily(n - 40); });
-    if (S.woe && S.woe.length) for (i = S.woe.length - 1; i >= 0; i--) if (S.woe[i]) go(S.woe[i]);
+    var S = G.S, i; if (S.calm && !(S.woe && S.woe.length)) return; if (n >= 40 && n <= 41 + S.towns.length && G.owns(S.towns[n - 41])) dice(function () { ready(); daily(n - 40); });
+    if (S.woe && S.woe.length) for (i = S.woe.length - 1; i >= 0; i--) if (S.woe[i] && G.owns(S.woe[i].town)) go(S.woe[i]);
   };
   function go(w) {
     var S = G.S, t = w.town !== null ? G.byId(S.towns, w.town) : null, now = S.tick, e;

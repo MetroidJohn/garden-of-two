@@ -74,7 +74,7 @@
 
   /* ================================================================ what is worked out again whenever it is needed: one set of sheets for the land of each town */
   var mem = {};
-  G.on('loaded', function () { mem = {}; });
+  G.on('loaded', function () { mem = {}; }); G.on('patched', function (e) { for (var k in mem) if (!e.mine[k]) delete mem[k]; });
   function sheets(t) {
     var M = mem[t.id], m = t.map, N, i, w;
     if (M && M.map === m) return M;

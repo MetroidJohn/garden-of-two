@@ -30,7 +30,12 @@
   var IN = 57, WAS = 53, CELLS = 48, MOST = 96, SIZE = CELLS * IN + CELLS + CELLS + 1;       // connections in, cell offsets, connections out, final offset
   var iTRAIT = 13, iWINTER = 18, iAGE = 19, iWANT = 20, iKIND = 33, iSTUFF = 39, iMATCH = 47, iHAND = 48, iNEAR = 49, iNEW = 50, iOWN = 51, iCLAUDE = 52, iRARE = 53, iDANGER = 54, iCROWD = 55, iCOLD = 56;
   var live = {};                                      // person id -> Float32Array, unpacked when first needed
-  G.on('loaded', function () { live = {}; heart = {}; stuffOf = {}; });
+  G.on('loaded', function () { live = {}; heart = {}; stuffOf = {}; brains = {}; senses = {}; });
+  /* The text from which each mind in here was read, or into which it was written last. Several copies of the world may be at work (js/50-together.js): whoever has learned something somewhere else is read again. */
+  var brains = {}, senses = {};
+  G.on('patched', function () {
+    var k, p; stuffOf = {}; for (k in live) { p = G.byId(G.S.people, +k); if (!p || p.brain !== brains[k]) { delete live[k]; delete brains[k]; } } for (k in heart) { p = G.byId(G.S.people, +k); if (!p || p.sense !== senses[k]) { delete heart[k]; delete senses[k]; } }
+  });
 
   var OF = {
     wood: 'stick log bark plank charcoal', plant: 'leaf fiber reed flax herb flower fruit berry nut root mushroom grain flour resin pitch rubber',
@@ -67,7 +72,7 @@
     n = S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length;
     return G.clamp(e / 8 * 0.42 + Math.min(1, n / 45) * 0.2 + (r ? { circle: 0.1, elders: 0.05, leader: 0.05, house: 0.05, strong: 0.03, keepers: 0.07, crafts: 0.13, council: 0.13, votes: 0.16 }[r.kind] || 0 : 0) + (r ? Math.min(0.12, r.laws.length * 0.012) : 0) + Math.min(0.1, (S.towns.length - 1) * 0.025), 0, 1);
   };
-  function mind(p) { return live[p.id] || (live[p.id] = p.brain ? grown(wider(unpack(p.brain, SCALE), p), p) : born(p)); }
+  function mind(p) { if (!live[p.id]) brains[p.id] = p.brain; return live[p.id] || (live[p.id] = p.brain ? grown(wider(unpack(p.brain, SCALE), p), p) : born(p)); }
   /* Somebody from the time of smaller minds: the cells they have stay as they are, with everything learned, and the new ones listen first and hardly say a word until something teaches them. */
   function grown(w, p) {
     var n = cellsOf(w), m = CELLS, v, c, i; if (n >= m || n * (IN + 2) + 1 !== w.length) return w; v = new Float32Array(m * IN + m + m + 1);
@@ -83,7 +88,7 @@
     for (c = 0; c < n; c++) { for (i = 0; i < WAS; i++) v[c * IN + i] = w[c * WAS + i]; for (; i < IN; i++) v[c * IN + i] = (G.hash(p.id, c, i) - 0.5) * 0.1; v[n * IN + c] = w[n * WAS + c]; v[n * IN + n + c] = w[n * WAS + n + c]; } v[v.length - 1] = w[w.length - 1]; return v;
   }
   /* Called before saving: write back whatever has changed. */
-  G.packMinds = function (list) { (list || G.S.people).forEach(function (p) { if (live[p.id]) { p.brain = pack(live[p.id], SCALE); p.bn = IN; } if (heart[p.id]) { p.sense = pack(heart[p.id], SCALE); p.sn = IN2; } }); };
+  G.packMinds = function (list) { (list || G.S.people).forEach(function (p) { if (live[p.id]) { p.brain = brains[p.id] = pack(live[p.id], SCALE); p.bn = IN; } if (heart[p.id]) { p.sense = senses[p.id] = pack(heart[p.id], SCALE); p.sn = IN2; } }); };
 
   function bell() { return (G.rnd() + G.rnd() + G.rnd() + G.rnd() - 2) * 0.87; }          // a rough bell curve around 0
   function born(p) {
@@ -189,7 +194,7 @@
     var S = G.S, late = 3 * G.C.DAY;
     S.trials = S.trials.filter(function (t) {
       var p = G.byId(S.people, t.p), truth, w, x, i;
-      if (!p) return false;
+      if (!p) return false; if (!G.owns(p.at ? 0 : p.town)) return true;
       if (!t.made || S.tick - t.made < late) return true;
       truth = G.clamp(1 - wear(p, t.want) / t.before, 0, 1) * 0.85 + 0.1;
       w = mind(p); x = whole(unpack(t.x, 100));
@@ -210,7 +215,7 @@
   var KEYS = ['own', 'open', 'new', 'peace', 'free', 'earth', 'sky'], IN2 = 52, CELLS2 = 14, MOST2 = 24, OUT2 = 3, SIZE2 = CELLS2 * IN2 + CELLS2 + OUT2 * CELLS2 + OUT2;
   var jT = 13, jOWN = 18, jIT = 25, jMATCH = 32, jWANT = 33, jIRK = 34, jBOND = 35, jSIDE = 36, jAGE = 37, jKEEP = 38, jHEAT = 39, jHURT = 40, jKIN = 41, jPOWER = 42, jJOY = 43, jONE = 44, jALL = 45, jSKY = 46, jSIZE = 47, jTRUST = 48, jDANGER = 49, jERA = 50, jLAWS = 51;          // the last eight: what kind of society they live in
   var heart = {}, STAND = 0, FIGHT = 1, AMEND = 2;                              // what the three answers mean
-  function sense(p) { return heart[p.id] || (heart[p.id] = p.sense && p.sn === IN2 ? unpack(p.sense, SCALE) : raised(p)); }
+  function sense(p) { if (!heart[p.id]) senses[p.id] = p.sense; return heart[p.id] || (heart[p.id] = p.sense && p.sn === IN2 ? unpack(p.sense, SCALE) : raised(p)); }
   function cellsIn(w) { return Math.round((w.length - OUT2) / (IN2 + 1 + OUT2)); }
   /* Instincts, and what the parents have made of theirs. */
   function raised(p) {
@@ -286,7 +291,7 @@
   function verdicts() {
     var S = G.S; if (!S.verdicts || !S.verdicts.length) return;
     S.verdicts = S.verdicts.filter(function (v) {
-      var p = G.byId(S.people, v.p), y, x, i, w, q, she; if (!p || v.v !== IN2) return false;
+      var p = G.byId(S.people, v.p), y, x, i, w, q, she; if (!p || v.v !== IN2) return false; if (!G.owns(p.at ? 0 : p.town)) return true;
       if (v.k === 'law' ? G.since(v.t) < 0.9 || S.tick - v.t < 4 * G.C.DAY : S.tick - v.t < 5 * G.C.DAY) return true;
       if (v.k === 'law') y = 0.5 + (p.need.joy - v.joy) / 110 + (v.want ? (v.w0 - (p.bother[v.want] || 0)) / 110 : 0) - (v.irk ? ((p.bother[v.irk] || 0) - v.i0 + 8) / 60 : 0);
       else { q = v.who && G.byId(S.people, v.who); y = v.k === 'fight' ? 0.3 + (v.won ? 0.24 : -0.08) - (p.wound && p.wound >= v.t ? 0.18 : 0) + (p.need.joy - v.joy) / 160 : 0.35 + (q ? (p.bond[q.id] || 0) / 130 : 0); }

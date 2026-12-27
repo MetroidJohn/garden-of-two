@@ -160,7 +160,13 @@ G.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 G.dx = function (from, to) { var C = G.C, W, d = to - from; if (!C.ROUND) return d; W = C.W; if (d >= W || d <= -W) d %= W; return d > W / 2 ? d - W : d < -W / 2 ? d + W : d; };
 G.wrapX = function (x) { var W = G.C.W; return G.C.ROUND ? (x < 0 ? x + W : x >= W ? x - W : x) : x < 0 ? 0 : x > W - 0.01 ? W - 0.01 : x; };
 G.dist = function (ax, ay, bx, by) { var dx = G.dx(ax, bx), dy = ay - by; return Math.sqrt(dx * dx + dy * dy); };
-G.id = function () { return G.S.next++; };
+G.id = function () { var n = G.S.next; G.S.next = n + G.idStep; return n; };
+G.idStep = 1;                                                            // with several copies of the world at work, each of them hands out every so-manieth number: js/50-together.js
+/* ---- who lives what: design/CORES.md ----
+   Null: everything, as on one core. Otherwise {towns: {id: 1, ...}, world: is this the copy that looks after everything between the towns?}. Whatever runs every tick asks G.owns(town) before
+   it touches a town, and G.owns() before it touches anything that belongs to no town. */
+G.mine = null;
+G.owns = function (t) { var m = G.mine; return !m || (t === undefined || t === null || t === 0 ? !!m.world : !!m.towns[typeof t === 'object' ? t.id : t]); };
 /* Whoever is asked for by number usually stands where they stood the last time, and no number is ever given twice: so one row of hints does for all lists. A hint that is wrong costs one more look, and nothing else. */
 G.byId = (function () {
   var hint = new Int32Array(16384);

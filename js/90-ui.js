@@ -1934,11 +1934,24 @@
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
         G.chatty ? chatPart() : null,
+        G.cores ? coresPart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
         el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is ' + (G.UPDATE ? 'update ' + G.UPDATE + ', from ' : 'the version of ') + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
     if (hasClaude()) { said._tell = () => { put(said, claudeText()); show(said, !!claudeText()); }; said._tell(); menuTell = said._tell; }
   }
   let menuTell = null;
+  /* How many cores of this computer live in this world when time runs fast: js/97-crew.js. */
+  function coresPart() {
+    const X = G.cores, say = attr(el('p', 'dim'), 'role', 'status'), row = el('div', 'choices-row'), words = [[0, 'Automatic']].concat([1, 2, 3, 4, 5, 6].map(n => [n, String(n)]));
+    const count = n => n === 1 ? 'one core' : n + ' cores';
+    const tell = () => {
+      const n = X.choice(), s = X.state(), most = X.most(); words.forEach((q, i) => { const on = q[0] === n; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); });
+      put(say, s.trouble ? 'One of the helpers stopped working, so everybody lives on one core until you open the game again. Nothing was lost.'
+        : s.refused ? 'Helpers cannot be started here, so everybody lives on one core.'
+          : 'From 10x on, other cores live some of the towns, so that a full world keeps up with the clock. This computer has ' + (X.has() === 1 ? 'one' : X.has()) + '. ' + (s.busy ? 'Right now ' + count(s.helpers + 1) + ' are at work.' : most > 1 ? 'This world would use ' + count(most) + '.' : G.S && (G.S.towns.length < 3 || G.S.people.length < 60) ? 'This world is still small enough for one.' : 'This world uses one.'));
+    };
+    words.forEach(q => row.append(button('plain', () => { X.choose(q[0]); tell(); }, q[1]))); tell(); const p = part('Cores', row, say), t = setInterval(() => { if (p.isConnected) tell(); else clearInterval(t); }, 1000); return p;
+  }
   /* How fast history goes: js/28-history.js. */
   function pacePart() {
     const say = el('p', 'dim'), row = el('div', 'choices-row'), now = () => G.S.pace === undefined ? 1 : G.S.pace;

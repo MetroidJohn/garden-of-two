@@ -438,6 +438,6 @@
     if (new RegExp(dig + '.{0,34}\\b(under|beneath|underneath|inside)\\b.{0,14}' + hill).test(s)) return 'tunnel'; if (new RegExp(dig + '.{0,34}\\b(through|thru|across|over|into)\\b.{0,14}' + hill).test(s)) return 'pass';
     if (new RegExp('\\b(dig|cut|blast|hack|carry|take|move)\\w*\\b.{0,12}' + hill + '.{0,12}\\b(away|down|apart|open|out of the way)\\b').test(s)) return 'pass'; return null;
   };
-  G.on('loaded', function () { all(); asked = {}; fresh(); });
+  G.on('loaded', function () { all(); asked = {}; fresh(); }); G.on('patched', fresh);
   G._passes = { around: around, lineAt: lineAt, mountainOn: mountainOn, plan: plan, placeFor: placeFor, goalsOf: goalsOf, dig: dig, face: face, left: left, fresh: fresh, need: need, needOf: needOf, rockOn: rockOn, tools: tools, setTile: setTile, owner: owner };          // for tests
 })();

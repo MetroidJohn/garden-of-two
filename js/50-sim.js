@@ -64,11 +64,11 @@
 
   /* ------------------------------------------------------------ one tick */
   G.tick = function () {
-    var S = G.S, i, j, list, t, town, p;
+    var S = G.S, M = G.mine, i, j, list, t, town, p;                          // M: only some of the towns, while others live on other cores: js/50-together.js
     S.tick++;
     t = S.tick % C.DAY;
     if (t === 0) G.turnPage();
-    if (G.skyTick) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
+    if (G.skyTick && G.owns()) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
     if (G.thingsTick) G.thingsTick(t);                                         // js/50-things.js
     if (t < 2 * S.towns.length + 8) morning(t);
     if (G.skies) G.skies(); else if (S.tick >= S.sky.until) weather();               // a sky of its own for every town: js/21-climate.js
@@ -79,12 +79,14 @@
     list = S.people;
     for (i = 0; i < list.length; i++) if (!list[i].day || list[i].town === undefined) fit(list[i]);
     for (j = 0; j < S.towns.length; j++) {
-      town = S.towns[j]; G.enterTown(town); G.animalsTick();
+      town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
+      G.enterTown(town); G.animalsTick();
       if (t === C.DUSK - 14) feedFires();
       for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); }
       if (S.tick % 60 === 30) pileUp();
+      if (M && M.end) M.end(town);
     }
-    if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at) { G.enterTown(G.townOf(p)); G.maybeIdea(p); } }
+    if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at && G.owns(p.town)) { G.enterTown(G.townOf(p)); G.maybeIdea(p); } }
     if (S.tick % 60 === 30) outings();
     if (S.tick % 10 === 5 && S.trips && S.trips.length) roadDreams();
     if (G.minesTick) G.minesTick();                                            // who is down there: js/41-digging.js
@@ -93,8 +95,8 @@
 
   /* ------------------------------------------------------------ once a day, in the small hours */
   /* The chores of a new day are spread over its first ticks, one step at a time, so that nobody watching feels a jolt. */
-  function morning(n) {
-    var S = G.S, d = G.date(), N = S.towns.length, t, now;
+  function morning(n, between) {                                               // between: the chores that belong to no single town, done between two spans of several cores: G.midnight in js/50-together.js
+    var S = G.S, d = G.date(), N = S.towns.length, t, now; if (G.mine && (n < 1 || n > N + 1 || (n <= N && !G.owns(S.towns[n - 1])))) return;
     if (n === 0) {
       if (G.seasonsTurn) G.seasonsTurn(d); else if (G.today().newSeason) { S.seasons[d.season] = (S.seasons[d.season] || 0) + 1; G.emit('season', { season: d.season, year: d.year }); }
       G.enterTown(S.towns[0]);
@@ -109,7 +111,7 @@
       if (G.airDaily) { d = G.date(); G.airDaily(d); }                       // the season of this town, not that of the one in view
       fields(d); spoil(d); homes(); plans(); tidyProjects(); lights(); usedUp(); harvestFeast(d);
       if (G.diggingDaily) G.diggingDaily(t);
-    } else if (n === N + 1) { if (G.brainDaily) G.brainDaily(); if (G.faithDaily) G.faithDaily(); }
+    } else if (n === N + 1) { if (G.brainDaily && !between) G.brainDaily(); if (G.faithDaily && !G.mine) G.faithDaily(); }
     else if (n <= 2 * N + 5) { if (G.voyagesDaily) G.voyagesDaily(n - N - 2); }
     else if (n === 2 * N + 6) { if (G.lawsDaily) G.lawsDaily(); }
     else if (n === 2 * N + 7) {
@@ -117,11 +119,12 @@
       S.asks = S.asks.filter(function (q) { var p = G.byId(S.people, q.who); return q.answer || (p && S.tick - q.since < C.DAY * 26 && (S.tick - q.since < C.DAY * 5 || (p.bother[q.want] || 0) > 22)); });
       if (S.log.length > 1400) { t = S.log.length - 700; S.log = S.log.filter(function (e, i) { return e.big || i >= t; }); }          // of the older days only what mattered
       now = S.towns.map(G.eraOf).sort(function (a, b) { return b.id - a.id; })[0]; if (S.eraWas !== undefined && now.id !== S.eraWas) G.emit('era', { era: now }); S.eraWas = now.id;          // the age of the town that is furthest ahead
-      G.enterTown(G.town(G.focus)); G.emit('day', d); return;
+      G.enterTown(G.town(G.focus)); if (!between) G.emit('day', d); return;
     } else return;
     G.enterTown(G.town(G.focus));
   }
 
+  G.chores = morning;
   /* What a new day does to one person: yesterday's bothers fade a little, some things nag quietly by themselves. */
   function daily(p, d) {
     var a = G.age(p), S = G.S, k, sick = 0, kids = 0;
@@ -370,7 +373,7 @@
   function outings() {
     var S = G.S, day = G.darkness() === 0, odds = { car: 0.12, airplane: 0.06, balloon: G.staysIn || S.sky.kind === 'clear' ? 0.07 : 0, steam_train: 0.14, sailboat: 0.08, canoe: 0.06, rocket: 0.004 };
     S.builds.forEach(function (b) {
-      if (odds[b.k] === undefined) return;
+      if (odds[b.k] === undefined || !G.owns(b.town)) return;
       if (b.state === 1) { if (S.tick >= (b.until || 0)) b.state = 0; } else if (day && G.chance(odds[b.k]) && !(G.staysIn && G.staysIn(b))) { b.state = 1; b.until = S.tick + G.int(140, 260); }
     });
   }
@@ -517,7 +520,7 @@
   /* Those who are away sleep beside the road, and sailors take turns. */
   function roadDreams() {
     var S = G.S, back; S.people.forEach(function (p) {
-      var d = p.dream, t; if (!d || d.state === 'dreamt') return; if (!p.at) { if (d.road) { delete d.road; if (d.state === 'dreaming') home(p, endDream); } return; } t = G.trip(p.at); if (!t) return;
+      var d = p.dream, t; if (!d || d.state === 'dreamt' || !G.owns(p.at ? 0 : p.town)) return; if (!p.at) { if (d.road) { delete d.road; if (d.state === 'dreaming') home(p, endDream); } return; } t = G.trip(p.at); if (!t) return;
       if (d.state === 'waiting' && (t.camp || t.wait || (t.sea && G.chance(0.05)))) { d.road = S.tick; startDream(p); }
       else if (d.state === 'dreaming' && S.tick - (d.road || 0) > 70 && !(t.camp && !t.sea && G.darkness() > 0.75)) { delete d.road; home(p, endDream); }
     });

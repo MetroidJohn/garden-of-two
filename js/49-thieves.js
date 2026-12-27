@@ -96,14 +96,14 @@
   /* Everybody is asleep, but for one. */
   function wake() {
     var S = G.S, d = S.tick % DAY; if (d < C.NIGHT + 22) return; S.people.forEach(function (p) {
-      var h = p.hint; if (!h || h.k !== 'steal' || h.to || p.at || p.guest || p.sick || p.pose !== 'sleep' || h.up === Math.floor(S.tick / DAY)) return; h.up = Math.floor(S.tick / DAY);
+      var h = p.hint; if (!h || !G.owns(p.town) || h.k !== 'steal' || h.to || p.at || p.guest || p.sick || p.pose !== 'sleep' || h.up === Math.floor(S.tick / DAY)) return; h.up = Math.floor(S.tick / DAY);
       inTown(G.townOf(p), function () { var a = act(p, h, true); if (!a) return; G.release(p); p.in = null; p.pose = 'stand'; p.act = a; if (p.dream && p.dream.hint && p.dream.hint.k === 'steal') { p.dream.st = 'now'; p.dream.did = a.label + '.'; G.emit('dream', { p: p }); } });
     });
   }
   function trips() { return (G.S.trips || []).filter(function (t) { return t.heist; }); }
   function watch() {
     trips().forEach(function (t) {
-      var z = t.heist, p = person(z.by), o = t.to && G.town(t.to), d, b, q; if (!p || !o) { delete t.heist; return; } if (t.st !== 'stay' || z.st !== 'wait' || p.at || p.town !== o.id) return;
+      var z = t.heist, p = person(z.by), o = t.to && G.town(t.to), d, b, q; if (o && !G.owns(o)) return; if (!p || !o) { delete t.heist; return; } if (t.st !== 'stay' || z.st !== 'wait' || p.at || p.town !== o.id) return;
       t.cargo = {}; d = G.S.tick % DAY; t.until = Math.max(t.until, G.S.tick + 60); if (d < C.NIGHT + 14 || (p.act && p.act.heist)) return; q = person(z.who); b = inTown(o, function () { return (q && q.town === o.id && G.byId(G.S.builds, q.home)) || G.built('stock')[0] || { x: o.camp.x, y: o.camp.y, w: 1, h: 1 }; });
       inTown(o, function () { G.release(p); p.in = null; p.pose = 'stand'; p.act = G.acts.make('sneak', 'Up, although everybody is asleep', [['go', b.x, b.y, b.w || 1, b.h || 1, 1], ['pose', 'think', 14], ['whisper', 'take', 20], ['do', 'whisper', 'heist']], { busy: true, set: {}, heist: 1 }); });
     });

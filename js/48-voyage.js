@@ -21,6 +21,9 @@
   G.trip = function (id) { return G.byId(G.S.trips || [], id) || G.byId(G.S.frays || [], id); };          // a fight inside a town is found the same way: js/49-feuds.js
   G.tripOf = function (p) { return p.at || p.leaving ? G.trip(p.at || p.leaving) : null; };
 
+  /* The town on whose ground those people are, or 0 while they are out there: while they gather, while they are guests or fight there, and until everything hangs in the stores again. */
+  G.tripAt = function (t) { return t.why === 'fray' ? t.to : t.inn || t.st === 'gather' ? t.home : t.to && (t.st === 'stay' || t.st === 'pack') ? t.to : 0; };
+
   /* ================================================================ finding a way across the planet
      A search over a wide net of points: over dry land for walkers, over open water for ships. Returns {pts, len} or null. */
   var cost = [1, 1, 1.3, 1.25, 1.2, 1.6, 2.6, 4.5, 1.2, 1, 3, 1.1, 1.6, 9];
@@ -189,6 +192,7 @@
 
   /* The end of the way: a new place, a town, or home again. */
   function reach(t) {
+    if (G.mine && (t.st === 'back' ? !G.owns(t.home) : t.why === 'settle' || (t.to && !G.owns(t.to)))) { t.knock = 1; return; }          // that town is lived somewhere else right now: they come in as soon as everybody has told what has changed
     if (t.st === 'back') { comeHome(t); return; }
     if (t.why === 'settle') { settle(t); return; }
     if (t.why === 'war') { G.raid(t); return; }
@@ -252,7 +256,7 @@
     var S = G.S, list = S.trips, i, t;
     if (!list || !list.length) return;
     for (i = list.length - 1; i >= 0; i--) {
-      t = list[i]; if (t.fight && !t.fight.over) G.fightTick(t);
+      t = list[i]; if (t.knock && !G.mine) { delete t.knock; reach(t); continue; } if (G.mine && (t.knock || !G.owns(G.tripAt(t)))) continue; if (t.fight && !t.fight.over) G.fightTick(t);          // with several cores at work everybody looks after those who are on their ground
       if (!anybody(t)) { list.splice(i, 1); continue; }
       if (t.why === 'war' && G.bandTick && G.bandTick(t)) continue;              // step by step, as long as days are lived one after the other: js/49-warpath.js
       if (t.wait) { t.camp = G.darkness() > 0.5; if (G.darkness() < 0.3) reach(t); continue; }                // outside a town they came to fight, until it is light
@@ -264,6 +268,9 @@
       } else if ((t.st === 'gather' && S.tick - t.since > 620) || (t.st === 'pack' && S.tick - t.since2 > 620)) crewOf(t).forEach(function (p) { if (p.leaving === t.id && !(G.stillGoing && G.stillGoing(t, p))) G.depart(p); });
     }
   };
+
+  /* Whoever has stood outside since somebody else had that town in hand: js/50-together.js. */
+  G.letIn = function () { (G.S.trips || []).slice().forEach(function (t) { if (!t.knock) return; delete t.knock; if (crewOf(t).length) reach(t); }); };
 
   /* ================================================================ what they see, and the names they give it */
   var KIND = { 3: 'desert', 7: 'mountains', 10: 'ice', 11: 'steppe', 12: 'jungle', 2: 'forest', 1: 'plain' };
