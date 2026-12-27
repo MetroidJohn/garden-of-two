@@ -634,10 +634,17 @@
   function broken2(q, w) {                                                      // who had promised to come, and who came although they had promised not to
     Object.keys(w.with || {}).forEach(function (id) { var o = town(+id), foe = town(q.a === +id ? q.b : q.a), begun = w.by === +id; w.with[id].forEach(function (e) { var c = town(e.town), f, x; if (!c || !o || !foe || e.seen) return; e.seen = 1; if (e.how === 'sorry') { f = !begun && find('stand', c, o, c); if (f && !/few|far|hungry/.test(e.words || '')) G.breakTreaty(f.tr, of(f.tr, c), 'cold', f.q); } else { f = find('out', c, foe); if (f) G.breakTreaty(f.tr, of(f.tr, c), 'cold', f.q); x = !begun && find('stand', c, o, c); if (x) { believe(c, 5); if (e.how === 'band') tell('war', fill(one('stood', W.life.stood), { g: calledT(c), r: low(o.name), t: x.tr.name }), []); } } }); });
   }
+  /* What a prisoner had in the hand and on the back hangs in the stores of the others from now on. */
+  function handOver(p, from, at) {
+    p.armed = undefined; p.took = undefined; if (!p.gear || !G.putGear) return; ['hand', 'back'].forEach(function (s) {
+      var id = p.gear && p.gear[s], own = p.gear && p.gear.of && p.gear.of[s]; if (!id || !/^(musket|sword|bow|stone_spear|wooden_spear|shield)$/.test(id)) return; G.putGear(p, s); if (own || !(stock(from, id) >= 1)) return;
+      from.stock[id]--; if (!(from.stock[id] > 0)) delete from.stock[id]; inTown(at, function () { G.addStock(id, 1); });
+    });
+  }
   /* Whoever lies there when the others run is taken in, and locked in. */
   function caught(t, q, w) {
     var f = t.fight, at = town(t.to), from = town(t.home), l; if (!f || f.won !== 'd' || !at || !from || !G.chance(0.5)) return; l = f.a.map(person).filter(function (p) { return p && f.hp[p.id] === 0 && p.town === at.id && !p.at && !(G.friendsHome && G.friendsHome(p)); }).slice(0, 2); if (!l.length || t.crew.length - l.length < 1) return;
-    l.forEach(function (p) { delete p.armed; delete p.took; f.a = f.a.filter(function (id) { return id !== p.id; }); if (p.act) G.release(p); stay('captive', p, from, at, { war: w.name, x: w.name }, t); }); tell('war', fill(one('held', W.life.held), { l: names(l), a: low(from.name), b: low(at.name) }), l, true); G.emit('post', { post: null, what: 'captive', town: at });
+    l.forEach(function (p) { handOver(p, from, at); f.a = f.a.filter(function (id) { return id !== p.id; }); if (p.act) G.release(p); stay('captive', p, from, at, { war: w.name, x: w.name }, t); }); tell('war', fill(one('held', W.life.held), { l: names(l), a: low(from.name), b: low(at.name) }), l, true); G.emit('post', { post: null, what: 'captive', town: at });
   }
   function wins(f, id) { return (f || NONE).filter(function (z) { return z.won === id; }).length; }
   /* It is over. Somebody has to talk: at a table in a third town, or in the house of the one who has won. */

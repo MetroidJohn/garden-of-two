@@ -17,7 +17,7 @@ exports.world = name => { const f = [name, path.join(__dirname, 'worlds', name +
 exports.start = (n, o) => {
   o = o || {}; const G = globalThis.G, w = [], c = { workers: w, wake: null, ms: { page: 0, exchange: 0 }, spans: 0, seen: 0, to: 0, each: null };
   c.crew = G.crew(Array.from({ length: n }, (_, i) => { const t = new Worker(__filename, { workerData: { helper: 1 } }); w.push(t); t.on('message', m => { c.crew.hear(i + 1, m); if (c.wake) c.wake(); }); t.on('error', e => { c.crew.broken = 'error: ' + e.message; if (c.wake) c.wake(); }); t.on('exit', code => { if (!c.over) { c.crew.broken = 'it has ended'; if (c.wake) c.wake(); } }); t.postMessage({ do: 'logic', files: files() }); return m => t.postMessage(m); }),
-    Object.assign({ long: () => o.span || 480, check: o.check ? () => G.sameness() : null }, o.shares ? { shares: o.shares } : {}, o.told ? { told: o.told } : {},
+    Object.assign({ long: () => o.span || 480, check: o.check ? () => G.sameness() : null }, o.shares ? { shares: o.shares } : {}, o.told ? { told: o.told } : {}, o.odd ? { odd: o.odd } : {},
     { before: () => { const k = c.crew; if (k.round > c.seen) { c.seen = k.round; c.spans++; if (c.each) c.each(c); } k.rest = c.spans >= c.to; if (o.before) o.before(c); } }));
   return c;
 };

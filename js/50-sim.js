@@ -695,7 +695,7 @@
   };
   G.log = function (kind, text, o) {
     o = o || {};
-    var e = { t: G.S.tick, kind: kind, text: text, who: o.who || [], what: o.what || null, big: !!o.big };
+    var e = { t: G.S.tick, kind: kind, text: text, who: (o.who || []).slice(), what: o.what || null, big: !!o.big };
     G.S.log.push(e); G.emit('log', e);
     return e;
   };
