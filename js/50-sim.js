@@ -14,7 +14,7 @@
     S = G.S = G.cast('world', {
       v: 1, cal: [[0, 0, 1]], flow: 1, pace: o.pace === undefined ? 1 : o.pace, seed: seed, rng: seed ^ 0x5f3759df, tick: 20, next: 1, map: null, sky: { kind: 'clear', until: C.DAY + 60 },
       nodes: [], animals: [], builds: [], people: [], gone: [], stock: {}, known: {}, projects: [], custom: {}, pool: [], asks: [], trials: [], log: [], talks: [], thoughts: [], faiths: [], sides: [], meets: [], grudges: [], feuds: [], frays: [], idols: [], causes: [], rite: null, towns: [], ships: [], lands: [], trips: [], ties: {}, wars: [], trod: {},
-      found: {}, shelved: {}, worn: {}, seasons: {}, nextIdea: 130, nextOwn: C.DAY * 3, nextAsk: C.DAY * 6
+      found: {}, shelved: {}, worn: {}, seasons: {}, nextIdea: Math.round(130 / Math.min(3, C.STEPS)), nextOwn: C.DAY * 3, nextAsk: C.DAY * 6
     });
     G.makeMap(seed); if (G.P) { G.P.home(S.map, S.seed); G.refreshGrid(); }
     c = S.map.camp;
@@ -66,7 +66,7 @@
   G.tick = function () {
     var S = G.S, M = G.mine, i, j, list, t, town, p, n = G.steps();              // M: only some of the towns, while others live on other cores: js/50-together.js
     if (n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1) { S.tick += 1 / n; between(); return; }          // one more step, and the clock has not struck yet: js/00-core.js
-    S.tick = Math.floor(S.tick) + 1;
+    S.tick = Math.floor(S.tick) + 1; G.dawning = n > 1 && S.towns.length === 1 && Object.keys(S.known).length < 14;          // the very first things on long days: nobody should have to watch half an hour for the first knife
     t = S.tick % C.DAY;
     if (t === 0) G.turnPage();
     if (G.skyTick && G.owns()) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
@@ -354,7 +354,7 @@
      before the next step, and a wiser, larger village only partly makes up for it. */
   G.pace = function () {
     var S = G.S, n = Object.keys(S.known).filter(function (k) { return G.INV[k]; }).length, heads = S.people.filter(function (p) { return p.town === G.hereTown().id && G.age(p) >= 12; }).length;
-    return C.DAY * (n < 24 ? Math.min(0.14 + n * 0.09, 1.9) : [1, 1.6, 2, 3.4, 6.4, 8.4, 9, 6.4, 4.4][G.era().id]) / (1 + 0.0015 * G.level('learn')) / Math.pow(Math.max(2, heads) / 2, 0.09) * G.range(0.65, 1.35) * G.stretch(n, 24) / (G.readiness ? G.readiness() : 1) * (G.spark ? G.spark() : 1) / (G.rulePace ? G.rulePace('idea') : 1) / (1 + 0.09 * Math.min(3, S.towns.filter(function (t) { return G.law && G.law('books', t); }).length));
+    return C.DAY * (G.dawning ? 0.3 + n * 0.05 : 1) * (n < 24 ? Math.min(0.14 + n * 0.09, 1.9) : [1, 1.6, 2, 3.4, 6.4, 8.4, 9, 6.4, 4.4][G.era().id]) / (1 + 0.0015 * G.level('learn')) / Math.pow(Math.max(2, heads) / 2, 0.09) * G.range(0.65, 1.35) * G.stretch(n, 24) / (G.readiness ? G.readiness() : 1) * (G.spark ? G.spark() : 1) / (G.rulePace ? G.rulePace('idea') : 1) / (1 + 0.09 * Math.min(3, S.towns.filter(function (t) { return G.law && G.law('books', t); }).length));
   };
   G.afterInvention = function (it, maker, b) {
     var S = G.S;

@@ -193,7 +193,7 @@
   function skillUp(p, k, n) { p.skill[k] = Math.min(100, (p.skill[k] || 0) + (100 - (p.skill[k] || 0)) * 0.012 * (n || 1) * (G.living > 1 ? 0.35 : 1) * Math.max(0.05, G.share()) * (G.law && p.trade === k && G.law('trades') ? 1.35 : 1) * (G.custom && G.custom('teach') ? 1.15 : 1)); }
   function speed(p, domain, skill) { return (1 + 0.05 * (G.levelOf ? G.levelOf(p, domain) : G.level(domain))) * (0.75 + (p.skill[skill] || 0) * 0.008) * vigor(p) * (G.rulePace ? G.rulePace(domain) : 1) * (domain !== 'craft' || !G.law ? 1 : G.law('own') ? 1.12 : G.law('common') ? 0.94 : 1) * (G.jobSpeed ? G.jobSpeed(p, skill) : 1); }
   /* On a long day they walk, carry and work more often than on a short one, and are not worse off for it: each time counts for less. G.living: js/50-sim.js. */
-  function bother(p, want, n) { if (n > 0 && G.age(p) >= 10) p.bother[want] = Math.min(100, (p.bother[want] || 0) + (G.living > 1 ? n * 0.3 : n)); }
+  function bother(p, want, n) { if (n > 0 && G.age(p) >= 10) p.bother[want] = Math.min(100, (p.bother[want] || 0) + (G.living > 1 && !G.dawning ? n * 0.3 : n)); }
   G.bother = bother;
   function say(p, icon, ticks, kind) { p.say = { icon: icon, until: G.soon(ticks), kind: kind || 'say' }; }
   function near(p, x, y, r) { return Math.abs(G.dx(p.x, x)) <= r && Math.abs(p.y - y) <= r; }
@@ -1356,7 +1356,7 @@
     grown = G.ownFolk().filter(function (q) { return G.age(q) >= 12; }).length;
     if (first.length >= (grown <= 1 ? 1 : grown <= 12 ? 2 : 3) || first.some(function (q) { return q.by === p.id; })) return false;
     if (p.need.food < 18 || p.need.water < 18 || p.need.rest < 12) return false;
-    var waited = (G.cal() - Math.min(when.nextIdea, when.nextOwn)) / C.DAY / G.today().passed;
+    var waited = (G.cal() - Math.min(when.nextIdea, when.nextOwn)) / C.DAY / G.today().passed * (G.dawning ? 4 : 1);
     bar = 58 - p.trait.curious * 22 - Math.min(30, waited * 14) - Math.max(0, 14 - Object.keys(S.known).length * 3);       // the longer nothing new has come, the readier they are
     b = G.bothers(p);
     function open(want) { return openThoughts(want).filter(function (q) { return (q.it.from === 'them' ? own : big) && feasible(G.item(q.id) || q.it); }).map(function (q) { return Object.assign({}, q); }); }
