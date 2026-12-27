@@ -1,12 +1,12 @@
-/* What people mutter: is it true, is it whole, is it ever the same again, and does the world not care?   node tests/chatter-test.js [part=true,lines,force,same,hour] [days=2] [hour=w5]        Plan: design/CHATTER.md */
+/* What people mutter: is it true, is it whole, is it ever the same again, and does the world not care?   node tests/chatter-test.js [part=true,lines,force,same,hour] [days=2] [hour=w5] [worlds=y91b,w5,f1,new]        Plan: design/CHATTER.md */
 'use strict';
-const path = require('path'), fs = require('fs'), assert = require('assert'), o = { part: 'true,lines,force,same', days: 2, hour: 'w5' }; process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); o[k] = /part|hour|world/.test(k) ? v : +v; });
+const path = require('path'), fs = require('fs'), assert = require('assert'), o = { part: 'true,lines,force,same', days: 2, hour: 'w5', worlds: 'y91b,w5,f1,new' }; process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); o[k] = /part|hour|world/.test(k) ? v : +v; });
 for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
 const C = G.C, DAY = C.DAY, B = G.chatter, does = k => o.part.split(',').includes(k), text = w => { const s = fs.readFileSync(path.join(__dirname, 'worlds', w + '.txt'), 'utf8'), q = JSON.parse(s); return typeof q === 'string' ? q : s; };
 const load = w => { if (w === 'new') G.newWorld({ seed: 7, her: 'Wren', him: 'Ash' }); else G.unpack(text(w)); G.S.flow = 1; return G.S; }, cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 /* the contexts and slots of the plan */
 const plan = fs.readFileSync(path.join(__dirname, '../design/CHATTER.md'), 'utf8'), CTX = {}; plan.slice(plan.indexOf('## Contexts'), plan.indexOf('## How the lines')).split('\n').filter(l => /^[a-z]/.test(l)).join(' ').replace(/\([^)]*\)/g, '').split(/[,.]/).forEach(q => { const m = q.trim().match(/^([a-z_]+)((?:\s*\{\w+\})*)$/); if (m) CTX[m[1]] = m[2].match(/\w+/g) || []; });
-const ALL = Object.keys(CTX), reached = {}, bad = new Set(), say = s => console.log(s), WORLDS = ['y91b', 'w5', 'f1', 'new'], kin = (p, r) => r.id === p.mom || r.id === p.dad || r.mate === p.id || r.mom === p.id || r.dad === p.id || (p.mom && r.mom === p.mom);
+const ALL = Object.keys(CTX), reached = {}, bad = new Set(), say = s => console.log(s), WORLDS = o.worlds.split(','), kin = (p, r) => r.id === p.mom || r.id === p.dad || r.mate === p.id || r.mom === p.id || r.dad === p.id || (p.mom && r.mom === p.mom);
 const named = (n, l) => l.filter(q => q.name === n), back = {}, out = {};
 /* Is it true? A few things that would be noticed at once if they were not. */
 const TRUE = {
