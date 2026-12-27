@@ -856,7 +856,7 @@
     var S = G.S, back = G.hereTown(), fresh = S.moralSince === undefined; S.cases = S.cases || []; arrivals(); S.people.forEach(function (p) { if (p.heed && S.tick > p.heed.end && !(p.act && p.act.type === 'heed')) p.heed = null; });
     if (fresh) { S.moralSince = S.tick; if (S.tick > 3 * DAY) S.people.forEach(function (p) { if (p.fought) p.wars = p.fought.length; if (moralOf(p)) leads(p, G.age(p), true); }); }            // an old world: people there have long made up their minds
     S.towns.forEach(function (t) {
-      var c; G.enterTown(t); if (!G.folk().length) return; G.folk().forEach(function (p) { if (!p.moral && moralOf(p) && p.from === 'traveler') leads(p, G.age(p), true); });
+      var c; G.enterTown(t); if (!G.ownFolk().length) return; G.folk().forEach(function (p) { if (!p.moral && moralOf(p) && p.from === 'traveler') leads(p, G.age(p), true); });
       c = look(t); c.all.forEach(function (p) {
         if (!moralOf(p)) return; grow(p, c); conscience(p); if (p.sick) p.fever = 1; else if (p.fever) { delete p.fever; if (G.chance(0.3)) shake(p, 'ill'); } if ((p.fought || []).length > (p.wars || 0)) { p.wars = p.fought.length; if (G.chance(0.4)) shake(p, 'war'); }
         if (p.tell && S.tick > p.tell.until) p.tell = null; if (p.word && (S.tick > p.word.until || !c.by[p.word.to])) p.word = null; if (p.promise && S.tick >= p.promise.until) forgot(p); if (p.shunned && p.shunned < S.tick) p.shunned = 0;
@@ -915,7 +915,7 @@
   /* One of several ways to say it: one that fits, with every name in it known, and not the same as last time. */
   function words(key, o) {
     var S = G.S, said = S.said = S.said || {}, all = SAY[key], fit, i; if (!all) return '';
-    fit = all.filter(function (s) { var m = /^\[(!?)(\w+)\] /.exec(s); return (!m || (m[2] === 'many' ? G.folk().length > 5 : known(m[2])) === !m[1]) && (s.match(/\{(\w+)\}/g) || []).every(function (k) { return o[k.slice(1, -1)] !== undefined; }); }); if (!fit.length) return '';
+    fit = all.filter(function (s) { var m = /^\[(!?)(\w+)\] /.exec(s); return (!m || (m[2] === 'many' ? G.ownFolk().length > 5 : known(m[2])) === !m[1]) && (s.match(/\{(\w+)\}/g) || []).every(function (k) { return o[k.slice(1, -1)] !== undefined; }); }); if (!fit.length) return '';
     i = Math.floor(G.rnd() * fit.length); if (fit.length > 1 && all.indexOf(fit[i]) === said['mo_' + key]) i = (i + 1) % fit.length; said['mo_' + key] = all.indexOf(fit[i]); return fill(fit[i].replace(/^\[!?\w+\] /, ''), o);
   }
   function tell(p, key, q, x, icon) { var s = words(key, slots(p, q, x)); if (s) G.note(p, 'feeling', icon || 'mo_duty', s, '', null); return s; }

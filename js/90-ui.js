@@ -365,7 +365,7 @@
   /* ================================================================ towns and ships: none of this shows while there is only the garden */
 
   function towns() { return G.S.towns || []; }
-  function ships() { return (G.S.trips || []).filter(q => q.st !== 'gather'); }
+  function ships() { return (G.S.trips || []).filter(q => q.st !== 'gather' && !q.inn); }
   function manyTowns() { return towns().length > 1; }
   /* How long a year takes just now, measured and not promised. */
   function tellPace() {
@@ -379,7 +379,17 @@
   /* What somebody on a journey is doing: "At sea, on the way to Goldmead". */
   function onTheWay(q) { const say = shipDoing(q).replace(/\.$/, ''); return !say ? 'On a journey' : q.k !== 'walk' && !q.camp && (q.st === 'out' || q.st === 'back') ? 'At sea, ' + lower(say) : say; }
   function shipOf(p) { return ships().find(q => q.st !== 'docked' && (q.crew || []).indexOf(p.id) >= 0) || null; }
-  function folkOf(t) { return G.S.people.filter(p => !shipOf(p) && (townOf(p) || {}).id === t.id); }
+  function atHome(t) { return G.S.people.filter(p => !shipOf(p) && (townOf(p) || {}).id === t.id); }
+  /* Everybody who belongs to a town, also those who are away for a while. Nobody who is only a guest there, or worse. */
+  function folkOf(t) { return G.peopleOf ? G.peopleOf(t) : atHome(t); }
+  function headCount(t) { const n = folkOf(t).length, away = n - atHome(t).length; return plural(n, 'person', 'people') + (away > 0 ? ', ' + away + ' of them away' : ''); }
+  /* Those who are in a town right now without living there, one list for every party: a heading that says where they are from and what they are there as. */
+  function visitors(t) {
+    return ships().filter(q => (q.st === 'stay' || q.st === 'pack') && (q.crew || []).length && q.home !== t.id).map(q => {
+      const who = q.crew.map(id => G.byId(G.S.people, id)).filter(p => p && !p.at && p.town === t.id), from = towns().find(o => o.id === q.home), foe = who.some(p => G.isFoe && G.isFoe(p));
+      return { id: 'v' + q.id, trip: q.id, who, title: 'From ' + (from ? inText(from.name) : 'somewhere else') + (foe ? ', and not as guests' : q.why === 'war' && q.word && q.word.k === 'guard' ? ', to stand beside them' : ', as ' + (who.length === 1 ? 'a guest' : 'guests')) };
+    }).filter(g => g.who.length);
+  }
   function inText(words) { return String(words).replace(/^The /, 'the '); }
   function sign(id, other) { return G.art.icons[id] ? id : other; }
   const TOWN = () => sign('ui_town', 'ui_center'), ANCHOR = () => sign('ui_anchor', 'ui_traveler'), LAND = () => sign('ui_land', 'ui_star');
@@ -1051,18 +1061,18 @@
       v.heading = plural(S.people.length, 'person', 'people');
       if (c) NEEDS.forEach((n, i) => sum[i].set(c[n[0]] || 0));
       const lost = S.people.filter(stuck), away = ships().filter(q => q.st !== 'docked' && (q.crew || []).length), here = townInView();
-      const now = [lost.map(p => p.id), S.people.map(p => p.id + ':' + (p.mate || '') + ':' + (p.town || '')), S.gone.length, towns().map(t => t.id + t.name), here && here.id, away.map(q => q.id + ':' + q.crew.join(' '))].join('|');
+      const now = [lost.map(p => p.id), S.people.map(p => p.id + ':' + (p.mate || '') + ':' + (p.town || '') + (p.guest || '')), S.gone.length, towns().map(t => t.id + t.name), here && here.id, away.map(q => q.id + ':' + q.crew.join(' '))].join('|');
       if (all || now !== shape) {
         shape = now;
         const calm1 = people => families(people).map(f => ({ id: f.id, who: f.who.filter(p => lost.indexOf(p) < 0) })).filter(f => f.who.length);
         let list = lost.length ? [{ id: 'stuck', who: lost, title: 'Stuck, and thinking hard' }] : [];
-        if (manyTowns() || (here && here.rule)) towns().slice().sort((a, b) => (b === here) - (a === here)).forEach(t => { list = list.concat({ id: 't' + t.id, who: [], town: t }, calm1(folkOf(t))); });
+        if (manyTowns() || (here && here.rule)) towns().slice().sort((a, b) => (b === here) - (a === here)).forEach(t => { list = list.concat({ id: 't' + t.id, who: [], town: t }, calm1(atHome(t)), visitors(t).map(g => Object.assign(g, { who: g.who.filter(p => lost.indexOf(p) < 0) }))); });
         else list = list.concat(calm1(S.people.filter(p => !shipOf(p))));
-        away.forEach(q => list.push({ id: 's' + q.id, who: q.crew.map(id => G.byId(S.people, id)).filter(p => p && lost.indexOf(p) < 0), title: shipName(q), ship: q }));
+        away.filter(q => !list.some(g => g.trip === q.id && g.who.length === q.crew.length)).forEach(q => list.push({ id: 's' + q.id, who: q.crew.map(id => G.byId(S.people, id)).filter(p => p && lost.indexOf(p) < 0), title: shipName(q), ship: q }));
         steady(v.node, () => {
           keep(box, list, f => f.id, f => f.town ? el('section', 'town-row', button('person', () => openTown(f.town.id), el('span', 'sign-box', icon(TOWN(), 2)), el('b', 'big-name', f.town.name), el('span', 'dim')))
             : el('section', 'family' + (f.id === 'stuck' ? ' lost' : ''), f.title ? el('h3', '', f.title) : null, el('ul', '')),
-            (s, f) => { if (f.town) { paint(s.querySelector('canvas'), (UI.flagOf && UI.flagOf(f.town)) || G.icon(TOWN()), 2); return put(s.firstChild.lastChild, plural(folkOf(f.town).length, 'person', 'people')); } mark(s, 'alone', f.who.length < 2); keep(s.lastChild, f.who, p => p.id, personRow, (li, p) => { mark(li, 'pair', f.who.some(q => q.mate === p.id)); mark(li, 'young', f.who.some(q => q.id === p.mom || q.id === p.dad)); }); });
+            (s, f) => { if (f.town) { paint(s.querySelector('canvas'), (UI.flagOf && UI.flagOf(f.town)) || G.icon(TOWN()), 2); return put(s.firstChild.lastChild, headCount(f.town)); } mark(s, 'alone', f.who.length < 2); keep(s.lastChild, f.who, p => p.id, personRow, (li, p) => { mark(li, 'pair', f.who.some(q => q.mate === p.id)); mark(li, 'young', f.who.some(q => q.id === p.mom || q.id === p.dad)); }); });
           show(goneHead, S.gone.length > 0);
           keep(gone, S.gone.slice().sort((a, b) => b.died - a.died), p => p.id, p => attr(el('li', '', button('late', () => openPerson(p.id), face(p, 1), el('span', '', el('b', '', p.name), ', ' + years(p)))), 'data-row', p.id));
         });
@@ -1291,7 +1301,10 @@
   function openTown(id, page) { if (UI.town) UI.town(id, page); }
   /* To where a war band is: on its way, or in the town it fights over. */
   function lookAt(trip) {
-    if (!trip) return; const t = towns().find(q => q.id === trip.to), o = t && G.P.originOf(t.id);
+    if (!trip) return; const t = towns().find(q => q.id === trip.to), o = t && G.P.originOf(t.id), on = trip.why === 'war' && (trip.crew || []).map(id => G.byId(G.S.people, id)).filter(p => p && !p.at);
+    if (on && on.length && G.view.flyTo && !(trip.fight && !trip.fight.step && !trip.fight.over)) {          // there they are, on foot in one town or the other: at the stores, on the way in, on the way out
+      const p = on[on.length >> 1], q = G.P.originOf(p.town); if (G.focusTown) G.focusTown(p.town); if (panel.follow) follow(null); G.view.flyTo(q.x + p.x, q.y + p.y); return;
+    }
     if (trip.st === 'stay' && t) { if (G.focusTown) G.focusTown(t.id); if (panel.follow) follow(null); if (G.view.flyTo) G.view.flyTo(o.x + trip.exit.x + 0.5 + (t.camp.x - trip.exit.x) * 0.3, o.y + trip.exit.y + 0.5 + (t.camp.y - trip.exit.y) * 0.3); } else if (G.byId(ships(), trip.id)) openShip(trip.id);
   }
 
@@ -1744,7 +1757,7 @@
         work.set(b.done || 0); put(why, pr ? pr.why : '');
         if (pr) tellParts(parts, G.progress(pr));
       }
-      const who = G.S.people.filter(p => p.home === b.id);
+      const who = G.S.people.filter(p => p.home === b.id && !p.guest);
       show(home.parentNode, who.length > 0);
       keep(home, who, p => p.id, p => faceTile(p));
     };
@@ -2117,9 +2130,12 @@
     G.on('law', e => { stale(); if (playing() && (e.own || e.gone)) note(told('law', 'A town has changed its laws.'), { pic: e.gone ? 'ui_scroll' : 'ui_idea', gold: !e.gone, ms: 9000, act: () => openTown(e.town.id) }); });
     G.on('faith', e => { if (playing()) note(told('faith', 'Something new is believed here: ' + e.faith.name + '.'), { pic: e.faith.symbol, gold: true, ms: 11000, act: () => openFaith(e.faith.id) }); });
     G.on('war', e => {
-      stale(); if (!playing() || e.what === 'home' || e.what === 'switch') return;
+      stale(); if (!playing() || e.what === 'home' || e.what === 'switch' || (e.what === 'muster' && e.friend)) return;
       const w = e.what, war = 'ui_war';
-      if (w === 'march') note(told('war', 'A town sends people to fight.'), { pic: war, ms: 8000, act: () => lookAt(e.trip) });
+      if (w === 'muster') note('In ' + inText(G.town(e.trip.home).name) + ' people are taking their weapons down from the wall, to march on ' + inText(G.town(e.trip.to).name) + '.', { pic: war, ms: 10000, act: () => lookAt(e.trip) });
+      else if (w === 'seen') note(e.trip.fight && !e.trip.fight.below ? told('war', 'Somebody is coming.') : 'There are strangers in ' + inText(G.town(e.trip.to).name) + '.', { pic: war, ms: 10000, act: () => lookAt(e.trip) });
+      else if ((w === 'march' && e.trip.off) || (w === 'fight' && e.trip.fight && e.trip.fight.seen)) return;          // that has just been said
+      else if (w === 'march') note(told('war', 'A town sends people to fight.'), { pic: war, ms: 8000, act: () => lookAt(e.trip) });
       else if (w === 'fight') note('There is fighting at ' + inText(G.town(e.trip.to).name) + '.', { pic: war, ms: 9000, act: () => lookAt(e.trip) });
       else if (w === 'peace' || w === 'free') note(told('peace', 'The war is over.'), { pic: 'ui_peace', gold: true, ms: 11000, act: () => openTown(e.tie.a) });
       else note(told('war', 'War.'), { pic: war, ms: 10000, act: () => openTown(e.by ? e.by.id : e.trip ? e.trip.to : e.tie.a) });

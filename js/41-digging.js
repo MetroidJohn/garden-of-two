@@ -276,7 +276,7 @@
   /* Up in the light again, with whatever there is. */
   function done(p, a, m, item, want) {
     var cap = G.carryCap(p), n; p.in = null; if (a.dig && a.dig.far) { p.x = p.px = m.x + 0.5; p.y = p.py = m.y + 0.5; } load(p, m, item, want);          // in here, and out there
-    if (!p.carry) { n = has('stone') < 6 + G.folk().length * 0.4 ? 'stone' : has('clay') < 4 ? 'clay' : null; if (n && (m.loose[n] || 0) >= 2) load(p, m, n, cap); }
+    if (!p.carry) { n = has('stone') < 6 + G.ownFolk().length * 0.4 ? 'stone' : has('clay') < 4 ? 'clay' : null; if (n && (m.loose[n] || 0) >= 2) load(p, m, n, cap); }
     if (a.dig && a.dig.n) { practice(p, 'gather', 1.5); G.bother(p, 'gather', a.spent / 16); if (m.k === 'mine') { G.bother(p, 'carry', Math.min(9, m.depth * (m.gear.windlass ? 0.25 : 0.6))); if (!m.gear.lamp) G.bother(p, 'craft', 3); feeling(p, m); } }
     m.worked = G.S.tick; settle(m); return p.carry || (a.dig && a.dig.n) ? 1 : -1;
   }
@@ -302,7 +302,7 @@
   var USE = { stone: [function () { return true; }, 9, 0.9], copper_ore: ['copper', 9, 0.15], tin_ore: ['bronze', 4, 0.05], iron_ore: ['iron', 10, 0.2], coal: ['steel', 14, 0.3], gold: ['gold_ring', 2, 0], oil: ['engine', 7, 0.1] };
   function uses(item) { var u = USE[item]; return !!u && (typeof u[0] === 'string' ? known(u[0]) : u[0]()); }
   /* 0: there is enough of it lying about. 1: nothing left within reach. */
-  function pinch(t, item) { var u = USE[item], want; if (!u) return 0; want = u[1] + u[2] * G.folk().length; return G.clamp(1 - G.leftFor(t, item).open / want, 0, 1); }
+  function pinch(t, item) { var u = USE[item], want; if (!u) return 0; want = u[1] + u[2] * G.ownFolk().length; return G.clamp(1 - G.leftFor(t, item).open / want, 0, 1); }
   G.pinchOf = pinch;
   function wanted(t) { return ['copper_ore', 'tin_ore', 'iron_ore', 'coal', 'gold'].filter(function (x) { return lacking(t, x) || uses(x) && pinch(t, x) > 0.4; }).sort(function (a, b) { return worth(t, b) - worth(t, a); }); }
   function worth(t, x) { return (lacking(t, x) ? 3 : 0) + pinch(t, x) + ({ iron_ore: 0.3, copper_ore: 0.2, tin_ore: 0.25, coal: 0.1 }[x] || 0); }
@@ -418,7 +418,7 @@
     for (id in GEAR) { g = GEAR[id]; if (m.gear[g] || !(has(id) >= 1) || (g === 'cart' && G.reach(m).open < 22)) continue; G.addStock(id, -1); m.gear[g] = true; if (g === 'windlass') m.wood += 2; if (g === 'cart') m.owed.plank = (m.owed.plank || 0) + G.reach(m).open / 8; tell(m, FITTED[g], person((G.S.known[id] || {}).by) || G.pick(grown()), null, { what: id, small: G.minesOf(t).some(function (q) { return q !== m && q.gear[g]; }) }); G.emit('mine', { what: 'gear', mine: m, town: t, gear: g }); }
     if (m.gear.pump && has('coal') > 0 && G.chance(G.share() * 0.45)) G.addStock('coal', -1);
   }
-  function grown() { return G.folk().filter(function (p) { return G.age(p) >= 16; }); }
+  function grown() { return G.ownFolk().filter(function (p) { return G.age(p) >= 16; }); }
   function pumps(t) {
     G.built('mine_pump').forEach(function (b) {
       if (b.mine && G.byId(G.S.mines, b.mine)) return; var m = active(t, 'mine').filter(function (q) { return !q.gear.pump; }).sort(function (a, c) { return G.dist(a.x, a.y, b.x, b.y) - G.dist(c.x, c.y, b.x, b.y); })[0]; if (!m) return;

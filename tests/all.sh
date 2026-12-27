@@ -9,6 +9,9 @@ one() { local n="$1" c="$2" t0=$(date +%s); timeout 240 bash -c "$c" > "$E/$n.lo
 while IFS='|' read -r n c; do [ -z "$n" ] && continue; [ -n "$ONLY" ] && [[ "$n" != *$ONLY* ]] && continue; while [ "$(jobs -rp | wc -l)" -ge "$N" ]; do wait -n; done; one "$n" "$c" < /dev/null & done <<LIST
 lands|node tests/lands-test.js
 lands-old|node tests/lands-test.js from=$W/y91a.txt
+attack|node tests/attack-test.js saves=1
+attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
+attack-page|node tests/attack-page.js $E/attack only=watch speed=3
 heist|node tests/heist-test.js from=$W/w5.txt
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
 menu|node tests/menu-page.js $W/y91b.txt $E/menu.png

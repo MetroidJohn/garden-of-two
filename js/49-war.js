@@ -184,7 +184,7 @@
       return null;
     }
     trip = G.sendBand(t, o, b.crew, { k: 'war', war: w.id }); if (!trip) { w.next = S.tick + DAY * 4; tire(w, t, 5); return null; }
-    arms = equip(t, b.crew); b.crew.forEach(function (p) { p.armed = arms[p.id]; });
+    if (!(G.muster && G.muster(trip, t))) { arms = equip(t, b.crew); b.crew.forEach(function (p) { p.armed = arms[p.id]; }); }          // each of them takes one out of the stores: js/49-warpath.js
     trip.no = b.no ? b.no.name : null; w.next = S.tick + Math.round(DAY * G.range(6, 11));
     return trip;
   }
@@ -203,8 +203,8 @@
     var S = G.S, town = G.town(t.to), home = G.town(t.home), tie = G.tie(home, town), w = tie.war, crew, list, f, n;
     if (G.holdBand && G.holdBand(t)) return;                                     // friends: they wait for the others, or have come to defend
     if (G.siege && G.siege(t)) return;                                         // they go under the wall and not over it: js/42-under.js
-    if (w && !t.climb && G.darkness() > 0.35) { t.wait = true; return; }
-    t.wait = false; t.st = 'stay'; G.landIn(t, town); crew = crewOf(t); crew.forEach(function (p) { p.guest = t.id; });
+    if (w && !t.climb && (G.darkness() > 0.35 || (G.tooLate && G.tooLate()))) { t.wait = true; return; }
+    t.wait = false; t.camp = false; t.st = 'stay'; G.landIn(t, town); crew = crewOf(t); crew.forEach(function (p) { if (!p.at) p.guest = t.id; });
     if (t.climb) G.comeUp(t, town);
     if (!w || w.id !== t.word.war) {                                            // it was over before they got there
       t.until = S.tick + Math.round(DAY * 0.45); crew.forEach(disarm);
@@ -216,19 +216,28 @@
     inTown(town, function () {
       f.walls = Math.min(6, G.built('palisade').length); f.tower = G.built('watchtower').length > 0 || G.built('tower_w').length + G.built('tower_s').length > 0; f.watch = !f.tower && G.law('watch', town); f.guns = G.built('cannon').length;
       if (G.wallOf) f.walls = Math.min(8, f.walls + G.wallOf(town));           // a wall all the way around: js/49-works.js
+    });
+    if (G.comeOver && G.comeOver(t, f, crew)) return;                            // they walk in, somebody sees them, and everybody has a moment to do something about it: js/49-warpath.js
+    inTown(town, function () {
       n = crew.length + (f.tower || f.watch ? 2 : 1) + (G.law('arms', town) ? 1 : 0);
       if (t.climb) n = G.fromBelow(t, f, n);
-      list = folkOf(town).filter(function (p) { var a = G.age(p); return a >= 16 && a < 62 && !p.leaving && !p.sick && !p.preg; })
-        .map(function (p) { return [G.dist(p.x, p.y, t.exit.x, t.exit.y) - p.trait.hardy * 14 + (p.from === 'garden' ? 25 : 0) + (hasBaby(p) ? 40 : 0), p]; }).sort(function (x, y) { return x[0] - y[0]; }).slice(0, n).map(function (q) { return q[1]; });
+      list = called(t, town, n);
       f.d = list.map(function (p) { return p.id; }); f.arms = equip(town, list); f.rally = rally(t);
-      list.forEach(function (p) { p.armed = f.arms[p.id]; f.hp[p.id] = Math.round(78 + p.trait.hardy * 24 + (p.armed.h ? 10 : 0) + (G.law('arms', town) ? 12 : 0)); p.say = { icon: 'ui_war', until: S.tick + 40, kind: 'say' }; });
-      crew.forEach(function (p) { p.armed = f.arms[p.id] = p.armed || { w: 'stick', s: 0, h: 0, p: 0.5 }; f.hp[p.id] = Math.round(70 + p.trait.hardy * 24 + (p.armed.h ? 10 : 0)); });
+      list.forEach(function (p) { p.armed = f.arms[p.id]; f.hp[p.id] = hearty(town, p); p.say = { icon: 'ui_war', until: S.tick + 40, kind: 'say' }; });
+      crew.forEach(function (p) { p.armed = f.arms[p.id] = p.armed || { w: 'stick', s: 0, h: 0, p: 0.5 }; f.hp[p.id] = bold(p); });
       G.S.people.forEach(function (p) { if (p.town === town.id && !p.at && G.age(p) >= 2) { G.release(p); p.pose = 'stand'; } });               // everybody drops what they are doing
     });
     if (G.friendsGuard) list = list.concat(G.friendsGuard(t, f));                // and whoever came to stand beside those at home
     if (!list.length) { finish(t, 'none'); return; }                            // only children and old people are at home
     G.emit('war', { tie: tie, trip: t, what: 'fight' });
   };
+  /* The n people who get up when somebody calls: those who are close, and the hardy, and only then those with a small child. */
+  function called(t, town, n) {
+    return folkOf(town).filter(function (p) { var a = G.age(p); return a >= 16 && a < 62 && !p.leaving && !p.sick && !p.preg && !(G.outOfEar && G.outOfEar(p)); })
+      .map(function (p) { return [G.dist(p.x, p.y, t.exit.x, t.exit.y) - p.trait.hardy * 14 + (p.from === 'garden' ? 25 : 0) + (hasBaby(p) ? 40 : 0), p]; }).sort(function (x, y) { return x[0] - y[0]; }).slice(0, n).map(function (q) { return q[1]; });
+  }
+  function hearty(town, p) { return Math.round(78 + p.trait.hardy * 24 + (p.armed && p.armed.h ? 10 : 0) + (G.law('arms', town) ? 12 : 0)); }
+  function bold(p) { return Math.round(70 + p.trait.hardy * 24 + (p.armed && p.armed.h ? 10 : 0)); }
   /* Where the defenders wait: between the houses and the way the others come, behind the palisade if there is one. */
   function rally(t) {
     var c = G.S.map.camp, dx = t.exit.x - c.x, dy = t.exit.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1, far = 8, r, i, j, x, y;
@@ -271,7 +280,7 @@
     w = f.arms[p.id] || { w: 'stick', p: 0.5 };
     if (!q) { p.pose = 'stand'; p.tool = w.w; return 0; }
     far = FAR[w.w] || 1.35; d = G.dist(p.x, p.y, q.x, q.y);
-    if (!mine && f.rally && d > 11 && G.S.tick - f.since < 330) {               // they do not run out to meet anybody: they stand where the houses begin
+    if (!mine && f.rally && d > 11 && G.S.tick - (f.from || f.since) < 330) {               // they do not run out to meet anybody: they stand where the houses begin
       var i = f.d.indexOf(p.id), side = Math.abs(t.exit.x - f.rally.x) > Math.abs(t.exit.y - f.rally.y), at = { x: f.rally.x + (side ? -(i % 2) : (i - (f.d.length - 1) / 2) * 1.4), y: f.rally.y + (side ? (i - (f.d.length - 1) / 2) * 1.2 : -(i % 2)) }, away = G.dist(p.x, p.y, at.x + 0.5, at.y + 0.5);
       if (away > 1.5) { if (!stride(p, { x: at.x + 0.5, y: at.y + 0.5 })) go(at, away); p.tool = w.w; return 0; }
       p.pose = 'stand'; p.tool = w.w; face(p, q); return 0;
@@ -338,7 +347,7 @@
     var S = G.S, f = t.fight, home = G.town(t.home), town = G.town(t.to), tie = G.tie(home, town), w = tie.war, back = standing(f, f.a), loot = [], broken = null, dead = { a: 0, d: 0 }, down = 0, line, i;
     f.over = S.tick; f.won = who; t.until = S.tick + (who === 'a' ? 120 : 45);
     f.dead.forEach(function (d) { dead[d.side]++; }); f.a.concat(f.d).forEach(function (id) { if (f.hp[id] === 0) down++; }); down -= f.dead.length;
-    f.d.map(person).filter(Boolean).forEach(function (p) { if (p.act && p.act.type === 'fight') G.release(p); p.pose = 'stand'; disarm(p); });
+    f.d.map(person).filter(Boolean).forEach(function (p) { if (p.act && p.act.type === 'fight') G.release(p); p.pose = 'stand'; if (!(G.keepsArms && G.keepsArms(t, p))) disarm(p); });
     f.a.map(person).filter(Boolean).forEach(function (p) { if (p.act) G.release(p); p.pose = 'stand'; });
     f.a.concat(f.d).map(person).filter(Boolean).forEach(function (p) {
       if (w && !(p.fought || []).some(function (n) { return n === w.name; })) (p.fought = p.fought || []).push(w.name);
@@ -391,7 +400,7 @@
   /* A band is home again. */
   G.bandHome = function (t) {
     var home = G.town(t.home), crew = crewOf(t), f = t.fight, gone = f ? f.dead.filter(function (d) { return d.side === 'a'; }) : [];
-    crew.forEach(function (p) { disarm(p); delete p.took; });
+    crew.forEach(function (p) { disarm(p); delete p.took; });          // whatever they still had in their hands hangs on the wall by now
     if (G.friendsBack && G.friendsBack(t)) return;
     if (!crew.length || !f) return;
     G.log('war', namesOf(crew) + ' came home to ' + low(home.name) + (gone.length ? ', without ' + G.list(gone.map(function (d) { return d.name; })) + '.' : f.won === 'none' ? '. When people asked how it had gone, they said the weather had been good.' : f.won === 'a' ? G.pick(['. There was a feast, and not everybody came to it.', '. They were cheered, and did not know where to look.', '. The little ones wanted to hear everything, and were told very little.']) : G.pick(['. All of them, and that was the only good thing anybody could say.', '. Nobody asked how it had been.', '. They hung everything back on the wall and went to bed.'])), { who: t.crew });
@@ -526,5 +535,6 @@
     G.emit('war', { what: 'switch' });
   };
   G.on('loaded', function () { var S = G.S; if (!S) return; if (!Array.isArray(S.wars)) S.wars = []; });
+  Object.assign(K.war, { called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed });       // for js/49-warpath.js
   G._war = { equip: equip, armed: armed, armsWord: armsWord, span: span };      // js/49-feuds.js fights with the same weapons, and counts time in the same words
 })();

@@ -12,9 +12,9 @@
   function known(id) { return !!G.S.known[id]; }
   function person(id) { return G.byId(G.S.people, id); }
   function low(name) { return String(name).replace(/^The /, 'the '); }
-  function grown(t) { return G.S.people.filter(function (p) { return p.town === t.id && G.age(p) >= 16; }); }
+  function grown(t) { return G.S.people.filter(function (p) { return p.town === t.id && !p.guest && G.age(p) >= 16; }); }
   function adults(t) { return grown(t).filter(function (p) { return !p.at && !p.guest; }); }
-  function pop(t) { return G.S.people.filter(function (p) { return p.town === t.id; }).length; }
+  function pop(t) { return G.S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length; }
   function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? '' : k === 'town' ? low(o[k]) : o[k]; }).replace(/(^|[.!?\u201d] )the /g, '$1The '); }
   function count(n) { return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n); }
   function P() { return G.politics; }

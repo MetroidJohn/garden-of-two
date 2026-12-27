@@ -110,7 +110,7 @@
       cam.x = trip.x0 + (trip.x1 - trip.x0) * k; cam.y = trip.y0 + (trip.y1 - trip.y0) * k;
       if (trip.t >= trip.ms) trip.on = false;
     } else if (rover !== null && !hand.down && G.trip) {
-      r = G.trip(rover); if (!r || (r.st === 'stay' && r.to)) { k = r && r.crew[0]; rover = null; if (k) V.follow(k); }
+      r = G.trip(rover); if (!r || (r.st === 'stay' && r.to) || r.inn) { k = r && r.crew[0]; rover = null; if (k) V.follow(k); }
       else { k = 1 - Math.exp(-dt / (speed() > 3 ? 420 : 240)); cam.x += (G.P.dx(G.P.wrap(originX()), r.x) - cam.x) * k; cam.y += (r.y - originY() - 0.5 - cam.y) * k; }
     } else if (chased !== null && !hand.down) {
       r = folkBy.get(chased);
@@ -876,7 +876,7 @@
     var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110), crew, kids, key;
     rovers.length = fires.length = 0;
     for (i = 0; i < list.length; i++) {
-      t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to)) continue;
+      t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to && !t.tail) || (t.inn && !t.tail)) continue;          // tail: those who have not stepped over the edge yet
       if (G.under && G.under(t.x, t.y)) continue;      // inside the mountain
       x = G.P.dx(G.P.wrap(originX()), t.x) * T; y = (t.y - originY()) * T;
       if (x < see.x0 - 90 || x > see.x1 + 90 || y < see.y0 - 60 || y > see.y1 + 110) continue;
@@ -885,11 +885,11 @@
         if (Math.abs(r.x - x) > 200 || Math.abs(r.y - y) > 200) { r.x = x; r.y = y; }
         r.trip = t; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.foot = r.y + 6; amongWhom(r); continue;
       }
-      crew = t.crew;
+      crew = t.tail ? [0].concat(t.tail) : t.crew;
       for (j = 0, kids = 0; j < crew.length && j < 9; j++) {
         p = G.byId(G.S.people, crew[j]); if (!p) continue;
-        r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); }
-        r.p.pose = t.camp ? 'sleep' : t.st === 'stay' ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : null; r.p.in = null;
+        r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); if ((t.st === 'out' ? t.home : t.to) === G.focus && Math.abs(p.x * T - x) < 90 && Math.abs(p.y * T - y) < 90) { r.x = p.x * T; r.y = p.y * T; } }          // whoever has just walked out of the town goes on from there
+        r.p.pose = t.camp ? 'sleep' : t.st === 'stay' && !t.tail || t.wait ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' && !t.tail || t.wait ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : t.load && t.load[p.id] && !t.camp ? t.load[p.id] : null; r.p.in = null;
         if (t.why === 'dig' && t.st === 'stay' && !t.camp) { r.p.pose = 'work'; r.p.tool = G.digIcon ? G.digIcon(t) : 'stone_pick'; r.p.dir = t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; }
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
@@ -1024,6 +1024,7 @@
     }
     if (bears) V.more.gear(r, pose, dir, frame, x, y, false);
     if (p.armed && p.armed.s && pose !== 5) drawShield(dir, x, y - bob, pose === 3 && frame === 1);
+    if (p.armed && V.more && V.more.armed) V.more.armed(r, pose, dir, frame, x, y - bob, load);          // the colors of their town around the arm: js/71-attack-view.js
   }
   /* On the arm that holds no spear: before them from the side, half hidden from behind. */
   function drawShield(dir, x, y, low) {

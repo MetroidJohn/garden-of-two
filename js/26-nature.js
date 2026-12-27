@@ -355,7 +355,7 @@
   /* ================================================================ what they tell about it. Kind 'nature' in the chronicle, never more than one sentence in a year or two */
   function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function tell(t, w, key, wait, list, slots, more) {
-    var y = years(), text, S = G.S, all = S.natureTold || (S.natureTold = {}), i; more = more || {}; if (!G.folk().length || (w.told[key] !== undefined && y - w.told[key] < wait)) return false;
+    var y = years(), text, S = G.S, all = S.natureTold || (S.natureTold = {}), i; more = more || {}; if (!G.ownFolk().length || (w.told[key] !== undefined && y - w.told[key] < wait)) return false;
     if (!more.big && ((w.last !== undefined && y - w.last < 1.7) || (all.last !== undefined && y - all.last < 0.7) || (all[key] && y - all[key][0] < wait / 3))) return false;          // with eight towns there would be a great deal of falling trees
     i = Math.floor(G.rnd() * list.length); if (all[key] && all[key][1] === i) i = (i + 1) % list.length; all[key] = [r2(y), i]; w.told[key] = w.last = all.last = r2(y); slots.town = t.name.replace(/^The /, 'the '); text = list[i].replace(/\{(\w+)\}/g, function (m, k) { return slots[k] === undefined ? '' : slots[k]; }); G.log('nature', G.cap(text), { who: more.who || [], what: more.what || null, big: !!more.big }); return true;
   }

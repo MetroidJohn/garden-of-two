@@ -244,7 +244,7 @@
   function cityLights() {
     var list = [];
     (G.S.towns || []).forEach(function (t) { var book = t.known || G.S.known, o; if (!book.light_bulb && !book.lantern) return; o = P.originOf(t.id);          // some towns are still dark at night
-      var n = G.S.people.filter(function (p) { return p.town === t.id; }).length; list.push({ x: o.x + t.camp.x, y: o.y + t.camp.y, n: Math.min(22, 2 + Math.round(n / (book.light_bulb ? 3 : 9))) }); });
+      var n = G.S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length; list.push({ x: o.x + t.camp.x, y: o.y + t.camp.y, n: Math.min(22, 2 + Math.round(n / (book.light_bulb ? 3 : 9))) }); });
     return list;
   }
   /* Where the sun stands overhead: a day turns it once around, and the seasons move it north and south. In a rushing world it only glides. */
@@ -332,7 +332,7 @@
   function listPins() {
     var S = G.S, list = [];
     (S.towns || []).forEach(function (t) {
-      var o = P.originOf(t.id), n = 0; S.people.forEach(function (p) { if (p.town === t.id && !p.at) n++; });
+      var o = P.originOf(t.id), n = G.peopleOf(t).length;
       list.push({ x: o.x + t.camp.x + 0.5, y: o.y + t.camp.y + 0.5, name: t.name + ', ' + (n === 1 ? '1 person' : n + ' people'), town: t.id, war: !!G.warOf(t) });
     });
     (S.trips || []).forEach(function (t) { if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to)) return; list.push({ x: t.x, y: t.y, name: t.title || 'Travelers', small: true, trip: t.id, sail: t.sea, war: t.why === 'war' }); });

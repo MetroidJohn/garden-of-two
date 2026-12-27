@@ -385,6 +385,17 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     }
     return best < 0 ? G.entrySpot() : spot(best);
   };
+  /* Where somebody who comes from outside at (x, y) first sets foot on this land: a spot at the edge from which one can walk to the fire, not far from there, and rather a little farther along the edge
+     than once around the lake. Whoever comes out of a mountain or off a ship begins right where they are. {x, y}, or null. */
+  G.stepIn = function (x, y) {
+    ready();
+    var walk = walkFromCamp(), k, i, j, d, best = -1, top = 1e9, rim = Math.min(x, y, W - 1 - x, H - 1 - y) < 4;
+    for (k = 0; k < N; k++) {
+      if (walk[k] > 260 || (foot[k] && foot[k] !== 4) || wetAt(k) || !(cost[k] > 0)) continue; i = colOf[k]; j = rowOf[k]; if (rim && Math.min(i, j, W - 1 - i, H - 1 - j) > 1) continue;
+      d = Math.sqrt((i - x) * (i - x) + (j - y) * (j - y)); if (d > 42) continue; if (rim) d += walk[k] * 0.45; if (d < top) { top = d; best = k; }
+    }
+    return best < 0 ? null : spot(best);
+  };
 
   /* ================================================================ taking and growing back */
   var ANY_SEASON = { stone: 1, flint: 1, clay: 1, sand: 1, shell: 1, copper_ore: 1, tin_ore: 1, coal: 1, iron_ore: 1, gold: 1, oil: 1 };
