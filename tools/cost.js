@@ -5,7 +5,7 @@
      node tools/cost.js <js folder> <save> top=30 [of=live]                                the functions that take the most, alone and with all they call; of=: only what is inside of that one
    Garbage: how much memory is asked for in a tick, seen from how the heap grows between two cleanings. */
 'use strict';
-const path = require('path'), fs = require('fs'), cp = require('child_process'), o = { ticks: 1440, flow: 'as', rounds: 3, top: 0, of: '', warm: 240 }, args = [];
+const path = require('path'), fs = require('fs'), cp = require('child_process'), o = { ticks: 1440, flow: 'as', rounds: 3, top: 0, of: '', warm: 1000 }, args = [];
 if (process.argv[2] === '--run') {
   const q = Object.assign(o, JSON.parse(process.argv[3])), J = path.resolve(q.dir), v8 = require('v8'); for (const f of fs.readdirSync(J).filter(f => /^([0-4]\d|50)-.*\.js$/.test(f)).sort()) require(path.join(J, f));
   if (/^seed:/.test(q.from)) G.newWorld({ seed: +q.from.slice(5) * 7919, her: 'Wren', him: 'Ash' }); else { const s = fs.readFileSync(q.from, 'utf8'), w = JSON.parse(s); G.unpack(typeof w === 'string' ? w : s); }

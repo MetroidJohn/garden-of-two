@@ -107,11 +107,16 @@
   G.toolFor = function (role) {
     if (G.S.tick - (R.toolsAt || -99) > 40) { R.tools = {}; R.toolsAt = G.S.tick; }
     if (R.tools[role]) return R.tools[role];
-    var best = null, power = 0;
-    for (var id in G.S.stock) { var it = G.INV[id]; if (it && it.tool && it.tool[role] > power) { power = it.tool[role]; best = id; } }
+    var best = null, power = 0, id, it, l = toolsFor(role), i, s = G.S.stock;
+    for (i = 0; i < l.length; i++) if (s[l[i]] !== undefined) { best = l[i]; power = G.INV[best].tool[role]; break; }          // the strongest comes first
+    if (best && i + 1 < l.length && G.INV[l[i + 1]].tool[role] === power) { best = null; power = 0; for (id in s) { it = G.INV[id]; if (it && it.tool && it.tool[role] > power) { power = it.tool[role]; best = id; } } }          // several of the same strength: the one that has been there longest
     if (G.inUse) for (id in G.inUse(T)) { it = G.INV[id]; if (it && it.tool && it.tool[role] > power) { power = it.tool[role]; best = id; } }
     return (R.tools[role] = { id: best, power: power });
   };
+  var TOOLS = null;
+  function toolsFor(role) { var k, r; if (!TOOLS) { TOOLS = {}; for (k in G.INV) if (G.INV[k].tool) for (r in G.INV[k].tool) if (G.INV[k].tool[r] > 0) (TOOLS[r] = TOOLS[r] || []).push(k); for (r in TOOLS) TOOLS[r].sort(byPower(r)); } return TOOLS[role] || NOTHING; }
+  function byPower(r) { return function (a, b) { return G.INV[b].tool[r] - G.INV[a].tool[r]; }; }
+  G.on('loaded', function () { TOOLS = null; });
   G.townTool = G.toolFor;                              // js/43-gear.js: G.toolFor is about the one whose turn it is, and this about all of them
   function owned(id) { return has(id) + (G.inUse && T ? G.inUse(T)[id] || 0 : 0); }          // in the stores or in somebody's hands
   G.owned = owned;
@@ -189,13 +194,18 @@
   function fire() { var f = G.built('campfire'), i; for (i = 0; i < f.length; i++) if (f[i].state === 0) return f[i]; return f[0] || null; }
 
   /* ------------------------------------------------------------ how the body feels, every tick */
+  /* How fast joy wears off is the same for a whole town, until they learn something, or have another law or somebody else to decide. */
+  function dulling() {
+    var r = T.rule, l = r ? r.laws : null, n = l ? l.length : 0, k = r ? r.kind : null, d = R.dull, a, b, c; if (d && R.levels && d.levels === R.levels && d.laws === l && d.n === n && d.kind === k) return d;
+    a = 1 + 0.025 * G.level('joy'); b = G.law && G.law('word') ? 0.94 : 1; c = G.rulePace ? G.rulePace('joy') : 1; return (R.dull = { levels: R.levels, laws: l, n: n, kind: k, awake: 0.05 / a * b * c, asleep: 0.006 / a * b * c });
+  }
   G.feel = function (p) {
     var S = G.S, n = p.need, asleep = p.pose === 'sleep', k = asleep ? 0.4 : 1, a;
     n.food = Math.max(0, n.food - 0.082 * k);
     n.water = Math.max(0, n.water - (G.thirst ? G.thirst(p) : known('water_skin') ? 0.075 : 0.1) * k);
     if (!asleep) n.rest = Math.max(0, n.rest - 0.15);
     n.company = Math.max(0, n.company - (asleep ? 0.01 : 0.05));
-    n.joy = Math.max(0, n.joy - (asleep ? 0.006 : 0.05) / (1 + 0.025 * G.level('joy')) * (G.law && G.law('word') ? 0.94 : 1) * (G.rulePace ? G.rulePace('joy') : 1));
+    n.joy = Math.max(0, n.joy - (asleep ? dulling().asleep : dulling().awake));
     if ((S.tick + p.id) % 8) return;
 
     a = G.age(p);
@@ -417,6 +427,10 @@
   G.choose = function (p) {
     var S = G.S, n = p.need, t = G.date().t, a = G.age(p), st = G.stage(p), night = t >= C.NIGHT || t < 14, evening = t >= C.DUSK && !night, opts = [], i, act;
     function opt(score, fn) { opts.push([score + G.rnd() * 9, fn]); }
+    function helping(q) {
+      if (q.need.food < 60 && G.stage(q) === 'baby' && !taken('care', q.id)) opt((p.kids.indexOf(q.id) >= 0 ? 78 : G.law && G.law('many') ? 70 : 40) - q.need.food * 0.2, function () { return actCare(p, q); });
+      if (q.sick && !q.helped && has('herb_remedy') && !taken('care', q.id)) opt(58 + p.trait.kind * 14, function () { return actHeal(p, q); });
+    }
     if (st === 'baby') return babyAct(p);
     if (S.woe && S.woe.length && G.woeAct && (act = G.woeAct(p))) return act;     // the ground is moving, or the river is in the street: js/22-disasters.js
     if (S.trips && S.trips.length && (act = G.warAct(p))) return act;
@@ -443,11 +457,7 @@
     opt((100 - n.joy) * 0.6 + (evening ? 12 : -8), actFun);
     if (!p.sick && a >= 7) opt(evening ? 14 : night ? -30 : a < 12 ? 32 : a < 18 ? 46 : a < 60 ? 56 : a > 70 && G.law && G.law('old') ? 18 : 42, G.law && G.law('day') && t > 60 && G.date().days % 7 === 6 ? actFun : actWork);
     if (a >= 18 && !night) {
-      folk().forEach(function (q) {
-        if (q === p) return;
-        if (G.stage(q) === 'baby' && q.need.food < 60 && !taken('care', q.id)) opt((p.kids.indexOf(q.id) >= 0 ? 78 : G.law && G.law('many') ? 70 : 40) - q.need.food * 0.2, function () { return actCare(p, q); });
-        if (q.sick && !q.helped && has('herb_remedy') && !taken('care', q.id)) opt(58 + p.trait.kind * 14, function () { return actHeal(p, q); });
-      });
+      for (var near = folk(), k = 0; k < near.length; k++) if (near[k] !== p && (near[k].need.food < 60 || near[k].sick)) helping(near[k]);
     }
     if (p.grief && p.grief > S.tick && !night) opt(30, actGrieve);
     var anger = G.soreAct && a >= 16 && !night ? G.soreAct(p) : null;             // somebody they have to say something to: a few hard words, or that they are sorry
@@ -517,7 +527,7 @@
   /* Two laws make people get up from the table early: 'enough', always a little, and 'share', when there is not much left and children are hungry. */
   function holdsBack(food, meal) {
     if (G.custom('enough') && food > (meal ? 68 : 56)) return true;
-    if (!G.law('share') || food < 42) return false; var n = 0, id, it; for (id in G.S.stock) { it = G.item(id); if (it && it.food && id !== 'grain') n += it.food * G.S.stock[id]; }
+    if (!G.law('share') || food < 42) return false; var n = 0, l = G.sorts().food, s = G.S.stock, i; for (i = 0; i < l.length; i++) if (s[l[i]] && l[i] !== 'grain') n += G.item(l[i]).food * s[l[i]];
     return n < folk().length * 30 && folk().some(function (q) { return G.age(q) < 14 && q.need.food < 70; });
   }
   function actEat(p) {
@@ -622,15 +632,19 @@
   function fine(it) { return it ? (it.warm || 0) * (G.coat ? G.coat() : 1) + (it.joy || 0) + (it.rank || 0) + (it.slot ? it.era * 0.1 : 0) : 0; }
   function wearing(p, slot) { return slot === 'head' ? p.head : slot === 'feet' ? p.feet : p.wear.id; }
   function betterClothes(p) {                          // things in the pile that beat what they have on
-    var out = {}, id, it, slot;
+    var out = {}, l, i, id, slot, stock = G.S.stock, top, v, even = false;
     if (G.age(p) < 2) return out;
-    for (id in G.S.stock) {
-      it = G.item(id);
-      if (!it || it.kind !== 'wear') continue;
-      slot = it.slot || 'body';
-      if (fine(it) > Math.max(fine(G.item(wearing(p, slot))), out[slot] ? fine(G.item(out[slot])) : 0)) out[slot] = id;
+    for (l = G.sorts().wear, i = 0; i < l.length; i++) {
+      id = l[i]; if (stock[id] === undefined) continue; slot = G.item(id).slot || 'body'; v = fine(G.item(id)); if (!top) top = {};
+      if (top[slot] === undefined) top[slot] = fine(G.item(wearing(p, slot))); if (v > top[slot]) { top[slot] = v; out[slot] = id; } else if (v === top[slot] && out[slot]) even = true;
     }
+    if (even) out = firstOfThem(p);                    // two are just as good: then it is the one that has been lying there longer
     if (!out.body && G.since(p.wear.since) > 5 && has(p.wear.id)) out.body = p.wear.id;      // worn through: the same again, new
+    return out;
+  }
+  function firstOfThem(p) {
+    var out = {}, id, it, slot;
+    for (id in G.S.stock) { it = G.item(id); if (!it || it.kind !== 'wear') continue; slot = it.slot || 'body'; if (fine(it) > Math.max(fine(G.item(wearing(p, slot))), out[slot] ? fine(G.item(out[slot])) : 0)) out[slot] = id; }
     return out;
   }
   function actFeast(p) {
@@ -662,14 +676,14 @@
   var LIGHT = { berry: 1, fruit: 1, stick: 1, leaf: 1, flower: 1, shell: 1, reed: 1, fiber: 1, mushroom: 1, egg: 1, herb: 1, nut: 1, feather: 1, flint: 1 };
   var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build' };
   function actWork(p) {
-    var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, s, act, late = G.date().t > C.DUSK - 45;
+    var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45;
     for (i = 0; i < jobs.length; i++) {
       j = jobs[i];
       if (j.done || !able(p, j)) continue;
       if (a < 12 && !(j.k === 'gather' && LIGHT[j.id])) continue;
       if (late && (j.k === 'explore' || (j.k === 'gather' && !LIGHT[j.id]))) continue;
       s = j.u + (p.skill[skillFor(j)] || 0) * 0.16 + G.rnd() * 10;
-      if (j.project || j.goal) { var pr = S.projects.filter(function (q) { return q.id === j.project || q.what === j.goal; })[0]; if (pr && pr.by === p.id) s += pr.first ? 44 : 22; }
+      if (j.project || j.goal) for (k = 0; k < S.projects.length; k++) { pr = S.projects[k]; if (pr.id === j.project || pr.what === j.goal) { if (pr.by === p.id) s += pr.first ? 44 : 22; break; } }
       if (p.promise && j.k === 'gather' && j.id === p.promise.item && S.tick < p.promise.until) s += 60;     // gave their word
       if (p.trade && skillFor(j) === p.trade && G.law && G.law('trades')) s += 15;
       if ((j.k === 'make' || j.k === 'start') && (S.known[j.id || j.goal] || {}).who) s += 16;          // hardly anybody else could do it
@@ -978,15 +992,15 @@
 
   /* Walking: the route is worked out once and followed; a new wall on the way means thinking again. */
   function walk(p, a, x, y, w, h, nearBy) {
-    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, key = a.i + ':' + x + ',' + y, gx, gy, m = 1;          // r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
-    if (!r || r.key !== key) {
+    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, gx, gy, m = 1, age;          // ki, kx, ky: for which step of what they do, and to where; r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
+    if (!r || r.ki !== a.i || r.kx !== x || r.ky !== y) {
       var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
       if (!route) return -1;
-      r = X.paths[p.id] = { key: key, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
+      r = X.paths[p.id] = { ki: a.i, kx: x, ky: y, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
     }
     m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
     p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);
-    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
+    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * ((age = G.age(p)) < 6 || age > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
     while (step > 0) {
       if (r.i >= r.r.length) { X.paths[p.id] = null; p.pose = 'stand'; return 1; }
       gx = r.r[r.i]; gy = r.r[r.i + 1]; tx = r.s ? r.s[r.i] : gx + 0.5; ty = r.s ? r.s[r.i + 1] : gy + 0.5;
