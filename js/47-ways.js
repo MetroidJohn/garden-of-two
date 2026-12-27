@@ -202,7 +202,7 @@
     var T = G.hereTown(), due = T.stray, age, c, d, k, dark; if (!(due > 0.3) || !MAY.test(a.type) || a.busy || p.leaving || p.sick || p.seek || astray(p) || p.need.food < 25 || p.need.water < 25) return false;
     c = T.camp; d = G.dist(p.x, p.y, c.x, c.y); if (d < 12 || d > 44) return false; age = G.age(p); if (age < 5 || age > 78) return false; dark = G.darkness();
     if (!G.chance(0.011 * due * due * foul(T) * (dark > 0.5 ? 4 : 1) * (G.tileAt(p.x, p.y) === G.T.WOODS ? 1.8 : 1) * (age < 13 || p.guest ? 2 : 1))) return false; k = G.knowsWay(p, p.x, p.y); if (k > 0.66 || !G.chance((1 - k) * (1 - k))) return false;
-    if (small(p) || danger(T) || wayThing(p) && G.chance(0.8)) return false; G.goAstray(p); return true;
+    if (small(p) || danger(T) || wayThing(p) && G.chance(0.8) || (G.across && G.across(p.x, p.y))) return false; G.goAstray(p); return true;
   }
   /* Something in hand or on the belt that knows where north is. */
   function wayThing(p) { var g = p.gear, u = G.useOfGear; return g && u ? (g.belt && u(g.belt) === 'way' ? g.belt : g.hand && u(g.hand) === 'way' ? g.hand : null) : null; }

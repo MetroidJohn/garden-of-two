@@ -485,7 +485,7 @@
   function idle(t, f) { return best(G.beastsOf(t).filter(function (b) { return b.land === t.id && b.can >= 1 && able(b) && f(b); }), function (b) { return calm(b) + b.g.size * 0.3; }); }
   function atStep(a, f) { for (var i = a.i; i < a.steps.length; i++) if (f(a.steps[i])) return i; return -1; }
   function withBeast(p, a) {
-    var t = G.hereTown(), S = G.S, b, i, s, far; if (!a || a.beasts || a.hint || a.deal || !t || !t.herd || p.guest || p.at || p.leaving || G.age(p) < 13 || !(a.type === 'farm' || a.type === 'gather' || a.type === 'explore' || a.type === 'hunt') || !G.beastsOf(t).length) return a;
+    var t = G.hereTown(), S = G.S, b, i, s, far; if (!a || a.beasts || a.hint || a.deal || a.far || !t || !t.herd || p.guest || p.at || p.leaving || G.age(p) < 13 || !(a.type === 'farm' || a.type === 'gather' || a.type === 'explore' || a.type === 'hunt') || !G.beastsOf(t).length) return a;
     if (a.type === 'farm') {
       i = atStep(a, function (s) { return s[0] === 'do' && s[1] === 'sown'; }); if (i < 0 || !(S.stock.plow >= 1 || (G.owned && G.owned('plow') >= 1))) return a;
       b = idle(t, function (x) { return x.k === 'cow' || (x.k === 'horse' && S.stock.horse_collar >= 1); }) || idle(t, function (x) { return x.k === 'horse'; }); if (!b) return a;

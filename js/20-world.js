@@ -45,7 +45,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   var cost, foot, nodeAt, region;                                            // time to cross a tile (0 blocked); what is built on it; node number + 1; piece of land
   var dist, mark, from, heapF, heapI, gapX, gapY, heapN = 0, round = 0, reached = 0;
   var SIDE = [0, 0, 0, 0, 0, 1, 0, 1], DOWN = [0, 0, 0, 0, 2, 2, 3, 3];      // neighbors: east west south north, then the corners between: which two sides each lies between
-  var fastest = 1, version = 0, stale = true, labeled = false, regions = [], byItem = {}, nodeCount = -1, buildCount = -1;
+  var fastest = 1, version = 0, stale = true, labeled = false, labels = 0, regions = [], byItem = {}, nodeCount = -1, buildCount = -1;          // labels: counts how often the pieces of land have got new numbers
 
   function allocate(w, h) {
     var x, y, k;
@@ -128,7 +128,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   function label() {
     if (labeled) return;
     var k, j, d, n, m, id = 0, stack = from;                                 // `from` is only needed inside a search, so it can hold the stack
-    region.fill(0); regions = [0]; labeled = true;
+    region.fill(0); regions = [0]; labeled = true; labels++;
     for (k = 0; k < N; k++) {
       if (cost[k] === 0 || region[k]) continue;
       region[k] = ++id; regions[id] = 0; n = 0; stack[n++] = k;
@@ -251,6 +251,88 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     out = new Array(n * 2);
     for (i = end; n > 0; i = from[i]) { n--; out[n * 2] = colOf[i]; out[n * 2 + 1] = rowOf[i]; }
     return out;
+  };
+  /* How long somebody walks on a way that G.path has given, from (x, y): 1 for every tile of open grass. */
+  G.wayCost = function (x, y, r) {
+    ready(); var a = at(x, y), n = 0, i, b; for (i = 0; i < r.length; i += 2) { b = at(r[i], r[i + 1]); n += (cost[a] + cost[b]) * (colOf[a] !== colOf[b] && rowOf[a] !== rowOf[b] ? 0.70710678 : 0.5); a = b; } return n;
+  };
+
+  /* ================================================================ by boat
+     Water that hangs together has a number, like the pieces of land, and for each of them is known on which pieces of land one can step out of a boat. Boats lie in the water themselves and are in nobody's way; a harbor, a fish trap
+     or a bridge is. All of it is only worked out for whoever asks, and that is js/42-boats.js, in a town that has a boat. */
+  var lakeAt = null, lakeFor = -1, banks = [], homeFor = -1, homeIs = 0, HULLS = { canoe: 1, sailboat: 1, ship: 1 }, rowD = null, rowM = null, rowF = null, rowRound = 0;
+  function sound() {
+    label(); if (lakeFor === labels && lakeAt && lakeAt.length === N + 1) return;
+    var k, j, d, m, n, id = 0, stack = from, hull = null; if (!lakeAt || lakeAt.length !== N + 1) lakeAt = new Int16Array(N + 1); lakeAt.fill(0); banks = [null]; lakeFor = labels;
+    ours.forEach(function (b) { if (HULLS[b.k === 'site' ? b.what : b.k]) { hull = hull || new Set(); for (var y = 0; y < b.h; y++) for (var x = 0; x < b.w; x++) hull.add(at(b.x + x, b.y + y)); } });
+    function floats(k) { return wetAt(k) && (!foot[k] || (hull !== null && hull.has(k))); }
+    for (k = 0; k < N; k++) {
+      if (lakeAt[k] || !floats(k)) continue; lakeAt[k] = ++id; banks[id] = new Set(); n = 0; stack[n++] = k;
+      while (n) { j = stack[--n]; for (d = j * 8, m = d + 4; d < m; d++) { if (region[next[d]] && cost[next[d]] > 0) banks[id].add(region[next[d]]); if (!lakeAt[next[d]] && floats(next[d])) { lakeAt[next[d]] = id; stack[n++] = next[d]; } } }
+    }
+  }
+  function homeNow() { label(); if (homeFor !== labels) { homeIs = homeland(); homeFor = labels; } return homeIs; }
+  /* The piece of land somebody is on, if one can only get there from the village by boat: its number, and 0 for everybody else. */
+  G.across = function (x, y) {
+    ready(); var home = homeNow(), k = footing(x, y), r = k < 0 ? 0 : region[k], i; if (!r || r === home) return 0; sound();
+    for (i = 1; i < banks.length; i++) if (banks[i].has(r) && banks[i].has(home)) return r; return 0;
+  };
+  /* How much land there is that one can only get to by boat, in tiles. (x, y): only what a boat that lies there can get to. */
+  G.landAcross = function (x, y) {
+    ready(); var home = homeNow(), done = new Set([home]), n = 0, only, i; sound(); only = x === undefined ? 0 : lakeAt[at(x, y)]; if (only === 0 && x !== undefined) return 0;
+    for (i = 1; i < banks.length; i++) if ((!only || i === only) && banks[i].has(home)) banks[i].forEach(function (r) { if (!done.has(r)) { done.add(r); if (regions[r] >= ISLE) n += regions[r]; } }); return n;
+  };
+  /* And how much there is that lies close by as the crow flies and takes half a day on foot, because there is water in between. */
+  G.landAround = function () {
+    ready(); var walk = walkFromCamp(), s = footing(map.camp.x, map.camp.y), n = 0, k, d; if (s < 0) return 0; for (k = 0; k < N; k++) if (walk[k] > 45 && walk[k] < 1e8 && (d = line(s, colOf[k], rowOf[k])) < 44 && walk[k] > 1.8 * d + 18) n++; return n;
+  };
+  var ISLE = 40;                                                             // a sandbank is not worth getting wet for
+  /* Can one step out of a boat that lies at (bx, by) onto this piece of land? Without a number: onto the one the village stands on. */
+  G.boatMeets = function (bx, by, land) { ready(); sound(); var b = banks[lakeAt[at(bx, by)]]; return !!b && b.has(land || homeNow()); };
+  /* Does somebody at (x, y) only have to walk to step into a boat that fills this rectangle of water? */
+  G.boatBeside = function (x, y, bx, by, w, h) { ready(); label(); var k = footing(x, y); return k >= 0 && touches(bx, by, w, h, 1, region[k]); };
+  /* The water nearest to (x, y) that one can put a boat into, seen from where one stands, and from which one gets to the village as well: {x, y: where to stand, wx, wy: the water}, or null. */
+  G.launch = function (x, y) {
+    ready(); sound(); var s = footing(x, y), home = homeNow(), r = s < 0 ? 0 : region[s], k, d, j, best = -1, wet = -1, bd = 1e9, g; if (!r) return null;
+    for (k = 0; k < N; k++) if (region[k] === r && !wetAt(k)) for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (lakeAt[j] && banks[lakeAt[j]].has(home) && !foot[j] && (g = line(s, colOf[k], rowOf[k])) < bd) { bd = g; best = k; wet = j; } }
+    return best < 0 ? null : { x: colOf[best], y: rowOf[best], wx: colOf[wet], wy: rowOf[wet] };
+  };
+  /* The fastest way from a boat at (bx, by) to a rectangle, or to within `near` of it: over the water, out of the boat wherever that makes the whole way shortest, and on by foot. o.v: how many tiles the boat makes while somebody
+     walks one on grass, o.out: how long it takes to get out, o.limit: longer than that is of no use. Gives {way: the tiles of water, land: where they step out, cost: all of it, foot: how much of that is walking}, or null. */
+  G.rowPath = function (bx, by, goal, o) {
+    ready(); sound();
+    var L = N + 1, x = Math.floor(goal.x), y = Math.floor(goal.y), w = goal.w || 1, h = goal.h || 1, near = goal.near || 0, s = at(bx, by), slow = 1 / o.v, out = o.out || 0, limit = o.limit || 1e9, lead = Math.min(fastest, slow) * 1.001, there = false, x0 = wrap(x - near), x1 = wrap(x + w - 1 + near), y0 = y - near, y1 = y + h - 1 + near, done, i = -1, j, k, b, d, c, g, way, land;
+    if (s === N || !lakeAt[s]) return null; banks[lakeAt[s]].forEach(function (r) { if (!there && touches(x, y, w, h, near, r)) there = true; }); if (!there) return null;
+    if (!rowD || rowD.length !== 2 * L) { rowD = new Float32Array(2 * L); rowM = new Int32Array(2 * L); rowF = new Int32Array(2 * L); rowRound = 0; }
+    aim(x, y, w, h, near); rowRound += 2; done = rowRound + 1; heapN = 0;
+    function to(j, c, i) { var dx, dy, f, q = j < L ? j : j - L; if (rowM[j] === done || (rowM[j] === rowRound && c >= rowD[j])) return; dx = gapX[colOf[q]]; dy = gapY[rowOf[q]]; f = c + (dx > dy ? dx + 0.41421356 * dy : dy + 0.41421356 * dx) * lead; if (f > limit) return; rowM[j] = rowRound; rowD[j] = c; rowF[j] = i; push(j, f); }
+    to(s + L, 0, -1);                                                        // a tile twice: j is somebody on foot, j + L somebody in the boat
+    while (heapN) {
+      i = pop(); if (i >= 2 * L) { i -= 2 * L; break; } if (rowM[i] === done) continue; rowM[i] = done; g = rowD[i];
+      if (i < L) {
+        if (gapX[colOf[i]] === 0 && gapY[rowOf[i]] === 0) { if (near !== 1 || !((colOf[i] === x0 || colOf[i] === x1) && (rowOf[i] === y0 || rowOf[i] === y1))) break; push(i + 2 * L, g + CORNER); }
+        for (b = i * 8, d = 0; d < 8; d++) { j = next[b + d]; if (cost[j] > 0 && (d < 4 || (cost[next[b + SIDE[d]]] > 0 && cost[next[b + DOWN[d]]] > 0))) to(j, g + (cost[i] + cost[j]) * (d > 3 ? 0.70710678 : 0.5), i); }
+      } else for (k = i - L, b = k * 8, d = 0; d < 8; d++) {
+        j = next[b + d]; if (lakeAt[j] && (d < 4 || (lakeAt[next[b + SIDE[d]]] && lakeAt[next[b + DOWN[d]]]))) to(j + L, g + slow * (d > 3 ? 1.41421356 : 1) * (map.t[j] === T.SHALLOW ? 1.2 : 1), i);
+        if (d < 4 && cost[j] > 0) to(j, g + out + cost[j] + (wetAt(j) ? 1 : 0), i);          // rather onto dry ground
+      }
+      i = -1;
+    }
+    if (i < 0 || i >= L) return null; c = rowD[i]; for (land = i; rowF[land] < L; land = rowF[land]); way = []; for (j = rowF[land]; j >= 0; j = rowF[j]) way.unshift(colOf[j - L], rowOf[j - L]);
+    return { way: way, land: [colOf[land], rowOf[land]], cost: c, foot: c - rowD[land] };
+  };
+  /* Something to be had on the other side, for somebody with a boat at (bx, by): {node, d: how far from the boat as the crow flies}, or null. */
+  G.nodeAcross = function (item, bx, by, skip, any) {                        // any: is there any at all?
+    ready(); var list = byItem[item], b, home, s, best = null, bd = 1e9, i, q, d, r; if (!list) return null; sound(); b = banks[lakeAt[at(bx, by)]]; if (!b || b.size < 2) return null; home = homeNow(); s = at(bx, by);
+    for (i = 0; i < list.length; i++) { q = list[i]; if (!(q.have[item] >= 1) || !map.seen[q.y * W + q.x] || skipped(skip, q.id) || (d = line(s, q.x, q.y)) >= bd) continue; r = shoreOf(q.x, q.y, b, home); if (r && any) return true; if (r) { bd = d; best = q; } }
+    return best && { node: best, d: bd };
+  };
+  function shoreOf(x, y, b, home) { var i, j, r, got = 0; for (j = y - 1; j <= y + 1; j++) for (i = x - 1; i <= x + 1; i++) { r = region[at(i, j)]; if (r === home) return 0; if (r && regions[r] >= ISLE && b.has(r)) got = r; } return got; }
+  /* Where the other side has not been looked at yet: the edge of what is known there, near the boat first. */
+  G.edgeAcross = function (bx, by, any) {                                    // any: is there something left at all?
+    ready(); sound(); var b = banks[lakeAt[at(bx, by)]], home = homeNow(), s = at(bx, by), best = -1, bs = 1e9, k, n, d; if (!b || b.size < 2) return null;
+    for (k = 0; k < N; k++) { if (region[k] === home || !region[k] || !map.seen[k] || regions[region[k]] < ISLE || !b.has(region[k]) || !(n = unseenBeside(k))) continue; if (any) return true; d = line(s, colOf[k], rowOf[k]) - n * 0.4 + (map.t[k] === T.SHALLOW ? 8 : 0) + G.hash(colOf[k], rowOf[k], S.tick) * 4; if (d < bs) { bs = d; best = k; } }
+    return best < 0 ? null : spot(best);
   };
   function within(k, x, y, w, h, near) {
     return Math.abs(G.dx(x + (w - 1) / 2, colOf[k])) <= (w - 1) / 2 + near && Math.abs(rowOf[k] - y - (h - 1) / 2) <= (h - 1) / 2 + near;
@@ -754,11 +836,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   /* At the water's edge ('shore'), or on the water with one side against land people can reach ('water'). Never in a ford, never in the garden pool. */
   function waterSpot(w, h, opt) {
-    var near = opt.near || map.camp, all = [], x, y, i, s;
-    walkFromCamp();
+    var near = opt.near || map.camp, all = [], x, y, i, s, over = null;
+    walkFromCamp(); if ((opt.id === 'canoe' || opt.id === 'sailboat') && G.landAcross()) over = 1;          // on the water that has another side, and not in the duck pond
     for (y = 1; y < H - h; y++) for (x = 0; x <= W - w; x++) {
       s = berth(x, y, w, h, opt.on === 'water');
-      if (s === null || (opt.salt && !bySea(x, y, w, h))) continue;
+      if (s === null || (opt.salt && !bySea(x, y, w, h)) || (over && !G.landAcross(x, y))) continue;
       if (opt.exact && x === near.x && y === near.y) s = 1e6;
       all.push([s - G.dist(x, y, near.x, near.y) * 0.4 + G.hash(x, y, S.seed | 0) * 2, x, y]);
     }
