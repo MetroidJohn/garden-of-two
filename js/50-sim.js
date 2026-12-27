@@ -607,7 +607,7 @@
     for (k in p.bother) if (p.bother[k] > 8) out.push({ want: k, text: BOTHER[k], level: Math.round(p.bother[k]) });
     return out.sort(function (a, b) { return b.level - a.level; });
   };
-  G.doing = function (p) { return p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
+  G.doing = function (p) { var w = G.wayWords && G.wayWords(p); return w ? w : p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
   G.feeling = function (p) {
     var n = p.need, S = G.S, a = G.age(p);
     if (p.sick) return p.wound && S.tick - p.wound < C.DAY * 6 ? 'Wounded' : 'Ill'; if (p.pose === 'sleep') return p.dream && p.dream.state === 'dreaming' ? 'Dreaming' : 'Asleep';

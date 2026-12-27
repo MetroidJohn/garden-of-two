@@ -1024,6 +1024,7 @@
     }
     if (bears) V.more.gear(r, pose, dir, frame, x, y, false);
     if (p.armed && p.armed.s && pose !== 5) drawShield(dir, x, y - bob, pose === 3 && frame === 1);
+    if (V.more && V.more.brow) V.more.brow(r, pose, dir, x, y);                             // a hand above the eyes: js/78-ways-view.js
     if (p.armed && V.more && V.more.armed) V.more.armed(r, pose, dir, frame, x, y - bob, load);          // the colors of their town around the arm: js/71-attack-view.js
   }
   /* On the arm that holds no spear: before them from the side, half hidden from behind. */
