@@ -1844,7 +1844,7 @@
     was.seen = Uint8Array.from(M.seen); was.t = Uint8Array.from(M.t); was.wear = Uint8Array.from(M.wear, wearKind);
     readSky(1); shown = sky.season; coming = -1; rehearsed = -1;
     wilds.forEach(function (w) { w.looked = false; });
-    things.clear(); stand.length = lie.length = works.length = 0; folk.length = 0; folkBy.clear(); beasts.length = 0; beastBy.clear(); movers.length = 0;
+    things.clear(); stand.length = lie.length = works.length = 0; folk.length = 0; folkBy.clear(); beasts.length = 0; beastBy.clear(); movers.length = moving = 0;
     for (i = 0; i < bits.length; i++) bits[i].on = false;
     birds.on = false; picked = over = null; chased = null; trip.on = glide.on = zooming.on = false;
     sky.wet = world.sky && world.sky.kind === 'rain' ? 1 : 0; sky.snow = world.sky && world.sky.kind === 'snow' ? 1 : 0; sky.gray = world.sky && world.sky.kind !== 'clear' ? 1 : 0;
