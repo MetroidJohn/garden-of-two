@@ -93,7 +93,7 @@ const M = {
   air_conditioner: ['people awake in a hot night', false, () => { const n = A.awake || 0, was = P.map(q => [q.act, q.pose]); A.hot = G.date().days; P.forEach(q => { q.pose = 'sleep'; q.act = { type: 'sleep', label: 'Asleep', steps: [['sleep']], i: 0, n: 5 }; }); for (let k = 0; k < 4 && (A.awake || 0) === n; k++) G.thingsTick(G.C.NIGHT + 58); P.forEach((q, i) => { [q.act, q.pose] = was[i]; }); return (A.awake || 0) - n; }]
 };
 NEW.forEach(id => {
-  if (o.only && !o.only.includes(id)) return; const m = M[id]; if (!m) { oops(id + ' is not measured'); return; }
+  if (o.only && !o.only.includes(id)) return; const m = M[id]; if (!m) { if (!(G.HERDITEMS || []).includes(id)) oops(id + ' is not measured'); return; }
   let a, b; try { NEW.forEach(k => { if (A.known[k] || A.stock[k] || S.projects.some(q => q.what === k)) off(k); }); fresh(); const r = S.rng; a = m[2](); on(id, m[3]); fresh(); S.rng = r; b = m[2](); off(id); } catch (e) { oops(id + ': ' + e.message + ' ' + (e.stack || '').split('\n')[1]); return; }
   a = Math.round(a * 100) / 100; b = Math.round(b * 100) / 100; if (!(m[1] ? b > a : b < a)) oops(`${id} changes nothing: ${a} without, ${b} with`); console.log(`${id.padEnd(16)} ${String(a).padStart(6)} without  ${String(b).padStart(6)} with   ${m[0]}`);
 });

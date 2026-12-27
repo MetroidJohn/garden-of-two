@@ -120,6 +120,7 @@
   /* Can this raw material be had at all with what they know? */
   function rawAllowed(id) {
     if (HUNTED[id]) return knowTool('hunt');
+    if ((id === 'wool' || id === 'milk') && G.herdGives) return G.herdGives(id);       // from those who live with them: js/29-herds.js
     if (id === 'wool' || id === 'milk') return G.built('pen').length > 0;
     if (id === 'ash') return G.built('campfire').length > 0;
     for (var k in G.NODE) { var g = G.NODE[k].gives[id]; if (g && (!g.role || knowTool(g.role, g.power))) return true; }
@@ -331,7 +332,8 @@
       /* in years of plenty some fields lie fallow */
       else if (b.state === 0 && season < 2 && !(G.share() < 0.5 && has('grain') > pop * 260)) { if ((real.grain || 0) >= 1) { real.grain--; jobs.push({ k: 'sow', build: b.id, u: 60 }); } else need('grain', 1, 58, 0, 'field'); }
     });
-    ['pen', 'fish_trap'].forEach(function (k) { G.built(k).forEach(function (b) { if ((b.tended || 0) < G.date().days && !taken('field', b.id)) jobs.push({ k: 'tend', build: b.id, u: 44 }); }); });
+    if (G.herdJobs) jobs.push.apply(jobs, G.herdJobs(T));                      // milk, wool, hay: js/29-herds.js
+    (G.herdJobs ? ['fish_trap'] : ['pen', 'fish_trap']).forEach(function (k) { G.built(k).forEach(function (b) { if ((b.tended || 0) < G.date().days && !taken('field', b.id)) jobs.push({ k: 'tend', build: b.id, u: 44 }); }); });
     if (G.beeJobs) G.beeJobs(T, jobs, function (id) { return taken('field', id); });          // honey from the baskets: js/26-nature.js
     if (G.built('steam_engine').length + G.built('generator').length + G.built('steam_train').length) need('coal', has('coal') + Math.max(0, 6 - has('coal') - (soon.coal || 0)), 25, 0, null);
     if (G.built('car').length + G.built('airplane').length) need('oil', has('oil') + Math.max(0, 4 - has('oil') - (soon.oil || 0)), 24, 0, null);
@@ -454,6 +456,7 @@
     var heed = G.heedFor && a >= 5 ? G.heedFor(p) : null; if (heed) opt(heed.u, heed.act);      // something their heart or their conscience tells them to do today: js/49-morals.js
     if (T.feast === G.date().days && evening && a >= 2) opt(90, actFeast);
     var urge = G.workUrge ? G.workUrge(p, evening, night) : null; if (urge) opt(urge.u, urge.act);          // something they want to build, or something great that has been built: js/49-works.js
+    var beast = G.herdUrge && a >= 5 ? G.herdUrge(p, evening, night) : null; if (beast) opt(beast.u, beast.act);          // somebody sits with the wild ones, or goes out with a dog: js/29-herds.js
     var thing = G.thingUrge ? G.thingUrge(p, evening, night) : null; if (thing) opt(thing.u, thing.act);          // a pond to look after, a ring to step into, ice to fall on: js/50-things.js
     opts.sort(function (x, y) { return y[0] - x[0]; });
     for (i = 0; i < opts.length; i++) { act = opts[i][1](p); if (act) return act; }
@@ -640,7 +643,7 @@
 
   /* ---- work ---- */
   var LIGHT = { berry: 1, fruit: 1, stick: 1, leaf: 1, flower: 1, shell: 1, reed: 1, fiber: 1, mushroom: 1, egg: 1, herb: 1, nut: 1, feather: 1, flint: 1 };
-  var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', explore: 'study', repair: 'build' };
+  var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build' };
   function actWork(p) {
     var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, s, act, late = G.date().t > C.DUSK - 45;
     for (i = 0; i < jobs.length; i++) {
@@ -737,8 +740,9 @@
     },
     sow: function (p, j) { var b = buildById(j.build); j.done = true; return b && A('farm', 'Sowing the field', [toPile(), ['do', 'takeSeed'], toBuild(b, 0), ['craft', 46, G.toolFor('farm').id], ['do', 'sown', b.id]], { at: b.id, skill: 'farm' }); },
     reap: function (p, j) { var b = buildById(j.build); j.done = true; return b && A('farm', 'Bringing in the harvest', [toBuild(b, 0), ['craft', 60, G.toolFor('reap').id || G.toolFor('cut').id], ['do', 'reaped', b.id], toPile(), ['do', 'drop']], { at: b.id, skill: 'farm' }); },
-    tend: function (p, j) { var b = buildById(j.build); j.done = true; return b && A('farm', b.k === 'pen' ? 'Looking after the animals' : 'Checking the fish trap', [toBuild(b), ['craft', 44, null], ['do', 'tended', b.id], toPile(), ['do', 'drop']], { at: b.id, skill: 'farm' }); },
+    tend: function (p, j) { var b = buildById(j.build); j.done = true; return b && A('farm', b.k !== 'fish_trap' ? (G.tendLabel ? G.tendLabel(b) : 'Looking after the animals') : 'Checking the fish trap', [toBuild(b), ['craft', 44, null], ['do', 'tended', b.id], toPile(), ['do', 'drop']], { at: b.id, skill: 'farm' }); },
     bees: function (p, j) { var b = buildById(j.build); if (G.leavesBees && G.leavesBees(p)) return null; j.done = true; return b && A('farm', 'Looking after the bees', [toBuild(b), ['craft', 40, 'torch'], ['do', 'bees', 'tended', b.id], toPile(), ['do', 'drop']], { at: b.id, skill: 'farm' }); },
+    herd: function (p, j) { return G.herdAct ? G.herdAct(p, j) : null; },
     wreck: function (p, j) {
       var b = buildById(j.build);
       return b && A('wreck', 'Taking down ' + G.the(b.k).replace(/^the /, 'the old '), [toBuild(b), ['wreck', b.id, 120]], { wreck: b.id, skill: 'build' });
@@ -858,6 +862,8 @@
     war: function (p, a, s) { return G.warStep ? G.warStep(p, a, s) : 1; },                                             // to the stores for a weapon, waiting for the others, and all of it back again: js/49-warpath.js
     under: function (p, a, s) { return G.underStep ? G.underStep(p, a, s) : 1; },                                       // a tunnel out of a cellar: js/42-under.js
     whisper: function (p, a, s) { return G.hintStep ? G.hintStep(p, a, s) : 1; },
+    herd: function (p, a, s) { return G.herdStep ? G.herdStep(p, a, s) : 1; },                                       // sitting still with a hand full of grain: js/29-herds.js
+    way: function (p, a, s) { return G.wayStep ? G.wayStep(p, a, s) : 1; },                                            // things on the way, and being lost: js/47-ways.js
     nap: function (p, a, s) { p.pose = 'sleep'; p.tool = null; p.need.rest = Math.min(100, p.need.rest + 0.5); if (++a.n < s[1] && p.need.food > 12 && p.need.water > 12 && G.date().t < C.NIGHT) return 0; p.pose = 'stand'; p.need.joy = Math.min(100, p.need.joy + 3); return 1; },
     sleep: function (p, a) {
       var b = buildById(p.in), it = b && G.item(b.k), bed = (it && it.rest) || 0, t = G.date().t, day = t >= C.DAWN + (p.id % 9) * 2 && t < C.NIGHT;
@@ -955,26 +961,27 @@
 
   /* Walking: the route is worked out once and followed; a new wall on the way means thinking again. */
   function walk(p, a, x, y, w, h, nearBy) {
-    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, key = a.i + ':' + x + ',' + y;
+    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, key = a.i + ':' + x + ',' + y, gx, gy, m = 1;          // r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
     if (!r || r.key !== key) {
-      var route = G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
+      var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
       if (!route) return -1;
-      r = X.paths[p.id] = { key: key, r: route, i: 0 };
+      r = X.paths[p.id] = { key: key, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
     }
-    p.pose = p.carry ? 'carry' : 'walk'; p.tool = null;
-    step = 0.27 * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1);
+    m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
+    p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);
+    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
     while (step > 0) {
       if (r.i >= r.r.length) { X.paths[p.id] = null; p.pose = 'stand'; return 1; }
-      tx = r.r[r.i] + 0.5; ty = r.r[r.i + 1] + 0.5;
-      if (!G.canStand(r.r[r.i], r.r[r.i + 1])) { X.paths[p.id] = null; return ++a.lost > 3 ? -1 : (a.lost = a.lost || 1, 0); }
+      gx = r.r[r.i]; gy = r.r[r.i + 1]; tx = r.s ? r.s[r.i] : gx + 0.5; ty = r.s ? r.s[r.i + 1] : gy + 0.5;
+      if (!G.canStand(gx, gy)) { X.paths[p.id] = null; return ++a.lost > 3 ? -1 : (a.lost = a.lost || 1, 0); }
       d = G.dist(p.x, p.y, tx, ty);
       var dx = G.dx(p.x, tx);
-      if (Math.abs(dx) > Math.abs(ty - p.y)) p.dir = dx < 0 ? 2 : 3; else if (d > 0.01) p.dir = ty < p.y ? 1 : 0;
+      if (Math.abs(dx) > Math.abs(ty - p.y) * (!r.s ? 1 : p.dir > 1 ? 0.7 : 1.4)) p.dir = dx < 0 ? 2 : 3; else if (d > 0.01) p.dir = ty < p.y ? 1 : 0;          // on a soft line nobody turns the head at every step
       if (d <= step) {
         p.x = tx; p.y = ty; step -= d; r.i += 2;
-        G.tread(tx - 0.5, ty - 0.5);
-        G.reveal(tx - 0.5, ty - 0.5, 6);
-        p.day.steps++; bother(p, 'travel', G.paceAt(tx - 0.5, ty - 0.5) < 0.6 ? 0.5 : 0.035);
+        G.tread(gx, gy);
+        G.reveal(gx, gy, 6);
+        p.day.steps++; bother(p, 'travel', G.paceAt(gx, gy) < 0.6 ? 0.5 : 0.035);
       } else { p.x = G.wrapX(p.x + dx / d * step); p.y += (ty - p.y) / d * step; step = 0; }
     }
     return 0;
@@ -1006,6 +1013,7 @@
     goal: function (p, a, s) { return G.goalDo ? G.goalDo(p, a, s) : 1; },
     whisper: function (p, a, s) { return G.hintDo ? G.hintDo(p, a, s) : 1; },
     trade: function (p, a, s) { return G.tradeDo ? G.tradeDo(p, a, s) : 1; },
+    herd: function (p, a, s) { return G.herdDo ? G.herdDo(p, a, s) : 1; },
     gear: function (p, a, s) { return G.gearDo ? G.gearDo(p, a, s) : 1; },          // taking something from the stores, asking for it, pulling at it: js/43-gear.js
     drank: function (p) { p.need.water = G.spring ? Math.max(p.need.water, G.spring()) : 100; return 1; },
     serve: function (p, a) {
@@ -1129,7 +1137,8 @@
       p.carry = { id: 'grain', n: Math.round(7 * (1 + 0.035 * G.level('food')) * (0.9 + p.skill.farm * 0.003) * (G.fieldGives && b ? G.fieldGives(b) : 1)), also: { fiber: 2 } };
       return 1;
     },
-    tended: function (p, a, s) { var b = buildById(s[2]); if (!b) return -1; b.tended = G.date().days; if (b.k === 'fish_trap') { p.carry = { id: 'fish', n: 2 + (G.chance(0.5) ? 1 : 0) }; skillUp(p, 'fish', 2); return 1; } p.carry = { id: 'milk', n: 2 + Math.floor(G.level('food') / 14), also: { wool: 1 + (G.date().season < 2 ? 1 : 0) } }; skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
+    tended: function (p, a, s) { var b = buildById(s[2]); if (!b) return -1; if (b.k !== 'fish_trap' && G.herdTended) return DO.tendHerd(p, a, b); b.tended = G.date().days; if (b.k === 'fish_trap') { p.carry = { id: 'fish', n: 2 + (G.chance(0.5) ? 1 : 0) }; skillUp(p, 'fish', 2); return 1; } p.carry = { id: 'milk', n: 2 + Math.floor(G.level('food') / 14), also: { wool: 1 + (G.date().season < 2 ? 1 : 0) } }; skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
+    tendHerd: function (p, a, b) { G.herdTended(p, b); skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
     bees: function (p, a, s) { return G.beesDo ? G.beesDo(p, a, s) : -1; },          // stung, watched, a swarm in a basket, honey: js/26-nature.js
     repaired: function (p, a, s) { var b = buildById(s[2]); if (b && b.hurt) { b.hurt--; if (b.hurt <= 0) { delete b.hurt; b.mended = G.S.tick; } G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); return 1; },
     mended: function (p, a, s) { var b = buildById(s[2]); if (b) { b.mended = G.S.tick; G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build'); took(p, 'joy', 4); return 1; },
@@ -1148,7 +1157,7 @@
     shoot: function (p, a, s) {
       var q = G.byId(G.S.animals, s[2]), t = G.toolFor('hunt'), g, id, also = {};
       if (!q) return -1;
-      if (!G.chance(0.42 + t.power * 0.12 + p.skill.hunt * 0.004)) { bother(p, 'food', 8); q.st = 'flee'; if (++a.tries > 1 || !G.chance(0.6)) return -1; a.tries = a.tries || 1; a.steps.splice(a.i + 1, 0, ['stalk', q.id, 110], ['craft', 9, t.id], ['do', 'shoot', q.id]); return 1; }
+      if (!G.chance(0.42 + t.power * 0.12 + p.skill.hunt * 0.004 + (G.houndHelps && G.houndHelps(p) ? 0.05 : 0))) { bother(p, 'food', 8); q.st = 'flee'; if (++a.tries > 1 || !G.chance(0.6)) return -1; a.tries = a.tries || 1; a.steps.splice(a.i + 1, 0, ['stalk', q.id, 110], ['craft', 9, t.id], ['do', 'shoot', q.id]); return 1; }
       g = G.GAME[q.k]; G.fx('puff', q.x, q.y); G.removeAnimal(q.id); useTool(t.id, p); skillUp(p, 'hunt', 4);
       for (id in g) if (id !== 'meat') also[id] = g[id];
       p.carry = { id: 'meat', n: g.meat, also: also };
@@ -1266,7 +1275,7 @@
       if (it.from === 'claude' && S.asks.some(function (q) { var o = q.answer === it.id && person(q.who); return o && o.town !== T.id; })) return;          // made for somebody in another town, who is still at it
       var gap = missing(it.id), steps = gap.map(G.item).filter(feasible).filter(function (q) { return q === it || !G.timeFor || G.timeFor(q) > 0; }), w;
       if (!steps.length) return;
-      w = (it.from === 'claude' ? 2.6 : 1) / Math.pow(gap.length, 1.5) / (1 + 0.3 * it.era) * (G.timeFor && it.old !== undefined ? G.timeFor(it) * (1 + 4 * G.longDue(it)) : ripe(it.era)) * (1 + 0.7 * Math.max(0, now - it.era));
+      w = (it.from === 'claude' ? 2.6 : 1) / Math.pow(gap.length, 1.5) / (1 + 0.3 * it.era) * (G.timeFor && it.old !== undefined ? G.timeFor(it) * (1 + 4 * G.longDue(it)) : ripe(it.era)) * (1 + 0.7 * Math.max(0, now - it.era)) * (G.herdPush ? G.herdPush(it.id) : 1);
       if (gap.length === 1) list.push({ it: it, id: it.id, far: 1, w: w, toward: null });
       else steps.sort(function (a, b) { return a.era - b.era; }).slice(0, 2).forEach(function (st) { list.push({ it: it, id: st.id, far: gap.length, w: w * 0.6, toward: it.id }); });
     });

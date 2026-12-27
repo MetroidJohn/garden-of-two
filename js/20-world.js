@@ -144,6 +144,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
 
   G.canStand = function (x, y) { ready(); return cost[at(x, y)] > 0; };
+  /* What is around a tile, in one number: 1 east, 2 west, 4 south, 8 north can be stood on; 16 it is a trail; 32 a cliff stands beside it. js/47-ways.js asks this for every step of a way. */
+  G.sides = function (x, y) {
+    ready(); var k = at(x, y), b = k * 8, e, w, s, n; if (k === N) return 0; e = next[b]; w = next[b + 1]; s = next[b + 2]; n = next[b + 3];
+    return (cost[e] > 0 ? 1 : 0) | (cost[w] > 0 ? 2 : 0) | (cost[s] > 0 ? 4 : 0) | (cost[n] > 0 ? 8 : 0) | (map.wear[k] >= DIRT ? 16 : 0) | (map.t[n] === T.CLIFF || map.t[e] === T.CLIFF || map.t[w] === T.CLIFF ? 32 : 0);
+  };
   G.paceAt = function (x, y) {
     ready();
     var k = at(x, y);
@@ -176,10 +181,13 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     for (i = 0; i < W; i++) { d = Math.abs(i - mx); if (C.ROUND && d > W / 2) d = W - d; gapX[i] = d > rx ? d - rx : 0; }
     for (i = 0; i < H; i++) { d = Math.abs(i - my); gapY[i] = d > ry ? d - ry : 0; }
   }
+  /* How one person sees the land today: a sheet of soft patches, 64 x 64 tiles and without a seam (js/47-ways.js). Open ground is a little dearer here and cheaper there, trails hardly at all; bridges, fields, gates and fords stay what they are. */
+  var sway = null, swayX = 0, swayY = 0;
+  function felt(k, c) { if (foot[k] || c > 2.1) return c; var s = sway[((rowOf[k] + swayY) & 63) * 64 + ((colOf[k] + swayX) & 63)]; return c > 0.85 ? c * s : c * (0.85 + 0.15 * s); }
   /* From a tile to a rectangle, or to within `near` of it. Gives the tile where the way ends (the way itself is in `from`,
      its length in `reached`), or -1. Stops once the way would be longer than `limit`. */
   function seek(start, x, y, w, h, near, limit, cap) {
-    var i, j, d, b, c, g, half, dx, dy, spent = 0, done, lead = Math.max(fastest, 0.72), x0 = wrap(x - near), x1 = wrap(x + w - 1 + near), y0 = y - near, y1 = y + h - 1 + near;
+    var i, j, d, b, c, g, half, dx, dy, spent = 0, done, lead = Math.max(fastest, sway === null ? 0.72 : 0.8), x0 = wrap(x - near), x1 = wrap(x + w - 1 + near), y0 = y - near, y1 = y + h - 1 + near;
     aim(x, y, w, h, near);
     round += 2; done = round + 1; heapN = 0;
     dist[start] = 0; mark[start] = round; from[start] = -1; push(start, 0);
@@ -193,10 +201,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
         push(i + N + 1, g + CORNER);
       }
       if (++spent > cap) return -1;
-      half = cost[i] * 0.5; b = i * 8;
+      half = (sway === null ? cost[i] : felt(i, cost[i])) * 0.5; b = i * 8;
       for (d = 0; d < 8; d++) {
         j = next[b + d]; c = cost[j];
         if (c === 0 || mark[j] === done || (d > 3 && (cost[next[b + SIDE[d]]] === 0 || cost[next[b + DOWN[d]]] === 0))) continue;      // never cut a corner
+        if (sway !== null) c = felt(j, c);
         c = g + (half + c * 0.5) * (d > 3 ? 1.41421356 : 1);
         if (mark[j] === round && c >= dist[j]) continue;
         mark[j] = round; dist[j] = c; from[j] = i;
@@ -219,7 +228,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (start < 0 || !touches(x, y, w, h, near, region[start])) return null;
     stuck = start !== at(x0, G.clamp(y0, 0, H - 0.01));                       // walled in: the first step is out
     if (!stuck && within(start, x, y, w, h, near)) return [];
-    end = seek(start, x, y, w, h, near, 1e9, (opt && opt.max) || N);
+    if (opt && opt.as) { sway = opt.as.sheet; swayX = opt.as.x; swayY = opt.as.y; }
+    end = seek(start, x, y, w, h, near, 1e9, (opt && opt.max) || N); sway = null;
     if (end < 0) return null;
     for (n = stuck ? 1 : 0, i = end; i !== start; i = from[i]) n++;
     out = new Array(n * 2);
@@ -472,6 +482,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (w < DIRT && w + STEP_WEAR >= DIRT && blot(k, DIRT)) { map.wear[k] = DIRT - 8; return; }
     map.wear[k] = Math.min(250, w + STEP_WEAR);
     if (w < DIRT && map.wear[k] >= DIRT) retread(k);
+  };
+  /* Many hooves in one place: grass becomes earth, whether it makes a path or not. js/29-herds.js */
+  G.trample = function (x, y) {
+    ready(); var k = at(x, y), w = map.wear[k]; if (k === N || w >= DIRT + 24 || wetAt(k) || map.t[k] === T.ICE || nodeAt[k] || foot[k]) return;
+    map.wear[k] = Math.min(DIRT + 24, w + 34); if (w < DIRT && map.wear[k] >= DIRT) retread(k);
   };
   G.fadePaths = function () {
     ready();
@@ -886,6 +901,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   function herdSize(k, beyond) {
     var s = G.date().season;
+    if (k === 'hen' && G.beastsOf) return 0;                                 // they are somebody's now: js/29-herds.js
     if (k === 'hen') return beyond ? 0 : Math.min(5, 2 * mine().filter(function (b) { return b.k === 'pen'; }).length);
     return Math.ceil((beyond ? BEASTS[k].beyond : BEASTS[k].herd) * (k === 'butterfly' ? [0.8, 1, 0.5, 0][s] : k === 'bird' && s === 3 ? 0.5 : 1));
   }

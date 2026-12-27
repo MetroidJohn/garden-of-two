@@ -1576,7 +1576,7 @@
     if (!k) return null;
     const line = (word, who) => { who = (who || []).filter(Boolean); if (who.length) rows.push(el('div', 'kin-row', el('span', 'dim', word), tiles(who.map(q => faceTile(q)), 'small'))); };
     line(k.partner && k.partner.died ? 'Was with' : 'With', [k.partner]);
-    line('Children', k.children); line('Parents', k.parents); line('Brothers and sisters', k.siblings); line('Grandchildren', k.grandchildren); line('Grandparents', k.grandparents);
+    line('Children', k.children); line('Parents', k.parents); line('Twin', k.siblings.filter(q => q.id === p.twin)); line('Brothers and sisters', k.siblings.filter(q => q.id !== p.twin)); line('Grandchildren', k.grandchildren); line('Grandparents', k.grandparents);
     return rows.length ? part('Family', add(box, rows)) : null;
   }
   function madePart(p) {
@@ -1597,7 +1597,8 @@
   /* A child is on the way: whose, and how long it will still take. Told in weeks and months, as people do. */
   function childLine(p) {
     if (!p.preg) return ''; const days = Math.max(0, (p.preg.due - G.cal()) / G.C.DAY), dad = G.person(p.preg.dad), n = days < 14 ? Math.round(days) : days < 63 ? Math.round(days / 7) : Math.round(days / 30.4);
-    return 'Expecting a child' + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? 'It can be any moment now.' : 'It is due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
+    const two = p.preg.n > 1 && days < 130;                    // for the first months nobody can tell
+    return (two ? 'Expecting twins' : 'Expecting a child') + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? (two ? 'They' : 'It') + ' can be here any moment now.' : (two ? 'They are' : 'It is') + ' due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
   }
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);
@@ -1932,6 +1933,7 @@
         el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
+        G.chatty ? chatPart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
         el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is ' + (G.UPDATE ? 'update ' + G.UPDATE + ', from ' : 'the version of ') + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
     if (hasClaude()) { said._tell = () => { put(said, claudeText()); show(said, !!claudeText()); }; said._tell(); menuTell = said._tell; }
@@ -1942,6 +1944,11 @@
     const say = el('p', 'dim'), row = el('div', 'choices-row'), now = () => G.S.pace === undefined ? 1 : G.S.pace;
     const tell = () => { G.PACES.forEach((q, i) => { const on = Math.abs(now() - q.v) < 0.01; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); }); };
     G.PACES.forEach(q => row.append(button('plain', () => { G.S.pace = q.v; delete G.S.ahead; if (G.historyCatch) G.historyCatch(); tell(); }, q.word))); tell(); return part('How fast history goes', row, say);
+  }
+  /* How much they mutter while one looks at them: js/78-chatter-view.js. Kept on this computer. */
+  function chatPart() {
+    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => G.chatty.LEVELS.forEach((q, i) => { const on = G.chatty.get() === q.v; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); });
+    G.chatty.LEVELS.forEach(q => row.append(button('plain', () => { G.chatty.set(q.v); tell(); }, q.word))); tell(); return part('How much they talk', row, say);
   }
   KEYS.splice(5, 0, ['N', 'names and the equator on the map, on or off']);       // js/72-far.js
 
@@ -2181,6 +2188,7 @@
       const wasOpen = panel.open;
       panel.stack = [];
       if (q.type === 'person') openPerson(q.id, { help: true }); else if (q.type === 'build') openPlace(q.id); else if (q.type === 'node') openNature(q.id); else if (q.type === 'animal') openAnimal(q.id); else if (q.type === 'ship') openShip(q.id);
+      if (q.type === 'beast' && UI.beast) UI.beast(q.id);                                  // js/92-herds-ui.js
       if (panel.stack[0]) { panel.stack[0].picked = true; panel.stack[0].wasOpen = wasOpen; }
     });
     window.addEventListener('keydown', onKey);

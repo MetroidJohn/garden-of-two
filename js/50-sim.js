@@ -462,7 +462,7 @@
   };
   function startDream(p) {
     var d = p.dream, it = d.id && G.item(d.id);
-    d.state = 'dreaming';
+    d.state = 'dreaming'; d.began = G.S.tick;
     p.say = { icon: it && it.era <= G.era().id + 1 ? d.id : d.want ? G.wantIcon(d.want) : 'ui_star', until: G.S.tick + 90, kind: 'think' };
     G.emit('dream', { p: p });
   }
@@ -508,7 +508,11 @@
       if (!sitsStill(p)) { still.delete(p); return; }
       n = (still.get(p) || 0) + 1; still.set(p, n); if (n > 12) { still.delete(p); d.nod = p.act.type; startDream(p); }
     }
-    if (d.state === 'dreaming') { if (d.nod && sitsStill(p)) p.pose = 'sleep'; else if (d.nod || p.pose !== 'sleep') { delete d.nod; endDream(p); } }
+    if (d.state !== 'dreaming') return; if (d.nod && sitsStill(p)) { p.pose = 'sleep'; return; }
+    if (d.nod || p.pose !== 'sleep') {
+      delete d.nod; if (d.began !== undefined && G.S.tick - d.began < 10) { d.state = 'waiting'; delete d.began; return; }          // woken before it had even begun: it comes back the next time
+      endDream(p);
+    }
   }
   /* Those who are away sleep beside the road, and sailors take turns. */
   function roadDreams() {
@@ -607,7 +611,7 @@
     for (k in p.bother) if (p.bother[k] > 8) out.push({ want: k, text: BOTHER[k], level: Math.round(p.bother[k]) });
     return out.sort(function (a, b) { return b.level - a.level; });
   };
-  G.doing = function (p) { return p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
+  G.doing = function (p) { var w = G.wayWords && G.wayWords(p); return w ? w : p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
   G.feeling = function (p) {
     var n = p.need, S = G.S, a = G.age(p);
     if (p.sick) return p.wound && S.tick - p.wound < C.DAY * 6 ? 'Wounded' : 'Ill'; if (p.pose === 'sleep') return p.dream && p.dream.state === 'dreaming' ? 'Dreaming' : 'Asleep';
@@ -699,6 +703,7 @@
       o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
     }
     delete o.map; o.v = 2; o.focus = G.focus;
+    if (G.packHerds && o.beasts) o.beasts = G.packHerds(o.beasts);                 // js/29-herds.js
     yield* write(o, 3, out); w.text = out.join('');
   }
   /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
@@ -742,6 +747,7 @@
     ['builds', 'gone', 'pool', 'asks', 'trials', 'log', 'talks', 'thoughts', 'faiths', 'ships', 'lands', 'trips', 'wars', 'sides', 'meets', 'feuds', 'grudges', 'frays', 'idols', 'causes'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
     ['known', 'custom', 'found', 'shelved', 'worn', 'seasons', 'trod', 'ties'].forEach(function (k) { if (!o[k]) o[k] = {}; });
     if (!Array.isArray(o.works)) o.works = [];
+    if (G.unpackHerds && Array.isArray(o.beasts)) o.beasts = G.unpackHerds(o.beasts);
     ['woes', 'woe', 'peaks'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
     G.S = o; if (!Array.isArray(o.cal) || !o.cal.length) adopt(o);
     try {

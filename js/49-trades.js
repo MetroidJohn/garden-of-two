@@ -90,7 +90,8 @@
   /* Whose work something on the job board is (js/40-mind.js). */
   function boardJob(j) {
     var b; if (j.k === 'gather') return rawJob(j.id); if (j.k === 'make') return jobFor(j.id); if (j.k === 'build' || j.k === 'start' || j.k === 'finish') return jobFor(j.goal);
-    if (j.k === 'tend') { b = G.byId(G.S.builds, j.build); return b && b.k === 'pen' ? 'herder' : 'fisher'; }
+    if (j.k === 'herd') return 'herder';
+    if (j.k === 'tend') { b = G.byId(G.S.builds, j.build); return b && b.k !== 'fish_trap' ? 'herder' : 'fisher'; }
     if (j.k === 'delve' || j.k === 'dig') return 'miner';                      // js/41-digging.js, js/25-passes.js
     return j.k === 'sow' || j.k === 'reap' || j.k === 'water' || j.k === 'plant' ? 'farmer' : j.k === 'explore' ? 'trader' : 'builder';
   }
@@ -99,7 +100,8 @@
     var t = a.type, b, pr;
     if (t === 'gather') return a.gain ? rawJob(a.gain.id) : null; if (t === 'make') return a.gain ? jobFor(a.gain.id) : null; if (t === 'hunt') return 'hunter';
     if (t === 'build') { pr = G.byId(G.S.projects, a.project); return pr ? jobFor(pr.what) : 'builder'; }
-    if (t === 'farm') { b = G.byId(G.S.builds, a.at); return !b || b.k === 'field' ? 'farmer' : b.k === 'pen' ? 'herder' : 'fisher'; }
+    if (t === 'tame' || t === 'train' || t === 'hay') return 'herder';
+    if (t === 'farm') { b = G.byId(G.S.builds, a.at); return !b || b.k === 'field' ? 'farmer' : b.k === 'pen' || b.k === 'stable' ? 'herder' : 'fisher'; }
     return { water: 'farmer', plant: 'farmer', mend: 'builder', wreck: 'builder', heal: 'healer', care: 'healer', music: 'singer', explore: 'trader', idol: 'sculptor', dig: 'miner' }[t] || null;
   }
   function here(k, t) { return k !== 'trader' || G.S.towns.length > 1 || law('market', t); }

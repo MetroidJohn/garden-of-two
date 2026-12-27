@@ -336,7 +336,7 @@
     if (p.next) { a = doIt(p, p.next.job); q = person(p.next.by); delete p.next; if (a) { if (q) a.label += ', and ' + q.name + '\u2019s share, too'; return a; } }
     if (w && w.how === 'turn' && !w.ready && myTurn(homeOf(p), w.id, p)) { w.ready = 1; w.until = S.tick + 160; }
     if (w && w.ready && w.job) { a = doIt(p, w.job); if (a && a.steps.some(function (s) { return s[4] || s[2]; })) { tell(p, 'mine', { id: w.id, q: person(w.q) }, w.how === 'turn' ? 0.6 : 0.3); delete p.want; return a; } if (w.ready++ > 2) delete p.want; return null; }
-    if (p.lost && !p.lost.n && t > 40 && t < 170) return search(p); return null;
+    if (p.lost && p.lost.id && !p.lost.n && t > 40 && t < 170) return search(p); return null;
   }
   var choose = G.choose, live = G.live, actOf = G.actOf;
   G.choose = function (p) { var a = null; cap = null; if (p.then && !p.carry) { a = p.then; delete p.then; return a; } if (p.want || p.next || p.lost || p.loot) { deciding = true; a = onMind(p); deciding = false; } if (!a) { deciding = true; a = choose(p); deciding = false; } return a ? ready(p, a) : a; };
@@ -443,7 +443,7 @@
     var t = G.hereTown(), M = G._morals, s, of = q ? q.id : 0, x; delete p.want; if (p.loot) return -1;
     if (M && M.gives && M.deeds.lifted && M.gives(p, 'lifted', 0.45 + hardship() * 0.3) <= -0.05) { tell(p, 'turned', { id: id, q: q }, 1, 'mo_duty'); if (G.deed) G.deed(p, 'stood', null, { quiet: 1 }); return -1; }
     if (q) { s = has(q, id); if (s) { x = strip(q, s); of = x.of || 0; } else if (q.own && q.own[id]) { if (!(--q.own[id] > 0)) delete q.own[id]; if (empty(q.own)) delete q.own; } else return -1; } else { if (!(t.stock[id] >= 1)) return -1; t.stock[id]--; if (!(t.stock[id] > 0)) delete t.stock[id]; }
-    did('steal'); p.loot = { id: id, of: typeof of === 'number' ? of : 0, from: q ? q.id : 0, t: G.S.tick }; touch(); G.emit('gear', { p: p, id: id, slot: null, what: 'stole', from: q }); if (q) q.lost = { id: id, t: G.S.tick, by: p.id };
+    did('steal'); p.loot = { id: id, of: typeof of === 'number' ? of : 0, from: q ? q.id : 0, t: G.S.tick }; touch(); G.emit('gear', { p: p, id: id, slot: null, what: 'stole', from: q }); if (q && !(q.lost && q.lost.why)) q.lost = { id: id, t: G.S.tick, by: p.id };          /* why: they are lost themselves, js/47-ways.js */
     tell(p, 'stole', { id: id, q: q }, 1, 'mo_guilt'); if (G.deed) G.deed(p, M && M.deeds.lifted ? 'lifted' : 'took', q, { x: 'the ' + thing(id) }); return 1;
   }
   function bringBack(p) { var q = person(p.loot.of), b = (q && G.byId(G.S.builds, q.home)) || pile(); delete p.loot.sorry; return b ? act('sneak', 'Out once more, with something under one arm', [['go', b.x, b.y, b.w || 1, b.h || 1, 1], ['pose', 'work', 12], ['do', 'gear', 'back']], { busy: true, set: {} }) : null; }
@@ -456,12 +456,12 @@
   function lootDay(p) {
     var l = p.loot, t = homeOf(p), q = person(l.from), age = (G.S.tick - l.t) / DAY, w, S = G.S, x, s; if (age < 0.4) return; w = G.folk().filter(function (o) { return o !== p && G.age(o) > 9 && !o.guest; });
     if (G.chance(q ? 0.2 : 0.14)) {                                            // somebody knows that axe
-      x = q && q.town === p.town && !q.at ? q : G.pick(w); if (!x) return; s = has(p, l.id); if (s) strip(p, s); touch(); delete p.loot; home(l); tell(x, 'found', { id: l.id, q: p }, 1, 'mo_guilt'); tell(p, 'caught', { id: l.id, q: x }, 1, 'mo_guilt'); G.bond(x, p, -12); glad(p, -8); if (q) delete q.lost;
+      x = q && q.town === p.town && !q.at ? q : G.pick(w); if (!x) return; s = has(p, l.id); if (s) strip(p, s); touch(); delete p.loot; home(l); tell(x, 'found', { id: l.id, q: p }, 1, 'mo_guilt'); tell(p, 'caught', { id: l.id, q: x }, 1, 'mo_guilt'); G.bond(x, p, -12); glad(p, -8); if (q && q.lost && q.lost.id) delete q.lost;
       if (G.blame) G.blame(p, 8, null); if (q) quarrel(q, p, 26 + G.rnd() * 18, 'lifted', l.id);
       (S.cases || NONE).forEach(function (c) { if (c.who === p.id && c.k === 'lifted' && c.state === 'whispered' && c.saw.indexOf(x.id) < 0) c.saw.push(x.id); }); if (t.theftAt === undefined || G.since(t.theftAt) > 5) { t.theftAt = S.tick; log(t, 'theft', { id: l.id, p: p, q: x }); } return;
     }
     if (G.chance(0.12 + Math.min(0.4, (p.guilt || 0) / 90))) { l.sorry = 1; return; }
-    if (age > 7 && G.chance(0.3)) { s = has(p, l.id); if (s) { delete p.gear.of[s]; if (empty(p.gear.of)) delete p.gear.of; (p.gear.of = p.gear.of || {})[s] = p.id; } else belongs(p, l.id); delete p.loot; if (q) delete q.lost; touch(); }          // by now they believe it themselves
+    if (age > 7 && G.chance(0.3)) { s = has(p, l.id); if (s) { delete p.gear.of[s]; if (empty(p.gear.of)) delete p.gear.of; (p.gear.of = p.gear.of || {})[s] = p.id; } else belongs(p, l.id); delete p.loot; if (q && q.lost && q.lost.id) delete q.lost; touch(); }          // by now they believe it themselves
   }
 
   /* Something comes between two people because of a thing. k: 'rack' | 'lifted' | 'borrowed' (js/49-feuds.js has the reasons, js/46-talk-gear.js the words). */

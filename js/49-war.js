@@ -221,6 +221,7 @@
     if (G.comeOver && G.comeOver(t, f, crew)) return;                            // they walk in, somebody sees them, and everybody has a moment to do something about it: js/49-warpath.js
     inTown(town, function () {
       n = crew.length + (f.tower || f.watch ? 2 : 1) + (G.law('arms', town) ? 1 : 0);
+      if (G.barks && G.barks(town) > 0.4) n++;                                 // a dog has woken somebody: js/29-herds.js
       if (t.climb) n = G.fromBelow(t, f, n);
       list = called(t, town, n);
       f.d = list.map(function (p) { return p.id; }); f.arms = equip(town, list); f.rally = rally(t);

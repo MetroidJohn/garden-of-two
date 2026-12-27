@@ -417,7 +417,7 @@
   G.QUIET = {
     'type:hide': 'they hold their breath', 'type:fight': 'blows are heard when they land: event clash', 'type:think': 'a thought makes no noise', 'type:stars': 'looking up is quiet, until one of them falls', 'type:look': 'they only look', 'pose:think': 'a thought makes no noise', 'pose:sleep': 'four in ten snore, the others do not', 'step:watch': 'they stand and look, and the others can be heard', 'step:hide': 'they hold their breath', 'step:stars': 'looking up is quiet', 'step:fight': 'blows are heard when they land: clash',
     'type:talk|stand': 'whoever listens is quiet, whoever speaks is not', 'type:talk|sit': 'whoever listens is quiet', 'type:learn|stand': 'they watch, and are quiet', 'type:learn|sit': 'they listen', 'type:teach|sit': 'they listen', 'type:war|stand': 'they catch their breath', 'type:war|sit': 'they catch their breath', 'type:together|sit': 'one tells, the others listen', 'type:rite|stand': 'they listen',
-    'step:war': 'their feet and what they take from the rack can be heard',
+    'step:war': 'their feet and what they take from the rack can be heard', 'step:way': 'they stop, look around, and go on', 'step:herd': 'they sit still, or the animal itself can be heard', 'do:herd': 'the animal itself can be heard: event beast',
     'step:sleep': 'four in ten snore, the others do not', 'step:nap': 'four in ten snore, the others do not', 'step:weather': 'the weather is louder', 'step:hold': 'only what makes a noise in the hand', 'step:attend': 'whoever listens is quiet, whoever speaks is not', 'step:meet': 'their feet can be heard', 'step:stalk': 'their feet can be heard', 'step:go': 'their feet can be heard', 'step:do': 'see do:', 'step:woe': 'the earth is louder'
   };
 
@@ -437,14 +437,14 @@
   }
 
   /* ---- the moment. js/70-view.js shows the pictures of a person by this clock: a foot comes down every 270 milliseconds, a tool lands 340 after it was lifted, a bite every 600, two feet after every jump ---- */
-  function moment(p, pose, t) { return pose === 'walk' || pose === 'carry' ? Math.floor(t / (G.rides && G.rides(p) ? 450 : 270)) : pose === 'work' ? Math.floor((t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600); }
+  function moment(p, pose, t, r) { return pose === 'walk' || pose === 'carry' ? (G.rides && G.rides(p) ? Math.floor(t / 450) : r && r.leg !== undefined && !(G.game && G.game.speed > 3) ? Math.floor(r.leg / 2) : Math.floor(t / 270)) : pose === 'work' ? Math.floor((t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600); }
   var AT_ONCE = { walk: 1, carry: 1, work: 1, dance: 1, eat: 1 };
   /* Talk without words: a syllable every time the mouth opens. A question goes up at the end, a quarrel gets louder, a secret is whispered. */
   function mouthOpen(id, w) { return G.hash(w, id, 4) >= 0.5; }
   function phrase(p, t, n, voice, mood) {
     var w = Math.floor(t / 260), pace = (G.view && G.view.kit && G.view.kit.clock.pace) || 1, i = 0, k, at, z = place(p.x, p.y), base = pitchOf(p), l = [], u, v; if (!z) return 0;
     function one(at) { u = n > 1 ? i / (n - 1) : 1; v = start(voice, { more: true, who: p.id, at: at / 1000 / pace, g: z.g * (mood === 'angry' ? 1 + 0.7 * u : 1) * (0.8 + 0.2 * G.hash(w + i, p.id, 14)), pan: z.pan, r: z.r, rate: base * (mood === 'angry' ? 1.08 + 0.2 * u : 1.07 - 0.15 * u) * (0.95 + 0.1 * G.hash(w + i, p.id, 13)), to: mood === 'ask' && i === n - 1 ? 1.3 : 0.95 }); if (v) l.push(v.h); i++; }
-    for (k = 1; i < n && k < 18; k++) { if (!mouthOpen(p.id, w + k)) continue; at = (w + k) * 260 - t; one(at); if (i < n && G.hash(w + k, p.id, 11) < 0.55) one(at + 128); }
+    for (k = 1; i < n && k < 18; k++) { if (!mouthOpen(p.id, w + k) || (pace > 2 && k & 1)) continue; at = (w + k) * 260 - t; one(at); if (i < n && G.hash(w + k, p.id, 11) < 0.55) one(at + 128); }
     if (l.length) live.push({ id: 'say', who: p.id, r: z.r, until: now + at + 300, h: { stop: function (x) { l.forEach(function (h) { h.stop(x); }); } } }); return at || 0;
   }
   function speak(p, q, t) {
@@ -474,9 +474,9 @@
     var all = K.all || [], life = K.clock.life, i, r, p, a, q, t, b, id, z; if (now - rankedAt > 230 || rankedAt > now) choose(all);
     for (i = 0; i < all.length; i++) {
       r = all[i]; q = r.ear; if (!q) continue; p = r.p; a = p.act; if (q.a !== a || (a && q.i !== a.i)) { if (q.heard && r.out !== false) passed(p, q, a); q.a = a; q.i = a ? a.i : 0; } if (!q.heard) continue;
-      t = life + r.off; if (q.pose !== p.pose) { q.pose = p.pose; q.n = moment(p, p.pose, t); q.win = 0; continue; } if (p.pose === 'talk') { speak(p, q, t); continue; }
+      t = life + r.off; if (q.pose !== p.pose) { q.pose = p.pose; q.n = moment(p, p.pose, t, r); q.win = 0; continue; } if (p.pose === 'talk') { speak(p, q, t); continue; }
       if (!AT_ONCE[p.pose]) { b = Math.floor((t + p.id * 977) / 2600); if (b !== q.n && (id = G.soundOf(p, b)) && (r.out !== false || INSIDE[id])) slow(p, q, t, id, 2600); q.n = b; continue; }
-      b = moment(p, p.pose, t); if (b === q.n) continue; q.n = b; id = G.soundOf(p, b); if (!id || !(z = place(p.x, p.y))) continue;
+      b = moment(p, p.pose, t, r); if (b === q.n) continue; q.n = b; id = G.soundOf(p, b); if (!id || !(z = place(p.x, p.y))) continue;
       if (q.half && b & 1 && (p.pose === 'walk' || p.pose === 'carry' || p.pose === 'work')) continue;
       start(id, { g: z.g * (a && a.type === 'sneak' ? 0.35 : a && (a.type === 'Running' || a.type === 'war') ? 1.35 : r.stage === 'baby' ? 0.4 : r.stage === 'child' ? 0.75 : 1) * (r.out === false ? 0.5 : 1) * (AT_ONCE[p.pose] && b & 1 && (p.pose === 'walk' || p.pose === 'carry') ? 0.8 : 1), pan: z.pan, r: z.r, who: p.id, how: ownOf(id, p), rate: voiced(id) ? 0.5 + pitchOf(p) * 0.5 : p.pose === 'walk' || p.pose === 'carry' ? (b & 1 ? 0.96 : 1.03) * (r.stage === 'child' ? 1.15 : 1) : 1 });
     }
@@ -577,7 +577,7 @@
     'deal:agreed': function (e) { var d = e.deal || {}, p = G.byId(G.S.people, d.by) || G.byId(G.S.people, d.who); one('shake', p); one(pay(p && townBy(p.town)), p, { at: 0.2 }); }, 'deal:paid': function (e) { var d = e.deal || {}, p = G.byId(G.S.people, d.by) || G.byId(G.S.people, d.who); one(pay(p && townBy(p.town)), p); }, 'deal:no': dealGone, 'deal:off': dealGone, 'deal:broken': dealGone, 'deal:late': dealGone, 'deal:lost': dealGone, 'deal:first': function (e) { one('learn', e.p || G.byId(G.S.people, (e.deal || {}).by)); }, 'deal:master': function (e) { one('learn', e.p); }, 'deal:won': function (e) { one('learn', e.p); }, 'deal:job': function (e) { one('rack', e.p); },
     'gear:took': function (e) { tool(e); }, 'gear:put': function (e) { tool(e); }, 'gear:stole': function (e) { one('theft', e.p); },
     dream: function (e) { var p = e.p, d = p && p.dream, k, w; if (!d) return; k = d.st === 'now' || d.st === 'done' ? 'day' : d.st ? '' : d.state === 'dreaming' ? 'night' : ''; if (!k) return; w = p.id + '|' + d.sent + k; if (struck.dream === w) return; struck.dream = w; if (k === 'night') one('dream', p); else { one('dream_day', p); if (d.causeK === 'war' || (d.hint && /^(war|attack|raid)$/.test(d.hint.k))) one('horn_dream', p, { at: 1.4 }); } },
-    idea: function (e) { one('idea', e.p); }, birth: function (e) { one('birth', e.p); }, love: function (e) { one('love', e.a); }, death: function (e) { var p = e.p; if (p && here(p.town) && !flying()) tell('farewell'); }, arrive: function (e) { one('arrive', e.p); }, learn: function (e) { all('learn', e.town, { g: 0.8 }); }, lost: function (e) { all('lost', e.town); }, era: function () { tell('era'); },
+    idea: function (e) { one('idea', e.p); }, birth: function (e) { one('birth', e.p); }, love: function (e) { one('love', e.a); }, death: function (e) { var p = e.p; if (p && here(p.town) && !flying()) tell('farewell'); }, arrive: function (e) { one('arrive', e.p); }, learn: function (e) { all('learn', e.town, { g: 0.8 }); }, lost: function (e) { if (e.id) all('lost', e.town); else if (e.what === 'found') one('laugh', e.p); }, era: function () { tell('era'); },
     'new': function (e) { tell('new', { g: (here(e.town) || !e.town ? 1 : 0.45) * (e.again ? 0.6 : 1) }); thingHeard(e); }, made: function (e) { var it = item(e.id), p = e.by; if (it && it.w && p && here(p.town)) one('finished', p); }, work: function (e) { var w = e.work || {}; if (/^(done|stands|finished|built)$/.test(e.what || '')) all('cheer', w.town, { g: 0.9 }); },
     treefall: function (e) { if (here(e.town) && e.node) { var z = place(e.node.x + 0.5, e.node.y + 0.5); if (z && !flying()) tell('treefall', { g: z.g, pan: z.pan }); } }, swarm: function (e) { var w = e.swarm || {}, z = here(e.town) && place(w.x || 0, w.y || 0); if (z) tell('swarm', { g: z.g, pan: z.pan }); },
     fx: function (e) { var z, k = e.type === 'heart' ? (Math.random() < 0.6 ? 'kiss' : 'hug') : e.type === 'tear' ? 'cry' : e.type === 'shoot' ? 'find' : null; if (!k || !daily || game().speed !== 1 || above() || !(z = place(e.x, e.y))) return; start(k, { g: z.g * (k === 'find' ? 0.25 : 1), pan: z.pan, r: z.r, news: k === 'find' }); },

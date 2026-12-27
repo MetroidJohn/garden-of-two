@@ -169,7 +169,7 @@
   G.brainPick = function (p, list) {
     if (!list.length) return null;
     var w = mind(p), heat = 0.75 + p.trait.curious * 0.6, sum = 0, i, r;
-    list.forEach(function (c) { c.x = look(p, c.it, c.far); c.score = think(w, c.x); c.pull = Math.pow(c.w, 0.65) * Math.exp(5 * (c.score - 0.5) / heat); sum += c.pull; });
+    list.forEach(function (c) { c.x = look(p, c.it, c.far); c.score = think(w, c.x); c.pull = Math.pow(c.w, 0.65) * Math.exp(20 * (c.score - 0.5) / heat); sum += c.pull; });
     r = G.rnd() * sum;
     for (i = 0; i < list.length - 1 && r > list[i].pull; i++) r -= list[i].pull;
     return list[i];

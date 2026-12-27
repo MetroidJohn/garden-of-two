@@ -229,6 +229,7 @@
     siren: '{n} tried the first siren once. Nobody has asked to hear it again.', weather_radar: '{n} switched on the first weather radar, and saw the rain coming for somebody else.', recycling_yard: '{n} opened the first recycling yard. The first thing somebody brought was what somebody else had been looking for.', air_conditioner: '{n} switched on the first air conditioner. People came to visit, and stayed.'
   };
   G.firstLine = function (it, p) { return FIRST[it.id] ? fill(FIRST[it.id], { n: p.name, his: p.sex === 'f' ? 'her' : 'his' }) : firstLine(it, p); };
+  if (G.herdItems) G.herdItems({ wish: WISH, why: WHY, first: FIRST });          // halter, saddle, wagon: js/14-herd-items.js
   G._things = { wish: WISH, why: WHY, first: FIRST, open: open, wishes: wishes, look: look, wait: WAIT, remember: remember, tell: tell };          // for tests
 
   /* ================================================================ where the new rocks and plants are
