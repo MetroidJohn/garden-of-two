@@ -10,6 +10,9 @@
 (function () {
   'use strict';
   var C = G.C, DAY = C.DAY, K = G.politics;
+  /* Rests and waits are counted in days of the calendar, so that a war lasts about as long whether every day is lived or one stands for many. But everybody needs a moment. */
+  function many() { return G.tripDays ? G.tripDays() : 1; }
+  function pause(days, least) { return G.S.tick + Math.round(DAY * Math.max(least, days / many())); }
   function known(id) { return !!G.S.known[id]; }
   function person(id) { return G.byId(G.S.people, id); }
   function low(name) { return String(name).replace(/^The /, 'the '); }
@@ -95,15 +98,16 @@
     votes: ['{a} voted on whether to fight {b}: {y} pebbles for no, {x} for yes. Everybody went home and slept, if not very well.']
   };
   function decide(t, o, tie) {
-    var kind = t.rule ? t.rule.kind : 'elders', all = grown(t).filter(function (p) { return !p.at; }), who, x = 0, y = 0, sum = 0, head = K.headOf(t), yes, line, crowd;
+    var kind = t.rule ? t.rule.kind : 'elders', all = grown(t).filter(function (p) { return !p.at; }), who, x = 0, y = 0, sum = 0, head = K.headOf(t), yes, line, crowd, more;
     who = kind === 'votes' || kind === 'circle' ? all : K.ALONE[kind] && kind !== 'keepers' ? [head] : (t.rule ? t.rule.seats.map(person) : []).filter(function (p) { return p && p.town === t.id; }); if (!who.length) who = [head];
     who.forEach(function (p) { if (!p) return; var s = feels(p, t, o, tie); sum += s; if (s > 0) x++; else y++; });
     yes = kind === 'elders' ? sum > 0 && y <= who.length / 3 : kind === 'circle' ? y <= who.length * 0.24 : x > y;                                        // elders talk until nobody disagrees anymore
     if (G.law('last', t)) yes = yes && y <= (x + y) * 0.1;
+    more = yes && G.houseWar ? G.houseWar(t, o) : null; if (more && !more.ok) return { yes: false, x: more.yes, y: more.no, text: more.text };          // a country that decides together: js/50-diplomacy.js
     if (kind === 'house' || kind === 'strong') kind = 'leader';                    // one voice, whoever it belongs to
     crowd = kind === 'leader' ? all.filter(function (p) { return feels(p, t, o, tie) > 0; }).length > all.length / 2 : true;
     line = G.pick(yes ? YES[kind === 'leader' && !crowd ? 'alone' : !y && YES[kind + '0'] ? kind + '0' : kind] : NO[!x && NO[kind + '0'] ? kind + '0' : kind]);
-    return { yes: yes, x: x, y: y, text: K.fill(line, { a: low(t.name), b: low(o.name), x: x, y: y, name: head ? head.name : 'Somebody', arms: armsWord(t) }) };
+    return { yes: yes, x: x, y: y, text: K.fill(line, { a: low(t.name), b: low(o.name), x: x, y: y, name: head ? head.name : 'Somebody', arms: armsWord(t) }) + (more ? ' ' + more.text : '') };
   }
   /* What they would carry: the best they have for hunting, until somebody makes something for people. */
   var ARMS = ['musket', 'sword', 'bow', 'stone_spear', 'wooden_spear'];
@@ -143,7 +147,7 @@
     tie.cause = null; if (tie.row.id === 'cause') { tie.closed = false; tie.row.heat = 46; } G.log('war', c.byName + ' brought it before ' + low(t.name) + '. ' + v.text, { who: [c.by], big: true }); G.emit('war', { tie: tie, what: 'no', by: t }); return 'no';
   };
   function declare(tie, t, o, text) {
-    var S = G.S, c = christen(tie), w = { id: G.id(), name: c.name, base: c.base, by: t.id, since: S.tick, next: S.tick + Math.round(DAY * 0.7), turn: t.id, fights: [], tired: {}, lost: {}, hurt: {}, sent: S.tick };
+    var S = G.S, c = christen(tie), w = { id: G.id(), name: c.name, base: c.base, by: t.id, since: S.tick, next: pause(0.7, 0.3), turn: t.id, fights: [], tired: {}, lost: {}, hurt: {}, sent: S.tick };
     [t, o].forEach(function (q) { w.tired[q.id] = 0; w.lost[q.id] = 0; w.hurt[q.id] = 0; });
     tie.war = w; tie.closed = true; K.warm(tie, -20);
     G.log('war', text + ' Later it will be called ' + w.name + '.', { who: [], big: true });
@@ -179,13 +183,13 @@
   function march(tie, t, o) {
     var S = G.S, w = tie.war, b = band(t), trip, arms;
     if (b.crew.length < 3) {
-      tire(w, t, 9); w.next = S.tick + DAY * 3;
+      tire(w, t, 9); w.next = pause(3, 0.5);
       if (!w.none) { w.none = true; G.log('war', G.cap(low(t.name)) + ' called for people to march on ' + low(o.name) + '. ' + (b.crew.length ? G.cap(K.count(b.crew.length)) + ' came.' : 'Nobody came.') + (b.no ? ' ' + b.no.name + ' said out loud what the others were thinking.' : ''), { who: b.no ? [b.no.id] : [] }); }
       return null;
     }
-    trip = G.sendBand(t, o, b.crew, { k: 'war', war: w.id }); if (!trip) { w.next = S.tick + DAY * 4; tire(w, t, 5); return null; }
+    trip = G.sendBand(t, o, b.crew, { k: 'war', war: w.id }); if (!trip) { w.next = pause(4, 0.6); tire(w, t, 5); return null; }
     if (!(G.muster && G.muster(trip, t))) { arms = equip(t, b.crew); b.crew.forEach(function (p) { p.armed = arms[p.id]; }); }          // each of them takes one out of the stores: js/49-warpath.js
-    trip.no = b.no ? b.no.name : null; w.next = S.tick + Math.round(DAY * G.range(6, 11));
+    trip.no = b.no ? b.no.name : null; w.next = pause(G.range(6, 11), 0.6);
     return trip;
   }
   /* They have left. js/48-voyage.js tells us. */
@@ -360,7 +364,7 @@
     if (who === 'a') { loot = plunder(t, town, home, back.length); broken = damage(t, town); }
     w.fights.push({ tick: S.tick, at: town.id, won: who === 'a' ? home.id : who === 'd' ? town.id : null, dead: f.dead.length });
     tire(w, home, 9 + dead.a * 20 + (who === 'a' ? 0 : who === 'none' ? 0 : 11)); tire(w, town, 11 + dead.d * 20 + (who === 'a' ? 9 : 0) + (broken ? 5 : 0));
-    w.next = Math.max(w.next, S.tick + Math.round(DAY * G.range(5, 9))); w.turn = town.id;
+    w.next = Math.max(w.next, pause(G.range(5, 9), 0.5)); w.turn = town.id;
     if (who === 'none') {
       tire(w, home, 26); G.log('war', G.cap(K.fill('{who} came over the hill to {b} and found nobody there but children and old people. They stood around for a while. Then they went home.', { b: low(town.name), who: namesOf(back) })), { who: f.a, big: true });
       G.emit('war', { tie: tie, trip: t, what: 'fought', won: who }); return;
@@ -448,16 +452,16 @@
   /* ================================================================ growing tired of it */
   function wins(w, id) { return w.fights.filter(function (f) { return f.won === id; }).length; }
   G.warDaily = function (tie) {
-    var S = G.S, w = tie.war, a = G.town(tie.a), b = G.town(tie.b), winter = G.noMarch ? G.noMarch(a, b) : G.date().season === 3, out, t, o, m, busy;
-    [a, b].forEach(function (q) { tire(w, q, 0.55 + (winter ? 0.4 : 0) + (inTown(q, function () { return G.comfort(); }).food < 40 ? 0.7 : 0)); if (G.chance(0.12)) inTown(q, function () { think(q, 1); }); });
+    var S = G.S, w = tie.war, a = G.town(tie.a), b = G.town(tie.b), winter = G.noMarch ? G.noMarch(a, b) : G.date().season === 3, out, t, o, m, busy, n = many(), f = Math.min(4, n);
+    [a, b].forEach(function (q) { tire(w, q, (0.55 + (winter ? 0.4 : 0) + (inTown(q, function () { return G.comfort(); }).food < 40 ? 0.7 : 0)) * f); if (G.chance(0.12)) inTown(q, function () { think(q, 1); }); });
     out = S.trips.some(function (q) { return q.why === 'war' && q.word && q.word.war === w.id && q.word.k !== 'guard'; });
     if (out) return;                                                            // some of them are on the road: everybody waits
     if (S.noWar) { peace(tie, 'quiet', null); return; }
-    if ((w.tired[a.id] > 95 && w.tired[b.id] > 95) || S.tick - w.since > DAY * 72 || sizeOf(a) < 5 || sizeOf(b) < 5) { peace(tie, 'quiet', null); return; }
+    if ((w.tired[a.id] > 95 && w.tired[b.id] > 95) || S.tick - w.since > DAY * Math.max(18, 72 / n) || sizeOf(a) < 5 || sizeOf(b) < 5) { peace(tie, 'quiet', null); return; }
     busy = S.trips.some(function (q) { return q.why === 'envoy' && ((q.home === a.id && q.to === b.id) || (q.home === b.id && q.to === a.id)); }); if (busy) return;
     t = G.hearts(a, 'peace') && !G.hearts(b, 'peace') ? a : G.hearts(b, 'peace') && !G.hearts(a, 'peace') ? b : w.tired[a.id] >= w.tired[b.id] ? a : b; o = t === a ? b : a;
-    if ((w.tired[t.id] > 42 && S.tick - w.sent > DAY * 3 && G.chance((w.tired[t.id] - 34) / 210)) || (G.hearts(t, 'peace') && S.tick - w.sent > DAY * 1.5 && G.chance(0.45))) { m = G.sendEnvoy(t, o, { k: 'truce' }); w.sent = S.tick; if (m) { m.title = G.list(crewOf(m).map(nameOf)) + ' with a white cloth'; return; } }
-    if (w.fights.length && G.chance(0.03)) { m = S.towns.filter(function (q) { return q !== a && q !== b && G.tie(q, a).warmth > 56 && G.tie(q, b).warmth > 56 && !G.tie(q, a).closed && !G.tie(q, b).closed; })[0]; if (m) { m = G.sendEnvoy(m, o, { k: 'between', tie: tie.a + '|' + tie.b }); if (m) return; } }
+    if ((w.tired[t.id] > 42 && S.tick - w.sent > DAY * Math.max(0.9, 3 / n) && G.chance((w.tired[t.id] - 34) / 210 * f)) || (G.hearts(t, 'peace') && S.tick - w.sent > DAY * Math.max(0.9, 1.5 / n) && G.chance(0.45))) { m = G.sendEnvoy(t, o, { k: 'truce' }); w.sent = S.tick; if (m) { m.title = G.list(crewOf(m).map(nameOf)) + ' with a white cloth'; return; } }
+    if (w.fights.length && G.chance(0.03 * f)) { m = S.towns.filter(function (q) { return q !== a && q !== b && G.tie(q, a).warmth > 56 && G.tie(q, b).warmth > 56 && !G.tie(q, a).closed && !G.tie(q, b).closed; })[0]; if (m) { m = G.sendEnvoy(m, o, { k: 'between', tie: tie.a + '|' + tie.b }); if (m) return; } }
     if (S.tick < w.next || winter) return;                                      // nobody marches in the snow
     t = G.town(w.turn); o = other(tie, t); if (!march(tie, t, o)) { t = o; o = other(tie, t); if (G.chance(0.5)) w.turn = t.id; }
   };
@@ -536,6 +540,6 @@
     G.emit('war', { what: 'switch' });
   };
   G.on('loaded', function () { var S = G.S; if (!S) return; if (!Array.isArray(S.wars)) S.wars = []; });
-  Object.assign(K.war, { called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed });       // for js/49-warpath.js
+  Object.assign(K.war, { decide: decide, declare: declare, NAME: NAME, AFTER: AFTER, called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed });       // for js/49-warpath.js
   G._war = { equip: equip, armed: armed, armsWord: armsWord, span: span };      // js/49-feuds.js fights with the same weapons, and counts time in the same words
 })();

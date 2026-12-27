@@ -239,7 +239,7 @@
   }
   /* Somebody who has it, whom they can talk to. The nearest and the friendliest first. */
   function haver(t, item, least, skip) {
-    return G.S.towns.map(function (o) { var q = o !== t && (G.S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; return q && q.met && !q.closed && !q.war && q.warmth > least && !(skip && skip(q, o)) && spare(o, item) ? [q.warmth + spare(o, item) * 20 + (G.sameSide && G.sameSide(o, t) ? 25 : 0) - away(t, o) / 120, o] : null; }).filter(Boolean).sort(function (a, b) { return b[0] - a[0]; }).map(function (q) { return q[1]; })[0] || null;
+    return G.S.towns.map(function (o) { var q = o !== t && (G.S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; return q && q.met && !q.closed && !q.war && q.warmth > least && !(skip && skip(q, o)) && !(G.promisedAway && G.promisedAway(o, t, item)) && spare(o, item) ? [q.warmth + spare(o, item) * 20 + (G.sameSide && G.sameSide(o, t) ? 25 : 0) - away(t, o) / 120, o] : null; }).filter(Boolean).sort(function (a, b) { return b[0] - a[0]; }).map(function (q) { return q[1]; })[0] || null;
   }
   function away(a, b) { var P = G.P; return P.dist((a.cx || 0) * P.CW, (a.cy || 0) * P.CH, (b.cx || 0) * P.CW, (b.cy || 0) * P.CH); }
   function buys(t, item) { return !!t.buys && t.buys[item] > G.cal(); }          // the word has gone around that they would give a lot for it. Nobody brings it before that

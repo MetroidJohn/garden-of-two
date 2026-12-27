@@ -515,11 +515,11 @@
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
       a = S.towns[i]; b = S.towns[j]; if (a.over || b.over) continue; tie = G.tie ? (S.ties || {})[a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id] : null; near = N > 9 ? P.dist((a.cx || 0) * P.CW, (a.cy || 0) * P.CH, (b.cx || 0) * P.CW, (b.cy || 0) * P.CH) : 0;
       if (near > 1500 && !(tie && tie.trades)) { if (G.rnd() < 0.985) continue; }                       // somebody has to have heard of somebody first
-      if (tie && (tie.closed || S.tick < (tie.next || 0))) continue; list.push([(near / 900 - (tie ? Math.min(1.2, (S.tick - (tie.next || 0)) / C.DAY / 12) : 0)) + G.rnd() * (N > 9 ? 0.9 : 0), a, b]);
+      if (tie && (tie.closed || S.tick < (tie.next || 0)) || G.noTrade && G.noTrade(a, b)) continue; list.push([(near / 900 - (tie ? Math.min(1.2, (S.tick - (tie.next || 0)) / C.DAY / 12) : 0)) + G.rnd() * (N > 9 ? 0.9 : 0), a, b]);
     }
     list.sort(function (p, q) { return p[0] - q[0]; });                       // whoever has waited the longest, and with many towns rather those who are close
     for (k = 0; k < list.length && k < 60; k++) {
-      a = list[k][1]; b = list[k][2]; tie = G.tie ? G.tie(a, b) : null; if (tie && (tie.closed || S.tick < (tie.next || 0))) continue;
+      a = list[k][1]; b = list[k][2]; tie = G.tie ? G.tie(a, b) : null; if (tie && (tie.closed || S.tick < (tie.next || 0))) continue;          // G.noTrade, above: a closed gate, or friends of somebody who has closed one: js/50-diplomacy.js
       if (away(a, 'trade').length + away(b, 'trade').length > 0) continue;                 // one party of traders from each town at a time
       if (S.trips.some(function (t) { return t.to && ((t.home === a.id && t.to === b.id) || (t.home === b.id && t.to === a.id)); })) continue;
       if (G.chance(0.5)) { swap = a; a = b; b = swap; }
@@ -537,6 +537,11 @@
   /* A few people go to a place out there for a reason of their own: the trip, or null if one cannot get there. o: {why, word}. */
   G.sendParty = function (a, crew, x, y, o) { var road = route(a, x, y, 2600); return road ? start(Object.assign({ town: a, crew: crew, road: road }, o)) : null; };
   G.sendSome = function (a, b, crew, word) { var c = campOf(b), road = crew.length && route(a, c.x, c.y, 2600); return road ? start({ why: 'envoy', town: a, to: b.id, crew: crew, road: road, word: word }) : null; };      // the same with people somebody has picked
+  /* Somebody who has lived in b for a while goes home to a, the same way they once came. */
+  G.sendHome = function (a, b, crew, word) {
+    var c = campOf(b), road = crew.length && route(a, c.x, c.y, 2600), t, e; if (!road) return null; t = start({ why: 'envoy', town: a, to: b.id, crew: crew, road: road, word: word }); e = t.door || inTown(b, function () { return (t.sea || t.k !== 'walk' ? G.coast() : null) || G.exitTo(0, 1) || b.camp; });
+    t.exit = { x: e.x, y: e.y, w: 1, h: 1 }; t.legs = turned(t.legs); t.leg = 0; t.i = 0; t.st = 'pack'; t.since2 = G.S.tick; t.sea = false; crew.forEach(function (p) { p.guest = t.id; }); return t;
+  };
   G.roadTo = function (a, b) { var c = campOf(b); return route(a, c.x, c.y, 2600); };
   G.sendBand = function (a, b, crew, word) { var road = G.roadTo(a, b); return road ? start({ why: 'war', town: a, to: b.id, crew: crew, road: road, word: word }) : null; };
 

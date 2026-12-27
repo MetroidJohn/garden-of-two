@@ -195,7 +195,7 @@
     return t;
   };
   function has(tie, id) { return tie.pacts.some(function (p) { return p.id === id; }); }
-  function warm(tie, n) { tie.warmth = Math.round(G.clamp(tie.warmth + n, 0, 100) * 10) / 10; }
+  function warm(tie, n) { if (n > 0 && G.warmRoom) n *= G.warmRoom(tie); tie.warmth = Math.round(G.clamp(tie.warmth + n, 0, 100) * 10) / 10; }
   var ROWS = {
     cause: { text: 'Somebody in {a} has been saying it for a long time: {b} has it coming. By now {b} has heard about it.', end: 'In {a} nobody remembers who had begun it. In {b} they do, but they are too polite to say.', deep: 0.5, when: function () { return false; } },
     idol: { text: '{x} belongs to {a} and stands in {b} now. {a} wants it back.', end: '{b} brought {x} back to {a}. Somebody had dusted it on the way.', deep: 0.6, when: function () { return false; } },
@@ -247,10 +247,10 @@
   /* Something comes between two towns. */
   function quarrel(tie) {
     var S = G.S, a = G.town(tie.a), b = G.town(tie.b), list = [], id, n, made, q, sw;
-    if ((q = G.scarceRow ? G.scarceRow(tie) : null)) { fallOut(tie, q.id, q.n); return; }           // something that has run out comes before a goat
+    if ((q = G.scarceRow ? G.scarceRow(tie) : null) && !(G.noRow && G.noRow(tie, q.id))) { fallOut(tie, q.id, q.n); return; }           // something that has run out comes before a goat
     if (G.chance(0.5)) { sw = a; a = b; b = sw; }
     Object.keys(ROWS).forEach(function (k) {                                   // whatever is really the matter comes up sooner than a goat
-      var r = ROWS[k], m = { a: low(a.name), b: low(b.name) }; if (k === tie.lastRow || (r.needs || []).some(function (q) { return !G.knows(b, q); })) return;
+      var r = ROWS[k], m = { a: low(a.name), b: low(b.name) }; if (k === tie.lastRow || (G.noRow && G.noRow(tie, k)) || (r.needs || []).some(function (q) { return !G.knows(b, q); })) return;
       if (((k === 'debt' || k === 'grain') && (G.law('promise', a) || G.law('promise', b))) || (k === 'faith' && (G.law('belief', a) || G.law('belief', b)))) return;       // there is a law about that
       if (r.when && !r.when(a, b, m, tie)) { m = { a: low(b.name), b: low(a.name) }; if (!r.when(b, a, m, tie)) return; }
       list.push([k, m]); if (r.deep > 0.3) list.push([k, m], [k, m]);
@@ -274,7 +274,7 @@
   }
   function sign(tie, id) {
     var a = G.town(tie.a), b = G.town(tie.b), x = headOf(a), y = headOf(b), n = names(tie);
-    if (has(tie, id)) return;
+    if (has(tie, id)) return; if (G.signTreaty) { G.signTreaty(tie, id); return; }          // js/50-diplomacy.js: one of the four old promises is a treaty with one line
     tie.pacts.push({ id: id, tick: G.S.tick }); warm(tie, 8);
     G.log('pact', G.cap(fill(PACTS[id].log, { a: n.a, b: n.b, x: x ? x.name : 'Somebody', y: y ? y.name : 'somebody' })), { who: [x && x.id, y && y.id].filter(Boolean), big: tie.pacts.length === 1 }); G.emit('pact', { tie: tie, pact: PACTS[id] });
   }
@@ -289,34 +289,36 @@
     if (w.k === 'between') { G.goBetween(trip, town); return; }
     if (G.realmWord && G.realmWord(trip, town, tie)) return;                     // whether to be one country, or not anymore
     if (G.digWord && G.digWord(trip, town, tie)) return;                          // somebody who would like to dig here, or has come to do it: js/49-scarce.js
+    if (G.diploWord && G.diploWord(trip, town, tie)) return;                      // treaties, what is owed, somebody who has come to stay: js/50-diplomacy.js
     if (w.k === 'row' && tie.row) {
       luck = 0.3 + kind(home) * 0.25 + kind(town) * 0.25 + tie.warmth / 400 + (who ? who.trait.kind * 0.15 : 0) + (G.knows(home, 'writing') ? 0.05 : 0);
       luck += (G.hearts(home, 'peace') ? 0.25 : 0) + (G.hearts(town, 'peace') ? 0.25 : 0) - (G.hearts(town, 'war') ? 0.2 : 0);
-      luck *= G.S.noWar ? 1 : 0.95 - (tie.row.deep || 0) * 0.85;                   // some things take more than one walk
+      if (tie.press) luck *= tie.press.step === 'cold' ? 0.75 : 0.42; luck *= G.S.noWar ? 1 : 0.95 - (tie.row.deep || 0) * 0.85;                   // some things take more than one walk
       if (G.chance(luck)) { settled(tie, who ? who.name + ' walked all the way to ' + low(town.name) + ' to talk.' : ''); if (!has(tie, 'peace') && G.chance(0.5)) sign(tie, 'peace'); } else { tie.row.heat += 9; G.log('row', (who ? who.name : 'Somebody') + ' went to ' + low(town.name) + ' to talk, and came to shouting instead. They will try again.', { who: who ? [who.id] : [] }); }
     } else if (w.k === 'pact' && !tie.row) sign(tie, w.id);
     else if (w.k === 'league') league(true);
   };
   function between(tie) {
-    var S = G.S, a = G.town(tie.a), b = G.town(tie.b), r = tie.row, gone = !G.byId(S.towns, tie.a) || !G.byId(S.towns, tie.b), busy, from, to, id, kin, slow;
+    var S = G.S, a = G.town(tie.a), b = G.town(tie.b), r = tie.row, gone = !G.byId(S.towns, tie.a) || !G.byId(S.towns, tie.b), busy, from, to, id, kin, slow, sh, soon;
     if (gone) return;
     if (tie.war) { G.warDaily(tie); return; }
     busy = S.trips.some(function (t) { return t.why === 'envoy' && ((t.home === a.id && t.to === b.id) || (t.home === b.id && t.to === a.id)); });
-    warm(tie, (50 - tie.warmth) * 0.011); slow = Math.max(0.15, G.share()); warm(tie, alike(a, b) * slow);          // people who live alike like each other
-    [a, b].forEach(function (t) { if (G.law('open', t)) warm(tie, 0.12 * slow); if (G.law('shut', t)) warm(tie, -0.16 * slow); if (G.law('secret', t)) warm(tie, -0.07 * slow); });
+    slow = Math.max(0.15, G.share()); if (!G.fitting) { warm(tie, (50 - tie.warmth) * 0.011); warm(tie, alike(a, b) * slow); }          // people who live alike like each other. How warm it is between two in the long run: js/50-diplomacy.js
+    if (!G.fitting) [a, b].forEach(function (t) { if (G.law('open', t)) warm(tie, 0.12 * slow); if (G.law('shut', t)) warm(tie, -0.16 * slow); if (G.law('secret', t)) warm(tie, -0.07 * slow); });
     if (G.today().newYear) { kin = S.people.filter(function (p) { return p.town === a.id && (p.kids.concat([p.mom, p.dad])).some(function (k) { var q = k && person(k); return q && q.town === b.id; }); }).length; warm(tie, Math.min(4, kin)); }        // family on the other side
     if (r) {
-      r.heat += G.range(-2.4, 2.6) + (0.5 - (kind(a) + kind(b)) / 2) * 3 - (has(tie, 'peace') ? (G.law('promise', a) && G.law('promise', b) ? 1.7 : 0.9) : 0) + (S.noWar ? 0 : ((r.deep || 0) - 0.34) * 3.2) + (G.hearts(a, 'war') ? 1.8 : 0) + (G.hearts(b, 'war') ? 1.8 : 0) - (G.hearts(a, 'peace') ? 1.2 : 0) - (G.hearts(b, 'peace') ? 1.2 : 0);
+      sh = Math.min(1, G.share()); r.heat += G.range(-2.4, 2.6) * Math.sqrt(sh) + sh * ((0.5 - (kind(a) + kind(b)) / 2) * 3 - (has(tie, 'peace') ? (G.law('promise', a) && G.law('promise', b) ? 1.7 : 0.9) : 0) + (S.noWar ? 0 : ((r.deep || 0) - 0.34) * 3.2) + (G.hearts(a, 'war') ? 1.8 : 0) + (G.hearts(b, 'war') ? 1.8 : 0) - (G.hearts(a, 'peace') ? 1.2 : 0) - (G.hearts(b, 'peace') ? 1.2 : 0));
       if (r.heat < 14) { settled(tie, 'In the end nobody could say what it had been about.'); return; }
       if (r.heat > (S.noWar ? 74 : 69) && !tie.closed) { tie.closed = true; warm(tie, -14); G.log('row', G.cap(names(tie).a) + ' and ' + names(tie).b + ' have stopped talking. No traders, no songs, not even bad news.', { who: [], big: true }); G.emit('row', { tie: tie }); }
-      if (G.knows(a, 'telephone') && G.knows(b, 'telephone') && G.chance(0.06)) { settled(tie, 'Somebody simply picked up the telephone.'); return; }
-      if (tie.closed && G.mayWar(tie)) return;
-      if (!busy && S.tick - (r.sent || r.since) > C.DAY * (tie.closed ? 7 : 4) * (G.hearts(a, 'peace') || G.hearts(b, 'peace') ? 0.3 : 1) && G.chance(0.22 + Math.max(kind(a), kind(b)) * 0.25)) { from = kind(a) >= kind(b) ? a : b; to = from === a ? b : a; if (G.sendEnvoy(from, to, { k: 'row' })) { r.sent = S.tick; } else r.sent = S.tick - C.DAY * 2; }
+      if (G.knows(a, 'telephone') && G.knows(b, 'telephone') && G.rare(tie.press ? 0.015 : 0.05)) { settled(tie, 'Somebody simply picked up the telephone.'); return; }
+      if (G.pressOn ? G.pressOn(tie) : tie.closed && G.mayWar(tie)) return; if (tie.row !== r) return;
+      soon = G.hearts(a, 'peace') || G.hearts(b, 'peace');                      // whoever has dreamed of it sets out within days. Everybody else thinks about it for some months
+      if (!busy && (soon ? S.tick - (r.sent || r.since) > C.DAY * 1.2 && G.chance(0.4) : G.since(r.sent || r.since) > (tie.closed ? 0.62 : 0.36) && G.rare(0.24 + Math.max(kind(a), kind(b)) * 0.28))) { from = kind(a) >= kind(b) ? a : b; to = from === a ? b : a; if (G.sendEnvoy(from, to, { k: 'row' })) { r.sent = S.tick; } else r.sent = S.tick; }
       return;
     }
-    if (tie.met >= 1 && G.often((0.008 + (has(tie, 'peace') ? -0.003 : 0.003) + (tie.warmth < 45 ? 0.008 : 0) - (tie.warmth > 75 ? 0.003 : 0)) * (S.noWar ? 1 : 3.1))) { quarrel(tie); return; }
+    if (tie.met >= 1 && G.often((0.008 + (has(tie, 'peace') ? -0.003 : 0.003) + (tie.warmth < 45 ? 0.008 : 0) - (tie.warmth > 75 ? 0.003 : 0)) * (S.noWar ? 1 : 2.2))) { quarrel(tie); return; }
     if (tie.met >= 1 && !S.noWar && (G.hearts(a, 'war') || G.hearts(b, 'war')) && G.chance(0.16)) { quarrel(tie); if (tie.row) tie.row.deep = Math.min(1, tie.row.deep + 0.3); return; }      // somebody woke up looking for one
-    if (busy || Math.max(G.eraOf(a).id, G.eraOf(b).id) < 3 || S.tick < (tie.talk || 0)) return;
+    if (G.offerTreaty || busy || Math.max(G.eraOf(a).id, G.eraOf(b).id) < 3 || S.tick < (tie.talk || 0)) return;          // who offers whom what: js/50-diplomacy.js
     id = !has(tie, 'trade') && tie.trades >= 3 && tie.warmth > 58 ? 'trade' : !has(tie, 'road') && has(tie, 'trade') && tie.warmth > 66 && (G.knows(a, 'writing') || G.knows(b, 'writing')) ? 'road' : !has(tie, 'help') && has(tie, 'road') && tie.warmth > 72 ? 'help' : null;
     if (id && G.chance(0.12)) { from = G.chance(0.5) ? a : b; to = from === a ? b : a; tie.talk = S.tick + C.DAY * 14; G.sendEnvoy(from, to, { k: 'pact', id: id }); }
   }
@@ -329,7 +331,7 @@
         var tie = o !== t && G.tie(o, t), n = {}, k, m, trip; if (!tie || !(has(tie, 'help') || (G.oneCountry && G.oneCountry(o, t))) || tie.closed) return false;
         ['grain', 'nut', 'fruit', 'bread', 'cheese'].forEach(function (f) { m = Math.floor((o.stock[f] || 0) * 0.3); if (m > 5) n[f] = Math.min(40, m); }); if (!Object.keys(n).length) return false;
         trip = G.sendEnvoy(o, t, { k: 'aid' }); if (!trip) return false;
-        for (k in n) { o.stock[k] -= n[k]; trip.cargo[k] = n[k]; } t.aid = S.tick + C.DAY * 10; warm(tie, 6);
+        for (k in n) { o.stock[k] -= n[k]; trip.cargo[k] = n[k]; } t.aid = S.tick + Math.round(C.DAY * Math.max(3, 10 / (G.tripDays ? G.tripDays() : 1))); warm(tie, 6);
         G.log('peace', G.cap(low(t.name)) + ' is short of food. ' + G.cap(low(o.name)) + ' did not wait to be asked twice, and sent what it had.', { who: trip.crew }); return true;
       });
     });

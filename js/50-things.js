@@ -494,7 +494,7 @@
   function between(q) {
     var a = town(q.a), b = town(q.b), post, d; if (!a || !b || q.war) return; post = (has(a, 'post_house') ? 0.5 : 0) + (has(b, 'post_house') ? 0.5 : 0);
     if (post && q.warmth > 50 && !q.closed) warm(q, (q.warmth - 50) * 0.011 * post + 0.02 * post * Math.max(0.15, G.share()));          // js/49-laws.js lets a friendship cool by as much
-    if (!q.row) return; d = 0; if (q.pacts.length && (has(a, 'seal') || has(b, 'seal'))) d += 0.9; if (post) d += 0.8 * post; if (d) q.row.heat -= d;          // it is in writing; and somebody hears of it before it has grown
+    if (!q.row) return; d = 0; if (q.pacts.length && (has(a, 'seal') || has(b, 'seal'))) d += 0.9; if (post) d += 0.8 * post; if (d) q.row.heat -= d * Math.min(1, G.share());          // it is in writing; and somebody hears of it before it has grown
   }
   /* Friends in another town write to each other. js/30-people.js thins out what nobody tends, every eight days. */
   function letters() {
