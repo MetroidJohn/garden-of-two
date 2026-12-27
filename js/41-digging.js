@@ -38,12 +38,6 @@
   function practice(p, k, n) { p.skill[k] = Math.min(100, (p.skill[k] || 0) + (100 - (p.skill[k] || 0)) * 0.012 * n * Math.max(0.05, G.share())); }
 
   /* ================================================================ a new place in the ground */
-  var NAMES = {
-    quarry: ['the White Steps', 'the Long Step', 'the Cold Kitchen', 'the Giant\u2019s Table', 'the Open Drawer', 'the Broken Tooth', 'the Bread Loaf', 'the Quiet Corner', 'the Echo', 'the Big Bite', 'the Stone Garden', 'the Empty Bowl'],
-    mine: ['Patience', 'the Deep Cellar', 'Good Morning', 'Grandmother\u2019s Pocket', 'the Long Throat', 'Lucky Elbow', 'the Low Door', 'Old Whisper', 'the Badger', 'Second Try', 'the Dark Pantry', 'Careful', 'the Mole', 'Evening Star', 'the Buried Stair', 'Mind Your Head', 'the Cold Hand', 'Almost There'],
-    well: ['Old Thirsty', 'the Cough', 'the Black Spoon', 'the Nodding Uncle', 'the Long Straw', 'Greasy Monday']
-  };
-  function nameFor(k) { var used = {}, l; G.S.mines.forEach(function (m) { used[m.name] = 1; }); l = NAMES[k].filter(function (n) { return !used[n]; }); return l.length ? G.pick(l) : 'the ' + ['Other', 'New', 'Little', 'Far'][G.S.mines.length % 4] + ' ' + { quarry: 'Quarry', mine: 'Mine', well: 'Well' }[k]; }
   /* The tile in front of it, where the way in begins. Other buildings keep off it by themselves. */
   function doorstep(b) {
     var l = [[b.x + (b.w >> 1), b.y + b.h]], i, n; for (i = 0; i < b.w; i++) l.push([b.x + i, b.y + b.h]); for (i = b.h - 1; i >= 0; i--) l.push([b.x - 1, b.y + i], [b.x + b.w, b.y + i]); for (i = 0; i < b.w; i++) l.push([b.x + i, b.y - 1]);
@@ -52,7 +46,7 @@
   }
   function open(b) {
     var S = G.S, t = G.hereTown(), k = KIND[b.k], e = doorstep(b), p = person(b.by), g = G.person(b.by), x, i, y, m;
-    m = { id: G.id(), k: k, build: b.id, town: t.id, cx: t.cx || 0, cy: t.cy || 0, x: e.x, y: e.y, name: nameFor(k), by: b.by, byName: g ? g.name : 'Somebody', since: S.tick, w: W, h: k === 'quarry' ? PIT : G.MINE.H, dug: '', depth: 0, gear: k === 'mine' ? { props: true, ladder: true } : {}, water: null, inside: [], taken: {}, loose: {}, heap: 0, finds: [], story: [], fell: [], shut: null, rows: 2, hard: 3, next: 0, saw: {}, wood: G.INV[b.k].uses.log || 0, owed: {} };
+    m = { id: G.id(), k: k, build: b.id, town: t.id, cx: t.cx || 0, cy: t.cy || 0, x: e.x, y: e.y, name: G.naming.dig(k, g ? [g.name] : null, G.rnd(), t.name), by: b.by, byName: g ? g.name : 'Somebody', since: S.tick, w: W, h: k === 'quarry' ? PIT : G.MINE.H, dug: '', depth: 0, gear: k === 'mine' ? { props: true, ladder: true } : {}, water: null, inside: [], taken: {}, loose: {}, heap: 0, finds: [], story: [], fell: [], shut: null, rows: 2, hard: 3, next: 0, saw: {}, wood: G.INV[b.k].uses.log || 0, owed: {} };
     S.mines.push(m); limits(m);
     if (k === 'quarry') { for (y = 0; y < 2; y++) for (x = 9 + y; x <= 19 - y; x++) take(m, x, y, null, true); }
     else if (k === 'well') bore(m);
