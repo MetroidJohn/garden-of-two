@@ -1641,7 +1641,8 @@
     });
     const acts = every(1000, () => {
       const d = doing(p), q = shipOf(p);
-      put(act, q ? onTheWay(q) : d + (p.in ? ', indoors' : '')); show(act, !!(d || q));
+      const w = q && G.carWords && G.carWords(p);                                  // in a carriage with whom: js/29-wheels.js
+      put(act, w ? w.replace(/\.$/, '') : q ? onTheWay(q) : d + (p.in ? ', indoors' : '')); show(act, !!(d || q));
       show(lookUp, !!(G.view && G.view.skyView && p.act && p.act.type === 'stars' && !q));
       v.follow = q ? q.id : p.id;
       if (panel.view === v && panel.follow && panel.follow !== v.follow) follow(v.follow);

@@ -391,11 +391,14 @@
   var MUSIC = { bone_flute: 'flute', drum: 'drum', lyre: 'lyre' };
   function voiceOf(p) { var a = G.age ? G.age(p) : 30, c = G.hash(p.id, 3, 61) < 0.5 ? 1 : 2; return (a < 13 ? 'say_c' : p.sex === 'f' ? 'say_f' : 'say_m') + c; }
   function pitchOf(p) { var a = G.age ? G.age(p) : 30, h = G.hash(p.id, 8, 62); return (0.86 + h * 0.28) * (a < 13 ? 1.18 - a * 0.022 : a < 18 && p.sex !== 'f' ? 1.22 - (a - 13) * 0.03 : a > 62 ? 0.95 : 1); }
+  /* Hooves, and in between the wheels under it. A sleigh has bells instead. */
+  function onWheels(c, beat) { return c.k === 'sleigh' ? 'sleighbells' : beat % 3 === 1 ? 'cart' : c.k === 'chariot' && (c.why === 'race' || c.st !== 'roll') ? 'gallop' : 'horse_trot'; }
   /* The sound of p at this moment, as a name in G.SOUNDS, or null: then they are quiet, and G.QUIET says why. beat: how many strokes since the beginning, so that a long work does not sound the same all the time. */
   G.soundOf = function (p, beat) {
     var a = p.act, s = a && a.steps && a.steps[a.i], k = s && s[0], type = a ? a.type : '', pose = p.pose || 'stand', l = (a && a.label) || '', g = p.gear || {}, f, age, h, t; beat = beat || 0;
     if (type === 'fight' && pose !== 'walk' && pose !== 'carry') return null;
     if (pose === 'walk' || pose === 'carry') {
+      if (G.carOf && (h = G.carOf(p))) return onWheels(h, beat);              // in front of a carriage or a sleigh: js/29-wheels.js
       if (G.rides && (h = G.rides(p))) return h.k === 'donkey' || (h.st === 'led') ? 'horse_walk' : type === 'war' || /run|gallop|hurry/i.test(l) ? 'gallop' : 'horse_trot'; if (g.feet === 'ice_skates' && type === 'skate') return 'skate'; f = g.hand && item(g.hand);
       if (f && (g.hand === 'cart' || /cart|barrow|wagon/.test(f.form || ''))) return 'cart'; if (g.back === 'sledge' && pose === 'carry') return 'sledge'; return 'step_' + ground(p);
     }
@@ -420,6 +423,7 @@
   G.QUIET = {
     'type:hide': 'they hold their breath', 'type:fight': 'blows are heard when they land: event clash', 'type:think': 'a thought makes no noise', 'type:stars': 'looking up is quiet, until one of them falls', 'type:look': 'they only look', 'pose:think': 'a thought makes no noise', 'pose:sleep': 'four in ten snore, the others do not', 'step:watch': 'they stand and look, and the others can be heard', 'step:hide': 'they hold their breath', 'step:stars': 'looking up is quiet', 'step:fight': 'blows are heard when they land: clash',
     'type:talk|stand': 'whoever listens is quiet, whoever speaks is not', 'type:talk|sit': 'whoever listens is quiet', 'type:learn|stand': 'they watch, and are quiet', 'type:learn|sit': 'they listen', 'type:teach|sit': 'they listen', 'type:war|stand': 'they catch their breath', 'type:war|sit': 'they catch their breath', 'type:together|sit': 'one tells, the others listen', 'type:rite|stand': 'they listen',
+    'type:drive': 'the hooves and the wheels are heard, and whoever sits inside looks out of the window', 'on:wheels:line': 'the coach itself is heard when it leaves', 'on:wheels:bus': 'the hooves and the wheels are heard',
     'step:war': 'their feet and what they take from the rack can be heard', 'step:way': 'they stop, look around, and go on', 'step:herd': 'they sit still, or the animal itself can be heard', 'do:herd': 'the animal itself can be heard: event beast',
     'step:sleep': 'four in ten snore, the others do not', 'step:nap': 'four in ten snore, the others do not', 'step:weather': 'the weather is louder', 'step:hold': 'only what makes a noise in the hand', 'step:attend': 'whoever listens is quiet, whoever speaks is not', 'step:meet': 'their feet can be heard', 'step:stalk': 'their feet can be heard', 'step:go': 'their feet can be heard', 'step:do': 'see do:', 'step:woe': 'the earth is louder'
   };
@@ -443,7 +447,7 @@
   /* In time with the picture (js/70-view.js: beat, r.leg) as long as an ear can follow. */
   function moment(p, pose, t, r) {
     var K = r && !(G.game && G.game.speed > 3) && G.view && G.view.kit, beat = K && K.beat;
-    return pose === 'walk' || pose === 'carry' ? (G.rides && G.rides(p) ? Math.floor(t / 450) : r && r.leg !== undefined && !(G.game && G.game.speed > 3) ? Math.floor(r.leg / 2) : Math.floor(t / 270)) : pose === 'work' ? Math.floor(beat ? beat(560, 54) + r.off / 560 - 0.607 : (t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600);
+    return pose === 'walk' || pose === 'carry' ? ((G.rides && G.rides(p)) || (G.carOf && G.carOf(p)) ? Math.floor(t / 450) : r && r.leg !== undefined && !(G.game && G.game.speed > 3) ? Math.floor(r.leg / 2) : Math.floor(t / 270)) : pose === 'work' ? Math.floor(beat ? beat(560, 54) + r.off / 560 - 0.607 : (t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600);
   }
   var AT_ONCE = { walk: 1, carry: 1, work: 1, dance: 1, eat: 1 };
   /* Talk without words: a syllable every time the mouth opens. A question goes up at the end, a quarrel gets louder, a secret is whispered. */
@@ -495,7 +499,7 @@
     var K = G.view && G.view.kit, M = K && K.map && K.map(), l = G.S.trips || [], i, t, x, y, z, p, k, b; if (!M || !G.P || !G.P.dx) return;
     for (i = 0; i < l.length; i++) {
       t = l[i]; if (t.st === 'gather' || t.st === 'pack' || t.st === 'stay' || t.camp || typeof t.x !== 'number') continue; x = G.P.dx(G.P.wrap((M.cx || 0) * G.P.CW), t.x); y = t.y - (M.cy || 0) * G.P.CH; z = place(x, y); if (!z) continue;
-      p = t.crew && G.byId(G.S.people, t.crew[0]); k = t.sea ? (t.k === 'canoe' ? 'row' : null) : p && G.rides && G.rides(p) ? 'gallop' : 'step_grass'; if (!k || !p) continue; b = Math.floor((K.clock.life + G.hash(p.id, 5, 12) * 4000) / (k === 'row' ? 1500 : k === 'gallop' ? 450 : 270)); if (roads.get(t.id) === b) continue; roads.set(t.id, b); start(k, { g: z.g, pan: z.pan, r: z.r, who: p.id });
+      p = t.crew && G.byId(G.S.people, t.crew[0]); k = t.sea ? (t.k === 'canoe' ? 'row' : null) : p && G.rides && G.rides(p) ? 'gallop' : 'step_grass'; if (!k || !p) continue; x = G.carsOn ? G.carsOn(t)[0] : null; b = Math.floor((K.clock.life + G.hash(p.id, 5, 12) * 4000) / (k === 'row' ? 1500 : k === 'gallop' || x ? 450 : 270)); if (roads.get(t.id) === b) continue; roads.set(t.id, b); if (x) k = onWheels(x, b); start(k, { g: z.g, pan: z.pan, r: z.r, who: p.id });
     }
     if (roads.size > 60) roads.clear();
   }
@@ -599,6 +603,7 @@
     'paper:begins': function (e) { all('print', (e.paper || {}).town); }, 'paper:banned': function (e) { all('tear', (e.paper || {}).town); }, 'paper:free': function (e) { all('cheer', (e.paper || {}).town); }, 'gate:let': function (e) { all('door', e.town && e.town.id); }, 'gate:away': function (e) { all('sigh', e.town && e.town.id); },
     'parting:begins': function (e) { var q = e.parting || {}; one('speech', G.byId(G.S.people, q.by || 0)); }, townover: function (e) { tell('farewell', { g: 0.5 }); },
     'heaven:begins': function (e) { if (!e.quiet) tell('wonder'); }, sign: function (e) { if (here(e.town)) tell('wonder', { g: 0.6 }); },
+    'race:call': function (e) { all('shout', e.town); }, 'race:starts': function (e) { all('cheer', e.town, { g: 0.6 }); all('horses_off', e.town, { g: 0.7 }); }, 'race:won': function (e) { all('cheer', e.town); }, 'wheels:coach': function (e) { all('horses_off', e.town, { g: 0.8 }); }, 'wheels:mail': function (e) { all('horses_in', e.town, { g: 0.9 }); }, wheels: function (e) { if (e.what === 'parade') all('cheer', e.town, { g: 0.7 }); },
     'beast:tamed': function (e) { herd(e, 1); }, 'beast:born': function (e) { herd(e, 0.8); }, 'beast:sold': function (e) { all('coins', e.town); }, 'beast:stolen': function (e) { all('theft', e.town); }, 'beast:shorn': function (e) { one('shear', e.p); }, 'beast:ridden': function (e) { one('gallop', e.p); }, 'beast:died': function (e) { herd(e, 0.4); }
   };
   /* Is the town in view one of those who signed, or does it belong to one of them? */
