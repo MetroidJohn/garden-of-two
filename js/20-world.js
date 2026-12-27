@@ -21,10 +21,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       : n === 4 ? function (a, b, c, d) { return here[k](a, b, c, d); } : function () { return here[k].apply(here, arguments); };
   });
   /* What is asked hundreds of times in every tick goes there without looking it up first. */
-  var stand, sides, pace, tread, reveal, tile, wear, node;
-  function point() { stand = here.canStand; sides = here.sides; pace = here.paceAt; tread = here.tread; reveal = here.reveal; tile = here.tileAt; wear = here.wearAt; node = here.nodeAt; }
+  var stand, sides, pace, tread, reveal, tile, wear, node, path, nearest, any, water, byNumber, animals, coast, steps;
+  function point() { stand = here.canStand; sides = here.sides; pace = here.paceAt; tread = here.tread; reveal = here.reveal; tile = here.tileAt; wear = here.wearAt; node = here.nodeAt; path = here.path; nearest = here.nearestNode; any = here.anyNode; water = here.waterNear; byNumber = here.nodeById; animals = here.animalsTick; coast = here.coast; steps = here.stepsTo; }
   G.canStand = function (x, y) { return stand(x, y); }; G.sides = function (x, y) { return sides(x, y); }; G.paceAt = function (x, y) { return pace(x, y); }; G.tread = function (x, y) { return tread(x, y); };
   G.reveal = function (x, y, r) { return reveal(x, y, r); }; G.tileAt = function (x, y) { return tile(x, y); }; G.wearAt = function (x, y) { return wear(x, y); }; G.nodeAt = function (x, y) { return node(x, y); };
+  G.path = function (x, y, goal, opt) { return path(x, y, goal, opt); }; G.nearestNode = function (item, x, y, opt) { return nearest(item, x, y, opt); }; G.anyNode = function (item, x, y) { return any(item, x, y); }; G.waterNear = function (x, y, opt) { return water(x, y, opt); };
+  G.nodeById = function (id) { return byNumber(id); }; G.animalsTick = function () { return animals(); }; G.coast = function () { return coast(); }; G.stepsTo = function (x, y) { return steps(x, y); };
   point(); G.useLand = function (n) { here = land(n); point(); };
 })(function (G) {
   'use strict';
@@ -776,17 +778,20 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     return open && land < 1e8 ? Math.min(open, 3) - land * 0.3 + (afloat && w * h > 3 && y > map.garden.y + 12 ? 9 : 0) : null;
   }
   /* The open sea: water that goes on past the edge of this land into the planet's seas. Ponds, lakes and rivers are not part of it. */
-  var salt = null, saltFor = -1, shore, noShoreTill = 0;
+  var salt = null, saltFor = -1, saltOf = null, saltSum = 0, beach = [], shore, noShoreTill = 0;          // beach: every dry tile beside the open sea
   function sea() {
-    var k, q = [], d, j, x, y;
+    var k, q = [], d, j, x, y, sum = 7;
     if (saltFor === version && salt) return salt;
-    salt = new Uint8Array(N + 1); saltFor = version; shore = undefined;
+    for (k = 0; k < N; k++) sum = (sum * 31 + map.t[k]) | 0;                  // the land itself is still the same: then so is its sea
+    saltFor = version; shore = undefined; if (salt && saltOf === map && saltSum === sum && salt.length === N + 1) return salt;
+    salt = new Uint8Array(N + 1); saltOf = map; saltSum = sum; beach = [];
     if (!G.P) return salt;
     for (k = 0; k < N; k++) {
       x = colOf[k]; y = rowOf[k]; if (map.t[k] !== T.DEEP || (x && y && x < W - 1 && y < H - 1)) continue;
       if (G.P.sea((map.cx || 0) * W + x + (x === 0 ? -9 : x === W - 1 ? 9 : 0), (map.cy || 0) * H + y + (y === 0 ? -9 : y === H - 1 ? 9 : 0))) { salt[k] = 1; q.push(k); }
     }
     while (q.length) { k = q.pop(); for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (j < N && !salt[j] && wetAt(j)) { salt[j] = 1; q.push(j); } } }
+    for (k = 0; k < N; k++) if (!wetAt(k)) for (d = 0; d < 4; d++) if (salt[next[k * 8 + d]]) { beach.push(k); break; }
     return salt;
   }
   function bySea(x, y, w, h) { var s = sea(), i, j; for (j = -1; j <= h; j++) for (i = -1; i <= w; i++) if (s[at(x + i, y + j)]) return true; return false; }
@@ -795,9 +800,9 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     ready(); label(); sea();
     if (shore) return shore;
     if (shore === null && S.tick < noShoreTill) return null;
-    var k, d, best = -1, bd = 1e9, j;
-    walkFromCamp();
-    for (k = 0; k < N; k++) if (map.seen[k] && !wetAt(k) && cost[k] > 0 && campWalk[k] < bd) for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (salt[j] && map.seen[j]) { best = k; bd = campWalk[k]; break; } }
+    var k, d, i, best = -1, bd = 1e9, j;
+    if (beach.length) walkFromCamp();                                        // far from the sea nobody has to look for a way to it
+    for (i = 0; i < beach.length; i++) { k = beach[i]; if (map.seen[k] && cost[k] > 0 && campWalk[k] < bd) for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (salt[j] && map.seen[j]) { best = k; bd = campWalk[k]; break; } } }
     shore = best < 0 ? null : spot(best); noShoreTill = S.tick + 200;
     return shore;
   };

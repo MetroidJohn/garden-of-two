@@ -68,8 +68,12 @@
     if (g.belt && useOf(g.belt) === 'thirst') f *= 1.03; if (g.feet && useOf(g.feet) === 'snow' && (t = G.hereTown()) && t.air && t.air.snow > 0.15) f *= 1 + 0.3 * Math.min(1, t.air.snow);
     return f;
   };
-  var stride = { S: null, t: 0, n: -1, f: 1 };
-  function STRIDE() { var S = G.S, t = G.hereTown(), l, n = 0, i; if (!t) return 1; l = index(); if (stride.S === S && stride.t === t.id && stride.at > S.tick - 480 && stride.at <= S.tick) return stride.f; for (i in l.forms) if (USE[i] === 'stick' || USE[i] === 'snow') if (l.forms[i].some(known)) n++; stride = { S: S, t: t.id, at: S.tick, f: 1 + 0.02 * Math.min(3, n) }; return stride.f; }
+  var stride = { S: null, t: 0, n: -1, f: 1 }, strides = new WeakMap();
+  function STRIDE() {
+    var S = G.S, t = G.hereTown(), l, n = 0, i, k, q; if (!t) return 1; if (stride.S === S && stride.t === t.id && stride.at > S.tick - 480 && stride.at <= S.tick) return stride.f;
+    l = index(); k = G.knowing(); q = strides.get(t); if (!q || q.l !== l || q.k !== k) { for (i in l.forms) if (USE[i] === 'stick' || USE[i] === 'snow') if (l.forms[i].some(known)) n++; strides.set(t, q = { l: l, k: k, f: 1 + 0.02 * Math.min(3, n) }); }
+    stride = { S: S, t: t.id, at: S.tick, f: q.f }; return stride.f;
+  }
   function heavy(id) { return id === 'cart' || (G.item(id) || EMPTY).form === 'wheelbarrow'; }
 
   /* ================================================================ taking and bringing back
@@ -244,8 +248,8 @@
   function waited(t, id) { return !!t.queue && t.queue.some(function (q) { q = person(q); return q && q.want && fits(id, q.want.need); }); }
   function ready(p, a) {
     var g = p.gear, here, w, drop = [], miss = [], b, i, one, must, gone, n; if (a.set || G.age(p) < 5 || p.at || !a.steps.length || p.armed || a.type === 'fight' || a.type === 'hide') return a;
-    here = atStores(p) && may(p); w = needs(p, a, here); if (g) PLACES.forEach(function (s) { if (g[s] && w[s] !== g[s]) { if (s === 'belt' && g.belt === w.hand || s === 'hand' && g.hand === w.belt) return; if (w[s] || !keeps(p, s, a)) drop.push(s); } });
-    PLACES.forEach(function (s) { if (w[s] && !(g && g[s] === w[s])) miss.push(s); }); if (!drop.length && !miss.length) return a;
+    here = atStores(p) && may(p); w = needs(p, a, here); if (g) for (i = 0; i < 6; i++) { one = PLACES[i]; if (g[one] && w[one] !== g[one] && !(one === 'belt' && g.belt === w.hand || one === 'hand' && g.hand === w.belt) && (w[one] || !keeps(p, one, a))) drop.push(one); }
+    for (i = 0; i < 6; i++) { one = PLACES[i]; if (w[one] && !(g && g[one] === w[one])) miss.push(one); } if (!drop.length && !miss.length) return a;
     a.set = w; if (miss.length && miss.every(function (s) { return mineOr(p, w[s]) && (here || !(p.gear && p.gear[s]) || w.hand === p.gear.belt || w.belt === p.gear.hand); })) { arrange(p, w, here ? drop : []); fit(p, a); miss = []; }          // it is in their bag, or already in the other hand
     if (here) { arrange(p, w, drop); fit(p, a); return a; }
     b = pile(); if (!miss.length && !(a.type === 'sleep' && drop.length && G.dist(p.x, p.y, G.S.map.camp.x, G.S.map.camp.y) < 34 && !p.sick)) { if (isPile(a.steps[a.i], b)) a.steps.splice(a.i + 1, 0, ['do', 'gear', 'take']); return a; }

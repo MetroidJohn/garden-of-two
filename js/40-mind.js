@@ -127,6 +127,8 @@
     if (it && it.tool) for (r in it.tool) if (G.townTool(r).power >= it.tool[r]) return true;
     return false;
   }
+  /* Something to hold on to for whoever keeps things that hang on what this town knows: it is another one as soon as they learn or forget something. */
+  G.knowing = function () { knownOf('tool'); return R.kinds; };
   function knowTool(role, power) {
     if (!R.skills) { R.skills = {}; knownOf('tool').forEach(function (it) { for (var r in it.tool) R.skills[r] = Math.max(R.skills[r] || 0, it.tool[r]); }); }
     return (R.skills[role] || 0) >= (power || 0.1);
@@ -521,7 +523,7 @@
   function foodValue(id) { var it = G.item(id); return !it || !it.food ? 0 : it.food * (it.better ? 0.5 : 1) + (it.joy || 0) * 2; }
   function pickFood(fresh) {
     var best = null, bv = 7, id, v;
-    for (id in G.S.stock) { v = foodValue(id); if (v && id === 'grain') v = 0; if (v) v *= 0.9 + 0.2 * G.rnd(); if (v > bv && !(fresh && fresh[id])) { bv = v; best = id; } }
+    var eaten = G.sorts().eaten; for (id in G.S.stock) { if (!eaten.has(id)) continue; v = foodValue(id); if (v && id === 'grain') v = 0; if (v) v *= 0.9 + 0.2 * G.rnd(); if (v > bv && !(fresh && fresh[id])) { bv = v; best = id; } }
     return best;
   }
   /* Two laws make people get up from the table early: 'enough', always a little, and 'share', when there is not much left and children are hungry. */

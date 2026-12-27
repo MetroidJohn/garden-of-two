@@ -353,7 +353,7 @@ G.GAME = {
     n = Object.keys(S.custom).length; day = d; if (sorts !== null && sorts.S === S && sorts.custom === S.custom && kinds === n) return sorts;
     kinds = n; sorts = { S: S, custom: S.custom, food: [], wear: [] }; if (all === null) put();
     function sort(it, id) { if (it.food) sorts.food.push(id); if (it.kind === 'wear') sorts.wear.push(id); }
-    all.forEach(sort); for (id in S.custom) if (!all.has(id)) sort(S.custom[id], id); if (G.PART) for (id in G.PART) if (!all.has(id) && !S.custom[id]) sort(G.PART[id], id); return sorts;
+    all.forEach(sort); for (id in S.custom) if (!all.has(id)) sort(S.custom[id], id); if (G.PART) for (id in G.PART) if (!all.has(id) && !S.custom[id]) sort(G.PART[id], id); sorts.eaten = new Set(sorts.food); return sorts;
   };
   G.newKind = function () { sorts = null; };
   G.on('loaded', function () { all = sorts = null; });
