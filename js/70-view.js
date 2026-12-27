@@ -1010,6 +1010,7 @@
     return spot;
   }
   function drawPerson(r) {
+    if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
     var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
     if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
