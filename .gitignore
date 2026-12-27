@@ -4,3 +4,5 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+# real recordings: they may be in the finished game, but not in a public collection of files. tools/recordings.py makes them from the tapes
+/sounds/
