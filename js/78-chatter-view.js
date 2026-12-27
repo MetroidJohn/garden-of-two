@@ -37,11 +37,13 @@
   /* As long as it takes to read: a glance to find it, and then some sixteen letters a second. */
   function long(text) { return G.clamp(1250 + text.length * 62, 2300, 5000); }
 
+  var WALKS = { walk: 1, carry: 1 };
   function talks(p) { return !!(p.say && p.say.text && G.S.tick <= p.say.until) || !!(p.act && /^(talk|fight)$/.test(p.act.type)); }
   function wake(r) { return r && r.out && r.p.pose !== 'sleep' && r.stage !== 'baby' && r.p.died === undefined && !r.p.at; }
-  /* Inside what one sees between the panels, with some air above for the words. */
+  /* Inside what one sees between the panels, with some air above for the words, and not on the way behind one of the plates. */
   function seen(r) {
-    var m = K.margin, d = at.dpr, x = (r.x * at.Z - at.left) / d, y = (r.y * at.Z - at.top) / d; return x > m.left + 26 && x < at.W / d - m.right - 26 && y > m.top + 96 && y < at.H / d - m.bottom - 6;
+    var m = K.margin, d = at.dpr, x = (r.x * at.Z - at.left) / d, y = (r.y * at.Z - at.top) / d, i, w, far = WALKS[r.p.pose] ? 100 : 26; for (i = 0; i < walls.length; i++) { w = walls[i]; if (x > w.x - far && x < w.x + w.w + far && y > w.y - far * 0.7 && y < w.y + w.h + far * 0.7 + 70) return false; }
+    return x > m.left + 26 && x < at.W / d - m.right - 26 && y > m.top + 96 && y < at.H / d - m.bottom - 6;
   }
   /* The plates and panels that lie over the land, looked up twice a second. What lets the pointer through is only a frame around them. */
   var walls = K.walls = [], looked = -1e9;
@@ -55,10 +57,12 @@
     }
   }
   V.aside = function (r) {
-    var c = on.size ? on.get(r.id) : null; if (!c) return null; if (r.p.say && r.p.say.text && G.S.tick <= r.p.say.until) { on.delete(r.id); return null; } return c;          // somebody really talks with them: that comes first
+    var c = on.size ? on.get(r.id) : null; if (!c) return null; if (r.p.say && r.p.say.text && G.S.tick <= r.p.say.until) { off(r.id, 'real talk'); return null; } return c;          // somebody really talks with them: that comes first
   };
   /* way: to which side of them the bubble hangs, 0.5 is above. Two who talk in passing have theirs side by side. */
   function show(r, text, ctx, ms, way) { on.set(r.id, { text: text, icon: 'ui_talk', kind: 'say', context: ctx, from: time, to: time + (ms || long(text)), way: way }); quiet.set(r.id, time); }
+  var tally = { asked: 0, answered: 0, why: {}, gone: {} };                      // for tests
+  function off(id, why) { if (on.get(id).text) tally.gone[why] = (tally.gone[why] || 0) + 1; on.delete(id); }
   function count() { var n = 0; on.forEach(function (c) { if (c.text) n++; }); return n; }
 
   /* ---- a star, a heart: what kind of line would say the same ---- */
@@ -82,17 +86,17 @@
   /* Those who have been quiet for the longest time first, whoever one is following a little more often, and rather somebody at work or on a bench than somebody walking past: words that stand still are easier to read. */
   var STILL = { work: 3, sit: 2, eat: 2, think: 2, dance: 1.4, stand: 1.4, walk: 0.8, carry: 1.2 };
   function turns(l) {
-    var f = V.following && V.following(); return l.map(function (r) {
-      var q = quiet.has(r.id) ? time - quiet.get(r.id) : 90000, w = Math.min(1, 0.02 + q * q / 3.6e9) * (r.id === f ? 3 : 1) * (STILL[r.p.pose] || 1) * (r.stage === 'child' ? 0.55 : 1) * (r.p.say ? 0.3 : 1); return [-Math.log(1 - K.dice()) / w, r];
+    var f = V.following && V.following(), loud = K.all.filter(function (r) { return r.out && (talks(r.p) || on.has(r.id)); }); return l.map(function (r) {
+      var q = quiet.has(r.id) ? time - quiet.get(r.id) : 90000, w = Math.min(1, 0.02 + q * q / 3.6e9) * (r.id === f ? 3 : 1) * (STILL[r.p.pose] || 1) * (r.stage === 'child' ? 0.55 : 1) * (r.p.say ? 0.3 : 1) * (loud.some(function (q) { return Math.abs(q.x - r.x) < 95 && q.y - r.y < 40 && r.y - q.y < 75; }) ? 0.12 : 1); return          /* and rather where nobody else is talking: their words need the room */ [-Math.log(1 - K.dice()) / w, r];
     }).sort(function (a, b) { return a[0] - b[0]; }).map(function (q) { return q[1]; });
   }
   function speak() {
     var l = [], i, j, r, q, c, best = null, two = most() - count() > 1, n; K.all.forEach(function (r) { if (free(r)) l.push(r); }); if (!l.length) return false; n = l.length; l = turns(l);
     for (i = 0; i < n && i < 6; i++) {
       r = l[i];
-      if (K.dice() < 0.36 && (two || (level.most < 2 && !count()))) for (j = 0; j < n; j++) {                     // two who are close to each other: one of them says something, and the other one has an answer
-        q = l[j]; if (q === r || Math.abs(q.x - r.x) > 62 || Math.abs(q.y - r.y) > 50) continue; c = B.meet(r.p, q.p, seed++); if (!c && (c = B.meet(q.p, r.p, seed++))) { q = r; r = l[j]; } if (!c || c.again || K.room(r, c.text[0]) > 40) { r = l[i]; continue; }
-        said(c); show(r, c.text[0], c.context, Math.max(long(c.text[0]), 3000), r.x <= q.x ? 1 : 0); quiet.set(q.id, time); later.push({ t: time + 1500, r: q, p: r, text: c.text[1], c: c.context }); return true;
+      if (K.dice() < 0.5 && (two || (level.most < 2 && !count()))) for (j = 0; j < n; j++) {                     // two who are close to each other: one of them says something, and the other one has an answer
+        q = l[j]; if (q === r || Math.abs(q.x - r.x) > 62 || Math.abs(q.y - r.y) > 50 || (WALKS[q.p.pose] && WALKS[r.p.pose] && q.p.dir !== r.p.dir)) continue; c = B.meet(r.p, q.p, seed++); if (!c && (c = B.meet(q.p, r.p, seed++))) { q = r; r = l[j]; } if (!c || c.again || K.room(r, c.text[0]) > 40 || K.room(q, c.text[1]) > 400) { r = l[i]; continue; }
+        said(c); show(r, c.text[0], c.context, Math.max(long(c.text[0]), 3000), r.x <= q.x ? 1 : 0); quiet.set(q.id, time); tally.asked++; later.push({ t: time + 1500, r: q, p: r, text: c.text[1], c: c.context }); return true;
       }
       c = B.find(r.p, seed++); if (!c) continue; j = K.room(r, c.text); if (j > 40) continue; if (!c.again) { best = [r, c]; break; } if (!best || c.again > best[1].again) best = [r, c];
     }
@@ -105,12 +109,12 @@
     var dt = last ? G.clamp(ms - last, 0, 200) : 0, i, a, r; last = ms; if (!G.S || !G.game) return; K.at(at);
     if (!fits()) { if (on.size || later.length) clear(); next = Math.max(next, time + 900); return; } if (!G.game.speed) return;          // everybody stands still, and so do the words
     time += dt; plates(ms);
-    on.forEach(function (c, id) { var r = K.folk.get(id); if (!r || !wake(r)) return on.delete(id); if (!c.text) { if (!r.p.say || r.p.say.text || r.p.say.icon + r.p.say.until !== c.k) on.delete(id); return; } if (time > c.to || r.over > 0 || (r.p.act && r.p.act.type === 'fight')) on.delete(id); });
-    for (i = 0; i < later.length; i++) { a = later[i]; if (time < a.t) continue; later.splice(i--, 1); r = a.r; if (free(r) && on.has(a.p.id) && Math.abs(r.x - a.p.x) < 90 && Math.abs(r.y - a.p.y) < 70 && K.room(r, a.text) < 260) show(r, a.text, a.c, 0, r.x < a.p.x ? 1 : 0); }
+    on.forEach(function (c, id) { var r = K.folk.get(id); if (!r || !wake(r)) return off(id, r && !r.out ? 'gone inside' : 'asleep or away'); if (!c.text) { if (!r.p.say || r.p.say.text || r.p.say.icon + r.p.say.until !== c.k) on.delete(id); return; } if (time > c.to) off(id, 'read'); else if (r.over > 0) off(id, 'no room anymore'); else if (r.p.act && r.p.act.type === 'fight') off(id, 'fight'); });
+    for (i = 0; i < later.length; i++) { a = later[i]; if (time < a.t) continue; later.splice(i--, 1); r = a.r; if (wake(r) && !on.has(r.id) && !talks(r.p) && on.has(a.p.id) && Math.abs(r.x - a.p.x) < 170 && Math.abs(r.y - a.p.y) < 130 && K.room(r, a.text) < 700) { tally.answered++; show(r, a.text, a.c, 0, r.x < a.p.x ? 1 : 0); } else { i = !on.has(a.p.id) ? 'the first one is gone' : talks(r.p) ? 'really talks' : !wake(r) || on.has(r.id) ? 'not free' : K.room(r, a.text) >= 700 ? 'no room' : 'too far'; tally.why[i] = (tally.why[i] || 0) + 1; break; } }
     for (crowd = 0, i = 0; i < K.all.length; i++) { r = K.all[i]; if (!wake(r) || !seen(r)) continue; crowd++; if (r.p.say && !talks(r.p)) mood(r); }
     if (time < next) return; if (count() >= most() || later.length) { next = time + 350; return; }
     next = time + (speak() ? dice(level.gap[0], level.gap[1]) * 1000 : 800); if (quiet.size > 400) quiet.clear(); if (moods.size > 400) moods.clear();
   }
   var draw = V.draw; V.draw = function (alpha, ms) { tend(ms === undefined ? performance.now() : ms); return draw.apply(this, arguments); };
-  G._chatter = { on: on, tend: tend, clear: clear, time: function () { return time; }, soon: function () { next = time; }, show: show };          // for tests
+  G._chatter = { on: on, tally: tally, free: free, tend: tend, clear: clear, time: function () { return time; }, soon: function () { next = time; }, show: show };          // for tests
 })();
