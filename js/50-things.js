@@ -323,7 +323,7 @@
   var WARES = ['cotton', 'coffee_bean', 'spice', 'silver_ore', 'cinnabar'], ONE = { scales: 1, seal: 1, calendar: 1, gold_pan: 1, level: 1, quake_jar: 1, astrolabe: 1, thermometer: 1, barometer: 1 };
   var SMALL = NEW.filter(function (k) { var i = G.INV[k]; return i.kind === 'goods' || i.kind === 'tool'; });
   G.thingJobs = function (t, keep, need) {
-    var S = G.S, n = G.folk().length; roofsFirst(); if (n > 5) SMALL.forEach(function (k) { if (known(k) && G.canCook(G.INV[k]) && spare(t, G.INV[k], 45)) keep(k, ONE[k] ? 1 : k === 'encyclopedia' ? (S.towns.length > 1 ? 2 : 1) : 1 + Math.floor(n / 16), 17); }); if (known('coffee') && (S.stock.coffee_bean >= 2 || G.gettable('coffee_bean'))) keep('coffee', Math.ceil(n * 0.3), 27);
+    var S = G.S, n = G.ownFolk().length; roofsFirst(); if (n > 5) SMALL.forEach(function (k) { if (known(k) && G.canCook(G.INV[k]) && spare(t, G.INV[k], 45)) keep(k, ONE[k] ? 1 : k === 'encyclopedia' ? (S.towns.length > 1 ? 2 : 1) : 1 + Math.floor(n / 16), 17); }); if (known('coffee') && (S.stock.coffee_bean >= 2 || G.gettable('coffee_bean'))) keep('coffee', Math.ceil(n * 0.3), 27);
     if (known('mortar') && G.gettable('limestone')) keep('mortar', 3, 19);
     if (S.towns.length > 1 && n > 7 && G.eraOf(t).id > 2) WARES.forEach(function (k) { if (G.gettable(k) && S.towns.some(function (o) { return o !== t && !(o.stock[k] > 4) && G.tie && G.tie(t, o).met > 0; })) need(k, 15, 15, 0, null); });
   };
@@ -341,7 +341,7 @@
   /* What a town that has heard of something puts up once: [what, for how many people]. A dike needs more than one piece. */
   var EACH = [['law_stone', 9], ['cistern', 10], ['wrestling_ring', 12], ['tree_nursery', 12], ['storm_cellar', 10], ['fish_pond', 13], ['ice_house', 14], ['crane', 16], ['post_house', 14], ['fire_pump', 16], ['greenhouse', 16], ['siren', 16], ['weather_radar', 18], ['town_hall', 20], ['dam', 18], ['courthouse', 22], ['recycling_yard', 20]];
   function plan(t, k, why) {
-    var S = G.S, l = G.folk().filter(function (p) { return G.age(p) >= 16 && (!G.canMake || G.canMake(p, k)); }).sort(function (a, b) { return (b.skill.build || 0) - (a.skill.build || 0); }); if (!l.length) return false;
+    var S = G.S, l = G.ownFolk().filter(function (p) { return G.age(p) >= 16 && (!G.canMake || G.canMake(p, k)); }).sort(function (a, b) { return (b.skill.build || 0) - (a.skill.build || 0); }); if (!l.length) return false;
     S.projects.push({ id: G.id(), what: k, by: l[0].id, first: false, since: S.tick, moved: S.tick, have: {}, stage: 'gather', site: null, spark: '', why: why, toward: null, small: 1, u: 38 }); return true;          // small: it does not take the place of a roof (js/50-sim.js)
   }
   function beds() { var t = G.hereTown().id; return G.S.builds.reduce(function (n, b) { var it = b.town === t && b.k !== 'site' && !b.doomed && G.item(b.k); return n + ((it && it.beds) || 0); }, 0); }
@@ -406,7 +406,7 @@
   /* What is old, broken or too much gives back three quarters of what it was made of. */
   var SCRAP = { copper: 1, bronze: 1, iron: 1, steel: 1, glass: 1, plastic: 1, wire: 1, gears: 1, nails: 1, wheel: 0, battery: 0 };
   G.recycle = function () {
-    var S = G.S, n = G.folk().length, best = null, top = 0, k, it, q, parts = {}, first = null, r, spare;
+    var S = G.S, n = G.ownFolk().length, best = null, top = 0, k, it, q, parts = {}, first = null, r, spare;
     for (k in S.stock) {
       it = G.item(k); if (!it || !it.uses || (it.kind !== 'tool' && it.kind !== 'goods')) continue; q = 0; for (r in it.uses) if (SCRAP[r]) q += it.uses[r]; if (!q) continue;
       spare = it.tool ? !Object.keys(it.tool).some(function (r) { return (G.townTool || G.toolFor)(r).id === k; }) : S.stock[k] > 2 + n / 9; if (spare && q * S.stock[k] > top) { top = q * S.stock[k]; best = k; }          // what something better has replaced
@@ -617,7 +617,7 @@
   });
   /* Where there is a calendar the feast of the harvest is held, also after a poor year. */
   function feast(t) {
-    var S = G.S, food = 0, id, it, d = G.date(), n; if (!has(t, 'calendar') || !G.harvestIn || !G.harvestIn() || t.feast === d.days || !G.built('campfire').length || (n = G.folk().length) < 4) return;
+    var S = G.S, food = 0, id, it, d = G.date(), n; if (!has(t, 'calendar') || !G.harvestIn || !G.harvestIn() || t.feast === d.days || !G.built('campfire').length || (n = G.ownFolk().length) < 4) return;
     for (id in S.stock) { it = G.item(id); if (it && it.food) food += it.food * S.stock[id]; } if (food < n * 12) return; t.feast = d.days; t.feasts = (t.feasts || 0) + 1; t.kept = (t.kept || 0) + 1;
   }
   var HOT = ['Awake, too hot to sleep', 'Awake, and turning the pillow over', 'Awake, listening to the others being awake'];

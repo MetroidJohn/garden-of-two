@@ -36,10 +36,14 @@
   /* The people of this town who are at home in it (not at sea). */
   function folk() {
     var S = G.S;
-    if (R.folkAt !== S.tick || R.folkN !== S.people.length) { R.folk = S.people.filter(function (p) { return p.town === T.id && !p.at; }); R.folkAt = S.tick; R.folkN = S.people.length; }
+    if (R.folkAt !== S.tick || R.folkN !== S.people.length) { R.folk = S.people.filter(function (p) { return p.town === T.id && !p.at && !(p.guest && G.isFoe && G.isFoe(p)); }); R.folkAt = S.tick; R.folkN = S.people.length; }
     return R.folk;
   }
   G.folk = folk;
+  /* Those of them who belong here. Whoever is a guest, or has come to fight, is not counted when it is about beds, bread, work or votes. */
+  G.ownFolk = function () { var l = folk(); if (R.ownOf !== l) { R.ownOf = l; R.own = l.filter(function (p) { return !p.guest; }); } return R.own; };
+  /* Everybody who belongs to a town, wherever they are right now: at home, on a journey, or a guest somewhere else. */
+  G.peopleOf = function (t) { return G.S.people.filter(function (p) { var q = p.guest && G.trip ? G.trip(p.guest) : null; return (q ? q.home : p.town) === t.id; }); };
   G.folkChanged = function () { for (var k in RT) RT[k].folkAt = -1; };
   function setProjects(list) { G.S.projects = T.projects = list; }
   G.setProjects = setProjects;
@@ -134,7 +138,7 @@
     return R.open[id];
   }
   function seenSomewhere(id) {
-    return !!G.nearestNode(id, T.camp.x, T.camp.y, {});
+    return G.anyNode ? G.anyNode(id, T.camp.x, T.camp.y) : !!G.nearestNode(id, T.camp.x, T.camp.y, {});
   }
   function gettable(id) { return G.RAW[id] ? rawOpen(id) : known(id); }
   G.gettable = gettable;
@@ -212,7 +216,7 @@
     R.boardAt = S.tick;
     fillProjects();
     var real = Object.assign({}, S.stock), soon = coming(), gather = {}, jobs = [], makes = {};
-    var pop = folk().length, grown = folk().filter(function (p) { return G.age(p) >= 12; }).length, season = G.date().season;
+    var pop = G.ownFolk().length, grown = G.ownFolk().filter(function (p) { return G.age(p) >= 12; }).length, season = G.date().season;
 
     function source(ids) {                             // which of 'fish|meat' to go for
       var best = null, bs = -1;
@@ -848,9 +852,10 @@
     fight: function (p, a) { return G.clash(p, a, function (q, d) { if (a.n % (d > 12 ? 30 : 12) === 1) X.paths[p.id] = null; walk(p, a, Math.floor(q.x), Math.floor(q.y), 1, 1, 1); }); },
     /* Standing there and looking at a fight, until it is over or until a certain tick. */
     watch: function (p, a, s) { var t = G.trip(s[1]), f = t && t.fight, q = f && !f.over && person(f.a.indexOf(p.id) >= 0 ? f.d[0] : f.a[0]); p.pose = 'stand'; if (q) face(p, q.x, q.y); return !f || f.over || (s[2] && G.S.tick >= s[2]) ? 1 : 0; },
-    hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over ? 1 : 0; },
+    hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.S.tick >= t.fight.over + p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
     splash: function (p, a, s) { p.pose = 'dance'; if (a.n % 10 === 0) G.fx('splash', p.x, p.y); return ++a.n >= s[1] ? 1 : 0; },
     woe: function (p, a, s) { return G.woeStep ? G.woeStep(p, a, s) : 1; },
+    war: function (p, a, s) { return G.warStep ? G.warStep(p, a, s) : 1; },                                             // to the stores for a weapon, waiting for the others, and all of it back again: js/49-warpath.js
     under: function (p, a, s) { return G.underStep ? G.underStep(p, a, s) : 1; },                                       // a tunnel out of a cellar: js/42-under.js
     whisper: function (p, a, s) { return G.hintStep ? G.hintStep(p, a, s) : 1; },
     nap: function (p, a, s) { p.pose = 'sleep'; p.tool = null; p.need.rest = Math.min(100, p.need.rest + 0.5); if (++a.n < s[1] && p.need.food > 12 && p.need.water > 12 && G.date().t < C.NIGHT) return 0; p.pose = 'stand'; p.need.joy = Math.min(100, p.need.joy + 3); return 1; },
@@ -860,7 +865,7 @@
       p.need.rest = Math.min(100, p.need.rest + 0.62 + bed * 0.07 + G.level('rest') * 0.02 + (G.law && G.law('quiet') ? 0.1 : 0) + (G.custom && G.custom('wake') ? 0.08 : 0));
       if (a.n++ === 0) a.label = p.sick ? 'Resting, not well' : 'Asleep';
       if (p.need.food < 6 || p.need.water < 6) { wake(p, bed); return 1; }
-      if ((day && (p.need.rest > 62 || t > 90)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN)) { if (p.sick && a.n < 260) return 0; wake(p, bed); return 1; }
+      if ((day && (p.need.rest > 62 || t > 74 + (p.id * 13 + G.date().days * 7) % 64)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN + (p.id * 5 + G.date().days * 3) % 23 * 2)) { if (p.sick && a.n < 260) return 0; wake(p, bed); return 1; }
       return 0;
     },
     /* Take things one by one from a tree, bush or rock; move on to the next if it runs out. */
@@ -1296,7 +1301,7 @@
     var S = G.S, a = G.age(p), first, grown, bar, b, i, list, c, when = clock(), big = G.cal() >= when.nextIdea, own = G.cal() >= when.nextOwn;
     if (a < 12 || (!big && !own) || p.guest || p.sick || p.in || p.pose === 'sleep' || !p.act || p.act.busy) return false;
     first = S.projects.filter(function (q) { return q.first && !(G.INV[q.what] || {}).more; });
-    grown = folk().filter(function (q) { return G.age(q) >= 12; }).length;
+    grown = G.ownFolk().filter(function (q) { return G.age(q) >= 12; }).length;
     if (first.length >= (grown <= 1 ? 1 : grown <= 12 ? 2 : 3) || first.some(function (q) { return q.by === p.id; })) return false;
     if (p.need.food < 18 || p.need.water < 18 || p.need.rest < 12) return false;
     var waited = (G.cal() - Math.min(when.nextIdea, when.nextOwn)) / C.DAY / G.today().passed;

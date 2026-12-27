@@ -251,7 +251,7 @@
   function cue() { return ['when the first leaves are out', 'when the nights are warm', 'when the leaves turn', 'when the water freezes'][G.date().season]; }
   /* Who stands in the sentences: the one who saw it, somebody beside them, somebody old, somebody small. */
   function cast(f, town, more) {
-    var S = G.S, w = Object.assign({}, more), all = S.people.filter(function (p) { return p.town === town.id && p !== f && !p.at; }), q = G.pick(all.filter(function (p) { return G.age(p) >= 14; }).concat([null]).slice(0, Math.max(1, all.length))), l;
+    var S = G.S, w = Object.assign({}, more), all = S.people.filter(function (p) { return p.town === town.id && p !== f && !p.at && !p.guest; }), q = G.pick(all.filter(function (p) { return G.age(p) >= 14; }).concat([null]).slice(0, Math.max(1, all.length))), l;
     w.town = low(town.name); w.num = G.pick(['twelve', 'thirty', 'forty', 'fifty-one', 'sixty', 'a hundred and three']); w.thing = w.thing || hand(); w.red = red(); w.cue = cue();
     w.north = latOf(town) < 0 ? 'south' : 'north'; w.North = G.cap(w.north);
     if (f) { w.f = f.name; about(w, '', f); }

@@ -627,7 +627,7 @@
   var WIDE = ['{w} has grown. There are {x} towns on one side of it now and {y} on the other, and most of them could not say what it is about.', 'It is not a war of two towns anymore. Friends have come, and friends of friends: {x} on one side, {y} on the other. Whoever began it has stopped talking about how.', 'There are {x} towns on one side now and {y} on the other. {w} has become too large for anybody to call it off alone.'];
   function send(c, to, word) {
     var b = K.war.band(c), t, arms; if (b.crew.length < 3) return null; t = G.sendBand(c, to, b.crew, word); if (!t) return null;
-    arms = K.war.equip(c, b.crew); t.arms = arms; b.crew.forEach(function (p) { p.armed = arms[p.id]; }); return t;
+    if (G.muster && G.muster(t, c)) return t; arms = K.war.equip(c, b.crew); t.arms = arms; b.crew.forEach(function (p) { p.armed = arms[p.id]; }); return t;
   }
   function cart(c, o) {                                                      // food, as in a hungry winter
     var n = {}, t, k; ['grain', 'nut', 'fruit', 'bread', 'cheese', 'roast'].forEach(function (f) { var m = Math.floor((c.stock[f] || 0) * 0.25); if (m > 4) n[f] = Math.min(30, m); }); if (!Object.keys(n).length) return null;

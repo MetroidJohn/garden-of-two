@@ -280,6 +280,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (seek(start, best.x, best.y, 1, 1, 1, bd * 1.25 + 2.5, N) >= 0) return best;
     return lookOutward(start) || best;
   };
+  /* Is there any at all, seen and on this side of the water? The same question without asking which is the nearest, and that is what takes the time. */
+  G.anyNode = function (item, x, y) {
+    ready(); label(); var list = byItem[item], start = list ? footing(x, y) : -1, home, i, q; if (start < 0) return false;
+    for (home = region[start], i = 0; i < list.length; i++) { q = list[i]; if (q.have[item] >= 1 && map.seen[q.y * W + q.x] && line(start, q.x, q.y) < 1e9 && touches(q.x, q.y, 1, 1, 1, home)) return true; }
+    return false;
+  };
   function lookOutward(start) {
     var i, j, d, b, c, half, done, g;
     if (!wanted || wanted.length !== N + 1) { wanted = new Int32Array(N + 1); wantedPick = new Int32Array(N + 1); }
@@ -378,6 +384,17 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       s = ((colOf[k] - c.x) * dx + (rowOf[k] - c.y) * dy) / len - walk[k] * 0.12; if (s > top) { top = s; best = k; }
     }
     return best < 0 ? G.entrySpot() : spot(best);
+  };
+  /* Where somebody who comes from outside at (x, y) first sets foot on this land: a spot at the edge from which one can walk to the fire, not far from there, and rather a little farther along the edge
+     than once around the lake. Whoever comes out of a mountain or off a ship begins right where they are. {x, y}, or null. */
+  G.stepIn = function (x, y) {
+    ready();
+    var walk = walkFromCamp(), k, i, j, d, best = -1, top = 1e9, rim = Math.min(x, y, W - 1 - x, H - 1 - y) < 4;
+    for (k = 0; k < N; k++) {
+      if (walk[k] > 260 || (foot[k] && foot[k] !== 4) || wetAt(k) || !(cost[k] > 0)) continue; i = colOf[k]; j = rowOf[k]; if (rim && Math.min(i, j, W - 1 - i, H - 1 - j) > 1) continue;
+      d = Math.sqrt((i - x) * (i - x) + (j - y) * (j - y)); if (d > 42) continue; if (rim) d += walk[k] * 0.45; if (d < top) { top = d; best = k; }
+    }
+    return best < 0 ? null : spot(best);
   };
 
   /* ================================================================ taking and growing back */
@@ -943,17 +960,32 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     L = plan(seed); paint(L); garden(L); crossings(L); hollows(L); tidy(L); joinUp(L); wayRound(L);
     s.map = {
       w: W, h: H, t: L.t, seen: new Uint8Array(N), wear: new Uint8Array(N),
-      camp: L.camp, garden: { x: L.gx, y: L.gy, rx: 11.5, ry: 8.5 }, bridgeSpot: L.bridge, gates: L.gates, fords: L.fords, pool: L.pool, due: []
+      camp: L.camp, garden: { x: L.gx, y: L.gy, rx: 11.5, ry: 8.5 }, bridgeSpot: L.bridge, gates: L.gates, fords: L.fords, pool: L.pool, lay: L.lay, due: []
     };
     s.nodes = L.nodes; s.animals = []; if (!s.builds) s.builds = [];
     G.refreshGrid(); ready();
-    plant(L); complete(L);
+    plant(L); complete(L); if (L.lay.up < 0) turnOver(L);
     L.nodes.sort(function (a, b) { return a.y - b.y || a.x - b.x; }).forEach(function (n) { n.id = G.id(); });
     C.ROUND = !cut; if (cut) W = 0;
     G.refreshGrid(); ready();
     wakeUp(L); populate();
     return s.map;
   };
+
+  /* No two worlds begin in the same valley. Where the mountains stand, how close they come and on how many sides the sea lies, all of it comes from the seed:
+     up 1: to the north, -1: to the south; range 'wall' all along, 'high' and close by, 'corner' on one side only (side 1 east, -1 west), 'two' with a gap in the middle, 'far' away and not to be seen;
+     seas 'both' or 'one', on the side of the woods. js/15-planet.js goes on with it beyond the edge. A world from before has no lay: mountains to the north, two seas. */
+  G.LAYS = ['wall', 'high', 'corner', 'corner', 'two', 'far'];
+  function layOf(seed) { var r = G.seeded(seed * 11 + 5); r(); return { up: r() < 0.5 ? 1 : -1, range: G.LAYS[Math.floor(r() * G.LAYS.length)], side: r() < 0.5 ? 1 : -1, seas: r() < 0.55 ? 'both' : 'one', woods: 1 }; }
+  /* How much of the range stands so many tiles east of the garden, 0 to 1. */
+  G.rangeAt = function (lay, dx) { var v; if (lay.range === 'far') return 0; if (lay.range === 'two') return 1 - Math.exp(-sq(dx / 17)); if (lay.range !== 'corner') return 1; v = G.clamp((dx * lay.side + 24) / 46, 0, 1); return v * v * (3 - 2 * v); };
+  /* The land is always made with its mountains at the top. In every other world all of it is turned over in the end, with everything that stands on it. */
+  function turnOver(L) {
+    var m = S.map, x, y, a, b, t; function over(o) { if (o) o.y = H - 1 - o.y; }
+    for (y = 0; y < H >> 1; y++) for (x = 0; x < W; x++) { a = y * W + x; b = (H - 1 - y) * W + x; t = m.t[a]; m.t[a] = m.t[b]; m.t[b] = t; }
+    L.nodes.forEach(over); over(m.camp); over(m.garden); over(m.pool); (m.fords || []).forEach(over); m.gates.forEach(function (g) { over(g); g.side = g.side === 'n' ? 's' : g.side === 's' ? 'n' : g.side; });
+    m.bridgeSpot.y = H - 2 - m.bridgeSpot.y; L.gy = H - 1 - L.gy;                                   // a bridge is two tiles high
+  }
 
   /* Soft, cloudy randomness: about -0.5 to 0.5, changing slowly over roughly `size` tiles, and meeting itself around the world. */
   function clouds(seed) {
@@ -978,7 +1010,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var r = G.seeded(seed * 7 + 3), L = { r: r, cloud: clouds(seed), t: new Uint8Array(N), nodes: [] };
     function b(lo, hi) { return lo + r() * (hi - lo); }
     L.between = b;
-    L.river = r() < 0.5 ? -1 : 1; L.woods = r() < 0.5 ? -1 : 1; L.warm = r() < 0.5 ? -1 : 1;       // -1 west, 1 east
+    L.lay = layOf(seed); L.river = r() < 0.5 ? -1 : 1; L.woods = L.lay.woods = r() < 0.5 ? -1 : 1; L.warm = r() < 0.5 ? -1 : 1;       // -1 west, 1 east
     L.gx = Math.round(W / 2 - L.river * 2.6 + b(-1.2, 1.2)); L.gy = Math.round(b(38.6, 41.4));
     L.camp = { x: L.gx, y: L.gy + 1 };
     L.riverX = L.gx + L.river * 16;
@@ -1035,7 +1067,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   /* How far down the mountains reach, with valleys cut into them. Beyond woods and meadow the range runs out. */
   function crest(L, x, away) {
-    return L.valleys.reduce(function (h, v) { return h - v[1] * Math.exp(-sq(G.dx(v[0], x) / v[2])); }, 12.4 + L.cloud(x, 1, 18, 11) * 13 - 12 * sq(G.clamp((away - 38) / 20, 0, 1)));
+    var h = L.valleys.reduce(function (h, v) { return h - v[1] * Math.exp(-sq(G.dx(v[0], x) / v[2])); }, 12.4 + L.cloud(x, 1, 18, 11) * 13 - 12 * sq(G.clamp((away - 38) / 20, 0, 1)));
+    if (L.lay.range === 'high') h += 7; return Math.min(h, L.gy - 16) - 34 * (1 - G.rangeAt(L.lay, G.dx(L.gx, x)));
   }
   /* What lies between ice and ice: woods to one side, meadow and then dry steppe to the other, open grass with a few copses in the middle. */
   function plainAt(L, x, y, u) {
@@ -1111,7 +1144,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var b = L.between, i, PLAINS = [T.WOODS, T.MEADOW, T.GRASS], p;
     function some(n, kinds, size, rings, salt) { for (var i = 0; i < n; i++) if ((p = lonely(L, size + 3, kinds))) blob(L, { x: p.x, y: p.y, rx: b(size * 0.7, size * 1.1), ry: b(size * 0.5, size * 0.8) }, rings, salt); }
     some(3, PLAINS, 3, [[0.62, T.DEEP], [1.05, T.SHALLOW]], 141);
-    some(3, [T.WOODS, T.MEADOW], 3.6, [[0.42, T.CLIFF], [1.05, T.GRAVEL]], 151);
+    some(L.lay.range === 'far' ? 5 : 3, [T.WOODS, T.MEADOW], 3.6, [[0.42, T.CLIFF], [1.05, T.GRAVEL]], 151); if (L.lay.range === 'far') some(3, [T.WOODS, T.MEADOW, T.GRASS], 5.4, [[0.55, T.CLIFF], [1.1, T.GRAVEL]], 151);          // no range, but hills of bare rock
     some(1, [T.DRY], 4.4, [[0.42, T.DEEP], [0.7, T.SHALLOW], [1.25, T.GRASS]], 171);
     some(5, [T.DRY], 3.4, [[0.62, T.CLIFF], [1.12, T.GRAVEL]], 151);
     L.isles = [];
@@ -1608,7 +1641,13 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   G.knowsWhere = function (item) { ready(); return (byItem[item] || []).some(function (n) { return map.seen[n.y * W + n.x] === 1; }); };
 
   /* What has to be saved of the land, small. */
-  function squeeze(a) { for (var out = [], i = 0, n; i < a.length; i += n) { for (n = 1; i + n < a.length && a[i + n] === a[i]; ) n++; out.push(a[i].toString(36) + (n > 1 ? '*' + n.toString(36) : '')); } return out.join(' '); }
+  function squeezed(a) { for (var out = [], i = 0, n; i < a.length; i += n) { for (n = 1; i + n < a.length && a[i + n] === a[i]; ) n++; out.push(a[i].toString(36) + (n > 1 ? '*' + n.toString(36) : '')); } return out.join(' '); }
+  /* Most of it is as it was when it was last saved, and then so is what was written down. */
+  var squeezedAs = new WeakMap();
+  function squeeze(a) {
+    var q = squeezedAs.get(a), i = 0; if (q && q.of.length === a.length) { while (i < a.length && a[i] === q.of[i]) i++; if (i === a.length) return q.text; }
+    q = { of: a.slice(), text: squeezed(a) }; squeezedAs.set(a, q); return q.text;
+  }
   function unsqueeze(s, size) { var a = new Uint8Array(size), i = 0; s.split(' ').forEach(function (t) { var q = t.split('*'), v = parseInt(q[0], 36), n = q[1] ? parseInt(q[1], 36) : 1; while (n--) a[i++] = v; }); return a; }
   G.packLand = function () {
     ready();

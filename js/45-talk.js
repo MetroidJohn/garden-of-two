@@ -145,7 +145,7 @@ G.TALK = {};
   function fill(s, slots) {
     s = s.replace(/\{(\w+)\}/g, function (m, k) { return slots[k] === undefined ? '' : slots[k]; }).replace(/\s+([.,?])/g, '$1').replace(/\s+/g, ' ').trim();
     s = s.replace(/\bI (makes|has|was|is|did|does)\b/g, function (m, v) { return 'I ' + { makes: 'make', has: 'have', was: 'was', is: 'am', did: 'did', does: 'do' }[v]; });
-    return s.charAt(0).toUpperCase() + s.slice(1);
+    return s.charAt(0).toUpperCase() + s.slice(1).replace(/([.?] )([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });          // a sentence may begin with a word that was filled in
   }
   G.keepTalk = function (p, q, talk) {
     var S = G.S;

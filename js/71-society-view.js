@@ -211,7 +211,7 @@
   /* The flag of a town as a canvas, or null as long as it has none: nobody sews one before there is cloth. frame 0 to 3, or -1 for the tiny one. */
   var hung = new Map();
   G.flagPicOf = function (t, frame) {
-    var h = hung.get(t.id), now = performance.now(), f;
+    if (!t) return null; var h = hung.get(t.id), now = performance.now(), f;
     if (!h || h.S !== G.S || now - h.at > 1500) { h = { S: G.S, at: now, flag: G.flagOf && (G.knows ? G.knows(t, 'cloth') : G.S.known.cloth) ? G.flagOf(t) : null }; hung.set(t.id, h); }
     f = h.flag; if (!f) return null;
     if (!h.pics) h.pics = [];

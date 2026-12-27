@@ -25,7 +25,7 @@
   function lower(s) { return s.charAt(0).toLowerCase() + s.slice(1); }                     // for sentences that go on in the middle of another one
   function stop(s) { return /[.!?\u201d]$/.test(s) ? s : s + '.'; }
   /* Everybody who has a say in a town. */
-  function grown(t) { return G.S.people.filter(p => p.town === t.id && !p.guest && G.age(p) >= 16); }
+  function grown(t) { return (G.peopleOf ? G.peopleOf(t) : G.S.people.filter(p => p.town === t.id && !p.guest)).filter(p => G.age(p) >= 16); }
   /* Asks the simulation something without touching its dice, so that a world goes on the same whether anybody reads about it or not. */
   const told = {};
   function ask(fn, other) {
@@ -211,8 +211,8 @@
   function party(q, t) {
     const S = G.S, p = q.k === 'house' ? G.person(q.id) : null, s = q.k === 'side' ? one('sides', q.id) : null, f = q.k === 'faith' ? one('faiths', q.id) : null;
     if (s) return { name: s.name, art: emblemArt(s), ink: inks(s)[1], folk: membersOf(s, t), go: () => openSide(s.id), says: endOf(s).text };
-    if (f) return { name: f.name, art: G.icon(f.symbol), ink: 'A', folk: S.people.filter(o => o.faith && o.faith.id === f.id && (!t || o.town === t.id)), go: () => K.openFaith(f.id), says: (f.tenets || [])[0] || '' };
-    if (q.k === 'house') return { name: q.name, art: p ? K.faceArt(p) : G.icon('ui_center'), ink: 'd', folk: p ? S.people.filter(o => (!t || o.town === t.id) && (o.id === p.id || o.id === p.mate || (!p.died && G.related && G.related(o, p)) || (p.kids || []).indexOf(o.id) >= 0)) : [], go: p ? () => K.openPerson(p.id) : null, says: '' };
+    if (f) return { name: f.name, art: G.icon(f.symbol), ink: 'A', folk: S.people.filter(o => o.faith && o.faith.id === f.id && (!t || o.town === t.id && !o.guest)), go: () => K.openFaith(f.id), says: (f.tenets || [])[0] || '' };
+    if (q.k === 'house') return { name: q.name, art: p ? K.faceArt(p) : G.icon('ui_center'), ink: 'd', folk: p ? S.people.filter(o => (!t || o.town === t.id && !o.guest) && (o.id === p.id || o.id === p.mate || (!p.died && G.related && G.related(o, p)) || (p.kids || []).indexOf(o.id) >= 0)) : [], go: p ? () => K.openPerson(p.id) : null, says: '' };
     const h = G.person(q.id), r = t && t.rule, against = q.dir < 0, folk = r && G.approves ? grown(t).filter(o => (against ? o.id !== q.id && G.approves(o, t) < 45 : o.id === q.id || G.approves(o, t) > 55)) : [];
     return { name: q.name, art: against ? signOf('ui_speech', 'ui_question') : h && h.sex ? K.faceArt(h) : r ? ruleArt(r.kind) : G.icon('ui_people'), ink: 'v', folk, go: !against && h && h.sex ? () => K.openPerson(h.id) : t ? () => openTown(t.id, 'today') : null, says: '' };
   }

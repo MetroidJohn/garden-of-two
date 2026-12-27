@@ -18,7 +18,7 @@
      Every law changes how a town lives; does says how, in plain words, and way is how the people there would put it. want: the bother it answers. why: what
      somebody saw. irks: what it costs, and why it may be struck down again one day. not: laws that cannot stand beside it. The effects are where life happens:
      js/20-world.js, js/30-people.js, js/40-mind.js, js/50-sim.js and here, wherever G.law('...') is asked. */
-  function young(t) { return G.S.people.filter(function (p) { return p.town === t.id && G.age(p) < 12; }).length; }
+  function young(t) { return G.S.people.filter(function (p) { return p.town === t.id && !p.guest && G.age(p) < 12; }).length; }
   var LAW = {
     share: { name: 'Nobody goes hungry', text: 'Whoever has food puts some in the common pile, and children eat first.', want: 'food', why: '{p} saw a child look into an empty bowl.', does: 'When food is short, grown people wait until the children have eaten.', way: 'feed the children first' },
     trees: { name: 'A tree for a tree', text: 'Whoever fells one plants one.', want: 'gather', needs: ['stone_axe'], why: '{p} walked an hour to find a tree worth cutting, and remembered when they stood right here.', does: 'Felled trees grow back twice as fast.', way: 'plant a tree for every one they take', irks: 'craft' },

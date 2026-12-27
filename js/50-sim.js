@@ -129,7 +129,7 @@
     p.helped = false;
     for (k in p.bother) p.bother[k] *= 0.9;
     if (a < 10) return;
-    S.people.forEach(function (q) { if (q.sick && q.town === p.town) sick++; if (q.mom === p.id || q.dad === p.id) { var b = G.age(q); if (b > 3 && b < 16) kids++; } });
+    S.people.forEach(function (q) { if (q.sick && q.town === p.town && !q.guest) sick++; if (q.mom === p.id || q.dad === p.id) { var b = G.age(q); if (b > 3 && b < 16) kids++; } });
     G.bother(p, 'learn', 3 + 6 * p.trait.curious + Math.min(6, kids * 2));
     G.bother(p, 'joy', p.need.joy < 60 ? 6 + (60 - p.need.joy) * 0.2 : 2.5 * p.trait.playful + 1);
     G.bother(p, 'health', sick * 7 + (p.health < 60 ? 8 : 0) + 1.5 + p.trait.careful);
@@ -168,7 +168,7 @@
   }
   /* Some things are there to be used up. */
   function usedUp() {
-    var pop = G.folk().length;
+    var pop = G.ownFolk().length;
     [['candle', pop / 16], ['soap', pop / 20], ['coal', G.share() * (G.built('steam_engine').length * 0.6 + G.built('generator').length * (G.built('dam').length ? 0 : 0.8) + G.built('steam_train').length * 0.4)], ['oil', G.share() * G.built('car').length * 0.5]].forEach(function (u) {
       var n = Math.floor(u[1]) + (G.chance(u[1] % 1) ? 1 : 0); if (n && has(u[0])) G.addStock(u[0], -Math.min(n, has(u[0])));
     });
@@ -176,7 +176,7 @@
   /* The last day of autumn: if the stores are full enough, everybody comes to the fire. */
   function harvestFeast(d) {
     var S = G.S, food = 0, id, it;
-    var T = G.hereTown(), pop = G.folk().length;
+    var T = G.hereTown(), pop = G.ownFolk().length;
     if (!(G.harvestIn ? G.harvestIn() : d.season === 2 && G.today().lastOfSeason) || pop < 4 || !G.built('campfire').length) return;
     for (id in S.stock) { it = G.item(id); if (it && it.food) food += it.food * S.stock[id]; }
     if (food < pop * 40) return;
@@ -221,9 +221,11 @@
   function sleepers(b) { return G.folk().filter(function (p) { return p.home === b.id; }); }
   /* Families live together; the best homes fill first. Nobody is moved without a reason. */
   function homes() {
-    var folk = G.folk(), list = homeList().sort(function (a, b) { return restOf(b) - restOf(a); }), done = {};
+    var folk = G.ownFolk(), list = homeList().sort(function (a, b) { return restOf(b) - restOf(a); }), done = {}, kept = {};
     var room = {}; list.forEach(function (b) { room[b.id] = bedsOf(b); });
     folk.forEach(function (p) { if (p.home && !room[p.home] && room[p.home] !== 0) p.home = null; });
+    folk.forEach(function (p) { if (p.bed) delete p.bed; });
+    G.S.people.forEach(function (p) { if (p.bed && room[p.bed] > 0 && (p.at || p.guest)) { room[p.bed]--; kept[p.id] = p.bed; } });          // whoever is on a journey finds their own bed when they come back
     var heads = folk.filter(function (p) { return G.age(p) >= 18; }).sort(function (a, b) { return (b.mate ? 1 : 0) - (a.mate ? 1 : 0) || a.born - b.born; });
     heads.forEach(function (p) {
       if (done[p.id]) return;
@@ -233,11 +235,12 @@
       var need = fam.filter(function (k) { return G.age(k) >= 2; }).length;
       cur = p.home && G.byId(list, p.home);
       for (i = 0; i < list.length; i++) { b = list[i]; if (room[b.id] >= need || (room[b.id] >= Math.min(need, bedsOf(b)) && room[b.id] === bedsOf(b))) { best = b; break; } }
-      if (cur && room[cur.id] >= need && (!best || restOf(best) <= restOf(cur))) best = cur;       // happy where they are
+      if (cur && room[cur.id] >= need && (!best || restOf(best) <= restOf(cur) || kept[p.mate] === cur.id)) best = cur;       // happy where they are, or waiting there for somebody
       if (!best) best = list.filter(function (q) { return room[q.id] > 0; })[0] || null;
       fam.forEach(function (k) { if (best && (room[best.id] > 0 || G.age(k) < 2)) { k.home = best.id; if (G.age(k) >= 2) room[best.id]--; } else k.home = null; done[k.id] = 1; });
     });
     folk.forEach(function (p) { if (done[p.id]) return; var b = list.filter(function (q) { return room[q.id] > 0; })[0]; p.home = b ? b.id : null; if (b) room[b.id]--; });
+    G.folk().forEach(function (p) { if (!p.guest) return; var b = p.home && room[p.home] > 0 ? p : list.filter(function (q) { return room[q.id] > 0; })[0]; p.home = !b ? null : b === p ? p.home : b.id; if (p.home) room[p.home]--; });          // a guest sleeps in a bed nobody else needs, if there is one
     G.homesChanged = false;
   }
   G.takeDown = function (id) {
@@ -251,7 +254,7 @@
 
   /* ------------------------------------------------------------ what the village plans to build again */
   function plans() {
-    var S = G.S, folk = G.folk(), town = G.hereTown(), pop = folk.length, again = S.projects.filter(function (q) { return !q.first && !q.work && !q.small && (q.site || S.tick - Math.max(q.moved || 0, q.since) < C.DAY * 3); }), grown = folk.filter(function (p) { return G.age(p) >= 16; });
+    var S = G.S, folk = G.ownFolk(), town = G.hereTown(), all = G.peopleOf(town), pop = all.length, again = S.projects.filter(function (q) { return !q.first && !q.work && !q.small && (q.site || S.tick - Math.max(q.moved || 0, q.since) < C.DAY * 3); }), grown = folk.filter(function (p) { return G.age(p) >= 16; });
     if (G.homesChanged) homes();
     if (!grown.length || S.projects.length > 7 || again.length >= 1 + (pop > 10 ? 1 : 0) + (pop > 24 ? 1 : 0) + (G.law && G.law('tenth') ? 1 : 0)) return;
     function busy(k) { return S.projects.some(function (q) { return q.what === k; }); }
@@ -262,7 +265,7 @@
       S.projects.push({ id: G.id(), what: k, by: by.id, first: false, since: S.tick, moved: S.tick, have: {}, stage: 'gather', site: null, spark: '', why: why, toward: null });
     }
     /* A roof comes first: the best home they can really put up with what is around them, however plain. What they have heard of elsewhere can wait. */
-    var list = homeList(), beds = 0, best = home(true) || home(false), worst = null, need = folk.filter(function (p) { return G.age(p) >= 1; }).length + folk.filter(function (p) { return p.preg; }).length;
+    var list = homeList(), beds = 0, best = home(true) || home(false), worst = null, need = all.filter(function (p) { return G.age(p) >= 1; }).length + all.filter(function (p) { return p.preg; }).length;
     function home(near) { var b = null; [G.INV, S.custom].forEach(function (all) { for (var k in all) if (all[k].beds && known(k) && (!b || all[k].rest > b.rest) && (!G.someCan || G.someCan(k)) && (!near || G.handy(k))) b = all[k]; }); return b; }
     list.forEach(function (b) { beds += bedsOf(b); if (!worst || restOf(b) < restOf(worst)) worst = b; });
     if (best && beds < need * 0.6 && can(best.id)) { go(best.id, beds ? 'There are more people than beds.' : 'Nobody in ' + town.name.replace(/^The /, 'the ') + ' has a roof yet.'); return; }
@@ -318,7 +321,7 @@
     var S = G.S;
     G.setProjects(S.projects.filter(function (q) {
       var old = S.tick - Math.max(q.moved || q.since, q.since), k;
-      if (!G.person(q.by) || G.person(q.by).died !== undefined) { var heir = G.folk().filter(function (p) { return G.age(p) >= 14; })[0]; if (heir) q.by = heir.id; }
+      if (!G.person(q.by) || G.person(q.by).died !== undefined) { var heir = G.ownFolk().filter(function (p) { return G.age(p) >= 14; })[0]; if (heir) q.by = heir.id; }
       if (q.site || old < C.DAY * (q.first ? 9 : 14)) return true;
       for (k in q.have) G.addStock(G.either(k)[0], q.have[k]);
       if (q.first) { S.shelved[q.what] = S.tick + C.DAY * 10; S.people.forEach(function (p) { if (p.idea === q.id) p.idea = null; }); }
@@ -354,7 +357,7 @@
   function lights() {
     var S = G.S, n = G.built('lamp').length, h;
     if (!known('lantern') && !known('light_bulb')) return;
-    if (n >= Math.min(12, 2 + Math.floor(G.folk().length / 3))) return;
+    if (n >= Math.min(12, 2 + Math.floor(G.ownFolk().length / 3))) return;
     h = homeList(); if (!h.length) return;
     small('lamp', G.pick(h), known('light_bulb') ? 1 : 0);
   }
@@ -381,7 +384,7 @@
   G.roomToGrow = function (p) {
     var back = G.hereTown(), S = G.S, pop, beds, c, r;
     if (p) G.enterTown(G.townOf(p));
-    pop = G.folk().length; beds = homeList().reduce(function (a, b) { return a + bedsOf(b); }, 0); c = G.comfort();
+    pop = G.peopleOf(G.hereTown()).length; beds = homeList().reduce(function (a, b) { return a + bedsOf(b); }, 0); c = G.comfort();
     r = G.clamp((G.roomFor(G.hereTown()) - pop) / 12, 0, 1) * G.clamp((178 - S.people.length) / 36, 0, 1) * (pop <= 4 ? 1 : beds >= pop + 1 ? 1 : beds >= pop - 1 ? 0.55 : 0.2) * (c.food > 50 ? 1 : c.food > 35 ? 0.5 : 0.15);
     G.enterTown(back);
     return r;
@@ -657,7 +660,7 @@
   };
   G.comfort = function () {
     var o = { food: 0, water: 0, rest: 0, warm: 0, company: 0, joy: 0, health: 0 }, n = 0, k;
-    G.folk().forEach(function (p) { if (G.age(p) < 2) return; n++; for (k in o) o[k] += k === 'health' ? p.health : p.need[k]; });
+    G.ownFolk().forEach(function (p) { if (G.age(p) < 2) return; n++; for (k in o) o[k] += k === 'health' ? p.health : p.need[k]; });
     for (k in o) o[k] = n ? Math.round(o[k] / n) : 0;
     return o;
   };
@@ -674,20 +677,52 @@
   };
 
   /* ------------------------------------------------------------ keeping it: one string that holds the whole world */
-  G.pack = function () {
-    var S = G.S, o;
-    if (G.packMinds) G.packMinds();
+  G.pack = function () { var w = G.packing(); while (!w.go(0)); return w.text; };
+  /* The same in small steps, so that nobody has to stop for it: go(until) works until that moment and says whether it is done, then text is there. Nothing may
+     happen in the world in between; whoever uses it lets the clock wait: js/99-main.js. */
+  G.packing = function () {
+    var w = { text: null, tick: G.S.tick, world: G.S, go: function (until) { for (;;) { if (work.next().done) return true; if (until && performance.now() > until) return false; } } }, work = packed(w);
+    return w;
+  };
+  function short(k, v) { return typeof v === 'number' && v % 1 ? Math.round(v * 1000) / 1000 : v; }           // three decimals are enough
+  var LONG = /\.\d{4}|e-/;
+  function* packed(w) {
+    var S = G.S, o, i, out = [];
+    if (G.packMinds) for (i = 0; i < S.people.length; i += 6) { G.packMinds(S.people.slice(i, i + 6)); yield; }
     o = Object.assign({}, S);
     delete o.stock; delete o.projects; delete o.nodes; delete o.animals;             // they belong to the towns
     if (G.startKnowing) { delete o.known; delete o.shelved; delete o.nextIdea; delete o.nextOwn; }
-    o.towns = S.towns.map(function (t) {
-      var q = Object.assign({}, t); G.enterTown(t); q.land = G.packLand(); delete q.nodes;
+    o.towns = [];
+    for (i = 0; i < S.towns.length; i++) {
+      var t = S.towns[i], q = Object.assign({}, t); G.enterTown(t); q.land = G.packLand(); delete q.nodes;
       q.map = Object.assign({}, t.map, { camp: t.camp }); ['t', 'seen', 'wear'].forEach(function (k) { delete q.map[k]; });
-      return q;
-    });
-    G.enterTown(G.town(G.focus)); delete o.map; o.v = 2; o.focus = G.focus;
-    return JSON.stringify(o, function (k, v) { return typeof v === 'number' && v % 1 ? Math.round(v * 1000) / 1000 : v; });
-  };
+      o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
+    }
+    delete o.map; o.v = 2; o.focus = G.focus;
+    yield* write(o, 3, out); w.text = out.join('');
+  }
+  /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
+  function* write(v, deep, out) {
+    var k, n = 0, long = false, s;
+    if (Array.isArray(v)) {
+      out.push('[');
+      for (k = 0; k < v.length; k++) {
+        if (k) out.push(',');
+        if (deep > 2 && v[k] && typeof v[k] === 'object') { yield* write(v[k], deep - 1, out); continue; }
+        s = long ? undefined : JSON.stringify(v[k]); if (long || (s && LONG.test(s))) { long = true; s = JSON.stringify(v[k], short); }
+        out.push(s === undefined ? 'null' : s); if ((k & 7) === 7 || s && s.length > 2000) yield;
+      }
+      out.push(']'); return;
+    }
+    out.push('{');
+    for (k in v) if (Object.prototype.hasOwnProperty.call(v, k)) {
+      if (v[k] === undefined || typeof v[k] === 'function') continue;
+      out.push((n++ ? ',' : '') + JSON.stringify(k) + ':');
+      if (deep > 1 && v[k] && typeof v[k] === 'object' && (Array.isArray(v[k]) || k === 'land' || deep > 3)) yield* write(v[k], k === 'towns' ? 3 : deep - 1, out);
+      else { s = JSON.stringify(v[k]); out.push(LONG.test(s) ? JSON.stringify(v[k], short) : s); yield; }
+    }
+    out.push('}');
+  }
   /* A world from the time when a year had 8 days. All it has lived keeps its dates and ages. What was set for a day to come is written on the calendar now. */
   function adopt(o) {
     var later = function (q, k) { if (q && q[k]) q[k] = G.cal(q[k]); };

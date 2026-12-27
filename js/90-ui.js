@@ -365,7 +365,7 @@
   /* ================================================================ towns and ships: none of this shows while there is only the garden */
 
   function towns() { return G.S.towns || []; }
-  function ships() { return (G.S.trips || []).filter(q => q.st !== 'gather'); }
+  function ships() { return (G.S.trips || []).filter(q => q.st !== 'gather' && !q.inn); }
   function manyTowns() { return towns().length > 1; }
   /* How long a year takes just now, measured and not promised. */
   function tellPace() {
@@ -379,7 +379,17 @@
   /* What somebody on a journey is doing: "At sea, on the way to Goldmead". */
   function onTheWay(q) { const say = shipDoing(q).replace(/\.$/, ''); return !say ? 'On a journey' : q.k !== 'walk' && !q.camp && (q.st === 'out' || q.st === 'back') ? 'At sea, ' + lower(say) : say; }
   function shipOf(p) { return ships().find(q => q.st !== 'docked' && (q.crew || []).indexOf(p.id) >= 0) || null; }
-  function folkOf(t) { return G.S.people.filter(p => !shipOf(p) && (townOf(p) || {}).id === t.id); }
+  function atHome(t) { return G.S.people.filter(p => !shipOf(p) && (townOf(p) || {}).id === t.id); }
+  /* Everybody who belongs to a town, also those who are away for a while. Nobody who is only a guest there, or worse. */
+  function folkOf(t) { return G.peopleOf ? G.peopleOf(t) : atHome(t); }
+  function headCount(t) { const n = folkOf(t).length, away = n - atHome(t).length; return plural(n, 'person', 'people') + (away > 0 ? ', ' + away + ' of them away' : ''); }
+  /* Those who are in a town right now without living there, one list for every party: a heading that says where they are from and what they are there as. */
+  function visitors(t) {
+    return ships().filter(q => (q.st === 'stay' || q.st === 'pack') && (q.crew || []).length && q.home !== t.id).map(q => {
+      const who = q.crew.map(id => G.byId(G.S.people, id)).filter(p => p && !p.at && p.town === t.id), from = towns().find(o => o.id === q.home), foe = who.some(p => G.isFoe && G.isFoe(p));
+      return { id: 'v' + q.id, trip: q.id, who, title: 'From ' + (from ? inText(from.name) : 'somewhere else') + (foe ? ', and not as guests' : q.why === 'war' && q.word && q.word.k === 'guard' ? ', to stand beside them' : ', as ' + (who.length === 1 ? 'a guest' : 'guests')) };
+    }).filter(g => g.who.length);
+  }
   function inText(words) { return String(words).replace(/^The /, 'the '); }
   function sign(id, other) { return G.art.icons[id] ? id : other; }
   const TOWN = () => sign('ui_town', 'ui_center'), ANCHOR = () => sign('ui_anchor', 'ui_traveler'), LAND = () => sign('ui_land', 'ui_star');
@@ -1051,18 +1061,18 @@
       v.heading = plural(S.people.length, 'person', 'people');
       if (c) NEEDS.forEach((n, i) => sum[i].set(c[n[0]] || 0));
       const lost = S.people.filter(stuck), away = ships().filter(q => q.st !== 'docked' && (q.crew || []).length), here = townInView();
-      const now = [lost.map(p => p.id), S.people.map(p => p.id + ':' + (p.mate || '') + ':' + (p.town || '')), S.gone.length, towns().map(t => t.id + t.name), here && here.id, away.map(q => q.id + ':' + q.crew.join(' '))].join('|');
+      const now = [lost.map(p => p.id), S.people.map(p => p.id + ':' + (p.mate || '') + ':' + (p.town || '') + (p.guest || '')), S.gone.length, towns().map(t => t.id + t.name), here && here.id, away.map(q => q.id + ':' + q.crew.join(' '))].join('|');
       if (all || now !== shape) {
         shape = now;
         const calm1 = people => families(people).map(f => ({ id: f.id, who: f.who.filter(p => lost.indexOf(p) < 0) })).filter(f => f.who.length);
         let list = lost.length ? [{ id: 'stuck', who: lost, title: 'Stuck, and thinking hard' }] : [];
-        if (manyTowns() || (here && here.rule)) towns().slice().sort((a, b) => (b === here) - (a === here)).forEach(t => { list = list.concat({ id: 't' + t.id, who: [], town: t }, calm1(folkOf(t))); });
+        if (manyTowns() || (here && here.rule)) towns().slice().sort((a, b) => (b === here) - (a === here)).forEach(t => { list = list.concat({ id: 't' + t.id, who: [], town: t }, calm1(atHome(t)), visitors(t).map(g => Object.assign(g, { who: g.who.filter(p => lost.indexOf(p) < 0) }))); });
         else list = list.concat(calm1(S.people.filter(p => !shipOf(p))));
-        away.forEach(q => list.push({ id: 's' + q.id, who: q.crew.map(id => G.byId(S.people, id)).filter(p => p && lost.indexOf(p) < 0), title: shipName(q), ship: q }));
+        away.filter(q => !list.some(g => g.trip === q.id && g.who.length === q.crew.length)).forEach(q => list.push({ id: 's' + q.id, who: q.crew.map(id => G.byId(S.people, id)).filter(p => p && lost.indexOf(p) < 0), title: shipName(q), ship: q }));
         steady(v.node, () => {
           keep(box, list, f => f.id, f => f.town ? el('section', 'town-row', button('person', () => openTown(f.town.id), el('span', 'sign-box', icon(TOWN(), 2)), el('b', 'big-name', f.town.name), el('span', 'dim')))
             : el('section', 'family' + (f.id === 'stuck' ? ' lost' : ''), f.title ? el('h3', '', f.title) : null, el('ul', '')),
-            (s, f) => { if (f.town) { paint(s.querySelector('canvas'), (UI.flagOf && UI.flagOf(f.town)) || G.icon(TOWN()), 2); return put(s.firstChild.lastChild, plural(folkOf(f.town).length, 'person', 'people')); } mark(s, 'alone', f.who.length < 2); keep(s.lastChild, f.who, p => p.id, personRow, (li, p) => { mark(li, 'pair', f.who.some(q => q.mate === p.id)); mark(li, 'young', f.who.some(q => q.id === p.mom || q.id === p.dad)); }); });
+            (s, f) => { if (f.town) { paint(s.querySelector('canvas'), (UI.flagOf && UI.flagOf(f.town)) || G.icon(TOWN()), 2); return put(s.firstChild.lastChild, headCount(f.town)); } mark(s, 'alone', f.who.length < 2); keep(s.lastChild, f.who, p => p.id, personRow, (li, p) => { mark(li, 'pair', f.who.some(q => q.mate === p.id)); mark(li, 'young', f.who.some(q => q.id === p.mom || q.id === p.dad)); }); });
           show(goneHead, S.gone.length > 0);
           keep(gone, S.gone.slice().sort((a, b) => b.died - a.died), p => p.id, p => attr(el('li', '', button('late', () => openPerson(p.id), face(p, 1), el('span', '', el('b', '', p.name), ', ' + years(p)))), 'data-row', p.id));
         });
@@ -1291,7 +1301,10 @@
   function openTown(id, page) { if (UI.town) UI.town(id, page); }
   /* To where a war band is: on its way, or in the town it fights over. */
   function lookAt(trip) {
-    if (!trip) return; const t = towns().find(q => q.id === trip.to), o = t && G.P.originOf(t.id);
+    if (!trip) return; const t = towns().find(q => q.id === trip.to), o = t && G.P.originOf(t.id), on = trip.why === 'war' && (trip.crew || []).map(id => G.byId(G.S.people, id)).filter(p => p && !p.at);
+    if (on && on.length && G.view.flyTo && !(trip.fight && !trip.fight.step && !trip.fight.over)) {          // there they are, on foot in one town or the other: at the stores, on the way in, on the way out
+      const p = on[on.length >> 1], q = G.P.originOf(p.town); if (G.focusTown) G.focusTown(p.town); if (panel.follow) follow(null); G.view.flyTo(q.x + p.x, q.y + p.y); return;
+    }
     if (trip.st === 'stay' && t) { if (G.focusTown) G.focusTown(t.id); if (panel.follow) follow(null); if (G.view.flyTo) G.view.flyTo(o.x + trip.exit.x + 0.5 + (t.camp.x - trip.exit.x) * 0.3, o.y + trip.exit.y + 0.5 + (t.camp.y - trip.exit.y) * 0.3); } else if (G.byId(ships(), trip.id)) openShip(trip.id);
   }
 
@@ -1580,15 +1593,20 @@
       keep(past, g.past, q => q.until + q.words, q => el('li', '', q.text)); show(past, g.past.length > 0); show(before, g.past.length > 0);
     }) };
   }
+  /* A child is on the way: whose, and how long it will still take. Told in weeks and months, as people do. */
+  function childLine(p) {
+    if (!p.preg) return ''; const days = Math.max(0, (p.preg.due - G.cal()) / G.C.DAY), dad = G.person(p.preg.dad), n = days < 14 ? Math.round(days) : days < 63 ? Math.round(days / 7) : Math.round(days / 30.4);
+    return 'Expecting a child' + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? 'It can be any moment now.' : 'It is due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
+  }
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);
-    const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
+    const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), child = attr(el('p', 'child-line'), 'role', 'note'), childText = el('span'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
     const idea = el('section', 'part idea-now'), health = row('Health', icon('ui_health', 2)), needs = NEEDS.map(n => row(n[1], icon(n[2], 2))), bothers = el('ul', 'bothers'), bothersHead = el('h3', '', 'What wears on ' + w.them);
     const wish = wishPart(p), lives = goalPart(p);
     const traits = Object.keys(TRAIT).map(k => ({ k, r: row(TRAIT[k]) })), skills = el('div', 'bars'), skillsNone = el('p', 'dim', 'Too young to be good at anything but growing.'), best = el('p', 'dim');
     const worn = el('div', 'tiles worn'), home = el('div', 'home'), life = el('p', ''), belief = el('p', 'belief'), talkPart = part('Last talk'), heads = el('ul', 'minds'), headsPart = part('Thoughts', heads, button('quiet-key', () => { openTab('story'); tabView('story').go('thoughts', p.id); }, 'All of ' + w.her + ' thoughts')), close = tiles([], 'small'), closePart = part('Close to', close), family = el('div'), made = el('div');
     v.node = scroller('card person-card',
-      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
+      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), child, act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
       part('How ' + p.name + ' is', health.node, el('div', 'needs', needs.map(n => n.node)), bothersHead, bothers),
       mind.node, right ? right.node : null,
       part('Character', el('div', 'bars', traits.map(t => t.r.node))),
@@ -1596,6 +1614,7 @@
       part('Wearing', worn),
       part('Life', home, life, belief),
       family, closePart, made, headsPart);
+    add(child, [icon('ui_baby', 2), childText]); show(child, !!p.preg); put(childText, childLine(p));
     const lookUp = button('quiet-key look-up', () => G.view.skyView(true, { beside: p.id }), icon('ui_star', 2), 'Look up with ' + w.them); act.after(show(lookUp, false));
 
     const work = UI.jobPart ? UI.jobPart(p) : null; if (work) dream.node.after(work.node);              // what they do, for whom, and what they get for it: js/92-trades-ui.js
@@ -1604,7 +1623,7 @@
       if (work) work.tell(); if (gear) gear.tell();
       paint(portrait, faceArt(p), 5);
       put(sub, about(p));
-      put(mood, [G.feeling ? G.feeling(p) : '', p.preg ? 'Expecting a child' : ''].filter(Boolean).join('. '));
+      put(mood, G.feeling ? G.feeling(p) : ''); put(childText, childLine(p)); show(child, !!p.preg);
       health.set(p.health, true);
       NEEDS.forEach((n, i) => needs[i].set(p.need[n[0]], true));
       const b = (G.bothers ? G.bothers(p) : []).slice(0, 2);
@@ -1744,7 +1763,7 @@
         work.set(b.done || 0); put(why, pr ? pr.why : '');
         if (pr) tellParts(parts, G.progress(pr));
       }
-      const who = G.S.people.filter(p => p.home === b.id);
+      const who = G.S.people.filter(p => p.home === b.id && !p.guest);
       show(home.parentNode, who.length > 0);
       keep(home, who, p => p.id, p => faceTile(p));
     };
@@ -1868,9 +1887,19 @@
   }
   function installKey() {
     const s = G.claude && G.claude.state ? G.claude.state.install : 'none';
-    if (s === 'available') return button('plain', () => G.claude.install(), icon('ui_download', 1), 'Install on this computer');
+    if (s === 'available') return button('plain', () => Promise.resolve(G.claude.install()).then(tellInstall), icon('ui_download', 1), 'Install on this computer');
     if (s === 'installed') return button('plain', () => G.claude.openApp(), icon('ui_center', 1), 'Open the desktop app');
     return null;
+  }
+  /* Where the installed game is to be found, or why there is none: nobody looks for what nobody has told them about. */
+  const WHERE = /Win/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d on your desktop, or in the Start menu under Claude Apps.' : /Mac/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d among your apps.' : 'Look for \u201cGarden of two\u201d among your programs.';
+  let installSaid = '', installLines = [];
+  function tellInstall(s) {
+    installSaid = s === 'installed' ? 'It is installed. ' + WHERE : s === 'failed' || s === 'unavailable' ? 'That did not work. In the Claude desktop app, open the page of this game and choose Install as app in its menu.' : '';
+    installLines = installLines.filter(p => p.isConnected); installLines.forEach(p => { put(p, installSaid); show(p, !!installSaid); });
+  }
+  function installLine() {
+    const p = attr(el('p', 'dim'), 'role', 'status'), s = G.claude && G.claude.state ? G.claude.state.install : 'none', t = s === 'installed' ? 'It is installed. ' + WHERE : installSaid; put(p, t); show(p, !!t); installLines.push(p); return p;
   }
   const sound = {
     on() { const s = G.sound; return s.enabled ? s.enabled() : s.on !== undefined && typeof s.on !== 'function' ? !!s.on : true; },
@@ -1882,20 +1911,21 @@
     if (ui.querySelector('dialog')) return;
     const out = attr(el('p', 'dim'), 'role', 'status'), said = el('p', 'dim');
     const bytes = G.game.bytes ? sizeText(G.game.bytes()) : '', saved = G.game.savedAt ? agoText(G.game.savedAt) : '';
+    const seeds = G.S && G.S.seed ? el('p', 'dim', 'Its seed is ' + (G.S.seedName ? '\u201c' + G.S.seedName + '\u201d (' + G.S.seed + ')' : G.S.seed) + '. Whoever begins with the same one gets the same land.') : null;
     const world = 'Your world: ' + ([bytes, saved].filter(Boolean).join(', ') || 'it saves itself as you play') + '.' + (G.claude && G.claude.state && G.claude.state.cloud === 'error' ? ' Your Claude account could not be reached, so it is kept on this computer only.' : '');
     const install = installKey(), close = named(button('strip-key shut', () => d.close(), pic(G.icon('ui_close'), 1)), 'Close');
     const d = dialog('menu', [
       el('div', 'strip', el('h2', 'title', 'Menu'), el('span', 'grip'), close),
       el('div', 'scroll',
-        el('section', 'part', el('p', '', world), el('div', 'choices-row',
+        el('section', 'part', el('p', '', world), seeds, el('div', 'choices-row',
           button('plain', () => saveCopy(out), icon('ui_save', 1), 'Save a copy'),
           button('plain', () => ask('Open a copy?', 'The copy takes the place of the world you are in now.', [{ word: 'Choose a file', main: true, act: () => openCopy(out) }, { word: 'Save this one first', stay: true, act: () => saveCopy(out) }]), icon('ui_box', 1), 'Open a copy'),
-          button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), out),
+          button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
         el('section', 'part', G.sound ? toggle('Sound', '', sound.on, sound.set).node : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
-        el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is the version of ' + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
+        el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is ' + (G.UPDATE ? 'update ' + G.UPDATE + ', from ' : 'the version of ') + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
     if (hasClaude()) { said._tell = () => { put(said, claudeText()); show(said, !!claudeText()); }; said._tell(); menuTell = said._tell; }
   }
   let menuTell = null;
@@ -1983,10 +2013,14 @@
     if (has) {
       const go = button('main big-key', () => G.game.resume(), 'Continue');
       swap(title.box, line, el('div', 'go', go, el('p', 'summary', summaryText(has))), c && c.cloud === 'error' ? el('p', 'dim', 'Your Claude account could not be reached. This is the copy kept on this computer.') : null,
-        el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), extra);
+        el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), installLine(), extra);
     } else {
       const n = twoNames(), her = nameBox('f', 'Her name', n.her), him = nameBox('m', 'His name', n.him), wrong = attr(el('p', 'wrong'), 'role', 'alert');
-      const form = el('form', '', el('div', 'names', her.node, him.node), wrong, button('main big-key', () => {}, 'Begin'));
+      const world = el('input'), roll = text => { G.game.suggested = { her: her.input.value.trim() || n.her, him: him.input.value.trim() || n.him }; const s = G.game.reseed(text); if (s) { title.state = ''; tellTitle(); } };
+      world.type = 'text'; world.id = 'world-seed'; world.maxLength = 24; world.autocomplete = 'off'; world.spellcheck = false; world.value = G.S ? G.S.seedName || G.S.seed || '' : ''; world.addEventListener('focus', () => world.select());
+      world.addEventListener('change', () => roll(world.value)); world.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); roll(world.value); } });
+      const seeds = el('div', 'seed-row', el('label', 'name-box', el('span', '', el('span', 'dim', 'Their world: a number, or any word'), world)), button('plain', () => roll(), icon('ui_star', 1), 'Another world'));
+      const form = el('form', '', el('div', 'names', her.node, him.node), seeds, wrong, button('main big-key', () => {}, 'Begin'));
       form.lastChild.type = 'submit';
       form.addEventListener('submit', e => {
         e.preventDefault();
@@ -1995,7 +2029,7 @@
         G.game.start({ her: a, him: b });
         note(touch.matches ? 'Drag to look around, pinch to come closer, and tap anybody to meet them.' : 'Drag to look around, scroll to come closer, and click anybody to meet them.', { pic: 'ui_center', ms: 12000 });
       });
-      swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey());
+      swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey(), installLine());
     }
   }
 
@@ -2117,9 +2151,12 @@
     G.on('law', e => { stale(); if (playing() && (e.own || e.gone)) note(told('law', 'A town has changed its laws.'), { pic: e.gone ? 'ui_scroll' : 'ui_idea', gold: !e.gone, ms: 9000, act: () => openTown(e.town.id) }); });
     G.on('faith', e => { if (playing()) note(told('faith', 'Something new is believed here: ' + e.faith.name + '.'), { pic: e.faith.symbol, gold: true, ms: 11000, act: () => openFaith(e.faith.id) }); });
     G.on('war', e => {
-      stale(); if (!playing() || e.what === 'home' || e.what === 'switch') return;
+      stale(); if (!playing() || e.what === 'home' || e.what === 'switch' || (e.what === 'muster' && e.friend)) return;
       const w = e.what, war = 'ui_war';
-      if (w === 'march') note(told('war', 'A town sends people to fight.'), { pic: war, ms: 8000, act: () => lookAt(e.trip) });
+      if (w === 'muster') note('In ' + inText(G.town(e.trip.home).name) + ' people are taking their weapons down from the wall, to march on ' + inText(G.town(e.trip.to).name) + '.', { pic: war, ms: 10000, act: () => lookAt(e.trip) });
+      else if (w === 'seen') note(e.trip.fight && !e.trip.fight.below ? told('war', 'Somebody is coming.') : 'There are strangers in ' + inText(G.town(e.trip.to).name) + '.', { pic: war, ms: 10000, act: () => lookAt(e.trip) });
+      else if ((w === 'march' && e.trip.off) || (w === 'fight' && e.trip.fight && e.trip.fight.seen)) return;          // that has just been said
+      else if (w === 'march') note(told('war', 'A town sends people to fight.'), { pic: war, ms: 8000, act: () => lookAt(e.trip) });
       else if (w === 'fight') note('There is fighting at ' + inText(G.town(e.trip.to).name) + '.', { pic: war, ms: 9000, act: () => lookAt(e.trip) });
       else if (w === 'peace' || w === 'free') note(told('peace', 'The war is over.'), { pic: 'ui_peace', gold: true, ms: 11000, act: () => openTown(e.tie.a) });
       else note(told('war', 'War.'), { pic: war, ms: 10000, act: () => openTown(e.by ? e.by.id : e.trip ? e.trip.to : e.tie.a) });

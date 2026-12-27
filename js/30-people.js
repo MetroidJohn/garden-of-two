@@ -810,7 +810,7 @@
     return true;
   }
   /* Everybody at home in the town that is being looked at. */
-  function here() { return G.folk ? G.folk() : G.S.people; }
+  function here() { return G.ownFolk ? G.ownFolk() : G.folk ? G.folk() : G.S.people; }
   /* Grown people, or almost, who have nobody here they could love, oldest first. */
   function lonely(from) {
     var S = G.S, singles = here().filter(function (p) { return G.age(p) >= ADULT - 1 && single(p); }), grown = singles.filter(function (p) { return G.age(p) >= ADULT; });

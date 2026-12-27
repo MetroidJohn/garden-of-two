@@ -21,7 +21,7 @@
     to('big', l && l.wet ? 1 : 0); to('dry', l && l.dry ? 1 : 0, slow); to('jungle', l && l.zone === 'equator' ? 1 : 0);
     return k;
   }
-  V.air = { state: air, read: read };
+  V.air = { state: air, read: read, ahead: function (end) { return !!makeBanks(end); } };
 
   /* ================================================================ things that fall and fly
      The same trick as in js/70-view.js: a sheet as large as the window that repeats and moves with the land. */
@@ -45,15 +45,22 @@
 
   /* ================================================================ fog
      Two pieces of bank, larger than one would notice, with edges that come apart into a chequerboard like all soft things here. */
-  var banks = null;
-  function makeBanks() {
-    return [[0.44, 5], [0.4, 9]].map(function (q) {
-      var w = 320, h = 176, c = paper(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = new Uint32Array(im.data.buffer), x, y, v, u, o = 0, ink = [0xfff3f7ec, 0xffe4ebdc].map(function (n) { return n >>> 0; }), a = Math.PI * 2;
-      function soft(x, y, f, s) { var p = x / w * a, r = f * 0.9; return G.P.soft(Math.cos(p) * r + 20, Math.sin(p) * r + 20, y / h * f * 2.6 + 7, s); }
-      function lump(x, y) { var k = y / h; return (soft(x, y, 2.2, q[1]) * 0.6 + soft(x, y, 5.5, q[1] + 1) * 0.4) * (1 - k) + (soft(x, y - h, 2.2, q[1]) * 0.6 + soft(x, y - h, 5.5, q[1] + 1) * 0.4) * k; }     // closes up at the top and bottom
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++, o++) { v = lump(x, y) + 0.05 * Math.sin(y / h * a * 3); u = (x + y) & 1; d[o] = v > q[0] + 0.1 ? ink[0] : v > q[0] + 0.05 ? (u ? ink[0] : ink[1]) : v > q[0] ? (u ? ink[1] : 0) : v > q[0] - 0.035 ? (x & 1 && y & 1 ? ink[1] : 0) : 0; }
-      g.putImageData(im, 0, 0); return c;
-    });
+  var banks = null, half = null;
+  function makeBanks(end) {                                                  // row by row until the time is up; js/70-view.js has it done in a spare moment, before the first fog
+    if (banks) return banks;
+    if (!half) half = { list: [[0.44, 5], [0.4, 9]], done: [], y: 0 };
+    while (half.done.length < half.list.length) {
+      var q = half.list[half.done.length], w = 320, h = 176, x, y, v, u, o, ink = [0xfff3f7ec, 0xffe4ebdc], a = Math.PI * 2;
+      if (!half.y) { half.c = paper(w, h); half.g = half.c.getContext('2d'); half.im = half.g.createImageData(w, h); half.d = new Uint32Array(half.im.data.buffer); }
+      for (; half.y < h; half.y++) {
+        if (end && performance.now() > end) return null;
+        for (y = half.y, o = y * w, x = 0; x < w; x++, o++) { v = lump(x, y) + 0.05 * Math.sin(y / h * a * 3); u = (x + y) & 1; half.d[o] = v > q[0] + 0.1 ? ink[0] : v > q[0] + 0.05 ? (u ? ink[0] : ink[1]) : v > q[0] ? (u ? ink[1] : 0) : v > q[0] - 0.035 ? (x & 1 && y & 1 ? ink[1] : 0) : 0; }
+      }
+      half.g.putImageData(half.im, 0, 0); half.done.push(half.c); half.y = 0;
+    }
+    function soft(x, y, f, s) { var p = x / w * a, r = f * 0.9; return G.P.soft(Math.cos(p) * r + 20, Math.sin(p) * r + 20, y / h * f * 2.6 + 7, s); }
+    function lump(x, y) { var k = y / h; return (soft(x, y, 2.2, q[1]) * 0.6 + soft(x, y, 5.5, q[1] + 1) * 0.4) * (1 - k) + (soft(x, y - h, 2.2, q[1]) * 0.6 + soft(x, y - h, 5.5, q[1] + 1) * 0.4) * k; }     // closes up at the top and bottom
+    banks = half.done; half = null; return banks;
   }
   function drawFog(k, speed, thick) {
     var n, b, w, h, x, y, x0, y0, life = K.clock.life / 1000; if (!banks) banks = makeBanks();

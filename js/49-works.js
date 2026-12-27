@@ -169,7 +169,7 @@
   var OUTSIDE = 'field pen memorial bridge harbor ship sailboat canoe fish_trap lighthouse lamp pole airplane rocket wind_turbine solar_panel steam_train balloon car standing_stones water_channel palisade watchtower cannon windmill sapling milestone torch_post steps'.split(' ').reduce(function (m, k) { m[k] = 1; return m; }, {});
   function belongs(b) { var k = b.k === 'site' ? b.what : b.k, q = PART[k]; return !OUTSIDE[k] && !b.doomed && !(q && (q.wall || q.gate)) && !!(k === 'stock' || k === 'campfire' || G.item(k)); }
   function boxOf(t, big) {
-    var c = t.camp, g = t.map.garden, hedge = t === G.S.towns[0] && g, R = hedge ? { x0: g.x - Math.ceil(g.rx) - 3, x1: g.x + Math.ceil(g.rx) + 3, y0: g.y - Math.ceil(g.ry) - 3, y1: g.y + Math.ceil(g.ry) + 3 } : { x0: c.x - 9, x1: c.x + 9, y0: c.y - 7, y1: c.y + 7 }, pop = G.folk().length + (big ? 14 : 0), W = Math.min(68, 35 + pop * 0.76), H = Math.min(46, 26 + pop * 0.46), rest = builtHere().filter(belongs), kept = [], i, b, n, go = true, d;
+    var c = t.camp, g = t.map.garden, hedge = t === G.S.towns[0] && g, R = hedge ? { x0: g.x - Math.ceil(g.rx) - 3, x1: g.x + Math.ceil(g.rx) + 3, y0: g.y - Math.ceil(g.ry) - 3, y1: g.y + Math.ceil(g.ry) + 3 } : { x0: c.x - 9, x1: c.x + 9, y0: c.y - 7, y1: c.y + 7 }, pop = G.ownFolk().length + (big ? 14 : 0), W = Math.min(68, 35 + pop * 0.76), H = Math.min(46, 26 + pop * 0.46), rest = builtHere().filter(belongs), kept = [], i, b, n, go = true, d;
     function away(b) { return Math.max(R.x0 + 2 - b.x - b.w + 1, b.x - R.x1 + 2, (R.y0 + 3 - b.y - b.h + 1) * 1.2, (b.y - R.y1 + 2) * 1.2, 0); }
     while (go) {                                                             // the nearest first, as long as they are neighbors
       go = false; rest.sort(function (p, q) { return away(p) - away(q); });
@@ -325,7 +325,7 @@
     statue: function (w, way) { var s = plot(w, [[1, 1]], 'statue'); return s ? [piece('figure_' + way.m, s.x, s.y, { floor: 0, floors: 3 })] : []; },
     /* One bay after the other, so that it can be used before it is finished. */
     hall: function (w, way) {
-      var pop = G.folk().length, s = plot(w, w.big > 0 || pop > 24 ? [[8, 3], [6, 3], [4, 3]] : [[6, 3], [4, 3]], 'hall'), out = [], i, n; if (!s) return out;
+      var pop = G.ownFolk().length, s = plot(w, w.big > 0 || pop > 24 ? [[8, 3], [6, 3], [4, 3]] : [[6, 3], [4, 3]], 'hall'), out = [], i, n; if (!s) return out;
       for (i = 0, n = s.w / 2; i < n; i++) out.push(piece('hall_' + way.m, s.x + i * 2, s.y, { state: i === 0 ? 0 : i === n - 1 ? 2 : 1 })); return out;
     },
     steps: function (w) { return shore(w.big > 0 ? 4 : w.big < 0 ? 1 : 3); },
@@ -739,7 +739,7 @@
   function years(n) { return G.inYears(n); }
   /* Is there anything to spare for this? Food comes first. */
   function hard(t) {
-    var n = 0, k, it, c = G.comfort(), pop = G.folk().length; for (k in t.stock) { it = G.item(k); if (it && it.food) n += it.food * t.stock[k]; }
+    var n = 0, k, it, c = G.comfort(), pop = G.ownFolk().length; for (k in t.stock) { it = G.item(k); if (it && it.food) n += it.food * t.stock[k]; }
     return pop < 2 || c.food < 52 || n < pop * (G.date().season === 3 ? 34 : 46);
   }
   /* How much is being built already. A town can carry one great thing at a time, and something small beside it. */
@@ -748,7 +748,7 @@
   function grown() { return G.folk().filter(function (p) { return G.age(p) >= 16 && !p.guest; }); }
 
   function ripen(w, t, p) {
-    var d = G.today().passed, share = G.share() * (w.note === 'queue' ? 0.3 : w.note === 'idea' || w.note === 'knowledge' ? 0.5 : 1), way = wayOf(w.k), q, pop = G.folk().length, bad = hard(t), it;          // whoever has to wait for others is patient
+    var d = G.today().passed, share = G.share() * (w.note === 'queue' ? 0.3 : w.note === 'idea' || w.note === 'knowledge' ? 0.5 : 1), way = wayOf(w.k), q, pop = G.ownFolk().length, bad = hard(t), it;          // whoever has to wait for others is patient
     w.note = ''; if (p.at) { w.note = 'away'; return; }
     w.want = G.clamp(w.want - 1.6 * share - (bad ? 2.5 * share : 0) + (p.need.joy > 70 ? 0.8 * share : 0), 0, 100);
     if (G.age(p) < 16) { w.note = 'young'; w.want = Math.max(w.want, 30); return; }

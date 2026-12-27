@@ -35,6 +35,8 @@ This file is the contract between the parts. Shapes and names below are fixed; e
 - js/35-brain.js: a second small network for living with others: `G.standsBehind(p, o)`, `G.wouldFight(p, o)`, `G.wouldMakeUp(p, o)` (0..1), o = {it: ideals of the thing or the other person -1..1, want, irk, by: person, keep, heat: 0..100,
   kin}; `G.lookBack(p, o, 'law' | 'fight' | 'amend', words, {who, won})` remembers a moment so that they learn from how it turned out; `G.learnedOf(p)`.
 - js/49-war.js: wars between towns; a war band is a trip with `fight` = {since, until, a: [ids], d: [ids], hp, arms, dead, walls, tower, guns, over, won}; `G.warAct`, `G.clash`, `G.fightTick`, `G.fightIn(t)`.
+- js/49-warpath.js: what one sees of a war while days are lived one by one: weapons taken out of the stores one at a time, in over the edge in a row (`trip.tail`), who sees them first (`fight.step`, `seen`, `told`), and all of it back again
+  (`trip.inn`). Who belongs to a town: `G.peopleOf(t)` (also those who are away), `G.ownFolk()` (those who are there); `G.folk()` is everybody who is there, guests too, but nobody who has come to fight (`G.isFoe(p)`).
 - js/47-faith.js: `S.faiths` [{id, key, name, about, symbol, tenets, rite, founder, founderName, born, town, place, ended}], `p.faith` {id, depth}, `G.faithIn(t, share)`; themes tree, star, moon, sun, river, flame, hand, dream, grain, bird
   (`f.symbol` is 'sy_' + theme).
 - Pictures being drawn: js/61-icons-sides.js (sd_own1 ... sd_sky2, rule_elders ... rule_strong, ui_grudge, ui_fist, ui_idol, ui_ideal, ui_speech; `G.SIDE_INK[symbol]` = [light, base, dark] palette letters), js/65-builds-8.js

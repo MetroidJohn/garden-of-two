@@ -519,7 +519,7 @@
   var SHOUTS = ['{a} and {b} shouted at each other across the fire in {town} until they were hoarse. A child asked what they were singing.', 'They met at the fire in {town} to talk it over, {a} on one side and {b} on the other. Everybody talked. Nobody listened.', 'Tonight in {town} {v} said something about {o} that cannot be taken back. {v} would like to take it back.', '{a} and {b} stood around one fire in {town} for a whole afternoon and proved to each other that nobody can prove anything.'];
   function shout(f, t, w) {
     var m = G.callMeeting(t, { kind: 'shout', how: 'shout', feud: f.id, label: 'Shouting across the fire', at: 222, to: 300 }); if (!m) return false;
-    G.S.people.forEach(function (p) { if (p.town === t.id) m.ask[p.id] = 0; }); function meek(p) { return G.idealsOf(p).peace; }
+    G.S.people.forEach(function (p) { if (p.town === t.id && !p.guest) m.ask[p.id] = 0; }); function meek(p) { return G.idealsOf(p).peace; }
     inTown(t, function () {
       [w.a, w.b].forEach(function (l, s) {
         l.slice().sort(function (p, q) { return meek(p) - meek(q); }).slice(0, 8).forEach(function (p, i) { var k = ground(m.x + (s ? 1 : -1) * (2.4 + (i % 2) * 1.1), m.y + ((i >> 1) - 1) * 1.5 + (i % 2) * 0.6); if (k) { m.ask[p.id] = 1; m.seats[p.id] = [k[0], k[1], 0]; } });
@@ -655,7 +655,7 @@
   /* A way of deciding that goes with what these people hold to be right. */
   function fitting(t, l, r) { return inTown(t, function () { return fits(t, l, r); }); }
   function fits(t, l, r) {
-    var n = G.S.people.filter(function (p) { return p.town === t.id; }).length, e = G.era().id, best = null, k, s, big = n >= 12;
+    var n = G.S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length, e = G.era().id, best = null, k, s, big = n >= 12;
     var may = { elders: e >= 1, circle: n <= 36, leader: true, council: big && e >= 4 && known('writing'), votes: big && e >= 6 && (known('paper') || known('printing_press')), strong: spirit(l, 'peace') < -28 && spirit(l, 'free') < 0, keepers: r && r.k === 'faith' && G.faithIn(t, 0.36) === faith(r.id) };
     for (k in may) {
       if (!may[k] || (t.rule && t.rule.kind === k)) continue; s = l.reduce(function (n, p) { return n + G.like(G.idealsOf(p), G.RULE[k].ideal); }, 0) / Math.max(1, l.length) * 2.4;

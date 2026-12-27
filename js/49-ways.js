@@ -148,7 +148,7 @@
   };
   /* Every morning, for the town being looked after: the first bread, and the days of those who are gone. */
   G.waysDaily = function () {
-    var S = G.S, t = G.hereTown(), folk = G.folk(), d = G.date(), was;
+    var S = G.S, t = G.hereTown(), folk = G.ownFolk(), d = G.date(), was;
     if (!t.rule || !t.rule.laws.length || folk.length < 3) return;
     G.customs('gift').forEach(function (l) {
       var list = folk.filter(function (p) { return G.age(p) >= 2; }), who, giver, it = G.item(l.x); if (!it || !(S.stock[l.x] >= 1)) return;

@@ -266,7 +266,7 @@
     var q = G.byId(all(), w.pass), t = town(), day = G.date().days, clock = G.date().t, s, i, a, n, g, k, wants, body = G.age(p); if (!q || q.done && !q.again || body < 15 || body > 64 || p.preg || p.need.rest < 38 || p.need.food < 45 || clock < C.DAWN || clock > C.DUSK - 20) return null;
     if (p.dug && p.dug[0] === day && p.dug[1] >= 2) return null; if (!guest && w.parts[0] && /^portal/.test(w.parts[0].k) && w.parts[0].done < 1) return null;           // first the mouth, then the rest
     s = atHome(q, t); if (s < 0 || (guest && (!q.both || (G.atWar && G.town(q.town) && G.atWar(t, G.town(q.town)))))) return null; i = face(q, s); a = standBy(q, s, i);
-    n = G.folk().filter(function (o) { return o !== p && o.act && o.act.type === 'dig' && o.act.pass === q.id; }).length; wants = Math.min(4, 1 + Math.floor(G.folk().filter(function (o) { return G.age(o) >= 15; }).length / 7)); if (n >= wants) return null;
+    n = G.folk().filter(function (o) { return o !== p && o.act && o.act.type === 'dig' && o.act.pass === q.id; }).length; wants = Math.min(4, 1 + Math.floor(G.ownFolk().filter(function (o) { return G.age(o) >= 15; }).length / 7)); if (n >= wants) return null;
     if ((q.now || [0, 0])[s] >= toil(t) * (q.tiles[i][2] === 2 ? 0.35 : 1) && (G.cal() < (q.next || [0, 0])[s] || !props(q, t))) return null; g = G.toolFor('mine').id || G.toolFor('dig').id || 'stone';
     return { u: 55 + p.trait.hardy * 7 + p.trait.curious * 4 + (w.friends.indexOf(p.id) >= 0 || (w.heir || w.by) === p.id ? 7 : 0) + (p.dug && p.dug[0] === day ? -8 : 0), act: function (p) {
       var b = q.k === 'tunnel' && !guest && w.parts[0] && /^portal/.test(w.parts[0].k) ? w.parts[0].build : null, f = local(t, a[0], a[1]), steps = [], stock = G.built('stock')[0] || { x: t.camp.x, y: t.camp.y, w: 1, h: 1 }, m = Math.min(n, 2), at, back = s ? 1 : -1, j = s ? i + 1 : i - 1, deep = s ? q.tiles.length - 1 - i : i;
@@ -311,7 +311,7 @@
       if (s && !q.told2) { q.told2 = 1; chron(q, BOTH, { p: crew[0].name, n: names(crew), town: low(from.name) }, crew[0]); } return;
     }
   };
-  function grown() { return G.folk().filter(function (p) { return G.age(p) >= 17 && !p.at; }).length; }
+  function grown() { return G.ownFolk().filter(function (p) { return G.age(p) >= 17 && !p.at; }).length; }
   /* Every tick for a party that has arrived. True as long as they stay. */
   G.digTick = function (r) {
     var S = G.S, q = r.word && G.byId(all(), r.word.pass), s = r.word.side, t = G.town(r.home), i, a, p, out, k, d, work = G.workById && G.workById(q && q.work); if (r.came === undefined) { r.came = S.tick; r.camp = false; r.long = Math.max(C.DAY * 1.6, Math.min(C.DAY * 5, (S.tick - r.since) * 1.3)); }          // the further they came, the longer they stay
@@ -381,7 +381,7 @@
   }
 
   /* ================================================================ words */
-  function someone(q) { var t = G.town(q.town), l = G.S.people.filter(function (p) { return t && p.town === t.id && !p.at && G.age(p) > 9 && p.name !== q.byName; }); return l.length ? G.pick(l).name : q.byName; }
+  function someone(q) { var t = G.town(q.town), l = G.S.people.filter(function (p) { return t && p.town === t.id && !p.at && !p.guest && G.age(p) > 9 && p.name !== q.byName; }); return l.length ? G.pick(l).name : q.byName; }
   function names(l) { return G.list(l.map(function (p) { return p.name; })); }
   function she(p) { return p && p.sex === 'm' ? 'he' : 'she'; }
   function chron(q, list, o, p, big) {

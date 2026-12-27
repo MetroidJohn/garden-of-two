@@ -99,7 +99,7 @@
   }
   /* The far view hands over again: x, y on the planet. o.home: on to the village, at the usual size. */
   V.arrive = function (x, y, o) {
-    cam.x = G.P.dx(G.P.wrap(originX()), x); cam.y = y - originY(); Z = sizes[0]; chosen = true; zooming.on = trip.on = glide.on = false; aim(); landed = clock.now;
+    cam.x = G.P.dx(G.P.wrap(originX()), x); cam.y = y - originY(); Z = sizes[0]; chosen = true; zooming.on = trip.on = glide.on = false; aim(); landed = clock.now; changeTown();
     if (o && o.home) { chosen = false; startZoom(usualSize(), 650); zooming.fixed = false; }
   };
   var landed = -9999;
@@ -110,7 +110,7 @@
       cam.x = trip.x0 + (trip.x1 - trip.x0) * k; cam.y = trip.y0 + (trip.y1 - trip.y0) * k;
       if (trip.t >= trip.ms) trip.on = false;
     } else if (rover !== null && !hand.down && G.trip) {
-      r = G.trip(rover); if (!r || (r.st === 'stay' && r.to)) { k = r && r.crew[0]; rover = null; if (k) V.follow(k); }
+      r = G.trip(rover); if (!r || (r.st === 'stay' && r.to) || r.inn) { k = r && r.crew[0]; rover = null; if (k) V.follow(k); }
       else { k = 1 - Math.exp(-dt / (speed() > 3 ? 420 : 240)); cam.x += (G.P.dx(G.P.wrap(originX()), r.x) - cam.x) * k; cam.y += (r.y - originY() - 0.5 - cam.y) * k; }
     } else if (chased !== null && !hand.down) {
       r = folkBy.get(chased);
@@ -144,8 +144,8 @@
   var wisps = [];                                   // old mist fading away: {on, t, x, y, w, h} in tiles
 
   function newSheet() {
-    var c = paper(M.w * T, M.h * T);
-    return { cv: c, cx: c.getContext('2d'), done: new Uint8Array(cols * rows), left: cols * rows, stale: [], flag: new Uint8Array(M.w * M.h) };
+    var c = G.quilt(M.w * T, M.h * T);                // looks like a canvas, but only the parts exist that something is on: js/69-sheets.js
+    return { cv: c, cx: c, done: new Uint8Array(cols * rows), left: cols * rows, stale: [], flag: new Uint8Array(M.w * M.h) };
   }
   function wearKind(v) { return v === 255 ? 3 : v === 254 ? 2 : v >= 90 ? 1 : 0; }
 
@@ -173,12 +173,20 @@
     if (season < 0) paintMist(sheet.cx, x, y, x1, y1); else paintLand(sheet.cx, season, x, y, x1, y1);
     sheet.done[i] = 1; sheet.left--;
   }
-  /* Paint what is missing in view right now, so there is never a hole on the page. */
-  function fillView(sheet, season) {
-    if (!sheet.left) return;
+  /* The missing piece nearest to the middle of the view, among the pieces x0..x1, y0..y1, or -1. */
+  function nearest(sheet, x0, y0, x1, y1) {
+    var u = (see.x0 + see.x1) / 2 / T / PW - 0.5, v = (see.y0 + see.y1) / 2 / T / PH - 0.5, x, y, d, best = -1, least = 1e9;              // 0 missing, 1 painted, 2 painted but no longer right
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) if (sheet.done[y * cols + x] !== 1) { d = (x - u) * (x - u) * 4 + (y - v) * (y - v) + (sheet.done[y * cols + x] ? 1e6 : 0); if (d < least) { least = d; best = y * cols + x; } }
+    return best;
+  }
+  /* Paint what is missing in view, until the time is up. False when something is still missing then: the caller shows a stand-in under it. */
+  function fillView(sheet, season, end) {
+    if (!sheet.left) return true;
     var x0 = G.clamp(Math.floor(see.x0 / T / PW), 0, cols - 1), x1 = G.clamp(Math.floor(see.x1 / T / PW), 0, cols - 1);
-    var y0 = G.clamp(Math.floor(see.y0 / T / PH), 0, rows - 1), y1 = G.clamp(Math.floor(see.y1 / T / PH), 0, rows - 1), x, y;
-    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) if (!sheet.done[y * cols + x]) paintPiece(sheet, season, y * cols + x);
+    var y0 = G.clamp(Math.floor(see.y0 / T / PH), 0, rows - 1), y1 = G.clamp(Math.floor(see.y1 / T / PH), 0, rows - 1), i;
+    if (season >= 0 && G.ground && G.ground.ready && (i = nearest(sheet, x0, y0, x1, y1)) >= 0 && !G.ground.ready(M, end || Infinity)) return sheet.done[i] === 2;
+    while ((i = nearest(sheet, x0, y0, x1, y1)) >= 0) { if (end && performance.now() > end) return sheet.done[i] === 2; paintPiece(sheet, season, i); }
+    return true;
   }
   /* Work through what is not painted yet until the time is up. Returns true when the sheet is complete. */
   function finish(sheet, season, end) {
@@ -188,17 +196,106 @@
       paintLand(sheet.cx, season, Math.max(0, i % n - 1), Math.max(0, Math.floor(i / n) - 1), Math.min(n, i % n + 2), Math.min(M.h, Math.floor(i / n) + 2));
       if (performance.now() > end) return false;
     }
-    for (i = 0; sheet.left && i < sheet.done.length; i++) if (!sheet.done[i]) { paintPiece(sheet, season, i); if (performance.now() > end) return false; }
+    if (sheet.left && season >= 0 && G.ground && G.ground.ready && !G.ground.ready(M, end)) return false;
+    while (sheet.left && (i = nearest(sheet, 0, 0, cols - 1, rows - 1)) >= 0) { paintPiece(sheet, season, i); if (performance.now() > end) return false; }
     return true;
   }
-  /* Idle work, a few milliseconds at the end of a frame: the rest of this season, then all of the next one, land and pictures. */
+  /* What stands in for ground that is not painted yet: another season's picture of it if there is one, over a sketch with one dot a tile. */
+  var stand0 = { of: null, season: -1, pic: null };
+  function standIn(season) {
+    if (stand0.of !== M || stand0.season !== season) { stand0.of = M; stand0.season = season; stand0.pic = sketch({ land: M }, season); }
+    cx.drawImage(stand0.pic, -left, -top, Math.round(M.w * T * Z), Math.round(M.h * T * Z));
+    for (var i = 1; i < 4; i++) if (lands[(season + i) % 4]) putSheet(lands[(season + i) % 4].cv, 0, 0, M.w, M.h);
+  }
+  /* Spare moments, a few milliseconds at a time: whatever may be looked at next is made ready, the likeliest first. */
   function idleWork(ms) {
     var end = performance.now() + ms, s = coming >= 0 ? coming : shown, next = (s + 1) % 4;
+    if (!picturesAhead(end)) return;
     if (!lands[s]) lands[s] = newSheet();
-    if (!finish(lands[s], s, end) || !finish(mist, -1, end)) return;
+    if (!finish(lands[s], s, end) || !finish(mist, -1, end) || !deepRow() || !neighbors(end) || !otherTowns(end)) return;
     if (!lands[next]) { if (coming >= 0) return; lands[next] = newSheet(); }
-    if (finish(lands[next], next, end)) rehearse(next, end);
+    if (finish(lands[next], next, end) && (!V.air || !V.air.ahead || V.air.ahead(end))) rehearse(next, end);
   }
+
+  /* Whatever stands here and has no picture yet gets one, so that nothing has to be drawn all at once when one arrives. */
+  function picturesAhead(end) {
+    var n, l, i; for (n = 0; n < 3; n++) for (l = [works, stand, lie][n], i = 0; i < l.length; i++) if (!l[i].img) { if (l[i].type === 'build') lookBuild(l[i]); else lookNode(l[i]); if (performance.now() > end) return false; }
+    return true;
+  }
+
+  /* ---- the last few towns ----
+     What was painted of a town stays when the view goes to another one, and around the camps of the others the ground is painted ahead of time: so nobody
+     waits for a map on the way back and forth. was: how the tiles looked when they were painted. */
+  var homes = new Map(), KEPT = 7;
+  function putAway() {                               // the town that is left keeps the season it was last seen in
+    var h; if (!M || !mist) return;
+    if (parted.on) outdate(mist, parted.x0 - 3, parted.y0 - 3, parted.x1 + 3, parted.y1 + 3);
+    h = { lands: [null, null, null, null], mist: mist, was: { seen: was.seen, wear: was.wear, t: was.t }, used: ++wildClock, pics: new Map(things), all: true }; h.lands[shown] = lands[shown]; homes.set(M, h); tidyHomes();
+  }
+  function outdate(sheet, x0, y0, x1, y1) {          // tiles
+    for (var y = Math.max(0, Math.floor(y0 / PH)); y <= Math.min(rows - 1, Math.floor(y1 / PH)); y++) for (var x = Math.max(0, Math.floor(x0 / PW)); x <= Math.min(cols - 1, Math.floor(x1 / PW)); x++) if (sheet.done[y * cols + x] === 1) { sheet.done[y * cols + x] = 2; sheet.left++; }
+  }
+  function tidyHomes() { var old; while (homes.size > KEPT) { old = null; homes.forEach(function (q, m) { if (!old || q.used < homes.get(old).used) old = m; }); homes.delete(old); } }
+  function newHome(m) { var h = { lands: [null, null, null, null], mist: newSheet(), was: { seen: Uint8Array.from(m.seen), t: Uint8Array.from(m.t), wear: Uint8Array.from(m.wear, wearKind) }, used: ++wildClock }; homes.set(m, h); tidyHomes(); return h; }
+  /* Back again: what has changed in the meantime is painted anew, the rest is as it was. */
+  function takeOut(h) {
+    var n = M.w, i, s, x, y;
+    lands = h.lands; mist = h.mist; homes.delete(M);
+    for (i = 0; i < M.t.length; i++) {
+      x = i % n; y = (i / n) | 0;
+      if (wearKind(M.wear[i]) !== h.was.wear[i] || M.t[i] !== h.was.t[i]) for (s = 0; s < 4; s++) if (lands[s]) outdate(lands[s], x - 1, y - 1, x + 1, y + 1);
+      if (M.seen[i] !== h.was.seen[i]) outdate(mist, x - 3, y - 3, x + 3, y + 3);
+    }
+  }
+  function painter() { return brush || (brush = G.makeGround()); }
+  function placeOf(m) { return { x: G.P.wrap((m.cx || 0) * G.P.CW), y: (m.cy || 0) * G.P.CH }; }
+  /* The ground around a place in another town's land, as far as it is seen from the smallest size: true when it is there. */
+  function paintAhead(m, x, y, end) {
+    var h = homes.get(m) || newHome(m), o = placeOf(m), s = G.lookSeason ? G.lookSeason(Math.max(0, G.S.tick - 1), G.P.wrap(o.x + x), o.y + y) : shown, w = Math.min(50, W / T / sizes[0] / 2 + 1), v = Math.min(32, H / T / sizes[0] / 2 + 1), a, b, c, d, i, p = painter(), n;
+    if (m.w !== M.w || m.h !== M.h || !p.ready) return true;
+    h.used = ++wildClock; if (!h.lands[s]) { h.lands = [null, null, null, null]; h.lands[s] = newSheet(); }
+    if (!p.ready(m, end)) return false;
+    for (b = Math.max(0, Math.floor((y - v) / PH)); b <= Math.min(rows - 1, Math.floor((y + v) / PH)); b++) for (a = Math.max(0, Math.floor((x - w) / PW)); a <= Math.min(cols - 1, Math.floor((x + w) / PW)); a++) {
+      i = b * cols + a; c = Math.min(m.w, a * PW + PW); d = Math.min(m.h, b * PH + PH);
+      for (n = 0; n < 2; n++) if (!(n ? h.mist : h.lands[s]).done[i]) { if (performance.now() > end) return false; if (n) p.fog(h.mist.cx, a * PW, b * PH, c, d, m); else p.paint(h.lands[s].cx, s, a * PW, b * PH, c, d, m); n ? (h.mist.done[i] = 1, h.mist.left--) : (h.lands[s].done[i] = 1, h.lands[s].left--); }
+    }
+    return true;
+  }
+  /* Its houses and what grows near its camp, too: their pictures are drawn before anybody comes to look. */
+  function thingsAhead(t, end) {
+    var h = homes.get(t.map), M0 = M, shown0 = shown, o, c, s; if (!h || h.all) return true;
+    if (!h.pics) { c = t.camp || t.map.camp; h.pics = new Map(); h.next = 0; h.list = G.S.builds.filter(function (b) { return b.town === t.id; }).concat((t.nodes || []).filter(function (n) { return Math.abs(n.x - c.x) < 24 && Math.abs(n.y - c.y) < 16; })); }
+    for (s = 0; s < 3 && !h.lands[s]; s++);
+    G.enterTown(t); M = t.map; shown = s;
+    try { while (h.next < h.list.length && performance.now() < end) { o = h.list[h.next++]; if (!h.pics.has(o.id)) h.pics.set(o.id, o.w && o.h && !o.have ? newBuild(o) : newNode(o)); } } finally { M = M0; shown = shown0; G.enterTown(G.town(G.focus)); }
+    if (h.next < h.list.length) return false;
+    h.all = true; h.list = null; return true;
+  }
+  function otherTowns(end) {
+    var l = G.S.towns, i, t; if (!l || l.length < 2 || speed() > 10 || (G.game && (G.game.trip || G.game.flow > 1))) return true;
+    for (i = 0; i < l.length && i < KEPT; i++) { t = l[i]; if (t.map && t.map !== M && t.map.t && t.map.wear && (homes.size < KEPT || homes.has(t.map)) && !paintAhead(t.map, (t.camp || t.map.camp).x, (t.camp || t.map.camp).y, end)) return false; }
+    for (i = 0; i < l.length && i < KEPT; i++) if (l[i].map !== M && homes.has(l[i].map) && !thingsAhead(l[i], end)) return false;
+    return true;
+  }
+  /* The wild country next to this land, if anybody has been there. */
+  function neighbors(end) {
+    var x, y, cy, w; if (!G.P) return true;
+    for (y = -1; y <= 1; y++) for (x = -1; x <= 1; x++) if (x || y) {
+      cy = (M.cy || 0) + y; if (cy < -G.P.ROW || cy >= G.P.NY - G.P.ROW || !G.P.trodden((M.cx || 0) + x, cy)) continue;
+      w = wildLand((M.cx || 0) + x, cy, end); if (!w.whole || performance.now() > end) return false; if (painter().ready && !brush.ready(w.land, end)) return false;
+    }
+    return true;
+  }
+  /* For the far view, before it hands over: is everything painted that will be in sight when life takes over at this place of the planet? Goes on with it until the time is up. */
+  V.soon = function (x, y, end) {
+    if (!world || world !== G.S || !M) return true;
+    var q = G.P.land(x, y), t = G.P.townAt(q.cx, q.cy), o, was0, r; if (!t || !t.map) return true;
+    o = G.P.originOf(t.id); x = G.P.dx(G.P.wrap(o.x), x); y -= o.y; if (t.map !== M) return paintAhead(t.map, x, y, end);
+    was0 = { x0: see.x0, y0: see.y0, x1: see.x1, y1: see.y1 }; r = sizes[0]; see.x0 = x * T - W / r / 2; see.x1 = x * T + W / r / 2; see.y0 = y * T - H / r / 2; see.y1 = y * T + H / r / 2;
+    if (!lands[shown]) lands[shown] = newSheet();
+    r = fillView(lands[shown], shown, end) && fillView(mist, -1, end) && picturesAhead(end); see.x0 = was0.x0; see.y0 = was0.y0; see.x1 = was0.x1; see.y1 = was0.y1;
+    return r;
+  };
 
   function onGround(d) {
     if (!world || G.S !== world || !M || G.S.map !== M) return;
@@ -218,8 +315,7 @@
     parted.on = false;
     for (i = 0; i < wisps.length; i++) if (!wisps[i].on) w = wisps[i];
     if (w && speed() < 10) {
-      ghost.cx.clearRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
-      ghost.cx.drawImage(mist.cv, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+      ghost.cx.take(mist.cx, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
       w.on = true; w.t = 0; w.x = x0; w.y = y0; w.w = x1 - x0; w.h = y1 - y0;
     }
     paintMist(mist.cx, x0, y0, x1, y1);
@@ -230,6 +326,7 @@
   function putSheet(img, x0, y0, x1, y1) {
     var ax = Math.max(x0 * T, Math.floor(see.x0)), ay = Math.max(y0 * T, Math.floor(see.y0)), bx = Math.min(x1 * T, Math.ceil(see.x1)), by = Math.min(y1 * T, Math.ceil(see.y1)), dx, dy;
     if (bx <= ax || by <= ay) return;
+    if (img.show) { img.show(cx, ax, ay, bx, by, Z, left, top); return; }
     dx = Math.round(ax * Z) - left; dy = Math.round(ay * Z) - top;
     cx.drawImage(img, ax, ay, bx - ax, by - ay, dx, dy, Math.round(bx * Z) - left - dx, Math.round(by * Z) - top - dy);
   }
@@ -239,9 +336,10 @@
       if (!lands[s]) lands[s] = newSheet();
       coming = s; turn.t = 0; turn.ms = speed() > 10 ? 700 : speed() > 3 ? 1300 : 2600;
     }
-    if (coming >= 0) { fillView(lands[coming], coming); turn.t += dt; if (turn.t >= turn.ms) { shown = coming; coming = -1; } }
+    var end = performance.now() + (speed() > 10 ? 4 : 5), ok;
+    if (coming >= 0 && (fillView(lands[coming], coming, end) || turn.t > 0)) { turn.t += dt; if (turn.t >= turn.ms) { shown = coming; coming = -1; } }
     if (!lands[shown]) lands[shown] = newSheet();
-    fillView(lands[shown], shown);
+    ok = fillView(lands[shown], shown, performance.now() + 9); if (!ok) standIn(shown);
     if (lands[shown].stale.length) finish(lands[shown], shown, performance.now() + 2);
     putSheet(lands[shown].cv, 0, 0, M.w, M.h);
     if (coming >= 0) { cx.globalAlpha = Math.ceil(turn.t / turn.ms * 8) / 8; putSheet(lands[coming].cv, 0, 0, M.w, M.h); cx.globalAlpha = 1; }
@@ -254,7 +352,7 @@
   function drawMist(dt) {
     var i, w;
     if (parted.on) partMist();
-    fillView(mist, -1);
+    if (!fillView(mist, -1, performance.now() + 7)) { cx.fillStyle = VOID; for (i = 0; i < M.seen.length; i++) if (!M.seen[i] && !mist.done[Math.floor(Math.floor(i / M.w) / PH) * cols + Math.floor(i % M.w / PW)]) dot(i % M.w * T, Math.floor(i / M.w) * T, T, T); }       // nobody sees what is not known, not even for a moment
     putSheet(mist.cv, 0, 0, M.w, M.h);
     for (i = 0; i < wisps.length; i++) {
       w = wisps[i]; if (!w.on) continue;
@@ -269,29 +367,44 @@
      view, a little per frame, and forgotten again when many others have been looked at since. */
 
   var wilds = new Map(), around = [], brush = null, wildClock = 0;
-  function wildLand(cx0, cy0) {
-    var land = G.P.piece(cx0, cy0), key = land.name, w = wilds.get(key), i, n, e, old;
-    if (w && w.land === land) { w.used = ++wildClock; if (w.cuts !== land.cuts) recut(w, land); return w; }
-    w = { land: land, lands: [null, null, null, null], mist: null, stand: [], lie: [], used: ++wildClock, looked: -1, any: 0, tiny: null, key: key };
-    for (i = 0; i < land.nodes.length; i++) {
-      n = land.nodes[i]; if (G.wayAt && G.wayAt(land.x + n.x, land.y + n.y)) continue; n.id = -1 - i; e = newNode(n); e.season = shown;          // nothing stands in the middle of a pass
-      (e.flat ? w.lie : w.stand).push(e);
+  function wildLand(cx0, cy0, end) {
+    var P = G.P, cx1 = ((cx0 % P.NX) + P.NX) % P.NX, key = cx1 + ',' + cy0, w = wilds.get(key), land = P.trodden(cx1, cy0) ? P.look(cx1, cy0, end) : null, old;
+    if (!w || (land && w.land !== land)) {
+      w = { land: land || { cx: cx1, cy: cy0, x: cx1 * P.CW, y: cy0 * P.CH, w: P.CW, h: P.CH, name: key, wild: true }, lands: [null, null, null, null], old: null, mist: null, stand: [], lie: [], used: 0, looked: false, any: 0, tiny: null, key: key, grown: [], next: 0, whole: false, cuts: land && land.cuts };
+      wilds.set(key, w); if (wilds.size > 40) { old = null; wilds.forEach(function (q) { if (q !== w && (!old || q.used < old.used)) old = q; }); wilds.delete(old.key); }
     }
-    w.stand.sort(byFoot); w.lie.sort(byFoot); wilds.set(key, w);
-    if (wilds.size > 12) { old = null; wilds.forEach(function (q) { if (!old || q.used < old.used) old = q; }); wilds.delete(old.key); }
+    w.used = ++wildClock; if (land && w.cuts !== land.cuts) recut(w, land);
+    if (land && !w.whole) growWild(w, end);
     return w;
   }
-  /* Which parts of a wild land somebody has seen: 0 nothing, 1 some, 2 all of it. */
+  function growWild(w, end) {
+    var l = w.land.nodes, n, e;
+    while (w.next < l.length) {
+      if ((w.next & 15) === 15 && end && performance.now() > end) return;
+      n = l[w.next]; n.id = -1 - w.next++; if (G.wayAt && G.wayAt(w.land.x + n.x, w.land.y + n.y)) continue; e = newNode(n); e.season = shown;          // nothing stands in the middle of a pass
+      w.grown.push(e);
+    }
+    w.grown.forEach(function (q) { (q.flat ? w.lie : w.stand).push(q); }); w.grown = []; w.stand.sort(byFoot); w.lie.sort(byFoot); w.whole = true; w.looked = false;
+  }
+  /* Which parts of a wild land somebody has seen: 0 nothing, 1 some, 2 all of it. In a sheet's list of pieces 1 is painted, 2 painted but no longer right, 3 nobody can see it. */
   function knowWild(w) {
-    var s, i, n = 0, e;
-    if (w.looked === trodden) return;
-    w.looked = trodden; s = G.P.seenIn(w.land); w.mist = null;
+    var l = w.land, s, i, n = 0, e, was0, x, y, j, rim;
+    if (w.looked) return;
+    w.looked = true; if (!l.t) { w.any = 0; return; }              // not worked out yet: it stays in the mist for a few pictures more
+    was0 = l.seen ? l.seen.slice() : null; s = G.P.seenIn(l); rim = w.rim; w.rim = false;
     for (i = 0; i < s.length; i++) n += s[i];
     w.any = n === 0 ? 0 : n === s.length ? 2 : 1;
     [w.stand, w.lie].forEach(function (l) { for (i = 0; i < l.length; i++) { e = l[i].o; l[i].hid = !s[e.y * w.land.w + e.x]; } });
+    if (was0) for (i = 0; i < s.length; i++) if (s[i] !== was0[i]) for (y = Math.max(0, Math.floor((Math.floor(i / l.w) - 3) / PH)); y <= Math.min(rows - 1, Math.floor((Math.floor(i / l.w) + 3) / PH)); y++) for (x = Math.max(0, Math.floor((i % l.w - 3) / PW)); x <= Math.min(cols - 1, Math.floor((i % l.w + 3) / PW)); x++) {
+      j = y * cols + x; if (w.mist && w.mist.done[j] === 1) { w.mist.done[j] = 2; w.mist.left++; }
+      w.lands.concat(w.old).forEach(function (q) { if (q && q.done[j] === 3) { q.done[j] = 0; q.left++; } });
+    }
+    if (rim && w.mist) for (j = 0; j < w.mist.done.length; j++) if (w.mist.done[j] === 1 && (j % cols === 0 || j % cols === cols - 1 || j < cols || j >= cols * (rows - 1))) { w.mist.done[j] = 2; w.mist.left++; }
   }
-  var trodden = 0;
-  G.on('trod', function () { trodden++; });
+  G.on('trod', function (e) {                        // somebody has come to a place nobody knew: only there, and right next to it, does anything look different
+    var a = e && e.name ? e.name.split(',') : null;
+    wilds.forEach(function (w) { var d = a ? Math.abs(G.P.dx(w.land.x, a[0] * G.P.CW)) / G.P.CW : 0, v = a ? Math.abs(w.land.cy - a[1]) : 0; if (d <= 1 && v <= 1) { w.looked = false; if (d || v) w.rim = true; } });
+  });
   /* A quick stand-in, one dot a tile, for what is not painted yet. */
   function sketch(w, season) {
     var c = paper(w.land.w, w.land.h), g = c.getContext('2d'), im = g.createImageData(w.land.w, w.land.h), i, k, q;
@@ -303,18 +416,20 @@
   function fillWild(w, sheet, season, end) {
     var x0 = G.clamp(Math.floor(see.x0 / T / PW), 0, cols - 1), x1 = G.clamp(Math.floor(see.x1 / T / PW), 0, cols - 1), y0 = G.clamp(Math.floor(see.y0 / T / PH), 0, rows - 1), y1 = G.clamp(Math.floor(see.y1 / T / PH), 0, rows - 1), x, y, i, a, b, c, d;
     if (!sheet.left) return true;
-    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
-      i = y * cols + x; if (sheet.done[i]) continue;
-      if (performance.now() > end) return false;
-      a = x * PW; b = y * PH; c = Math.min(M.w, a + PW); d = Math.min(M.h, b + PH);
-      if (season < 0) brush.fog(sheet.cx, a, b, c, d, w.land); else if (seenNear(w.land, a, b, c, d)) brush.paint(sheet.cx, season, a, b, c, d, w.land);
-      sheet.done[i] = 1; sheet.left--;
+    var some = false, all = true;                     // is anything to be done, and is there at least something everywhere?
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { d = sheet.done[y * cols + x]; if (d !== 1 && d !== 3) some = true; if (!d) all = false; }
+    if (some && season >= 0 && brush.ready && !brush.ready(w.land, end)) return all;
+    for (y = y0; some && y <= y1; y++) for (x = x0; x <= x1; x++) {
+      i = y * cols + x; if (sheet.done[i] === 1 || sheet.done[i] === 3) continue;
+      if (performance.now() > end) { for (all = true; i <= y1 * cols + x1; i++) if (!sheet.done[i] && i % cols >= x0 && i % cols <= x1) all = false; return all; }
+      a = x * PW; b = y * PH; c = Math.min(M.w, a + PW); d = Math.min(M.h, b + PH); sheet.done[i] = 1; sheet.left--;
+      if (season < 0) brush.fog(sheet.cx, a, b, c, d, w.land); else if (seenNear(w.land, a, b, c, d)) brush.paint(sheet.cx, season, a, b, c, d, w.land); else sheet.done[i] = 3;
     }
     return true;
   }
   /* Somebody is digging out there: only the squares around the new tiles are painted once more. */
   function recut(w, land) {
-    w.cuts = land.cuts; (land.cut || []).forEach(function (q) { w.lands.forEach(function (s) { if (!s) return; for (var y = Math.max(0, Math.floor((q[1] - 9) / PH)); y <= Math.min(rows - 1, Math.floor((q[1] + 9) / PH)); y++) for (var x = Math.max(0, Math.floor((q[0] - 9) / PW)); x <= Math.min(cols - 1, Math.floor((q[0] + 9) / PW)); x++) if (s.done[y * cols + x]) { s.done[y * cols + x] = 0; s.left++; } }); });
+    w.cuts = land.cuts; (land.cut || []).forEach(function (q) { w.lands.forEach(function (s) { if (!s) return; for (var y = Math.max(0, Math.floor((q[1] - 9) / PH)); y <= Math.min(rows - 1, Math.floor((q[1] + 9) / PH)); y++) for (var x = Math.max(0, Math.floor((q[0] - 9) / PW)); x <= Math.min(cols - 1, Math.floor((q[0] + 9) / PW)); x++) if (s.done[y * cols + x] === 1) { s.done[y * cols + x] = 2; s.left++; } }); });
   }
   function seenNear(l, a, b, c, d) {                 // ground that nobody can see through the mist need not be painted
     for (var y = Math.max(0, b - 3); y < Math.min(l.h, d + 3); y++) for (var x = Math.max(0, a - 3); x < Math.min(l.w, c + 3); x++) if (l.seen[y * l.w + x]) return true;
@@ -329,26 +444,26 @@
   }
   /* The wild lands in view: [{w, ox, oy}], from the north down. */
   function listAround() {
-    var P = G.P, x0 = Math.floor(see.x0 / T / P.CW), x1 = Math.floor(see.x1 / T / P.CW), y0 = Math.floor(see.y0 / T / P.CH), y1 = Math.floor(see.y1 / T / P.CH), x, y, cy, w, t;
+    var end = performance.now() + (speed() > 10 ? 4 : 7), P = G.P, x0 = Math.floor(see.x0 / T / P.CW), x1 = Math.floor(see.x1 / T / P.CW), y0 = Math.floor(see.y0 / T / P.CH), y1 = Math.floor(see.y1 / T / P.CH), x, y, cy, w, t;
     around.length = 0;
     for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
       if (x === 0 && y === 0) continue;
       cy = (M.cy || 0) + y; if (cy < -P.ROW || cy >= P.NY - P.ROW) continue;
-      w = wildLand((M.cx || 0) + x, cy); knowWild(w); around.push({ w: w, ox: x * P.CW, oy: y * P.CH });
+      w = wildLand((M.cx || 0) + x, cy, end); knowWild(w); around.push({ w: w, ox: x * P.CW, oy: y * P.CH });
     }
   }
   function drawWildGround(dt) {
-    var end = performance.now() + (speed() > 10 ? 5 : 9), i;
-    if (!brush) brush = G.makeGround();
+    var end = performance.now() + (speed() > 10 ? 4 : 7), i;
+    painter();
     for (i = 0; i < around.length; i++) from(around[i].ox, around[i].oy, wildGround, around[i].w, end);
   }
   function wildGround(w, end) {
     var s = shown, sheet;
     if (!w.any) return;                              // nobody has been here: it stays the colour of the mist
-    if (!w.lands[s]) { w.lands = [null, null, null, null]; w.lands[s] = newSheet(); w.tiny = sketch(w, s); }
+    if (!w.lands[s]) { w.old = w.lands[0] || w.lands[1] || w.lands[2] || w.lands[3]; w.lands = [null, null, null, null]; w.lands[s] = newSheet(); w.tiny = sketch(w, s); }
     sheet = w.lands[s];
-    if (!fillWild(w, sheet, s, end)) {
-      cx.drawImage(w.tiny, -left, -top, Math.round(M.w * T * Z), Math.round(M.h * T * Z));
+    if (!fillWild(w, sheet, s, end)) {                // until the new season is painted the old one stays
+      cx.drawImage(w.tiny, -left, -top, Math.round(M.w * T * Z), Math.round(M.h * T * Z)); if (w.old) putSheet(w.old.cv, 0, 0, M.w, M.h);
     }
     putSheet(sheet.cv, 0, 0, M.w, M.h);
   }
@@ -378,7 +493,7 @@
   /* Where a tunnel comes out in the wild: js/25-passes.js. */
   function drawMouth(q) { var img = safely('mouth' + [q.k, q.s, shown, sky.dark > 0.5 ? 1 : 0].join(), 32, 37, function () { return G.buildArt(q.k, { frame: 0, season: shown, night: sky.dark > 0.5, state: q.s, v: 0.5 }); }); put(img, q.x * T + T / 2 - Math.round(img.width / 2), q.y * T + T - img.height + 1); }
   function drawWildMist(dt) {
-    var end = performance.now() + 6, i;
+    var end = performance.now() + 5, i;
     for (i = 0; i < around.length; i++) from(around[i].ox, around[i].oy, wildMist, around[i].w, end);
   }
   function wildMist(w, end) {
@@ -389,10 +504,16 @@
     putSheet(w.mist.cv, 0, 0, M.w, M.h);
   }
   /* Deep mist over a whole land: one small piece of it, repeated. */
-  var deepMist = null;
+  var deepMist = null, deepRows = 0;
+  function deepRow() {                               // it is painted in strips, in spare moments if there are any before somebody gets there. True when it is there
+    if (deepRows >= 16) return true;
+    if (!deepMist) deepMist = paper(256, 256);
+    painter().fog(deepMist.getContext('2d'), 0, deepRows, 16, deepRows + 2, { w: M.w, h: M.h, seen: new Uint8Array(M.w * M.h), cx: 0, cy: G.P.NY - G.P.ROW - 1, wild: true }); deepRows += 2;
+    return deepRows >= 16;
+  }
   function veilWild() {
     var x0 = Math.max(0, see.x0), y0 = Math.max(0, see.y0), x1 = Math.min(M.w * T, see.x1), y1 = Math.min(M.h * T, see.y1), x, y;
-if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d'), 0, 0, 16, 16, { w: M.w, h: M.h, seen: new Uint8Array(M.w * M.h), cx: 0, cy: G.P.NY - G.P.ROW - 1, wild: true }); }
+    while (!deepRow()) ;
     for (y = Math.floor(y0 / 256) * 256; y < y1; y += 256) for (x = Math.floor(x0 / 256) * 256; x < x1; x += 256) putPart(deepMist, x, y, Math.max(x, 0), Math.max(y, 0), Math.min(x + 256, M.w * T), Math.min(y + 256, M.h * T));
   }
   function putPart(img, x, y, x0, y0, x1, y1) {
@@ -546,15 +667,20 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     e.base = (n.y + 1) * T + (tree ? Math.round((G.hash(n.x, n.y, 32) - 0.5) * 4) : 0);
     e.foot = e.base - 3; e.season = shown;
     e.flat = !!(G.art.nodes[n.k] && G.art.nodes[n.k].flat);
-    lookNode(e); hideInMist(e);
+    if (lateNow()) roughly(e, 30, TALL); else lookNode(e); hideInMist(e);
     return e;
   }
   function newBuild(b) {
     var e = entry(b, 'build');
     e.season = shown; e.mid = (b.x + b.w / 2) * T; e.base = (b.y + b.h) * T; e.foot = e.base - 2;
-    lookBuild(e); hideInMist(e);
+    e.flat = !!WALKED_ON[b.k] || !!(G.liesFlat && G.liesFlat(b)); if (lateNow()) roughly(e, b.w * T + 40, TALL); else lookBuild(e); hideInMist(e);
     return e;
   }
+  /* Drawing the picture of a house or a tree takes some milliseconds. When a frame has no time left for it, whatever has a picture keeps the old one a little longer, and what
+     has none waits until it is needed: then it only has a place, larger than it will be. Whatever is in sight is drawn at once: see drawThing. */
+  var artUntil = 0;
+  function lateNow() { return artUntil > 0 && performance.now() > artUntil; }
+  function roughly(e, w, h) { e.px = e.x = Math.round(e.mid - w / 2); e.py = e.y = e.base - h; e.pw = e.w = w; e.ph = h; e.h = h + 4; }
 
   function fullness(n) {
     var g = G.NODE[n.k] && G.NODE[n.k].gives, id;
@@ -565,6 +691,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
   function lookNode(e) {
     var n = e.o, look = G.nodeLook ? G.nodeLook(n) : n.k, full = fullness(n), code = e.season * 64 + Math.floor(n.v * 4) * 8 + Math.round(full * 3) * 2 + (n.cut ? 1 : 0), img, pic, rx;
     if (code === e.code && look === e.look) return;
+    if (lateNow()) return;
     e.code = code; e.look = look;                    // a seedling, a young tree, an old trunk in the grass: js/63-young-art.js
     img = safely(n.k, 16, 16, function () { return G.nodeArt(look, { season: e.season, v: n.v, full: full, cut: !!n.cut }); });
     if (e.flat) pic = { img: img, ox: 0, oy: 0 };
@@ -590,6 +717,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     var dig = G.mineCode ? G.mineCode(b) : null; if (dig) code += dig.code * 34359738368;      // a mine, a quarry: they grow with what has been dug (js/76-mine-view.js)
     if (G.joins && b.k === 'dike') code += G.joins(b) / 8;                               // a dike looks different where the next piece begins
     if (code === e.code && e.k === b.k) return;
+    if (lateNow()) return;
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
     e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G.liesFlat && G.liesFlat(b)); e.home = HOME.test(k);
     e.frames = (def && def.frames) || 1; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
@@ -648,6 +776,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
   /* Every frame: buildings are looked over fully, plants a twentieth at a time. In a change of season each turns in its own moment. */
   function tendThings() {
     var S = G.S, i, e, flat;
+    artUntil = performance.now() + 4;
     if (S.nodes !== tally.nodes || S.nodes.length !== tally.n || S.builds !== tally.builds || S.builds.length !== tally.b || clock.now - tally.at > 2500) syncThings();
     for (i = 0; i < works.length; i++) {
       e = works[i]; flat = e.flat; turnSeason(e);
@@ -659,6 +788,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     for (i = turnNo; i < stand.length; i += 20) if (stand[i].type === 'node') { turnSeason(stand[i]); lookNode(stand[i]); }
     for (i = turnNo; i < lie.length; i += 20) if (lie[i].type === 'node') { turnSeason(lie[i]); lookNode(lie[i]); }
     if (resort) syncThings();
+    artUntil = 0;
   }
   function turnSeason(e) {
     if (coming < 0) e.season = shown; else if (turn.t / turn.ms > e.turn * 0.9) e.season = coming;
@@ -683,7 +813,9 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     return (d > 0 && d < 1.7) || (d > 3.4 && d < 4.4) ? 1 : 0;
   }
   function drawThing(e) {
-    var img = e.img, f, cut, x, y, w, pic;
+    var img, f, cut, x, y, w, pic;
+    if (!e.img) { f = artUntil; artUntil = 0; if (e.type === 'build') lookBuild(e); else lookNode(e); artUntil = f; if (e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1) return; }
+    img = e.img;
     if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
     if (e.frames > 1) {
       f = Math.floor((clock.life + e.turn * 4000) / (BEAT[e.kind] || (e.frames > 2 ? 150 : 480))) % e.frames;
@@ -744,7 +876,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110), crew, kids, key;
     rovers.length = fires.length = 0;
     for (i = 0; i < list.length; i++) {
-      t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to)) continue;
+      t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to && !t.tail) || (t.inn && !t.tail)) continue;          // tail: those who have not stepped over the edge yet
       if (G.under && G.under(t.x, t.y)) continue;      // inside the mountain
       x = G.P.dx(G.P.wrap(originX()), t.x) * T; y = (t.y - originY()) * T;
       if (x < see.x0 - 90 || x > see.x1 + 90 || y < see.y0 - 60 || y > see.y1 + 110) continue;
@@ -753,11 +885,11 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
         if (Math.abs(r.x - x) > 200 || Math.abs(r.y - y) > 200) { r.x = x; r.y = y; }
         r.trip = t; r.x += (x - r.x) * k; r.y += (y - r.y) * k; r.foot = r.y + 6; amongWhom(r); continue;
       }
-      crew = t.crew;
+      crew = t.tail ? [0].concat(t.tail) : t.crew;
       for (j = 0, kids = 0; j < crew.length && j < 9; j++) {
         p = G.byId(G.S.people, crew[j]); if (!p) continue;
-        r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); }
-        r.p.pose = t.camp ? 'sleep' : t.st === 'stay' ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : null; r.p.in = null;
+        r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); if ((t.st === 'out' ? t.home : t.to) === G.focus && Math.abs(p.x * T - x) < 90 && Math.abs(p.y * T - y) < 90) { r.x = p.x * T; r.y = p.y * T; } }          // whoever has just walked out of the town goes on from there
+        r.p.pose = t.camp ? 'sleep' : t.st === 'stay' && !t.tail || t.wait ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' && !t.tail || t.wait ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : t.load && t.load[p.id] && !t.camp ? t.load[p.id] : null; r.p.in = null;
         if (t.why === 'dig' && t.st === 'stay' && !t.camp) { r.p.pose = 'work'; r.p.tool = G.digIcon ? G.digIcon(t) : 'stone_pick'; r.p.dir = t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; }
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
@@ -892,6 +1024,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     }
     if (bears) V.more.gear(r, pose, dir, frame, x, y, false);
     if (p.armed && p.armed.s && pose !== 5) drawShield(dir, x, y - bob, pose === 3 && frame === 1);
+    if (p.armed && V.more && V.more.armed) V.more.armed(r, pose, dir, frame, x, y - bob, load);          // the colors of their town around the arm: js/71-attack-view.js
   }
   /* On the arm that holds no spear: before them from the side, half hidden from behind. */
   function drawShield(dir, x, y, low) {
@@ -1669,7 +1802,7 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     if (!ready()) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); return; }
     clock.pace = speed() ? 1 + Math.log(speed()) * 0.42 : 0; clock.life += dt * clock.pace;
     if (G.sky && G.sky.on && (readSky(alpha), G.sky.frame(W, H, dpr, dt, margin, sky, calm))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
-    if (G.far && G.far.on && (readSky(alpha), G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm))) { V.stats.frames++; return; }
+    if (G.far && G.far.on && (readSky(alpha), G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm))) { V.stats.frames++; if (G.far.landing && G.far.landing()) landingWork(Math.max(performance.now() + 3, began + 10)); else if (performance.now() - began < 7) spare(began, true); return; }
     V.stats.drawn = moving = 0;
     readSky(alpha); tendThings(); moveFolk(alpha); moveCamera(dt); moveBeasts(alpha); moveVehicles(dt); sortMovers(); moveBits(dt * Math.min(1.6, clock.pace)); shedLeaf();
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
@@ -1686,27 +1819,37 @@ if (!deepMist) { deepMist = paper(256, 256); brush.fog(deepMist.getContext('2d')
     now = performance.now() - began;
     V.stats.ms += (now - V.stats.ms) * 0.05; V.stats.worst = Math.max(V.stats.worst, now); V.stats.frames++;
     if (now - landed < 0) landed = -9999;
-    if (now < 9) { idleWork(Math.min(4, 11 - now)); if (G.far && now < 5) G.far.idle(2); }
+    spare(began, false);
   };
+  /* What is left of this picture's sixtieth of a second goes into what will be needed soon. When there is nothing left, a little is still done every now and then. */
+  function landingWork(end) { if (V.soon(originX() + M.camp.x + 0.5, originY() + M.camp.y + 0.5, end) && performance.now() < end) idleWork(end - performance.now()); }          // on the flight to a town, that town comes first
+  function spare(began, away) {
+    var from = clock.now > 0 && began - clock.now >= 0 && began - clock.now < 60 ? clock.now : began, spent = performance.now() - from;          // the ticks before it count as well
+    if (spent < 9) idleWork(Math.min(4, 12 - spent), away); else if (clock.frame % 3 === 0) idleWork(1.5, away);
+    if (!away && G.far && performance.now() - from < 9) G.far.idle(2);
+  }
 
   /* Everything that was worked out for the world before is thrown away, and the view goes to where the people are. */
   function rebuild() {
     var i, c = calm, was0 = M && world === G.S ? { x: originX(), y: originY() } : null, dx = 0, dy = 0;
-    var held = was0 ? picked : null;
+    var held = was0 ? picked : null, kept;
+    if (was0) putAway(); else { homes.clear(); wilds.clear(); }
     world = G.S; M = (G.town && G.town(G.focus) && G.town(G.focus).map) || world.map; calm = c;
     if (was0) { dx = G.P.dx(G.P.wrap(originX()), G.P.wrap(was0.x)); dy = was0.y - originY(); }
     cols = Math.ceil(M.w / PW); rows = Math.ceil(M.h / PH);
-    for (i = 0; i < 4; i++) lands[i] = null;
-    mist = newSheet(); ghost = newSheet(); parted.on = false;
+    lands = [null, null, null, null];
+    kept = homes.has(M) ? homes.get(M).pics : null; if (homes.has(M)) takeOut(homes.get(M)); else mist = newSheet();
+    ghost = newSheet(); parted.on = false;
     wisps.length = 0; for (i = 0; i < 6; i++) wisps.push({ on: false, t: 0, x: 0, y: 0, w: 0, h: 0 });
     was.seen = Uint8Array.from(M.seen); was.t = Uint8Array.from(M.t); was.wear = Uint8Array.from(M.wear, wearKind);
     readSky(1); shown = sky.season; coming = -1; rehearsed = -1;
-    wilds.clear(); trodden++;
+    wilds.forEach(function (w) { w.looked = false; });
     things.clear(); stand.length = lie.length = works.length = 0; folk.length = 0; folkBy.clear(); beasts.length = 0; beastBy.clear(); movers.length = 0;
     for (i = 0; i < bits.length; i++) bits[i].on = false;
     birds.on = false; picked = over = null; chased = null; trip.on = glide.on = zooming.on = false;
     sky.wet = world.sky && world.sky.kind === 'rain' ? 1 : 0; sky.snow = world.sky && world.sky.kind === 'snow' ? 1 : 0; sky.gray = world.sky && world.sky.kind !== 'clear' ? 1 : 0;
-    syncThings();
+    if (kept) kept.forEach(function (e, id) { if (e.type === 'build' && e.k && e.k !== e.o.k) return; e.trip = null; things.set(id, e); hideInMist(e); resort = true; });       // what was finished meanwhile gets a new picture, and no dust
+    artUntil = performance.now() + 8; syncThings(); artUntil = 0;
     listSizes(); homeAt = -1; roving.clear();
     if (was0) { cam.x += dx; cam.y += dy; picked = held; aim(); return; }       // another town: the view stays where it is on the planet
     Z = chosen ? nearestSize(Z) : usualSize();

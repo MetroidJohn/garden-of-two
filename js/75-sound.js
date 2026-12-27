@@ -77,7 +77,7 @@
   G.on('love', function () { if (calm()) G.sound.play('love'); });
   G.on('death', function () { G.sound.play('farewell'); });
   G.on('arrive', function () { if (calm()) G.sound.play('arrive'); });
-  G.on('war', function (e) { if (e.what === 'begins') G.sound.play('horn'); else if (e.what === 'peace' || e.what === 'free') G.sound.play('bells'); else if (e.what === 'fight' && calm()) G.sound.play('horn'); });
+  G.on('war', function (e) { if (e.what === 'begins') G.sound.play('horn'); else if (e.what === 'peace' || e.what === 'free') G.sound.play('bells'); else if ((e.what === 'seen' || (e.what === 'fight' && !(e.trip && e.trip.fight && e.trip.fight.seen))) && calm()) G.sound.play('horn'); });
   G.on('clash', function (e) {
     if (e.fist && e.town === G.focus) { G.sound.near('thud', e.x, e.y); return; }        // bare hands: js/49-feuds.js
     if (!calm() || !G.view || !G.view.toScreen || e.town !== G.focus) return;

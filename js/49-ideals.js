@@ -105,8 +105,8 @@
   };
   function end(s) { return s.dir > 0 ? 0 : 1; }
   G.sideSays = function (s, p) { return fill(G.pick(SAYS[s.key][end(s)]), { p: p.name }); };
-  G.membersOf = function (s, t) { return G.S.people.filter(function (p) { return p.side === s.id && (!t || p.town === t.id); }); };
-  function present(t) { return (G.S.sides || []).filter(function (s) { return s.ended === undefined && G.S.people.some(function (p) { return p.side === s.id && p.town === t.id; }); }); }
+  G.membersOf = function (s, t) { return G.S.people.filter(function (p) { return p.side === s.id && (!t || p.town === t.id && !p.guest); }); };
+  function present(t) { return (G.S.sides || []).filter(function (s) { return s.ended === undefined && G.S.people.some(function (p) { return p.side === s.id && p.town === t.id && !p.guest; }); }); }
   G.sidesIn = present;
   /* Who speaks for a group in a town: whoever began it, as long as they can, then the one the others listen to. */
   G.headOfSide = function (s, t) {

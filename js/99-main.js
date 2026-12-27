@@ -4,7 +4,12 @@
   'use strict';
   var C = G.C, cost = 0.35, share = 0.6, skip = 0, meter = { t: 0, cal: 0, rate: 0, S: null }, owed = 0, last = 0, savedAt = 0, saveSoon = 0, size = 0, sizeAt = 0, ready = false;
 
-  function seed() { try { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] & 0x7fffffff; } catch (e) { return (performance.now() * 1000) & 0x7fffffff; } }
+  function seed() { try { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % 99999999 + 1; } catch (e) { return Math.floor(performance.now() * 1000) % 99999999 + 1; } }          // short enough to write down
+  /* A number is a seed, and so is any word: the same one always makes the same world. */
+  function seedFrom(text) {
+    var s = clean(text).toLowerCase(), h = 2166136261, i; if (!s) return 0; if (/^\d{1,10}$/.test(s)) return Math.max(1, +s % 2147483647);
+    for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return Math.max(1, (h >>> 0) & 0x7fffffff);
+  }
   function names() { var n = G.names || { f: ['Wren'], m: ['Ash'] }, r = G.seeded(seed()); return { her: n.f[Math.floor(r() * n.f.length)], him: n.m[Math.floor(r() * n.m.length)] }; }
   function summary() {
     var d = G.date(), first = G.S.people.filter(function (p) { return p.from === 'garden'; }).concat(G.S.gone.filter(function (p) { return p.from === 'garden'; }));
@@ -39,10 +44,15 @@
     /* How fast the calendar really runs just now, in days a second, measured over the last few seconds; 0 while it stands still or nobody knows yet. */
     rate: function () { return game.state === 'playing' && (game.speed > 0 || game.trip) ? meter.rate : 0; },
 
+    /* Another land behind the title: the one that belongs to this number or word, or any other. Only before a world has begun. */
+    reseed: function (text) {
+      if (game.state !== 'title' || game.hasSave) return 0; var n = seedFrom(text); if (n && G.S && G.S.seed === n && (G.S.seedName || '') === nameOf(text)) return n;
+      backdrop(n); if (n && nameOf(text)) G.S.seedName = nameOf(text); return G.S.seed;
+    },
     /* Begin: the land behind the title is the land they get. */
     start: function (o) {
       o = o || {};
-      G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him });
+      var word = G.S && G.S.seedName; G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him }); if (word) G.S.seedName = word;
       enter();
     },
     /* Continue, or take the world back from another window. */
@@ -54,11 +64,14 @@
       backdrop(); G.emit('game');
     },
 
-    save: function () {
+    /* At once, as when the page is closed. While everybody goes on living it is written a few milliseconds at a time instead: see keepOn. */
+    save: function (packed) {
       if (game.state !== 'playing' || !G.S) return Promise.resolve(false);
-      var text = G.pack(), s; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
+      var text = typeof packed === 'string' ? packed : G.pack(), s; keeping = null; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
       return Promise.resolve(G.claude && G.claude.keep ? G.claude.keep(text, s) : keepHere(text, s)).then(function (r) { game.savedAt = Date.now(); G.emit('saved'); return r; }, function () { return false; });
     },
+    /* The same without anybody having to stop for it: done within a few pictures from now. */
+    keep: function () { keepSoon(); },
     exportText: function () { return G.pack(); },
     importText: function (text) {
       try { G.unpack(text); } catch (e) { throw new Error(/Garden of Two/.test(e.message) ? e.message : 'This file could not be read. It may not be a saved garden.'); }
@@ -67,6 +80,15 @@
     },
     bytes: function () { if (!G.S) return 0; if (!size || performance.now() - sizeAt > 60000) { size = G.pack().length; sizeAt = performance.now(); } return size; }
   };
+  /* A large world takes a tenth of a second to write down. So that nobody notices, it is done between two ticks, a little in every picture, and the next tick waits until it is done. */
+  var keeping = null;
+  function keepOn() {
+    if (!keeping) return false; if (keeping.world !== G.S || keeping.tick !== G.S.tick) { keeping = null; return false; }
+    if (keeping.go(performance.now() + 6)) game.save(keeping.text);
+    return true;
+  }
+  function keepSoon() { if (G.packing) keeping = keeping || G.packing(); else game.save(); }
+  function nameOf(s) { s = clean(s); return /^\d*$/.test(s) ? '' : s; }                 // what they have typed, if it was a word
   function clean(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 24); }
   function keepHere(text, s) { try { localStorage.setItem('garden-of-two', JSON.stringify({ text: text, summary: s, savedAt: Date.now() })); return true; } catch (e) { return false; } }
   function findHere() { try { return JSON.parse(localStorage.getItem('garden-of-two')) || false; } catch (e) { return false; } }
@@ -83,8 +105,8 @@
   }
 
   /* What is seen behind the title: their own world if there is one, otherwise a new garden waiting for them. */
-  function backdrop() {
-    G.newWorld({ seed: seed(), her: game.suggested.her, him: game.suggested.him });
+  function backdrop(n) {
+    G.newWorld({ seed: n || seed(), her: game.suggested.her, him: game.suggested.him });
     if (G.view) { var c = G.S.map.camp; G.view.goTo(c.x + 0.5, c.y - 1, { ms: 0 }); }
   }
   function look() {
@@ -106,14 +128,15 @@
     last = now;
     if (!ready || !G.S) return;
     measure(now);
-    if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) game.save(); }
+    if (game.state === 'playing' && game.speed > 0 && keepOn()) owed = Math.min(owed + dt / 1000 * C.TPS * Math.min(game.speed, 3), 1.9);
+    else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) keepSoon(); }
     else if (game.state === 'playing' && game.speed > 0) {
       owed += dt / 1000 * C.TPS * game.speed;
       owed = Math.min(owed, 60); start = performance.now(); n = 0; until = start + (game.speed >= 10 ? Math.max(13, Math.min(42, dt * 0.6)) : 9);                          // the speeds keep their word as long as the computer can; a slow one gets a slower world, never a stuttering one
       while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
       if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
       soon = saveSoon && now > saveSoon;
-      if (soon || now - savedAt > (size > 400000 ? 150000 : 60000)) game.save();
+      if ((soon || now - savedAt > (size > 400000 ? 150000 : 60000)) && (game.speed > 1 || owed < 0.4)) keepSoon();         // right after a tick, so that there is time until the next
     }
     if (game.speed >= 30 && dt > 26 && !(skip ^= 1)) return;                           // at the highest speeds every second picture will do, and the time goes to those who live in it
     if (G.view) G.view.draw(Math.min(1, owed), now);
@@ -128,7 +151,7 @@
     if (left <= 1e-6) { game.stay(true); return; }
     S.flow = t.whole ? 1 : left <= 1.5 ? Math.max(1, left) : left > C.LEAP * 2 ? C.LEAP : Math.min(C.LEAP, Math.max(1, Math.round(left * 0.5)));
     t.run += dt; k = Math.min(1, t.run / 2600); soft = Math.min(1, 0.12 + left / (t.whole ? 24 : C.LEAP * 2.4));       // off gently, and gently to a stop
-    owed = Math.min(owed + dt / 1000 * C.TPS * (12 + 588 * k * k) * soft, 900); start = performance.now(); until = start + (7 + 19 * k) * (0.4 + 0.6 * soft);
+    owed = Math.min(owed + dt / 1000 * C.TPS * (12 + 588 * k * k) * soft, 900); start = performance.now(); until = start + (7 + 16 * k) * (0.4 + 0.6 * soft);
     while (owed >= 1) { G.tick(); n++; owed--; if (performance.now() > until) { owed = Math.min(owed, 1.5); break; } }
     if (n > 3) { cost = cost * 0.94 + (performance.now() - start) / n * 0.06; if (k >= 1 && soft >= 1) share = G.clamp(share * 0.97 + (performance.now() - start) / Math.max(1, dt) * 0.03, 0.2, 0.95); }
   }

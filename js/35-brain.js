@@ -64,7 +64,7 @@
   /* How much there is to deal with in the place where somebody grows up, 0..1: what is known, how many they are, how things are decided, laws, neighbors, faiths. */
   G.complexity = function (t) {
     var S = G.S, r = t && t.rule, n, e = G.era ? G.era().id : 0; if (!t) return e / 12;
-    n = S.people.filter(function (p) { return p.town === t.id; }).length;
+    n = S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length;
     return G.clamp(e / 8 * 0.42 + Math.min(1, n / 45) * 0.2 + (r ? { circle: 0.1, elders: 0.05, leader: 0.05, house: 0.05, strong: 0.03, keepers: 0.07, crafts: 0.13, council: 0.13, votes: 0.16 }[r.kind] || 0 : 0) + (r ? Math.min(0.12, r.laws.length * 0.012) : 0) + Math.min(0.1, (S.towns.length - 1) * 0.025), 0, 1);
   };
   function mind(p) { return live[p.id] || (live[p.id] = p.brain ? wider(unpack(p.brain, SCALE), p) : born(p)); }
@@ -74,7 +74,7 @@
     for (c = 0; c < n; c++) { for (i = 0; i < WAS; i++) v[c * IN + i] = w[c * WAS + i]; for (; i < IN; i++) v[c * IN + i] = (G.hash(p.id, c, i) - 0.5) * 0.1; v[n * IN + c] = w[n * WAS + c]; v[n * IN + n + c] = w[n * WAS + n + c]; } v[v.length - 1] = w[w.length - 1]; return v;
   }
   /* Called before saving: write back whatever has changed. */
-  G.packMinds = function () { G.S.people.forEach(function (p) { if (live[p.id]) { p.brain = pack(live[p.id], SCALE); p.bn = IN; } if (heart[p.id]) { p.sense = pack(heart[p.id], SCALE); p.sn = IN2; } }); };
+  G.packMinds = function (list) { (list || G.S.people).forEach(function (p) { if (live[p.id]) { p.brain = pack(live[p.id], SCALE); p.bn = IN; } if (heart[p.id]) { p.sense = pack(heart[p.id], SCALE); p.sn = IN2; } }); };
 
   function bell() { return (G.rnd() + G.rnd() + G.rnd() + G.rnd() - 2) * 0.87; }          // a rough bell curve around 0
   function born(p) {
@@ -331,7 +331,7 @@
   var culture = { S: null, by: {} };
   G.cultureOf = function (t) {
     var S = G.S, l, sum = {}, out, n = 0, c = culture.S === S && culture.by[t.id]; if (culture.S !== S) culture = { S: S, by: {} }; if (c && S.tick - c.t < G.C.DAY * 5 && S.tick >= c.t) return c.v;
-    l = S.people.filter(function (p) { return p.town === t.id && !p.at && G.age(p) >= 16; }); if (!l.length) return null;
+    l = S.people.filter(function (p) { return p.town === t.id && !p.at && !p.guest && G.age(p) >= 16; }); if (!l.length) return null;
     l.forEach(function (p) { var w = sense(p), x = new Float32Array(IN2), base; TRAITS.forEach(function (q, i) { x[jT + i] = p.trait[q]; }); x[jAGE] = 0.5; x[jJOY] = 0.6; x[jBOND] = 0.3; society(p).forEach(function (v, i) { x[jONE + i] = v; }); base = think2(w, x, STAND); KEYS.forEach(function (k, i) { [1, -1].forEach(function (d) { x[jIT + i] = d; sum[k + d] = (sum[k + d] || 0) + think2(w, x, STAND) - base; }); x[jIT + i] = 0; }); n += p.judged || 0; });
     out = Object.keys(sum).map(function (q) { var d = q.slice(-2) === '-1' ? -1 : 1; return { k: q.replace(/-?1$/, ''), dir: d, n: Math.round(sum[q] / l.length * 1000) / 1000 }; }).sort(function (a, b) { return b.n - a.n; });
     c = { likes: out[0], mistrusts: out[out.length - 1], all: out, cells: Math.round(l.reduce(function (m, p) { return m + cellsOf(mind(p)) + cellsIn(sense(p)); }, 0) / l.length * 10) / 10, judged: Math.round(n / l.length * 10) / 10 };

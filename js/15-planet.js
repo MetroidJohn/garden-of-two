@@ -26,19 +26,33 @@
     h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39);
     return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
   }
+  /* Whoever works out one tile after the other asks for the same corners of the net again and again: they are kept in two small tables, by where they
+     lie. A table only ever saves work. Whether something is found in it or worked out anew, the number is the same to the last digit. */
+  var SPOTS = 16383, at3 = new Int32Array((SPOTS + 1) * 4), net3 = new Float64Array((SPOTS + 1) * 8), at2 = new Int32Array((SPOTS + 1) * 4), net2 = new Float64Array((SPOTS + 1) * 4);
+  at3.fill(0x7fffffff); at2.fill(0x7fffffff);
+  function last(h) { h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; }        // the second half of die()
   function soft3(x, y, z, s) {                                               // 0..1
-    var ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), u = x - ix, v = y - iy, w = z - iz, a, b, c, d, e, f, g, h;
-    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
-    a = die(ix, iy, iz, s); b = die(ix + 1, iy, iz, s); c = die(ix, iy + 1, iz, s); d = die(ix + 1, iy + 1, iz, s);
-    e = die(ix, iy, iz + 1, s); f = die(ix + 1, iy, iz + 1, s); g = die(ix, iy + 1, iz + 1, s); h = die(ix + 1, iy + 1, iz + 1, s);
-    a += (b - a) * u; c += (d - c) * u; e += (f - e) * u; g += (h - g) * u; a += (c - a) * v; e += (g - e) * v;
+    var ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), u = x - ix, v = y - iy, w = z - iz, a, c, e, g;
+    var hx = Math.imul(ix, 0x9E3779B1), hy = Math.imul(iy, 0x85EBCA77), hz = Math.imul(iz, 0xC2B2AE3D), hs = Math.imul(s, 0x27D4EB2F), k = hx ^ hy ^ hz ^ hs, o, q, X, Y, Z;
+    k = (k ^ (k >>> 14)) & SPOTS; o = k << 2; k <<= 3;
+    if (at3[o] !== ix || at3[o + 1] !== iy || at3[o + 2] !== iz || at3[o + 3] !== s) {
+      at3[o] = ix; at3[o + 1] = iy; at3[o + 2] = iz; at3[o + 3] = s; X = (hx + 0x9E3779B1) | 0; Y = (hy + 0x85EBCA77) | 0; Z = (hz + 0xC2B2AE3D) | 0;
+      q = hz ^ hs; net3[k] = last(hx ^ hy ^ q); net3[k + 1] = last(X ^ hy ^ q); net3[k + 2] = last(hx ^ Y ^ q); net3[k + 3] = last(X ^ Y ^ q);
+      q = Z ^ hs; net3[k + 4] = last(hx ^ hy ^ q); net3[k + 5] = last(X ^ hy ^ q); net3[k + 6] = last(hx ^ Y ^ q); net3[k + 7] = last(X ^ Y ^ q);
+    }
+    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); a = net3[k]; c = net3[k + 2]; e = net3[k + 4]; g = net3[k + 6];
+    a += (net3[k + 1] - a) * u; c += (net3[k + 3] - c) * u; e += (net3[k + 5] - e) * u; g += (net3[k + 7] - g) * u; a += (c - a) * v; e += (g - e) * v;
     return a + (e - a) * w;
   }
   function soft2(x, y, n, s) {                                               // the same on the flat, for small things; x meets itself after n
-    var ix = Math.floor(x), iy = Math.floor(y), u = x - ix, v = y - iy, a, b, c, d, i1 = ix + 1;
-    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); ix = ((ix % n) + n) % n; i1 = ((i1 % n) + n) % n;
-    a = die(ix, iy, 7, s); b = die(i1, iy, 7, s); c = die(ix, iy + 1, 7, s); d = die(i1, iy + 1, 7, s);
-    a += (b - a) * u; c += (d - c) * u;
+    var ix = Math.floor(x), iy = Math.floor(y), u = x - ix, v = y - iy, a, c, k = Math.imul(ix, 0x9E3779B1) ^ Math.imul(iy, 0x85EBCA77) ^ Math.imul(s, 0x27D4EB2F), o, i0, i1;
+    k = (k ^ (k >>> 14)) & SPOTS; o = k << 2;
+    if (at2[o] !== ix || at2[o + 1] !== iy || at2[o + 2] !== n || at2[o + 3] !== s) {
+      at2[o] = ix; at2[o + 1] = iy; at2[o + 2] = n; at2[o + 3] = s; i0 = ((ix % n) + n) % n; i1 = (((ix + 1) % n) + n) % n;
+      net2[o] = die(i0, iy, 7, s); net2[o + 1] = die(i1, iy, 7, s); net2[o + 2] = die(i0, iy + 1, 7, s); net2[o + 3] = die(i1, iy + 1, 7, s);
+    }
+    u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); a = net2[o]; c = net2[o + 2];
+    a += (net2[o + 1] - a) * u; c += (net2[o + 3] - c) * u;
     return a + (c - a) * v;
   }
   /* Small patches about size tiles wide, -0.5 to 0.5. Two nets, slanted to either side and bent, share the work, so that no patch looks like a square. */
@@ -50,7 +64,13 @@
   }
   /* Layers of noise on the ball, from bumps of `from` tiles down to `to` tiles. About -0.5 to 0.5. */
   var px = 0, py = 0, pz = 0;                                                // the spot on the ball that is being worked on
-  function aim(x, y) { var lon = P.lon(x), lat = P.lat(y), c = Math.cos(lat); px = c * Math.cos(lon); py = c * Math.sin(lon); pz = Math.sin(lat); }
+  var lons = new Float64Array(2048 * 3).fill(NaN), latOf = NaN, latCos = 0, latSin = 0;                        // the same few columns and rows come again and again, too
+  function aim(x, y) {
+    var k = ((x * 2) & 2047) * 3, lon, lat;
+    if (lons[k] !== x) { lons[k] = x; lon = P.lon(x); lons[k + 1] = Math.cos(lon); lons[k + 2] = Math.sin(lon); }
+    if (latOf !== y) { latOf = y; lat = P.lat(y); latCos = Math.cos(lat); latSin = Math.sin(lat); }
+    px = latCos * lons[k + 1]; py = latCos * lons[k + 2]; pz = latSin;
+  }
   function layers(from, to, keep, s) {
     var f = W / TAU / from, end = W / TAU / to, a = 1, sum = 0, all = 0;
     for (; f <= end || !all; f *= 2.03, a *= keep, s++) { sum += (soft3(px * f + 17.3, py * f + 5.9, pz * f + 11.1, s) - 0.5) * a; all += a; }
@@ -60,41 +80,41 @@
   /* ================================================================ what lies where */
   var home = null, seed = 1;                                                 // the garden's own land, and the seed all else comes from
   var lift = 0;                                                              // how much the garden's part of the planet had to be raised out of the sea
+  var OLD = { up: 1, range: 'wall', side: 1, seas: 'both', woods: 1 }, lay = OLD;          // where the garden's mountains and seas lie: js/20-world.js, layOf
   P.home = function (map, s, same) {
     var i, sum = 0, a;
     if (same && map === home) return;
-    home = P.home.map = map; seed = (s | 0) & 0xffff; lands = {}; order = []; cache = {}; lift = 0;
+    home = P.home.map = map; lay = map.lay || OLD; seed = (s | 0) & 0xffff; lands = {}; order = []; cache = {}; lift = 0;
     for (i = 0; i < 24; i++) { a = i / 24 * TAU; sum += height(P.wrap(72 + Math.cos(a) * (1300 + i % 3 * 500)), 40 + Math.sin(a) * (1300 + i % 3 * 500), 400); }
-    lift = G.clamp(0.13 - sum / 24, 0.08, 0.9); thaw();
+    lift = G.clamp(0.13 - sum / 24, 0.08, 0.9); spotX.fill(-1); thaw();
   };
   /* The garden was made with ice at both ends, as if the world stopped there. It does not: the north is mountains, the south is shore and meadow. */
   function thaw() {
     var x, y, i, n;
-    for (y = 0; y < 16; y++) for (x = 0; x < P.CW; x++) if (home.t[y * P.CW + x] === ICE) home.t[y * P.CW + x] = CLIFF;
-    for (y = 60; y < P.CH; y++) for (x = 0; x < P.CW; x++) { i = y * P.CW + x; if (home.t[i] === ICE) { n = patch(x, y, 9, seed + 8); home.t[i] = n > 0.12 ? GRAVEL : n > -0.12 ? GRASS : n > -0.25 ? MEADOW : WOODS; } }
+    for (y = 0; y < P.CH; y++) for (x = 0; x < P.CW; x++) { i = y * P.CW + x; if (home.t[i] === ICE) { n = lay.up > 0 ? y : P.CH - 1 - y; if (n < 16 && (!G.rangeAt || G.rangeAt(lay, P.dx(72, x)) > 0.55)) { home.t[i] = CLIFF; continue; } if (n >= 16 && n < 60) continue; n = patch(x, y, 9, seed + 8); home.t[i] = n > 0.12 ? GRAVEL : n > -0.12 ? GRASS : n > -0.25 ? MEADOW : WOODS; } }
   }
   function near(a, b, v) { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }
 
   /* Height above the sea, -1 to 1, with bumps down to `fine` tiles. Leaves how mountainous it is in `rough`. */
   var rough = 0;
   function height(x, y, fine) {
-    var s = seed * 31, lat = Math.abs(P.lat(y)) / (Math.PI / 2), h, dx, dy, d, w, sea, r;
+    var s = seed * 31, lat = Math.abs(P.lat(y)) / (Math.PI / 2), h, dx, dy, d, w, sea, r, shut;
     aim(x, y);
     h = layers(5200, Math.max(fine, 9), 0.56, s + 1) * 2.5 + 0.015;
     r = 1 - Math.abs(layers(1500, Math.max(fine, 60), 0.5, s + 40)) * 7.5;       // long ridges where this noise crosses its middle
     rough = r > 0 ? r * near(-0.02, 0.22, h) * near(-0.12, 0.1, layers(3800, 1500, 0.5, s + 60)) : 0;
     h += (near(0.86, 1, lat) - near(0.62, 0.8, lat) * 0.1) * 0.5;               // land under the ice at both poles, and open water before it
     /* Around the garden: a sea to the east and one to the west, land to the north and the south. */
-    dx = P.dx(72, x); dy = y - 40; d = Math.sqrt(dx * dx + dy * dy);
+    dx = P.dx(72, x); dy = (y - 40) * lay.up; d = Math.sqrt(dx * dx + dy * dy); shut = lay.seas === 'one' ? near(30, 110, -dx * lay.woods) : 0;          // dy: below 0 is where the mountains are; shut: 1 where no sea is
     if (d < 4200) {                                                          // all of it on a large continent, and the way out to the oceans open
-      w = Math.abs(dx); sea = (1 - near(0.16, 0.6, Math.abs(dy) / Math.max(90, w) + layers(1000, Math.max(fine, 9), 0.66, s + 30) * 2.1 * near(60, 700, w))) * near(60, 260, w);
+      w = Math.abs(dx); sea = (1 - near(0.16, 0.6, Math.abs(dy) / Math.max(90, w) + layers(1000, Math.max(fine, 9), 0.66, s + 30) * 2.1 * near(60, 700, w))) * near(60, 260, w) * (1 - shut);
       h += lift * (1 - near(900, 3600, d)) * (1 - sea); h -= sea * 0.34 * (1 - near(1500, 4200, d));
     }
     if (d < 1100) {
       w = 1 - near(150, 1100, d); r = layers(300, Math.max(fine, 9), 0.6, s + 20);
-      sea = Math.abs(dy) - 36 - Math.max(0, Math.abs(dx) - 76) * 0.3 + r * 3.4 * (14 + 0.55 * Math.max(0, d - 70));           // two seas that open to the sides, with ragged coasts
+      sea = Math.abs(dy) - 36 - Math.max(0, Math.abs(dx) - 76) * 0.3 + r * 3.4 * (14 + 0.55 * Math.max(0, d - 70)) + shut * (110 + Math.max(0, Math.abs(dx) - 76) * 0.5);           // two seas that open to the sides, or one, with ragged coasts
       h += (G.clamp(sea / 240, -0.3, 0.26) + r * 0.1 - h) * w;
-      if (dy < -20 && Math.abs(dx) < 520) rough = Math.max(rough, near(-300, -60, dy) * near(520, 120, Math.abs(dx)) * (0.72 + layers(90, Math.max(fine, 20), 0.6, s + 25) * 1.5) * near(-0.01, 0.05, h));       // the mountains the river comes from
+      if (dy < -20 && Math.abs(dx) < 520) rough = Math.max(rough, (lay.range === 'far' ? near(-160, -330, dy) * near(-620, -430, dy) : near(-300, -60, dy) * (G.rangeAt ? G.rangeAt(lay, dx) : 1)) * near(520, 120, Math.abs(dx)) * (0.72 + layers(90, Math.max(fine, 20), 0.6, s + 25) * 1.5) * near(-0.01, 0.05, h));       // the mountains the river comes from
     }
     return h;
   }
@@ -150,8 +170,10 @@
         return k === 8 || k === 9 ? GRASS : k;
       }
     }
-    return ground(x, y, 1);
+    n = (Math.imul(x, 73) ^ Math.imul(y, 1021)) & 8191; if (spotX[n] === x && spotY[n] === y) { lastH = spotH[n]; rough = spotR[n]; return spotK[n]; }          // asked about again: whoever walks there does so ten times a second
+    k = ground(x, y, 1); spotX[n] = x; spotY[n] = y; spotH[n] = lastH; spotR[n] = rough; spotK[n] = k; return k;
   };
+  var spotX = new Int32Array(8192).fill(-1), spotY = new Int32Array(8192), spotK = new Uint8Array(8192), spotH = new Float64Array(8192), spotR = new Float64Array(8192);
   /* The broad kind of land, for maps and for the view from space: step is how many tiles one dot stands for. */
   G.landAt = function (x, y, step) {
     if (y < TOP || y >= TOP + H) return ICE;
@@ -197,28 +219,55 @@
     l = lands[name] = make(cx, cy); l.name = name; l.used = ++clock; order.push(l);
     return l;
   };
+  /* The same for whoever only looks: js/70-view.js. These are kept apart and more of them, so that looking around never changes what the world itself has at hand.
+     With `end` it is made a few rows at a time until that moment, and the answer is null as long as it is not there. */
+  var seenLands = new Map(), halves = new Map();                              // halves: those that are not done yet, several at a time
+  P.look = function (cx, cy, end) {
+    cx = ((cx % P.NX) + P.NX) % P.NX;
+    var name = cx + ',' + cy, l = seenLands.get(name), half = halves.get(name), x, y, old;
+    if (l && l.home === home) { l.used = ++clock; return l; }
+    if (!half || half.home !== home) { if (halves.size > 12) halves.clear(); halves.set(name, half = { name: name, home: home, t: lands[name] ? lands[name].t.slice() : new Uint8Array(P.CW * P.CH), y: lands[name] ? P.CH : 0 }); }
+    for (; half.y < P.CH; half.y++) { if (end && performance.now() > end) return null; for (x = 0, y = half.y; x < P.CW; x++) half.t[y * P.CW + x] = P.tile(cx * P.CW + x, cy * P.CH + y); }
+    l = make(cx, cy, half.t); l.name = name; l.used = ++clock; l.home = home; halves.delete(name); seenLands.set(name, l);
+    if (seenLands.size > 60) { seenLands.forEach(function (q) { if (!old || q.used < old.used) old = q; }); seenLands.delete(old.name); }
+    return l;
+  };
+  /* Has anybody ever set foot on it? If not, nobody needs to know what it is like. */
+  P.trodden = function (cx, cy) { return !!(G.S.trod && G.S.trod[(((cx % P.NX) + P.NX) % P.NX) + ',' + cy]); };
+  /* Has anybody dug in the country around a land, no further than r tiles from its edge, since `from`? For js/64-ground.js. */
+  var cutList = []; P.cuts = 0;
+  P.cutNear = function (m, r, from) {
+    var x0 = (m.cx || 0) * P.CW, y0 = (m.cy || 0) * P.CH, i, u, v;
+    for (i = from || 0; i < cutList.length; i++) { u = P.dx(P.wrap(x0 - r), cutList[i][0]) - r; v = cutList[i][1] - y0; if (u < m.w + r && u >= -r && v >= -r && v < m.h + r && (u < 0 || v < 0 || u >= m.w || v >= m.h)) return true; }
+    return false;
+  };
   /* One tile has changed for good, because somebody dug there. Lands that are kept in mind are mended, and remember where. */
-  P.patch = function (x, y, kind) { var i, l, u, v; for (i = 0; i < order.length; i++) { l = order[i]; u = P.dx(l.x, P.wrap(x)); v = y - l.y; if (u < 0 || v < 0 || u >= l.w || v >= l.h) continue; l.t[v * l.w + u] = kind; l.cuts = (l.cuts || 0) + 1; l.cut = (l.cut || []).slice(-9); l.cut.push([u, v]); } };
+  P.patch = function (x, y, kind) { var i, l, u, v, all = order.concat(Array.from(seenLands.values())); P.cuts = cutList.push([P.wrap(x), y]); halves.clear(); for (i = 0; i < all.length; i++) { l = all[i]; u = P.dx(l.x, P.wrap(x)); v = y - l.y; if (u < 0 || v < 0 || u >= l.w || v >= l.h) continue; l.t[v * l.w + u] = kind; l.cuts = (l.cuts || 0) + 1; l.cut = (l.cut || []).slice(-9); l.cut.push([u, v]); } };
   var clock = 0;
-  function make(cx, cy) {
-    var x0 = cx * P.CW, y0 = cy * P.CH, w = P.CW, h = P.CH, t = new Uint8Array(w * h), x, y, rim = {}, l, grown = null;
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) t[y * w + x] = P.tile(x0 + x, y0 + y);
+  function make(cx, cy, made) {
+    var x0 = cx * P.CW, y0 = cy * P.CH, w = P.CW, h = P.CH, t = made || new Uint8Array(w * h), x, y, rim = {}, l, grown = null, RIM = 16, round = null;
+    if (!made) for (y = 0; y < h; y++) for (x = 0; x < w; x++) t[y * w + x] = P.tile(x0 + x, y0 + y);
     l = { cx: cx, cy: cy, x: x0, y: y0, w: w, h: h, t: t, wear: null, wild: true };
     Object.defineProperty(l, 'nodes', { get: function () { return grown || (grown = plants(l)); } });        // what grows there is only worked out when somebody looks
     l.beyond = function (x, y) {
       var q;
       if (x >= 0 && y >= 0 && x < w && y < h) return t[y * w + x];
+      if (x >= -RIM && y >= -RIM && x < w + RIM && y < h + RIM && (x | 0) === x && (y | 0) === y) {       // close to the edge, where most of the questions are
+        if (!round) round = new Uint8Array((w + 2 * RIM) * (h + 2 * RIM)).fill(255);
+        q = (y + RIM) * (w + 2 * RIM) + x + RIM; return round[q] === 255 ? (round[q] = P.tile(x0 + x, y0 + y)) : round[q];
+      }
       q = x + ',' + y; return rim[q] === undefined ? (rim[q] = P.tile(x0 + x, y0 + y)) : rim[q];
     };
     return l;
   }
+  function most(list) { return (list.most = list.reduce(function (n, q) { return n + q[1] * (q[2] ? 1 + q[2] * 1.8 : 1); }, 0) * 1.0001 + 0.001); }       // more than this many of 1000 tiles never bear anything
   function plants(l) {
     var x0 = l.x, y0 = l.y, w = l.w, h = l.h, t = l.t, out = [], x, y, k, list, i, d, r, c, wet;
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
       k = t[y * w + x]; r = die(x0 + x, y0 + y, 3, seed + 11) * 1000; list = GROWS[k]; wet = k === SHALLOW || k === DEEP;
       if (k === SHALLOW && !(l.beyond(x - 1, y) < SHALLOW || l.beyond(x + 1, y) < SHALLOW || l.beyond(x, y - 1) < SHALLOW || l.beyond(x, y + 1) < SHALLOW)) list = GROWS[DEEP];
       else if (!wet && (l.beyond(x - 1, y) === SHALLOW || l.beyond(x + 1, y) === SHALLOW || l.beyond(x, y + 1) === SHALLOW) && die(x0 + x, y0 + y, 4, seed) < 0.6) list = BANKS;
-      if (!list) continue;
+      if (!list || r >= (list.most || most(list))) continue;                   // on most tiles nothing can grow, whatever the patches say
       for (i = 0; i < list.length; i++) {
         c = list[i][2]; d = list[i][1] * (c ? 1 - c + c * 2.6 * near(0.05, 0.3, patch(x0 + x, y0 + y, 9 + i * 1.7, seed + 200 + i * 7 + k * 31)) + c * 0.2 : 1);
         if (r < d) { out.push({ id: -1, k: list[i][0], x: x, y: y, v: Math.round(die(x0 + x, y0 + y, 5, seed) * 100) / 100, have: null, cut: 0 }); break; }

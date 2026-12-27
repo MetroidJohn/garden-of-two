@@ -116,19 +116,32 @@ G.makeGround = function () {
   var PAD = 32, SPAN = 256 + 2 * PAD, bx = 0, by = 0;
   var kind = new Uint8Array(SPAN * SPAN), shore = new Uint8Array(SPAN * SPAN), near = new Uint8Array(SPAN * SPAN);
 
+  var common = G.makeGround.common || (G.makeGround.common = {}), known = new Map();
   function setUp(w, h) {
-    var n = (w + 2 * R) * (h + 2 * R);
+    var a;
     W = w; H = h; PW = w * 16; PH = h * 16; P = w + 2 * R; ROW = PW + 2 * RIM;
     land = new Uint8Array(PW * PH); bits = new Uint8Array(PW * PH); ways = new Uint8Array(PW * PH);
+    if (common[w + 'x' + h]) { a = common[w + 'x' + h]; fields = a.fields; risen = a.risen; bendX = a.at[0]; bendY = a.at[1]; patch = a.at[2]; drift = a.at[3]; } else {
     fields = []; risen = new Uint8Array(Math.ceil(PH / 32));
     bendX = field(1, 260, [[32, 1], [8, 0.35]]); bendY = field(2, 260, [[32, 1], [8, 0.35]]);
     patch = field(3, 260, [[128, 1], [32, 0.7], [16, 0.25]]); drift = field(4, 260, [[64, 1], [32, 0.8]]);
+    common[w + 'x' + h] = { fields: fields, risen: risen, at: [bendX, bendY, patch, drift] }; }                 // the same for every painter, so it is only worked out once
     chips = zigzag(8, 7); floe = zigzag(32, 8); crag = zigzag(24, 1); chink = zigzag(12, 2); ridge = zigzag(6, 3);
     mud = net(12, 10, 41); rifts = net(64, 44, 43); slabs = net(8, 7, 45);
-    oldT = new Uint8Array(w * h); oldWay = new Uint8Array(w * h); stale = new Uint8Array(w * h); staleWay = new Uint8Array(w * h);
-    wide = new Uint8Array(n); soil = new Uint8Array(n); wet = new Uint8Array(n); calm = new Uint8Array(n); high = new Float32Array(n); rocky = new Uint8Array(n); ford = new Uint8Array(n);
-    map = null;
+    map = null; known.clear();
   }
+  /* Turns to another land. What has been found out about the last thirty or so is kept: only the pixels, which are large, belong to one land at a time. */
+  function turnTo(m) {
+    var a = W * H, n = (W + 2 * R) * (H + 2 * R), k = known.get(m), old = null;
+    if (here) here.used = ++turns;
+    if (!k) {
+      k = { oldT: new Uint8Array(a), oldWay: new Uint8Array(a), stale: new Uint8Array(a), staleWay: new Uint8Array(a), wide: new Uint8Array(n), soil: new Uint8Array(n), wet: new Uint8Array(n), calm: new Uint8Array(n), high: new Float32Array(n), rocky: new Uint8Array(n), ford: new Uint8Array(n), tops: [], step: 0, row: 0, cuts: m.cuts, dug: G.P && G.P.cuts, used: 0 };
+      k.oldT.set(m.t); for (var i = 0; i < a; i++) k.oldWay[i] = m.wear ? wayOf(m.wear[i]) : 0; known.set(m, k);
+      if (known.size > 32) { known.forEach(function (q, key) { if (q !== k && (!old || q.used < known.get(old).used)) old = key; }); known.delete(old); }
+    }
+    k.used = ++turns; map = m; cuts = k.cuts; oldT = k.oldT; oldWay = k.oldWay; stale = k.stale; staleWay = k.staleWay; wide = k.wide; soil = k.soil; wet = k.wet; calm = k.calm; high = k.high; rocky = k.rocky; ford = k.ford; summits = k.tops; here = k;
+  }
+  var here = null, turns = 0, pixelsOf = null;
   function idx(x, y) { return (y + R) * P + x + R; }
   function tileAt(x, y) { return x < -R || y < -R || x >= W + R || y >= H + R ? NONE : wide[(y + R) * P + x + R]; }
   function wayAt(x, y) { return x < 0 || y < 0 || x >= W || y >= H ? 0 : oldWay[y * W + x]; }
@@ -136,39 +149,60 @@ G.makeGround = function () {
 
   /* Compares the map with the one painted last, and marks whatever looks different now. */
   function look(m) {
-    var i, k, changed = false;
+    var i, k, x, y, box = null, all = false;              // box: where the ground itself has changed
     if (m.w !== W || m.h !== H) setUp(m.w, m.h);
-    if (m !== map) { map = m; cuts = m.cuts; oldT.set(m.t); for (i = 0; i < oldWay.length; i++) oldWay[i] = m.wear ? wayOf(m.wear[i]) : 0; stale.fill(1); staleWay.fill(1); survey(); return; }
-    if (m.wild && m.cuts !== cuts) { cuts = m.cuts; for (i = 0; i < oldT.length; i++) if (m.t[i] !== oldT[i]) { oldT[i] = m.t[i]; mark(stale, i, 9); mark(staleWay, i, 9); } survey(); return; }          // somebody digs a pass out there
-    if (m.wild) return;                                   // nothing changes where nobody lives
-    for (i = 0; i < oldT.length; i++) {
-      if (m.t[i] !== oldT[i]) { changed = true; oldT[i] = m.t[i]; mark(stale, i, 9); mark(staleWay, i, 9); }
+    if (m !== map) turnTo(m);
+    if (pixelsOf !== m) { pixelsOf = m; stale.fill(1); staleWay.fill(1); }
+    if (G.P && here.dug !== G.P.cuts) { all = !!(G.P.cutNear && G.P.cutNear(m, R, here.dug)); here.dug = G.P.cuts; }       // somebody dug in the country around it
+    if (!m.wild || m.cuts !== cuts) for (cuts = here.cuts = m.cuts, i = 0; i < oldT.length; i++) {          // where nobody lives nothing changes, unless somebody digs a pass out there
+      if (m.t[i] !== oldT[i]) {
+        oldT[i] = m.t[i]; mark(stale, i, 9); mark(staleWay, i, 9); x = i % W; y = (i / W) | 0;
+        if (!box) box = [x, y, x, y]; else { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }
+      }
+      if (m.wild) continue;
       k = wayOf(m.wear[i]);
       if (k !== oldWay[i]) { oldWay[i] = k; mark(staleWay, i, 1); }
     }
-    if (changed) survey();
+    if (here.step < 4 || all || box) survey(here.step < 4 || all ? null : box, here.step < 4 && !all && !box);
   }
   function mark(list, i, r) {
     for (var y = Math.max(0, ((i / W) | 0) - r); y <= Math.min(H - 1, ((i / W) | 0) + r); y++) for (var x = Math.max(0, i % W - r); x <= Math.min(W - 1, i % W + r); x++) list[y * W + x] = 1;
   }
 
+  /* Ahead of time, a few milliseconds at a go: finds out about a land what has to be known before it can be painted. True when nothing is missing. */
+  function ready(m, end) {
+    var was = map, k = known.get(m), done;
+    if (m.w !== W || m.h !== H) { if (W) return true; setUp(m.w, m.h); }
+    if (k && k.step === 4) return true;
+    for (done = 0; done < risen.length; done++) if (!risen[done]) { rise(done * 32, done * 32 + 1); if (performance.now() > end) return false; }
+    turnTo(m); done = surveyOn(end); if (was && was !== m) turnTo(was);
+    return done;
+  }
+
   /* The map as the painter needs it, with the neighbors' tiles all round: soil is the kind of dry ground, NONE under water, hedge and rock.
      calm tiles have only their own kind around them. */
-  function survey() {
-    var x, y, i, k, q, same, tall = H + 2 * R;
-    for (y = 0; y < tall; y++) for (x = 0; x < P; x++) {
-      k = x >= R && y >= R && x < W + R && y < H + R ? oldT[(y - R) * W + x - R] : G.P ? G.P.beyond(map, x - R, y - R) : oldT[G.clamp(y - R, 0, H - 1) * W + G.clamp(x - R, 0, W - 1)];
-      i = y * P + x; wide[i] = k;
-      wet[i] = k === SHALLOW ? 1 : k === DEEP ? 2 : 0;
-      soil[i] = k >= SHALLOW && k <= HEDGE ? NONE : k > JUNGLE ? GRASS : k;
+  function survey(box, goOn) { if (!goOn) here.step = here.row = 0; surveyOn(0, box); }
+  function surveyOn(end, box) {                           // in four rounds, row by row, until the time is up; with a box only as far as a change in there can be felt
+    var x, y, i, k, q, same, tall = H + 2 * R, a = box ? box[0] + R - 9 : 0, b = box ? box[1] + R - 9 : 0, c = box ? box[2] + R + 10 : P, d = box ? box[3] + R + 10 : tall;
+    for (; here.step < 4; here.step++, here.row = 0) {
+      if (here.step === 3 && !here.row) summits = here.tops = [];
+      for (; (y = here.row) < (here.step === 3 ? PH / 32 + 10 : tall); here.row++) {
+        if (end && performance.now() > end) return false;
+        if (here.step < 3 && (y < b || y >= d)) continue;
+        if (here.step === 0) for (x = a; x < c; x++) {
+          k = x >= R && y >= R && x < W + R && y < H + R ? oldT[(y - R) * W + x - R] : G.P ? G.P.beyond(map, x - R, y - R) : oldT[G.clamp(y - R, 0, H - 1) * W + G.clamp(x - R, 0, W - 1)];
+          i = y * P + x; wide[i] = k;
+          wet[i] = k === SHALLOW ? 1 : k === DEEP ? 2 : 0;
+          soil[i] = k >= SHALLOW && k <= HEDGE ? NONE : k > JUNGLE ? GRASS : k;
+        } else if (here.step === 1) { if (y > 0 && y < tall - 1) for (x = Math.max(1, a); x < Math.min(P - 1, c); x++) {
+          i = y * P + x; same = 1;
+          for (q = 0; q < 9; q++) { k = i + q % 3 - 1 + (((q / 3) | 0) - 1) * P; if (soil[k] !== soil[i] || wet[k] !== wet[i]) same = 0; }
+          calm[i] = same && !(soil[i] === NONE && !wet[i]) ? 1 : 0;
+          ford[i] = wet[i] === 1 && (crossing(x - R, y - R, 1, 0) || crossing(x - R, y - R, 0, 1)) ? 1 : 0;
+        } } else if (here.step === 2) climb(y - R, a - R, c - R); else raise(y - 5);
+      }
     }
-    for (y = 1; y < tall - 1; y++) for (x = 1; x < P - 1; x++) {
-      i = y * P + x; same = 1;
-      for (q = 0; q < 9; q++) { k = i + q % 3 - 1 + (((q / 3) | 0) - 1) * P; if (soil[k] !== soil[i] || wet[k] !== wet[i]) same = 0; }
-      calm[i] = same && !(soil[i] === NONE && !wet[i]) ? 1 : 0;
-      ford[i] = wet[i] === 1 && (crossing(x - R, y - R, 1, 0) || crossing(x - R, y - R, 0, 1)) ? 1 : 0;
-    }
-    climb();
+    return true;
   }
   /* True where people can wade from bank to bank: a short run of shallows with deep water close by on one side. */
   function crossing(x, y, dx, dy) {
@@ -491,23 +525,21 @@ G.makeGround = function () {
   var FALL = [ink('wwww'), ink('OOOO'), ink('ooow'), ink('nnnO')];
   var summits = [];                                       // [x, y, height, slope to the left, slope to the right]
   /* high: how many tiles deep inside the mountains a tile lies, below 0 outside them. rocky: rock here or next to here. */
-  function climb() {
-    var x, y, i, k, dx, dy, d, rock, r;
-    for (y = -R; y < H + R; y++) for (x = -R; x < W + R; x++) {
+  function climb(y, x0, x1) {
+    var x, i, k, dx, dy, d, rock, r;
+    for (x = x0; x < x1; x++) {
       i = idx(x, y); rock = tileAt(x, y) === CLIFF; rocky[i] = touches(x, y, CLIFF) ? 1 : 0; d = rock ? 7 : 2.5; r = rock ? 6 : 2;
       if (rocky[i]) for (dy = -r; dy <= r; dy++) for (dx = -r; dx <= r; dx++) if (dx * dx + dy * dy < d * d) { k = tileAt(x + dx, y + dy); if (k !== NONE && (k === CLIFF) !== rock) d = Math.sqrt(dx * dx + dy * dy); }
       high[i] = rock ? d - 0.5 : 0.5 - d;
     }
-    raise();
   }
   function depthAt(x, y) {                                // pixels into the mountains
     var i = spot(x, y), u = (x - 7.5 + bendX[i] * BEND) / 16 + R, v = (y - 7.5 + bendY[i] * BEND) / 16 + R, cx = u | 0, cy = v | 0, q = cy * P + cx, fx = u - cx, fy = v - cy;
     return 16 * ((high[q] * (1 - fx) + high[q + 1] * fx) * (1 - fy) + (high[q + P] * (1 - fx) + high[q + P + 1] * fx) * fy);
   }
-  function raise() {
-    var CW = 48, CH = 32, NA = PW / CW, NB = PH / CH, a, b, p, q, x, y, d, h, k, n;
-    summits = [];
-    for (b = -5; b < NB + 5; b++) for (a = -3; a < NA + 3; a++) {
+  function raise(b) {
+    var CW = 48, CH = 32, NA = PW / CW, NB = PH / CH, a, p, q, x, y, d, h, k, n;
+    for (a = -3; a < NA + 3; a++) {
       p = (a + NA) % NA; q = (b + NB) % NB;               // the same peaks come again in every land, but only stand where there is rock
       x = Math.floor((a + 0.1 + 0.8 * G.hash(p, q, 95)) * CW); y = Math.floor((b + 0.1 + 0.8 * G.hash(p, q, 96)) * CH);
       if (!rocky[idx(x >> 4, y >> 4)]) continue;
@@ -676,6 +708,7 @@ G.makeGround = function () {
       for (dy = -FAR; dy <= FAR; dy++) for (dx = -FAR; dx <= FAR; dx++) if (dx * dx + dy * dy < d * d && hidden(tx + dx, ty + dy) !== a) d = Math.sqrt(dx * dx + dy * dy);
       deep.push(a ? d - 0.5 : 0.5 - d);
     }
+    if (Math.max.apply(null, deep) * 16 < -12) { im.blank = true; ctx.putImageData(im, x0 * 16, y0 * 16); return; }          // clear sky over all of it: js/69-sheets.js
     for (y = y0 * 16, o = 0; y < y1 * 16; y++) for (x = x0 * 16; x < x1 * 16; x++, o++) {
       u = (x - x0 * 16 + 8.5) / 16; v = (y - y0 * 16 + 8.5) / 16; tx = u | 0; ty = v | 0; fx = u - tx; fy = v - ty; q = ty * qw + tx;
       t = 16 * ((deep[q] * (1 - fx) + deep[q + 1] * fx) * (1 - fy) + (deep[q + qw] * (1 - fx) + deep[q + qw + 1] * fx) * fy);
@@ -698,6 +731,6 @@ G.makeGround = function () {
     if (x1 > x0 && y1 > y0) veil(ctx, x0, y0, x1, y1, m);
   }
 
-  return { paint: paint, fog: fog, shimmer: function () {} };
+  return { paint: paint, fog: fog, ready: ready, shimmer: function () {} };
 };
 G.ground = G.makeGround();
