@@ -20,6 +20,9 @@ lands-old|node tests/lands-test.js from=$W/y91a.txt
 attack|node tests/attack-test.js saves=1
 attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
 attack-page|node tests/attack-page.js $E/attack only=watch speed=3
+meeting|node tests/meeting-test.js
+meeting-steps|node tests/meeting-test.js steps=8 part=beaten,through,missed,friends,off,saved,news
+meeting-page|node tests/meeting-test.js part=beaten steps=8 keep=$E/m && node tests/meeting-page.js $E/m-beaten $E/meeting
 heist|node tests/heist-test.js from=$W/w5.txt
 ways|node tests/ways-test.js part=bend,straight,flow,days,lost,save,wish
 ways-old|node tests/ways-test.js part=old,trips
