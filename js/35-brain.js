@@ -27,7 +27,7 @@
   var TRAITS = ['curious', 'hardy', 'kind', 'playful', 'careful'];
   var KINDS = ['tool', 'part', 'food', 'wear', 'goods', 'place'];
   var STUFF = ['wood', 'plant', 'stone', 'clay', 'animal', 'metal', 'cloth', 'other'];
-  var IN = 57, WAS = 53, CELLS = 12, MOST = 26, SIZE = CELLS * IN + CELLS + CELLS + 1;       // connections in, cell offsets, connections out, final offset
+  var IN = 57, WAS = 53, CELLS = 48, MOST = 96, SIZE = CELLS * IN + CELLS + CELLS + 1;       // connections in, cell offsets, connections out, final offset
   var iTRAIT = 13, iWINTER = 18, iAGE = 19, iWANT = 20, iKIND = 33, iSTUFF = 39, iMATCH = 47, iHAND = 48, iNEAR = 49, iNEW = 50, iOWN = 51, iCLAUDE = 52, iRARE = 53, iDANGER = 54, iCROWD = 55, iCOLD = 56;
   var live = {};                                      // person id -> Float32Array, unpacked when first needed
   G.on('loaded', function () { live = {}; heart = {}; stuffOf = {}; });
@@ -67,7 +67,16 @@
     n = S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length;
     return G.clamp(e / 8 * 0.42 + Math.min(1, n / 45) * 0.2 + (r ? { circle: 0.1, elders: 0.05, leader: 0.05, house: 0.05, strong: 0.03, keepers: 0.07, crafts: 0.13, council: 0.13, votes: 0.16 }[r.kind] || 0 : 0) + (r ? Math.min(0.12, r.laws.length * 0.012) : 0) + Math.min(0.1, (S.towns.length - 1) * 0.025), 0, 1);
   };
-  function mind(p) { return live[p.id] || (live[p.id] = p.brain ? wider(unpack(p.brain, SCALE), p) : born(p)); }
+  function mind(p) { return live[p.id] || (live[p.id] = p.brain ? grown(wider(unpack(p.brain, SCALE), p), p) : born(p)); }
+  /* Somebody from the time of smaller minds: the cells they have stay as they are, with everything learned, and the new ones listen first and hardly say a word until something teaches them. */
+  function grown(w, p) {
+    var n = cellsOf(w), m = CELLS, v, c, i; if (n >= m || n * (IN + 2) + 1 !== w.length) return w; v = new Float32Array(m * IN + m + m + 1);
+    for (c = 0; c < m; c++) {
+      if (c < n) { for (i = 0; i < IN; i++) v[c * IN + i] = w[c * IN + i]; v[m * IN + c] = w[n * IN + c]; v[m * IN + m + c] = w[n * IN + n + c]; continue; }
+      for (i = 0; i < IN; i++) v[c * IN + i] = (G.hash(p.id, c * 61 + i, 7) + G.hash(p.id, c * 61 + i, 8) - 1) * 0.6; v[m * IN + c] = (G.hash(p.id, c, 9) - 0.5) * 0.5; v[m * IN + m + c] = (G.hash(p.id, c, 10) < 0.5 ? -1 : 1) * 0.034;
+    }
+    v[v.length - 1] = w[w.length - 1]; return v;
+  }
   /* A mind from the time when people could not sense whether something is rare, or whether there was a flood: it gets those connections, and they mean nothing to it yet. */
   function wider(w, p) {
     var n, c, i, v; if (p.bn === IN) return w; n = Math.round((w.length - 1) / (WAS + 2)); if (n * (WAS + 2) + 1 !== w.length) return w; v = new Float32Array(n * IN + n + n + 1);
@@ -121,7 +130,7 @@
   }
   /* ---- learning: nudge every connection so that next time the answer is nearer to what really happened ---- */
   function learn(w, x, truth, rate) {
-    var err = think(w, x) - truth, n = cellsOf(w), c, i, back, o = n * IN + n;
+    var err = think(w, x) - truth, n = cellsOf(w), c, i, back, o = n * IN + n; rate *= Math.min(1, Math.sqrt(16 / n));          // many cells learn from the same lesson at once: each of them a little less
     for (c = 0; c < n; c++) {
       back = err * w[o + c] * (1 - cells[c] * cells[c]) * rate;
       w[o + c] -= rate * err * cells[c];

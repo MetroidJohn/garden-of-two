@@ -1490,22 +1490,23 @@
   /* ================================================================ how somebody thinks: their own small network at work */
 
   const WANT = { carry: 'Full arms', food: 'Hunger', warmth: 'Cold', rest: 'Poor sleep', gather: 'Slow gathering', craft: 'Slow making', joy: 'Boredom', health: 'Sickness', learn: 'Questions', wonder: 'Wonder', store: 'Spoiled food', safe: 'Fear', travel: 'Long walks', love: 'Missing someone', water: 'Thirst', company: 'Loneliness' };
-  const MIND = { w: 52, h: 105, cells: 10, up: ['K', 'p', 'q', 's', 'x'], down: ['K', 'l', 'm', 'n', 'o'] };
+  const MIND = { w: 64, h: 105, cells: 10, up: ['K', 'p', 'q', 's', 'x'], down: ['K', 'l', 'm', 'n', 'o'] };
   function glow(v) { return (v >= 0 ? MIND.up : MIND.down)[Math.min(4, Math.round(Math.abs(v) * 4.4))]; }
   function drawMind(canvas, m, step) {
     const W = MIND.w, H = MIND.h, px = new G.Px(W, H), ins = m.inputs.slice(0, 5), outs = m.ideas.slice(0, 3), cx = W >> 1;
-    const yIn = i => Math.round((i + 0.5) * H / 5), yOut = i => Math.round((i + 0.5) * H / 3), N = Math.max(MIND.cells, m.cells.length), yCell = i => Math.round((i + 0.5) * H / N), lines = [];
+    const yIn = i => Math.round((i + 0.5) * H / 5), yOut = i => Math.round((i + 0.5) * H / 3), N = Math.max(MIND.cells, m.cells.length), many = m.cells.length > 20, rows = Math.ceil(m.cells.length / 3), yCell = i => many ? Math.round((Math.floor(i / 3) + (i % 3 === 1 ? 0.7 : 0.32)) * H / rows) : Math.round((i + 0.5) * H / N), xCell = i => many ? cx + (i % 3 - 1) * 8 : cx, lines = [];          // a large mind stands in three rows, like seeds
     m.cells.forEach((c, j) => {
-      ins.forEach((q, i) => lines.push([0, yIn(i), cx - 4, yCell(j), Math.abs(c) * q.value, c, i * 10 + j]));
-      outs.forEach((q, i) => lines.push([cx + 4, yCell(j), W - 1, yOut(i), Math.abs(c) * q.score, c, 60 + i * 10 + j]));
+      ins.forEach((q, i) => lines.push([0, yIn(i), xCell(j) - (many ? 2 : 4), yCell(j), Math.abs(c) * q.value, c, i * 10 + j]));
+      outs.forEach((q, i) => lines.push([xCell(j) + (many ? 2 : 4), yCell(j), W - 1, yOut(i), Math.abs(c) * q.score, c, 60 + i * 10 + j]));
     });
-    lines.sort((a, b) => a[4] - b[4]).forEach(l => px.line(l[0], l[1], l[2], l[3], l[4] > 0.42 ? (l[5] >= 0 ? 'q' : 'm') : l[4] > 0.16 ? (l[5] >= 0 ? 'p' : 'l') : 'K'));
+    lines.sort((a, b) => a[4] - b[4]); if (many) lines.splice(0, lines.length - 90);                      // only what matters most, or one would see nothing at all
+    lines.forEach(l => px.line(l[0], l[1], l[2], l[3], l[4] > 0.42 ? (l[5] >= 0 ? 'q' : 'm') : l[4] > 0.16 ? (l[5] >= 0 ? 'p' : 'l') : 'K'));
     lines.filter(l => l[4] > 0.2).forEach(l => {                                           // sparks run along the lines that matter
       const t = (step / 16 + G.hash(l[6], 1, 3)) % 1.6;
       if (t < 1) px.set(l[0] + (l[2] - l[0]) * t, l[1] + (l[3] - l[1]) * t, l[5] >= 0 ? 'x' : 'O');
     });
     m.cells.forEach((c, j) => {
-      const y = yCell(j) - 3, g = glow(c);
+      const y = yCell(j) - 3, g = glow(c); if (many) { px.rect(xCell(j) - 2, y + 1, 5, 5, 'k').rect(xCell(j) - 1, y + 2, 3, 3, g); if (Math.abs(c) > 0.5) px.set(xCell(j) - 1, y + 2, 'w'); return; }
       px.rect(cx - 4, y - 1, 9, 9, 'k').rect(cx - 3, y, 7, 7, g);
       if (Math.abs(c) > 0.35) px.rect(cx - 2, y + 1, 2, 2, Math.abs(c) > 0.7 ? 'w' : c >= 0 ? 'S' : 'O');
     });
@@ -1527,7 +1528,7 @@
       put(says, 'What wears on ' + w.them + ' lights up ' + cn + ' small cells, and they light up ideas.'); put(capCells, G.cap(cn) + ' cells');
       const L = G.learnedOf ? G.learnedOf(p) : null, end = q => G.IDEALS[q.k][q.dir > 0 ? 0 : 1].text, low = s => s.charAt(0).toLowerCase() + s.slice(1); show(heart, !!L);
       if (L) put(heart, 'About living with others, ' + w.she + ' has learned from ' + (L.judged === 1 ? 'one thing' : L.judged + ' things') + ' that happened: ' + (Math.abs(L.likes.n) < 0.012 && Math.abs(L.mistrusts.n) < 0.012 ? 'nothing has made up ' + w.her + ' mind yet.' : 'to trust “' + low(end(L.likes)) + '”, and to be careful with “' + low(end(L.mistrusts)) + '”.'));
-      m = { inputs: m.inputs || [], cells: m.cells || [], ideas: m.ideas || [], lessons: m.lessons || 0, from: m.from || [], leans: m.leans || [] };
+      m = { inputs: m.inputs || [], cells: m.cells || [], ideas: m.ideas || [], lessons: m.lessons || 0, from: m.from || [], leans: m.leans || [] }; if (!G.game || !G.game.speed) drawMind(canvas, m, 0);          // nothing moves while the world stands still, but one can look
       Array.prototype.forEach.call(ins.children, (r, i) => {
         const q = m.inputs[i];
         mark(r, 'off', !q); if (!q) return;
