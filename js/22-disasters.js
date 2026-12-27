@@ -582,9 +582,10 @@
   }
   /* Some have had enough, and nobody blames them. */
   function leave(t, q) {
-    var S = G.S, l, who = null, W = G.WOE, trip, names, w = G.byId(S.woes, q.id); if (!w || S.towns.length < 2 || folkOf(t).length < 14 || !G.chance(0.45)) return;
+    var S = G.S, l, who = null, W = G.WOE, trip, names, w = G.byId(S.woes, q.id); if (!w || (S.towns.length < 2 && !G.placeFor) || folkOf(t).length < 14 || !G.chance(0.45)) return;
     l = folkOf(t).filter(function (p) { var a = G.age(p); return a >= 20 && a < 50 && p.mate && !p.leaving && !p.guest && !p.sick && p.from !== 'garden' && !p.preg; }).sort(function (a, b) { return b.trait.careful - b.trait.hardy - a.trait.careful + a.trait.hardy + (G.rnd() - 0.5) * 0.6; }); who = l[0]; if (!who || !person(who.mate)) return;
-    trip = G.leaveAs ? G.leaveAs(t, [who, person(who.mate)], { k: 'woe', id: w.id, name: w.name || (W ? W.the(w.k) : 'what happened') }) : null; if (!trip) return; names = trip.crew.map(person).filter(Boolean).map(function (p) { return p.name; });
+    q = folkOf(t).length > 17 && G.placeFor && l.filter(function (p) { return p !== who && p.id !== who.mate && person(p.mate); })[0];          // two families can begin somewhere else: js/49-yonder.js
+    trip = G.leaveAs ? G.leaveAs(t, [who, person(who.mate)].concat(q && G.chance(0.7) ? [q, person(q.mate)] : []), { k: 'woe', id: w.id, name: w.name || (W ? W.the(w.k) : 'what happened') }) : null; if (!trip) return; names = trip.crew.map(person).filter(Boolean).map(function (p) { return p.name; });
     if (W) W.tell(w, t, 'leave', { names: G.list(names.slice(0, 4)), who: trip.crew });
   }
   /* The third time, they do not simply build everything up again. */

@@ -2,7 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 require(path.join(root, 'js/00-core.js')); require(path.join(root, 'js/45-talk.js'));
-for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^46-(?!chatter)/.test(f)) require(path.join(root, 'js', f));
+for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^46-talk/.test(f)) require(path.join(root, 'js', f));
 const SLOTS = { rule: 'name', vote: 'name', law: 'law', town: 'town', row: 'town', tale: 'tale', war: 'town', fought: 'town', peace: 'town', idea: 'thing athing', help: 'thing athing part place', stuck: '', thanks: '', news_new: 'name thing athing', news_birth: 'baby name', news_death: 'dead', news_arrive: 'name', dream: 'dream', needs: '', sweet: 'you', pair: 'you', teach: 'thing part tool', story: 'thing name', kids: '', kid_adult: 'you', welcome: 'you', spring: '', summer: '', autumn: '', winter: '', rain: '', night: '', meal: 'food', work: 'thing', child_expected: '', faith: 'faith tenet', doubt: 'faith', rite: 'faith rite',
   yes_own1: '', yes_own2: '', no_own1: '', no_own2: '', yes_open1: '', yes_open2: '', no_open1: '', no_open2: '', yes_new1: '', yes_new2: '', no_new1: '', no_new2: '', yes_peace1: '', yes_peace2: '', no_peace1: '', no_peace2: '', yes_free1: '', yes_free2: '', no_free1: '', no_free2: '', yes_earth1: '', yes_earth2: '', no_earth1: '', no_earth2: '', yes_sky1: '', yes_sky2: '', no_sky1: '', no_sky2: '',
   storm: '', blizzard: '', fog: '', heat: '', wind: '', wet: '', dry: '', line: '',

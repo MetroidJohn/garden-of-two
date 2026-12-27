@@ -86,8 +86,17 @@
 
   /* ================================================================ flags
      inks: the field, a second one, sometimes a third. A country has its own, a town outside of one flies its own as soon as somebody there can weave. */
-  var INK = [['n', 'm', 'l'], ['s', 'r', 'q'], ['i', 'h', 'g'], ['x', 'v', 'u'], ['A', 'z', 'y'], ['H', 'F', 'D'], ['C', 'q', 'p'], ['d', 'c', 'b'], ['o', 'n', 'm'], ['2', '4', '5']];
-  var BESIDE = { m: 'wxs', r: 'wXl', h: 'wxy', v: 'plf', z: 'wxH', F: 'wXp', q: 'Evw', c: 'XjO', n: 'wpl', 4: 'wvC' };
+  var INK = [['n', 'm', 'l'], ['s', 'r', 'q'], ['i', 'h', 'g'], ['x', 'v', 'u'], ['A', 'z', 'y'], ['H', 'F', 'D'], ['C', 'q', 'p'], ['d', 'c', 'b'], ['o', 'n', 'm'], ['2', '4', '5'],
+    ['v', 'u', 't'], ['j', 'i', 'h'], ['B', 'C', 'q'], ['E', 'e', 'd'], ['w', '2', '3'], ['O', 'o', 'n'], ['X', 'x', 'v'], ['S', 's', 'r'], ['h', 'g', 'f'], ['u', 't', 'b'], ['z', 'y', 'k'], ['m', 'l', 'k'], ['F', 'D', 'f'], ['q', 'p', 'a']];
+  /* What the middle one of the three looks like, for choosing colors that can be told apart: this file has no eyes. */
+  var LOOKS = [[42, 93, 168], [229, 84, 78], [76, 154, 75], [247, 181, 56], [125, 70, 154], [37, 153, 143], [181, 47, 72], [153, 100, 63], [63, 151, 212], [90, 95, 117], [226, 122, 38], [140, 198, 83], [244, 127, 166], [234, 196, 134], [181, 184, 194], [134, 208, 236], [253, 227, 122], [245, 142, 116], [39, 105, 74], [168, 74, 26], [71, 37, 96], [31, 47, 102], [20, 96, 106], [110, 26, 59]];
+  var BESIDE = { m: 'wxs', r: 'wXl', h: 'wxy', v: 'plf', z: 'wxH', F: 'wXp', q: 'Evw', c: 'XjO', n: 'wpl', 4: 'wvC', u: 'wyl', i: 'wgl', C: 'wyp', e: 'bqg', 2: 'qmk', o: 'wlq', x: 'tmq', s: 'wpl', g: 'xwv', t: 'Exw', y: 'xBw', l: 'xos', D: 'XHs', p: 'xSw' };
+  function apart(i, j) { var a = LOOKS[i], b = LOOKS[j]; return i === j ? 0 : Math.sqrt(Math.pow(a[0] - b[0], 2) * 0.9 + Math.pow(a[1] - b[1], 2) * 1.6 + Math.pow(a[2] - b[2], 2) * 0.6); }
+  /* A color for a land around x, y on the planet: none that looks like the one of a neighbor. Far away the same one may turn up again, once there are more lands than colors. */
+  G.inkFor = function (x, y, luck, skip) {
+    var S = G.S, P = G.P, near = [], best = 0, top = -1e9, k, i, s, c; S.towns.forEach(function (t) { var r = G.realmOf(t), d; if (skip && skip(t, r)) return; c = r ? r.color : t.hue; if (!(c >= 0) || !LOOKS[c]) return; d = P ? P.dist(x, y, (t.cx || 0) * P.CW + t.camp.x, (t.cy || 0) * P.CH + t.camp.y) : 0; near.push([c, d]); });
+    for (k = 0; k < INK.length; k++) { s = G.hash(luck, k, 17) * 16 - (k > 9 ? 6 : 0) - (k > 17 ? 10 : 0); for (i = 0; i < near.length; i++) { c = apart(k, near[i][0]); s -= (near[i][1] < 900 ? Math.max(0, 125 - c) * (near[i][1] < 500 ? 1.6 : 1) : 0) + (c < 1 ? 50 : 0) * Math.exp(-near[i][1] / 5000); } if (s > top) { top = s; best = k; } } return best;
+  };
   G.REALM_INK = INK;                                                          // [light, middle, dark] for every color a country can have
   G.flagOf = function (t) { var r = G.realmOf(t); return (r ? r.flag : t && t.flag) || null; };
   function signs(t) {
@@ -97,7 +106,7 @@
     var S = G.S, all = S.towns.filter(function (o) { return o !== t && o.flag; }).map(function (o) { return o.flag; }).concat(realms().filter(function (q) { return q !== r && q.flag; }).map(function (q) { return q.flag; })), l = signs(t), i, k, base, second, third, s;
     function luck(n) { return G.hash(t.id, n, r ? r.id : 7); }
     function taken(f) { return all.some(f); }
-    k = r ? r.color : Math.floor(luck(1) * INK.length); if (!r) for (i = 0; i < INK.length && taken(function (f) { return f.inks[0] === INK[k][1]; }); i++) k = (k + 3) % INK.length;
+    k = r ? r.color : Math.floor(luck(1) * INK.length); if (!r && !(t.hue >= 0)) for (i = 0; i < INK.length && taken(function (f) { return f.inks[0] === INK[k][1]; }); i++) k = (k + 3) % INK.length;
     if (!r && t.hue >= 0) k = t.hue;                                           // the color its land has on the map: js/49-lands.js
     base = INK[k][1]; s = BESIDE[base]; second = s[Math.floor(luck(2) * s.length)]; third = luck(3) < 0.4 ? 'vrwiC'.replace(base, '').replace(second, '')[Math.floor(luck(4) * 3)] : null;
     if (!sign) { i = Math.floor(luck(5) * 1.6); sign = l.slice(i).concat(l).filter(function (q) { return !taken(function (f) { return f.sign === q; }); })[0] || l[0]; }
@@ -196,7 +205,7 @@
   function sit(r, t) { var old = town(r.seat); r.seat = t.id; r.sat = G.S.tick; t.belong = null; if (old && old !== t && old.realm === r.id) old.belong = { since: G.S.tick, how: 'seat', mood: 47, forced: [] }; }
   function found(seat, others, how) {
     var S = G.S, h = K.headOf(seat), used = realms().map(function (q) { return q.color; }), c = callIt(seat, others, how), i = Math.floor(G.hash(seat.id, 3, S.seed) * INK.length), r;
-    while (used.indexOf(i) >= 0 && used.length < INK.length) i = (i + 1) % INK.length;
+    i = S.towns.length > 6 && G.P ? G.inkFor((seat.cx || 0) * G.P.CW + seat.camp.x, (seat.cy || 0) * G.P.CH + seat.camp.y, seat.id + S.seed % 997, function (t) { return t === seat || others.indexOf(t) >= 0; }) : i % 10; while (S.towns.length <= 6 && used.indexOf(i) >= 0 && used.length < 10) i = (i + 1) % 10;
     r = { id: G.id(), name: c.name, seat: seat.id, towns: [], since: S.tick, how: how, color: i, flag: null, by: idOf(h), byName: h ? h.name : '', was: [], story: [] }; r.flag = flagFor(seat, r, c.sign); S.realms.push(r);
     [seat].concat(others).forEach(function (t) { var old = G.realmOf(t); if (old) out(old, t); r.towns.push(t.id); t.realm = r.id; t.belong = t === seat ? null : { since: S.tick, how: how, mood: how === 'won' ? 33 : how === 'treaty' ? 66 : 61, forced: [] }; t.apart = undefined; if (t.under && t.under.to === seat.id) t.under = null; });
     if (S.realms.length > 24) { i = S.realms.filter(function (q) { return !live(q); })[0]; if (i) S.realms.splice(S.realms.indexOf(i), 1); }

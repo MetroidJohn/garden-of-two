@@ -14,8 +14,8 @@
   function several() { return !!(G.S && G.S.towns && G.S.towns.length > 1); }
 
   /* ================================================================ colors
-     A number for every kind of dot: 1 + land * 8 + what it is. Above 200 are the lines that belong to nobody. */
-  var WASH = 0, NEAR = 1, CLOSE = 2, WATER = 3, RIM = 4, LINE = 5, INNER = 6, HATCH = 7, WAR = 201, WAR2 = 202, FAINT = 203, BLOC = 204, INK = '#1c1326';
+     A number for every kind of dot: 1 + land * 8 + what it is. From 801 on are the lines that belong to nobody. */
+  var WASH = 0, NEAR = 1, CLOSE = 2, WATER = 3, RIM = 4, LINE = 5, INNER = 6, HATCH = 7, WAR = 801, WAR2 = 802, FAINT = 803, BLOC = 804, DYES = 808, INK = '#1c1326';
   function blend(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
   function css(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
   /* Two colors laid over each other make a dull one. So the one on top is a little louder than it is on the flag. */
@@ -24,13 +24,14 @@
   function tones(l) {
     var c = G.REALM_INK[l.color] || G.REALM_INK[0], t = c.map(function (k) { return G.rgb(k); });
     if (l.color === 2) t = [blend(G.rgb('h'), G.rgb('g'), 0.6), G.rgb('g'), G.rgb('f')];               // green on green has to be darker
+    if (l.color === 18) t = [G.rgb('g'), blend(G.rgb('g'), G.rgb('f'), 0.7), G.rgb('a')]; if (l.color === 11) t = [G.rgb('j'), blend(G.rgb('i'), G.rgb('x'), 0.35), G.rgb('g')];
     return l.quiet ? [blend(t[0], [214, 206, 196], 0.42), blend(t[1], [150, 143, 140], 0.5), blend(t[2], [74, 66, 78], 0.42)] : t;
   }
   function mixInks(q) {
-    var c = [], k = new Float32Array(256), i; for (i = 0; i < 256; i++) c.push([0, 0, 0]);
+    var c = [], k = new Float32Array(DYES), i; for (i = 0; i < DYES; i++) c.push([0, 0, 0]);
     function set(i, color, much) { c[i] = color; k[i] = much; }
     q.lands.forEach(function (l, n) {
-      var t = tones(l), a = 1 + n * 8, q = l.quiet ? 0.85 : 1; if (a > 190) return;
+      var t = tones(l), a = 1 + n * 8, q = l.quiet ? 0.85 : 1; if (a > 790) return;
       set(a + WASH, loud(blend(t[0], t[1], 0.3), 1.4), 0.35 * q); set(a + NEAR, loud(blend(t[0], t[1], 0.4), 1.4), 0.47 * q); set(a + CLOSE, loud(blend(t[0], t[1], 0.55), 1.4), 0.68 * q); set(a + WATER, t[1], 0.14); set(a + RIM, t[2], 0.94); set(a + LINE, blend(t[1], t[0], 0.45), 0.96); set(a + INNER, t[2], 0.72); set(a + HATCH, t[1], 0.6);
     });
     set(WAR, G.rgb('r'), 1); set(WAR2, G.rgb('p'), 0.95); set(FAINT, G.rgb('w'), 0.34); ['w', 'v', 'H', 'B'].forEach(function (p, i) { set(BLOC + i, G.rgb(p), 0.92); });
@@ -55,7 +56,7 @@
       }
       grp[d] = q.towns[own[d] - 1].land + 1; some = true;
     }
-    if (!some) return; mark = p.mark = new Uint8Array(N * N);
+    if (!some) return; mark = p.mark = new Uint16Array(N * N);
     /* Two rings of dots inside of every border: the first one touches somebody else's land, or nobody's. */
     for (j = 1; j < E - 1; j++) for (i = 1; i < E - 1; i++) { d = j * E + i; g = grp[d]; if (!g) continue; for (k = 0; k < 4; k++) if ((h = grp[d + AWAY[k]]) !== g) { ring[d] = h && q.war(g - 1, h - 1) ? 3 : 1; if (ring[d] === 3) break; } }
     for (j = 2; j < E - 2; j++) for (i = 2; i < E - 2; i++) { d = j * E + i; if (!(g = grp[d]) || ring[d]) continue; for (k = 0; k < 4; k++) if (grp[d + AWAY[k]] === g && (h = ring[d + AWAY[k]]) & 1) { ring[d] = h === 3 ? 4 : 2; if (h === 3) break; } }
@@ -98,7 +99,7 @@
   function sew(TW) {
     var TEX = P.W / TW; patchesOf = stamp; patches = []; if (!on || !map || !several()) return;
     map.grids().forEach(function (g) {
-      var i0 = Math.floor(g.x0 / TEX), j0 = Math.floor((g.y0 - P.TOP) / TEX), w = Math.ceil(g.w * L.CELL / TEX) + 1, h = Math.ceil(g.h * L.CELL / TEX) + 1, n = w * h, o = new Uint8Array(n), t = new Uint8Array(n), s = new Float32Array(n), z = new Uint8Array(n), a = new Uint8Array(n), i, d, l, k, e;
+      var i0 = Math.floor(g.x0 / TEX), j0 = Math.floor((g.y0 - P.TOP) / TEX), w = Math.ceil(g.w * L.CELL / TEX) + 1, h = Math.ceil(g.h * L.CELL / TEX) + 1, n = w * h, o = new Uint8Array(n), t = new Uint8Array(n), s = new Float32Array(n), z = new Uint8Array(n), a = new Uint16Array(n), i, d, l, k, e;
       map.fill(i0 * TEX, P.TOP + j0 * TEX, TEX, w, h, o, t, s, z); for (i = 0; i < n; i++) o[i] = o[i] && !z[i] ? map.towns[o[i] - 1].land + 1 : 0;
       for (i = 0; i < n; i++) if ((l = o[i])) { k = CLOSE; [i % w ? i - 1 : -1, i % w < w - 1 ? i + 1 : -1, i - w, i + w].forEach(function (d) { e = d >= 0 && d < n ? o[d] : 0; if (e !== l) k = e && map.war(l - 1, e - 1) ? -1 : k < 0 ? k : LINE; }); a[i] = k < 0 ? WAR : 1 + (l - 1) * 8 + k; }
       patches.push({ i0: i0, j0: j0, w: w, h: h, a: a, x: P.wrap((i0 + w / 2) * TEX), y: P.TOP + (j0 + h / 2) * TEX, wide: Math.sqrt(w * w + h * h) / 2 / TW * TAU });
@@ -283,11 +284,14 @@
   });
   /* A quiet list of the lands, once there are more than two of them. */
   function tellLegend() {
-    var many = F.on && several(), l, key, s; if (!build()) return; flagKey.parentNode.classList.toggle('with-lands', many); if (!F.on) hush();
-    l = many && on && map && map.S === G.S && map.lands.length > 2 ? map.list().sort(function (a, b) { return b.size - a.size; }).slice(0, 9) : []; key = l.map(function (o) { return o.land.key + o.land.name + o.land.color; }).join(); legend.classList.toggle('on', l.length > 0);
+    var many = F.on && several(), l, key, s, more; if (!build()) return; flagKey.parentNode.classList.toggle('with-lands', many); if (!F.on) hush();
+    l = many && on && map && map.S === G.S && map.lands.length > 2 ? map.list().sort(function (a, b) { return b.size - a.size; }) : []; more = l.length - rowsFor(l.length); l = l.slice(0, l.length - more); key = l.map(function (o) { return o.land.key + o.land.name + o.land.color; }).join() + more; legend.classList.toggle('on', l.length > 0);
     s = document.querySelector('#ui .sign'); if (l.length && s) legend.style.top = Math.round(s.getBoundingClientRect().bottom + 10) + 'px'; if (key === told.legend) return; told.legend = key;
     legend.textContent = ''; l.forEach(function (o) { var b = el('button'); b.type = 'button'; b.append(shades(el('span', 'swatch'), o.land), el('span', '', G.cap(o.land.name))); b.addEventListener('click', function () { open(o.land); }); legend.append(b); });
+    if (more) { s = el('button', 'more', 'and ' + more + ' more'); s.type = 'button'; s.title = 'All towns and countries'; s.addEventListener('click', function () { if (G.ui && G.ui.showTowns) G.ui.showTowns(); else if (G.ui && G.ui.open) G.ui.open('towns'); }); legend.append(s); }
   }
+  /* The largest ones have a name in the corner, as many as the window has room for, and the others are counted. */
+  function rowsFor(n) { var top = legend.getBoundingClientRect().top || 190, most = G.clamp(Math.floor((innerHeight - top - 90) / 23), 4, 12); return n <= most ? n : most - 1; }
   setInterval(function () { if (G.S && G.game && G.game.state === 'playing') tellLegend(); else if (box) { hush(); legend.classList.remove('on'); } }, 500); G.on('far', function (f) { if (f) leave(); else hush(); tellLegend(); });
 
   /* ================================================================ close up: stones along the border, and the name of the land one comes to */

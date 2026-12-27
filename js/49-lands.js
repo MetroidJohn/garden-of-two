@@ -62,7 +62,8 @@
     if (t.flag) INK.forEach(function (c, i) { if (c[1] === t.flag.inks[0]) k = i; });
     if (k < 0) {
       used = S.towns.map(function (o) { return o !== t && o.hue >= 0 ? o.hue : -1; }).concat((S.realms || NONE).map(function (r) { return r.ended === undefined ? r.color : -1; }));
-      k = Math.floor(G.hash(t.id, 1, 7) * INK.length); for (i = 0; i < INK.length && used.indexOf(k) >= 0; i++) k = (k + 3) % INK.length;
+      if (S.towns.length > 6 && G.inkFor) return (t.hue = G.inkFor((t.cx || 0) * P.CW + t.camp.x, (t.cy || 0) * P.CH + t.camp.y, t.id, function (o) { return o === t; }));          // none that looks like the one next to it
+      k = Math.floor(G.hash(t.id, 1, 7) * 10); for (i = 0; i < 10 && used.indexOf(k) >= 0; i++) k = (k + 3) % 10;
     }
     return (t.hue = k);
   }
@@ -166,7 +167,7 @@
   L.busy = function () { return !!job; };                                    // is there something left to do for the next slice?
   L.now = function () { if (was !== G.S) restart(); dirty = true; job = null; return L.work(Infinity, 0); };
   L.at = function (x, y) { var q = L.map && was === G.S ? L.map : L.now(); return q ? q.at(x, y) : null; };
-  ['realm', 'bloc', 'war', 'row', 'town', 'pact', 'pass'].forEach(function (k) { G.on(k, function () { dirty = true; }); });
+  ['realm', 'bloc', 'war', 'row', 'town', 'townover', 'pact', 'pass'].forEach(function (k) { G.on(k, function () { dirty = true; }); });
   G.on('loaded', function () { was = null; }); G.on('day', function () { L.daily(); });
 
   function draw(list) {

@@ -404,7 +404,7 @@
     var back = G.hereTown(), S = G.S, pop, beds, c, r;
     if (p) G.enterTown(G.townOf(p));
     pop = G.peopleOf(G.hereTown()).length; beds = homeList().reduce(function (a, b) { return a + bedsOf(b); }, 0); c = G.comfort();
-    r = G.clamp((G.roomFor(G.hereTown()) - pop) / 12, 0, 1) * G.clamp((178 - S.people.length) / 36, 0, 1) * (pop <= 4 ? 1 : beds >= pop + 1 ? 1 : beds >= pop - 1 ? 0.55 : 0.2) * (c.food > 50 ? 1 : c.food > 35 ? 0.5 : 0.15);
+    r = G.clamp((G.roomFor(G.hereTown()) - pop) / 12, 0, 1) * G.clamp((G.CROWD * 0.92 - S.people.length) / (G.CROWD * 0.2), 0, 1) * (pop <= 4 ? 1 : beds >= pop + 1 ? 1 : beds >= pop - 1 ? 0.55 : 0.2) * (c.food > 50 ? 1 : c.food > 35 ? 0.5 : 0.15);
     G.enterTown(back);
     return r;
   };
