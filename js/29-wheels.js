@@ -236,6 +236,7 @@
       r = H.party(t.id); crew = t.crew.map(person).filter(Boolean); out = crew.filter(function (q) { return q.at === t.id; });
       if (c.st === 'plan') { if (out.length === crew.length || t.st !== 'gather') drop(c); return; }
       if (c.st === 'war' && t.inn && (t.racked || NONE).indexOf(c.by) >= 0) { if (r) r.ids = r.ids.filter(function (id) { return c.ids.indexOf(id) < 0; }); over(c); return; }          // his spear hangs in the stores again
+      if (t.why === 'coach' && t.st === 'stay' && !t.mail && crew.length && crew[0].town === t.to) delivered(c, t, crew);          // where years fly by, a coach is there before anybody has looked up
       if (c.st !== 'road') {
         if (!crew.length || out.length < crew.length) return; if (c.st === 'stand' && c.land === c.home) { c.trip = 0; back(c); if (r) { delete r.car; delete r.team; } return; }          // nobody has come for it, and they are gone
         c.st = 'road'; c.land = 0; c.tries = 0; c.x = c.y = 0; c.who = c.guests.filter(function (id) { var q = person(id); return q && q.at === t.id; }); if (!person(c.by) || person(c.by).at !== t.id) c.by = crew[0].id; c.since = G.S.tick; touch(); return;
@@ -272,8 +273,8 @@
       if (c.st === 'war') { c.ids.map(G.beast).forEach(function (b) { if (b && b.with === id) H.free(b); }); H.touch(); return; } c.who.slice().forEach(function (x) { var q = person(x); if (q) { alight(q, c); if (q.act && q.act.car === c.id) G.release(q); q.pose = 'stand'; } }); c.who = []; c.st = 'stand'; c.since = G.S.tick; c.ids.map(G.beast).forEach(function (b) { if (b && b.with === id) H.free(b); }); H.touch(); touch();
     });
   });
-  /* They have moved away for good. The horses and the carriage were only lent, and go home. */
-  G.on('voyage', function (e) { var t = e && e.ship, r; if (!t || e.what !== 'home' || t.why !== 'move' || !cars().length) return; cars().slice().forEach(function (c) { if (c.trip !== t.id) return; r = H.party(t.id); if (r) r.ids = r.ids.filter(function (id) { return c.ids.indexOf(id) < 0; }); c.trip = 0; c.ids.map(G.beast).forEach(function (b) { if (b) H.home(b); }); back(c); }); });
+  /* They are off: at once, for a short way is over in a moment when years fly by. And they have moved away for good: the horses and the carriage were only lent, and go home. */
+  G.on('voyage', function (e) { var t = e && e.ship, r; if (t && e.what === 'leave' && !t.sea && cars().some(function (c) { return c.trip === t.id; })) { H.parties(); roads(); } if (!t || e.what !== 'home' || t.why !== 'move' || !cars().length) return; cars().slice().forEach(function (c) { if (c.trip !== t.id) return; r = H.party(t.id); if (r) r.ids = r.ids.filter(function (id) { return c.ids.indexOf(id) < 0; }); c.trip = 0; c.ids.map(G.beast).forEach(function (b) { if (b) H.home(b); }); back(c); }); });
 
   /* ================================================================ every tick, for each town */
   function look(c, t) {
@@ -456,7 +457,8 @@
   function friend(p, there) { return best(there.filter(function (q) { return kin(p, q) || (p.bond[q.id] || 0) > 10; }), function (q) { return (p.bond[q.id] || 0) + (kin(p, q) ? 40 : 0); }); }
   /* It has come: letters, a visit, and the two towns think a little better of each other. */
   function delivered(c, t, crew) {
-    var a = town(t.home), b = town(t.to), q = a && b && (G.S.ties || {})[Math.min(a.id, b.id) + '|' + Math.max(a.id, b.id)], l = G.byId(book().lines, t.word && t.word.line), there, k, n = 0, first = null; if (!q || c.land !== t.to || t.mail) return; t.mail = 1; k = G.clamp(l && l.last ? (G.cal() - l.last) / DAY / 20 : 1, 0.6, 2.2); q.warmth = r2(G.clamp(q.warmth + 2.4 * k, 0, 100)); there = G.S.people.filter(function (p) { return p.town === b.id && !p.guest && !p.at; });
+    var a = town(t.home), b = town(t.to), q = a && b && (G.S.ties || {})[Math.min(a.id, b.id) + '|' + Math.max(a.id, b.id)], l = G.byId(book().lines, t.word && t.word.line), there, k, n = 0, first = null; if (!q || !crew.length || crew[0].town !== t.to || crew[0].at || t.mail) return; t.mail = 1; k = G.clamp(l && l.last ? (G.cal() - l.last) / DAY / 20 : 1, 0.6, 2.2); q.warmth = r2(G.clamp(q.warmth + 2.4 * k * G.clamp((100 - q.warmth) / 40, 0.1, 1), 0, 100));          // the best of friends do not become any better ones
+    there = G.S.people.filter(function (p) { return p.town === b.id && !p.guest && !p.at; });
     crew.slice(1).forEach(function (p) { var f = friend(p, there); if (!f) return; p.went = G.S.tick; up(p, 'joy', 20); up(p, 'company', 34); up(f, 'joy', 20); up(f, 'company', 30); G.bond(p, f, 9); G.bond(f, p, 9); note(p, 'visit', 'stagecoach', slots(b, p, { q: f.name })); note(f, 'visited', 'stagecoach', slots(b, f, { q: p.name })); first = first || [p, f]; });
     G.S.people.forEach(function (p) { var id, f; if (p.town !== a.id && p.town !== b.id || p.at) return; for (id in p.bond) if (p.bond[id] > 8 && (f = person(+id)) && f.town !== p.town && (f.town === a.id || f.town === b.id)) { p.bond[id] = r2(Math.min(100, p.bond[id] + 2.2 * k)); n++; } });
     if (l) l.letters = (l.letters || 0) + n; if (first) tell('coach', b, slots(b, first[0], { q: first[1].name, a: low(a) }), 6, { who: [first[0].id, first[1].id], what: 'stagecoach' }); G.emit('wheels', { what: 'mail', town: b, car: c });
