@@ -301,7 +301,7 @@
     var from = opt.from || (mom || dad ? 'born' : S.people.length + S.gone.length < 2 ? 'garden' : 'traveler'), sex = opt.sex || (first && from === 'garden' ? (first.sex === 'f' ? 'm' : 'f') : G.chance(0.5) ? 'f' : 'm');
     var age = opt.age !== undefined ? opt.age : from === 'born' ? 0 : from === 'garden' ? G.range(19, 22) : G.range(19, 28), at = (S.map && S.map.camp) || { x: 0, y: 0 }, group, p;
     group = opt.name && folkOf[opt.name] !== undefined ? folkOf[opt.name] : from === 'traveler' ? farFolk() : from === 'born' && (mom || dad) ? folk(G.chance(0.5) ? mom || dad : dad || mom) : 0;
-    p = {
+    p = G.cast('person', {
       id: G.id(), name: opt.name || pickName(sex, [group]), sex: sex, born: age ? G.back(age) : now, bc: Math.round((G.cal() / C.DAY - age * C.YEAR) * 1000) / 1000, from: from,
       mom: mom ? mom.id : null, dad: dad ? dad.id : null, kids: [], mate: null,
       x: opt.x !== undefined ? opt.x : at.x + 0.5, y: opt.y !== undefined ? opt.y : at.y + 0.5, px: 0, py: 0, dir: 0, pose: 'stand', tool: null, carry: null, say: null,
@@ -312,7 +312,7 @@
       head: null, feet: from !== 'traveler' ? null : known('shoes') ? 'shoes' : known('sandals') ? 'sandals' : null,
       home: null, in: null, bond: {}, preg: null, lastBirth: null, dream: null, faith: null, wonder: 0, doubt: 0, made: [], bother: {}, day: { trips: {}, steps: 0 }, act: null,
       drawn: sex === 'f' ? 'm' : 'f', gift: '', wish: from === 'garden' ? G.int(5, 6) : +weighted({ 2: 20, 3: 32, 4: 26, 5: 14, 6: 8 }), trade: '', firstHair: 0, arrived: from === 'traveler' ? now : from === 'born' ? (age ? G.back(age) : now) : 0
-    };
+    });
     p.px = p.x; p.py = p.y;
     if (from === 'garden') {
       p.trait.curious = Math.max(p.trait.curious, round(G.range(0.5, 0.8), 2));                      // the first two are the asking kind

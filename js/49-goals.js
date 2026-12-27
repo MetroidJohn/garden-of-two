@@ -836,7 +836,10 @@
     for (i in q.suit) w *= Math.max(0.12, 1 + (p.trait[i] - 0.5) * 1.7 * q.suit[i]);
     v = G.idealsOf(p); for (i in q.holds || {}) w *= Math.max(0.2, 1 + (v[i] || 0) / 100 * q.holds[i]);
     if (p.moral) w *= (k === 'heal' || k === 'teach' ? 0.7 + (p.moral.care || 0) / 160 : k === 'garden' || k === 'trees' ? 0.7 + (p.moral.whole || 0) / 160 : k === 'thing' || k === 'even' ? 0.7 + (p.moral.own || 0) / 160 : k === 'faith' ? 0.7 + (p.moral.divine || 0) / 160 : 1);
-    G.S.people.forEach(function (o) { if (o !== p && o.goal && o.goal.done === undefined && (o.goal.s || o.goal.k) === k) { all++; if (o.town === p.town) n++; } if (o !== p && o.goals && !COMMON[k] && o.goals.some(function (e) { return e.k === k && e.how === 'reached'; })) had++; });
+    for (var l = G.S.people, j = 0, o, s, x; j < l.length; j++) {
+      o = l[j]; if (o === p) continue; if (o.goal && o.goal.done === undefined && (o.goal.s || o.goal.k) === k) { all++; if (o.town === p.town) n++; }
+      if (o.goals && !COMMON[k]) for (s = o.goals, x = 0; x < s.length; x++) if (s[x].k === k && s[x].how === 'reached') { had++; break; }
+    }
     return w * q.w / (1 + n * 0.9 + all * 0.15 + had * 0.22);                 // what half of the town has done already is not much of a dream
   }
   function possible(k, p, a, q) { var c = K[k].can(p, a, q), g, n; if (!c) return null; g = { k: k, to: c.to === undefined ? null : c.to, x: c.x, words: c.words, since: G.S.tick, m: {}, n: 0 }; n = K[k].n ? K[k].n(p, g) : 0; return n < 0.9 ? Object.assign({ k: k }, c) : null; }

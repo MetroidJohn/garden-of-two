@@ -20,7 +20,7 @@
   function has(id) { return G.S.stock[id] || 0; }
   function person(id) { return G.byId(G.S.people, id); }
   function run(t) { return runs[t.id] || (runs[t.id] = { lack: {}, wish: {}, wishAt: -999 }); }
-  function active(t, k) { return G.minesOf(t).filter(function (m) { return !m.shut && (!k || m.k === k); }); }
+  function active(t, k) { var l = (G.S && G.S.mines) || [], out = [], i, m; for (i = 0; i < l.length; i++) { m = l[i]; if (m.town === t.id && !m.shut && (!k || m.k === k)) out.push(m); } return out; }
   function closed(m) { return !!m.shut || !!m.stuck || G.cal() < (m.air || 0); }
   var said = new Map();                                                        // the last few sentences of every kind, so that none comes back too soon
   function one(list) { var i = Math.floor(G.rnd() * list.length), old = said.get(list) || [], n = 0; while (old.indexOf(i) >= 0 && n++ < list.length) i = (i + 1) % list.length; old.push(i); if (old.length > list.length >> 1) old.shift(); said.set(list, old); return list[i]; }
@@ -296,7 +296,7 @@
 
   /* ================================================================ what the village needs from down there */
   /* Called from the list of jobs whenever something from the ground cannot be had at all. */
-  G.lacking = function (t, ids, n, u, goal) { var l = run(t).lack; ids.forEach(function (x) { if (BELOW[x]) l[x] = { at: G.S.tick, u: u, n: n, goal: goal || null }; }); };
+  G.lacking = function (t, ids, n, u, goal) { for (var i = 0; i < ids.length; i++) if (BELOW[ids[i]]) run(t).lack[ids[i]] = { at: G.S.tick, u: u, n: n, goal: goal || null }; };
   function lacking(t, item) { var q = run(t).lack[item]; return !!q && G.S.tick - q.at < C.DAY * 1.5 && G.S.tick >= q.at; }
   /* What each thing is needed for, and how much of it a town would like to have within reach. */
   var USE = { stone: [function () { return true; }, 9, 0.9], copper_ore: ['copper', 9, 0.15], tin_ore: ['bronze', 4, 0.05], iron_ore: ['iron', 10, 0.2], coal: ['steel', 14, 0.3], gold: ['gold_ring', 2, 0], oil: ['engine', 7, 0.1] };
@@ -304,7 +304,10 @@
   /* 0: there is enough of it lying about. 1: nothing left within reach. */
   function pinch(t, item) { var u = USE[item], want; if (!u) return 0; want = u[1] + u[2] * G.ownFolk().length; return G.clamp(1 - G.leftFor(t, item).open / want, 0, 1); }
   G.pinchOf = pinch;
-  function wanted(t) { return ['copper_ore', 'tin_ore', 'iron_ore', 'coal', 'gold'].filter(function (x) { return lacking(t, x) || uses(x) && pinch(t, x) > 0.4; }).sort(function (a, b) { return worth(t, b) - worth(t, a); }); }
+  var ORES = ['copper_ore', 'tin_ore', 'iron_ore', 'coal', 'gold'];
+  function wanted(t) {
+    var l = [], w = {}, i, x; for (i = 0; i < 5; i++) { x = ORES[i]; if (lacking(t, x) || uses(x) && pinch(t, x) > 0.4) l.push(x); } if (l.length > 1) { for (i = 0; i < l.length; i++) w[l[i]] = worth(t, l[i]); l.sort(function (a, b) { return w[b] - w[a]; }); } return l;
+  }
   function worth(t, x) { return (lacking(t, x) ? 3 : 0) + pinch(t, x) + ({ iron_ore: 0.3, copper_ore: 0.2, tin_ore: 0.25, coal: 0.1 }[x] || 0); }
   /* How much a town could use each of these inventions right now: 0 means that nobody would think of it. */
   G.digWish = function (id) {
@@ -334,9 +337,9 @@
   /* A vein has ended, and there is work that needs more of it: somebody goes and drives the gallery on. About three dozen cells a year, however many of its days are lived. */
   var CELLS = 36;
   G.digJobs = function (t, jobs) {
-    var S = G.S, l = active(t, 'mine').filter(function (m) { var was = bare(m); pay(m); if (was && !bare(m)) settle(m); return !closed(m) && !bare(m) && G.cal() >= (m.next || 0); }), r = run(t), x, q, m; if (!l.length) return;
+    var S = G.S, all = active(t, 'mine'), l = [], r = run(t), x, q, m, i, was; for (i = 0; i < all.length; i++) { m = all[i]; was = bare(m); pay(m); if (was && !bare(m)) settle(m); if (!closed(m) && !bare(m) && G.cal() >= (m.next || 0)) l.push(m); } if (!l.length) return;
     function put(x, u, goal) {
-      m = l.filter(function (q) { return !q.driving || q.driving < S.tick - 300; }); if (m.length > 1) m.sort(function (a, b) { return hope(b, x) - hope(a, x); }); m = m[0]; if (!m) return false;
+      var i, h, top = -1e9; for (m = null, i = 0; i < l.length; i++) if (!l[i].driving || l[i].driving < S.tick - 300) { h = l.length > 1 ? hope(l[i], x) : 0; if (h > top) { top = h; m = l[i]; } } if (!m) return false;          // where there is the most hope for it
       var g = r.go || (r.go = {}), key = m.id + x; if (!g[key] || S.tick - g[key].at > 120 || S.tick < g[key].at) g[key] = { at: S.tick, ok: !!forward(m, x) };          // looked at now and then, not every time somebody asks for work
       if (g[key].ok) jobs.push({ k: 'delve', mine: m.id, id: x, u: u, goal: goal, n: 1 }); return g[key].ok;
     }

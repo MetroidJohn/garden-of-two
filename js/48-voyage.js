@@ -14,6 +14,7 @@
   function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function names(t) { return G.list(t.crew.map(person).filter(Boolean).map(function (p) { return p.name; })); }
   function crewOf(t) { return t.crew.map(person).filter(Boolean); }
+  function anybody(t) { for (var i = 0; i < t.crew.length; i++) if (person(t.crew[i])) return true; return false; }
   function planet(town, x, y) { return { x: P.wrap((town.cx || 0) * P.CW + x), y: (town.cy || 0) * P.CH + y }; }
   function campOf(town) { return planet(town, town.camp.x, town.camp.y); }
   function inTown(town, fn) { var back = G.hereTown(), r; G.enterTown(town); r = fn(); G.enterTown(back); return r; }
@@ -224,9 +225,9 @@
     p.at = null; p.town = town.id; p.home = null; p.act = null; p.in = null; p.x = p.px = G.clamp(spot.x + 0.5 + (i % 3) * 0.5 - 0.5, 0.5, P.CW - 0.5); p.y = p.py = G.clamp(spot.y + 0.5 + (i > 2 ? 0.4 : 0), 0.5, P.CH - 0.5);
     p.need.food = Math.min(p.need.food, 52); p.need.water = Math.min(p.need.water, 50); p.need.company = Math.min(p.need.company, 45);
     if (t.why === 'war') p.guest = home ? null : t.id;
-    if (!home) { if (t.why === 'move') delete p.bed; if (t.why !== 'war' || (t.word && t.word.k === 'guard')) G.homesChanged = true; return; }
+    if (!home) { if (t.why === 'move') p.bed = undefined; if (t.why !== 'war' || (t.word && t.word.k === 'guard')) G.homesChanged = true; return; }
     if (it && it.beds && G.S.people.filter(function (q) { return q.home === b.id; }).length < it.beds) p.home = b.id; else G.homesChanged = true;          // the bed they left in the morning they set out
-    delete p.bed;
+    p.bed = undefined;
   }
   G.setFoot = function (t, p, i) { setFoot(t, G.town(t.st === 'back' ? t.home : t.to), p, i || 0); G.folkChanged(); };
   function cameFrom(t) { var l = t.legs[t.legs.length - 1].pts, n = Math.max(0, l.length - 8); return { x: l[n], y: l[n + 1] }; }
@@ -252,7 +253,7 @@
     if (!list || !list.length) return;
     for (i = list.length - 1; i >= 0; i--) {
       t = list[i]; if (t.fight && !t.fight.over) G.fightTick(t);
-      if (!crewOf(t).length) { list.splice(i, 1); continue; }
+      if (!anybody(t)) { list.splice(i, 1); continue; }
       if (t.why === 'war' && G.bandTick && G.bandTick(t)) continue;              // step by step, as long as days are lived one after the other: js/49-warpath.js
       if (t.wait) { t.camp = G.darkness() > 0.5; if (G.darkness() < 0.3) reach(t); continue; }                // outside a town they came to fight, until it is light
       if (t.st === 'out' || t.st === 'back') move(t);

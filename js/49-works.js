@@ -709,7 +709,7 @@
       if (k === 'any') k = favorite(p, seen.big > 0);
       o = Object.assign({ id: 0, k: k, town: t.id, name: '', by: p.id, byName: p.name, text: String(text).slice(0, 140), since: S.tick, state: 'wish', want: 50, friends: [], refused: 0, parts: [], began: null, finished: null, note: '', ripe: 0, next: 0, hands: {}, big: seen.big || 0 }, pickOut(seen, ['what', 'form', 'where', 'who', 'beast', 'voice', 'to', 'odd', 'word']));
       if (digs(o)) { delete o.where; q = G.passFits(o); if (!q) { o.odd = WORK[k].noun; o.dry = 2; o.k = k = 'road'; o.big = 0; } else if (q !== k) { o.k = k = q; o.thick = 1; } }          // is there a mountain, and how thick?
-      if (k === 'more') { o.what = whichOne(o); if (!o.what) return null; if (!G.item(o.what)) S.custom[o.what] = G.formItem(o.form, /^o_([a-z]+)_/.exec(o.what)[1]); }
+      if (k === 'more') { o.what = whichOne(o); if (!o.what) return null; if (!G.item(o.what)) { S.custom[o.what] = G.formItem(o.form, /^o_([a-z]+)_/.exec(o.what)[1]); G.newKind(); }; }
       if (k === 'more' && G.item(o.what).on && !/^(palisade|watchtower|cannon)$/.test(o.what) && known(o.what) && !berthFor(o.what)) { o.odd = G.built(o.what).length ? 'another ' + lower(G.item(o.what).name) : G.an(o.what); o.dry = 1; o.k = k = 'steps'; if (!planFor(o).length) o.k = k = 'road'; delete o.what; delete o.where; }
       if (k === 'road' && !o.to) o.to = { place: { k: 'water' }, name: 'the water' };
       /* Somebody here has been thinking about the very same thing. */

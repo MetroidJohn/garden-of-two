@@ -245,9 +245,9 @@
   function buys(t, item) { return !!t.buys && t.buys[item] > G.cal(); }          // the word has gone around that they would give a lot for it. Nobody brings it before that
   /* What a town digs for others: some of what it has plenty of, if somebody it trades with has asked for it, and what it has promised for a right to dig. */
   function sells(t, l, folk) {
-    var S = G.S, out = null; if (folk < 7) { delete t.sells; return; }
+    var S = G.S, out = null; if (folk < 7) { t.sells = undefined; return; }
     ITEMS.forEach(function (item) { var n = 0; if (!spare(t, item) || !wanted(t, item) && item !== 'stone') return; S.towns.forEach(function (o) { var q = o !== t && (S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; if (q && q.met && !q.closed && !q.war && buys(o, item) && lacks(o, item) > 0.3) n = item === 'stone' ? 8 : 4; if (q && q.dig && q.dig.by === t.id && q.dig.price.item === item) n = Math.max(n, q.dig.price.n); }); if (n) (out = out || {})[item] = n; });
-    if (out) t.sells = out; else delete t.sells;
+    if (out) t.sells = out; else t.sells = undefined;
   }
   G.forTrade = function (t) { return t.sells || {}; };
   /* What traders take along that is worth the walk, and what is given for it: js/48-voyage.js. */

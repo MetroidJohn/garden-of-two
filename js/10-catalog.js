@@ -341,7 +341,23 @@ G.GAME = {
 })();
 
 /* Everything about a thing by its id: raw material, built-in invention, or one Claude dreamed up in this world. */
-G.item = function (id) { return G.RAW[id] || G.INV[id] || (G.S && G.S.custom && G.S.custom[id]) || (G.PART && G.PART[id]) || null; };
+(function () {
+  /* What everybody can know stands in the books above and never changes once everything is loaded, so it is put together in one: a book for all of it. */
+  var all = null, sorts = null, kinds = -1, day = -1;
+  function put() { var k; all = new Map(); for (k in G.INV) all.set(k, G.INV[k]); for (k in G.RAW) all.set(k, G.RAW[k]); }
+  G.item = function (id) { if (all === null) put(); var it = all.get(id); return it !== undefined ? it : (G.S && G.S.custom && G.S.custom[id]) || G.RAW[id] || G.INV[id] || (G.PART && G.PART[id]) || null; };
+  /* The same by what a thing is good for: { food: [ids], wear: [ids] }, of all there is in this world. Going through the stores of a town for something to eat takes much longer than asking the stores for
+     each thing that can be eaten. Whoever puts a new thing into G.S.custom says so with G.newKind(); and in case somebody forgets, it is counted again every morning. */
+  G.sorts = function () {
+    var S = G.S, d = Math.floor(S.tick / G.C.DAY), id, n; if (sorts !== null && sorts.S === S && sorts.custom === S.custom && day === d) return sorts;
+    n = Object.keys(S.custom).length; day = d; if (sorts !== null && sorts.S === S && sorts.custom === S.custom && kinds === n) return sorts;
+    kinds = n; sorts = { S: S, custom: S.custom, food: [], wear: [] }; if (all === null) put();
+    function sort(it, id) { if (it.food) sorts.food.push(id); if (it.kind === 'wear') sorts.wear.push(id); }
+    all.forEach(sort); for (id in S.custom) if (!all.has(id)) sort(S.custom[id], id); if (G.PART) for (id in G.PART) if (!all.has(id) && !S.custom[id]) sort(G.PART[id], id); sorts.eaten = new Set(sorts.food); return sorts;
+  };
+  G.newKind = function () { sorts = null; };
+  G.on('loaded', function () { all = sorts = null; });
+})();
 G.nameOf = function (id, n) { var it = G.item(id); return !it ? id : n !== undefined && n !== 1 && it.many && typeof it.many === 'string' ? it.many : it.name; };
 /* 'fish|meat' -> ['fish', 'meat'] */
-G.either = function (key) { return key.split('|'); };
+G.either = (function () { var kept = new Map(); return function (key) { var l = kept.get(key); if (l === undefined) kept.set(key, l = key.split('|')); return l; }; })();          // always the same list for the same words: nobody may change it

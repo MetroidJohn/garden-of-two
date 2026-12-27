@@ -614,7 +614,7 @@
   function spot(s, r) { return ['go', s.x, s.y, 1, 1, r || 0]; }
   function indoors(b) { var it = G.item(b.k); return b.town === G.hereTown().id && b.k !== 'site' && it && !b.doomed && b.k !== 'leaf_bed' && (it.beds || /^(temple|school|library|cinema|hospital|bathhouse|granary|hall_w|hall_s)$/.test(b.k)); }
   /* The house somebody can reach first. ok: which ones will do. */
-  function shelter(p, ok) { var best = null, bd = 1e9; G.S.builds.forEach(function (b) { var d; if (!indoors(b) || (ok && !ok(b))) return; d = G.dist(p.x, p.y, b.x + b.w / 2, b.y + b.h) - (b.id === p.home ? 7 : 0); if (d < bd) { bd = d; best = b; } }); return best; }
+  function shelter(p, ok) { var best = null, bd = 1e9; G.houses().forEach(function (b) { var d; if (!indoors(b) || (ok && !ok(b))) return; d = G.dist(p.x, p.y, b.x + b.w / 2, b.y + b.h) - (b.id === p.home ? 7 : 0); if (d < bd) { bd = d; best = b; } }); return best; }
   /* Open ground, with nothing near that could fall on somebody. */
   function clear(p, x, y, far) {
     var r, i, a, u, v, l = G.S.builds.filter(function (b) { return b.town === p.town && b.k !== 'field' && b.k !== 'stock'; }); x = x === undefined ? p.x : x; y = y === undefined ? p.y : y;

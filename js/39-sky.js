@@ -681,7 +681,7 @@
   G.on('town', function (e) { var t = e && e.town, back = G.hereTown && G.hereTown(); if (!t || t.from === undefined) return; if (back) G.enterTown(t); take(t, G.byId(G.S.towns, t.from), G.S.tick, 9); if (back) G.enterTown(back); });
 
   /* Whoever knows the pictures walks straighter at night. A little: a day in ten, for those who know many. */
-  G.starPace = function (trip) { var n; if (!G.S.sky2 || G.S.sky.kind === 'rain' || G.S.sky.kind === 'snow') return 1; n = G.signsOf(G.town(trip.home)).length; return 1 + Math.min(0.12, n * 0.02); };
+  G.starPace = function (trip) { var n, l, id, i; if (!G.S.sky2 || G.S.sky.kind === 'rain' || G.S.sky.kind === 'snow') return 1; for (n = 0, l = heaven().signs, id = G.town(trip.home).id, i = 0; i < l.length; i++) if (l[i].town === id) n++; return 1 + Math.min(0.12, n * 0.02); };
   G.on('voyage', function (e) {
     var t = e && e.ship, l, p, s; if (!t || e.what !== 'home' || !G.note || !G.S.sky2 || !G.chance(0.3)) return;
     l = G.signsOf(G.town(t.home)); p = l.length && person(G.pick(t.crew)); if (!p || G.age(p) < 14) return;

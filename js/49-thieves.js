@@ -38,7 +38,7 @@
     },
     o: function (p, h) { return { q: (person(h.who) || {}).name, t: h.to ? low((G.town(h.to) || {}).name || '') : '', a: h.item ? G.the(h.item) : h.raw ? word(h.raw, 2) : 'something' }; },
     no: function (p, h) {
-      var yes = G.age(p) > 13 && G.chance(willing(p, h)); p.lured = { k: 'steal', n: p.lured && p.lured.k === 'steal' ? p.lured.n + 1 : 1 }; if (yes) { delete p.lured; return null; }
+      var yes = G.age(p) > 13 && G.chance(willing(p, h)); p.lured = { k: 'steal', n: p.lured && p.lured.k === 'steal' ? p.lured.n + 1 : 1 }; if (yes) { p.lured = undefined; return null; }
       return (h.who && !h.to ? NOT.who : h.to ? NOT.to : NOT.here).map(function (s) { return s + (p.lured.n === 2 ? ' But {he} looked back once.' : ''); });
     },
     say: ['\u201cOnly a little,\u201d said {p} to nobody.', '\u201cNobody would even notice,\u201d said {p}.', 'Did not say anything. {He} only looked at the door.'], night: 1, later: 1, act: act, did: function (p, h) { return h.went || ['Has done it, and has been very polite since.']; }, after: function () { }

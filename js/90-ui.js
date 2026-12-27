@@ -1943,7 +1943,7 @@
   function pacePart() {
     const say = el('p', 'dim'), row = el('div', 'choices-row'), now = () => G.S.pace === undefined ? 1 : G.S.pace;
     const tell = () => { G.PACES.forEach((q, i) => { const on = Math.abs(now() - q.v) < 0.01; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); }); };
-    G.PACES.forEach(q => row.append(button('plain', () => { G.S.pace = q.v; delete G.S.ahead; if (G.historyCatch) G.historyCatch(); tell(); }, q.word))); tell(); return part('How fast history goes', row, say);
+    G.PACES.forEach(q => row.append(button('plain', () => { G.S.pace = q.v; G.S.ahead = undefined; if (G.historyCatch) G.historyCatch(); tell(); }, q.word))); tell(); return part('How fast history goes', row, say);
   }
   /* How much they mutter while one looks at them: js/78-chatter-view.js. Kept on this computer. */
   function chatPart() {

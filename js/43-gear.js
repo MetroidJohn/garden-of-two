@@ -68,8 +68,12 @@
     if (g.belt && useOf(g.belt) === 'thirst') f *= 1.03; if (g.feet && useOf(g.feet) === 'snow' && (t = G.hereTown()) && t.air && t.air.snow > 0.15) f *= 1 + 0.3 * Math.min(1, t.air.snow);
     return f;
   };
-  var stride = { S: null, t: 0, n: -1, f: 1 };
-  function STRIDE() { var S = G.S, t = G.hereTown(), l, n = 0, i; if (!t) return 1; l = index(); if (stride.S === S && stride.t === t.id && stride.at > S.tick - 480 && stride.at <= S.tick) return stride.f; for (i in l.forms) if (USE[i] === 'stick' || USE[i] === 'snow') if (l.forms[i].some(known)) n++; stride = { S: S, t: t.id, at: S.tick, f: 1 + 0.02 * Math.min(3, n) }; return stride.f; }
+  var stride = { S: null, t: 0, n: -1, f: 1 }, strides = new WeakMap();
+  function STRIDE() {
+    var S = G.S, t = G.hereTown(), l, n = 0, i, k, q; if (!t) return 1; if (stride.S === S && stride.t === t.id && stride.at > S.tick - 480 && stride.at <= S.tick) return stride.f;
+    l = index(); k = G.knowing(); q = strides.get(t); if (!q || q.l !== l || q.k !== k) { for (i in l.forms) if (USE[i] === 'stick' || USE[i] === 'snow') if (l.forms[i].some(known)) n++; strides.set(t, q = { l: l, k: k, f: 1 + 0.02 * Math.min(3, n) }); }
+    stride = { S: S, t: t.id, at: S.tick, f: q.f }; return stride.f;
+  }
   function heavy(id) { return id === 'cart' || (G.item(id) || EMPTY).form === 'wheelbarrow'; }
 
   /* ================================================================ taking and bringing back
@@ -97,14 +101,14 @@
   function may(p) { return !p.guest && !p.at; }
   function canGet(p, id) { return !!has(p, id) || !!(p.own && p.own[id] > 0) || !!(p.loot && p.loot.id === id) || (may(p) && free(homeOf(p), id, p) > 0); }
   function take(p, id, slot) {
-    var g, t, of = 0; if (p.own && p.own[id] > 0) { if (!(--p.own[id] > 0)) delete p.own[id]; if (empty(p.own)) delete p.own; of = p.id; }
+    var g, t, of = 0; if (p.own && p.own[id] > 0) { if (!(--p.own[id] > 0)) delete p.own[id]; if (empty(p.own)) p.own = undefined; of = p.id; }
     else if (p.loot && p.loot.id === id && !p.loot.out) { p.loot.out = 1; of = 'loot'; }
-    else { if (!may(p)) return false; t = homeOf(p); if (free(t, id, p) < 1) return false; t.stock[id]--; if (!(t.stock[id] > 0)) delete t.stock[id]; if (t.kept) { t.kept = t.kept.filter(function (k) { return !(k.id === id && k.p === p.id); }); if (!t.kept.length) delete t.kept; } }
+    else { if (!may(p)) return false; t = homeOf(p); if (free(t, id, p) < 1) return false; t.stock[id]--; if (!(t.stock[id] > 0)) delete t.stock[id]; if (t.kept) { t.kept = t.kept.filter(function (k) { return !(k.id === id && k.p === p.id); }); if (!t.kept.length) t.kept = undefined; } }
     hold(p, id, slot, of); G.emit('gear', { p: p, id: id, slot: slot, what: 'took' }); return true;
   }
   function hold(p, id, slot, of) { var g = p.gear || (p.gear = {}); if (g[slot]) put(p, slot); g = p.gear || (p.gear = {}); g[slot] = id; if (of) (g.of = g.of || {})[slot] = of; touch(); }
   /* Out of their hands, without anybody having it yet. */
-  function strip(p, slot) { var g = p.gear, id = g[slot], of = (g.of && g.of[slot]) || 0; delete g[slot]; if (of) { delete g.of[slot]; if (empty(g.of)) delete g.of; } if (empty(g)) delete p.gear; touch(); return { id: id, of: of }; }
+  function strip(p, slot) { var g = p.gear, id = g[slot], of = (g.of && g.of[slot]) || 0; delete g[slot]; if (of) { delete g.of[slot]; if (empty(g.of)) delete g.of; } if (empty(g)) p.gear = undefined; touch(); return { id: id, of: of }; }
   function put(p, slot) {
     var x, q; if (!p.gear || !p.gear[slot]) return null; x = strip(p, slot); q = x.of === p.id ? p : person(x.of);          // also when they have just died
    
@@ -119,12 +123,12 @@
       w = person(t.queue[i]); if (!w || !w.want || w.want.how !== 'wait' || w.town !== t.id) { t.queue.splice(i--, 1); continue; }
       if (fits(id, w.want.need) && !(t.turns && !myTurn(t, id, w))) { t.queue.splice(i, 1); (t.kept = t.kept || []).push({ id: id, p: w.id, until: S.tick + 170 }); w.want.ready = 1; w.want.until = S.tick + 170; break; }
     }
-    if (!t.queue.length) delete t.queue;
+    if (!t.queue.length) t.queue = undefined;
   }
   function putAll(p, but) { PLACES.forEach(function (s) { if (p.gear && p.gear[s] && !(but && but[s])) put(p, s); }); }
   G.putGear = put; G.takeGear = function (p, id) { var s = G.slotOf(id); return !!s && take(p, id, s); };
   /* js/40-mind.js: something breaks, and it breaks in the hand of whoever is using it. */
-  G.breaks = function (p, id) { var s = p && has(p, id), x; if (!s) return false; x = strip(p, s); if (x.of === 'loot') delete p.loot; if (p.tool === id) p.tool = null; tell(p, 'broke', { id: id }, 0.5); return true; };
+  G.breaks = function (p, id) { var s = p && has(p, id), x; if (!s) return false; x = strip(p, s); if (x.of === 'loot') p.loot = undefined; if (p.tool === id) p.tool = null; tell(p, 'broke', { id: id }, 0.5); return true; };
 
   /* ================================================================ what somebody can work with */
   var ROLE = {}; Object.keys(G.INV).forEach(function (id) { var it = G.INV[id], r; if (it.tool && SLOT[id]) for (r in it.tool) (ROLE[r] = ROLE[r] || []).push(id); });
@@ -159,9 +163,9 @@
 
   /* ---- carrying ---- */
   var CAN = { basket: 3, tray: 2, bucket: 2, wheelbarrow: 6, cart: 9, pouch: 1, shoulder_bag: 2, yoke: 4, backpack: 4, sledge: 4 }, SMALL = { basket: 1, tray: 1, bucket: 1, pouch: 1, shoulder_bag: 1 }, WET = { clay: 1, milk: 1, sand: 1, honey: 1, berry: 1, oil: 1 };
-  var stuff = { n: -1, S: null, forms: {}, carry: [] };          // which of the things people have made up here are of which form
+  var stuff = { of: null, forms: {}, carry: [] };                // which of the things people have made up here are of which form
   function index() {
-    var S = G.S, k, it, n = 0; for (k in S.custom) n++; if (stuff.S === S && stuff.n === n) return stuff; stuff = { S: S, n: n, forms: {}, carry: ['cart', 'basket', 'sledge'] };
+    var S = G.S, k, it, s = G.sorts(); if (stuff.of === s) return stuff; stuff = { of: s, forms: {}, carry: ['cart', 'basket', 'sledge'] };
     for (k in S.custom) { it = S.custom[k]; if (it.form) (stuff.forms[it.form] = stuff.forms[it.form] || []).push(k); if (it.fx && it.fx.carry && G.slotOf(k)) stuff.carry.push(k); } return stuff;
   }
   function formsHere(f) { return index().forms[f] || NONE; }
@@ -244,8 +248,8 @@
   function waited(t, id) { return !!t.queue && t.queue.some(function (q) { q = person(q); return q && q.want && fits(id, q.want.need); }); }
   function ready(p, a) {
     var g = p.gear, here, w, drop = [], miss = [], b, i, one, must, gone, n; if (a.set || G.age(p) < 5 || p.at || !a.steps.length || p.armed || a.type === 'fight' || a.type === 'hide') return a;
-    here = atStores(p) && may(p); w = needs(p, a, here); if (g) PLACES.forEach(function (s) { if (g[s] && w[s] !== g[s]) { if (s === 'belt' && g.belt === w.hand || s === 'hand' && g.hand === w.belt) return; if (w[s] || !keeps(p, s, a)) drop.push(s); } });
-    PLACES.forEach(function (s) { if (w[s] && !(g && g[s] === w[s])) miss.push(s); }); if (!drop.length && !miss.length) return a;
+    here = atStores(p) && may(p); w = needs(p, a, here); if (g) for (i = 0; i < 6; i++) { one = PLACES[i]; if (g[one] && w[one] !== g[one] && !(one === 'belt' && g.belt === w.hand || one === 'hand' && g.hand === w.belt) && (w[one] || !keeps(p, one, a))) drop.push(one); }
+    for (i = 0; i < 6; i++) { one = PLACES[i]; if (w[one] && !(g && g[one] === w[one])) miss.push(one); } if (!drop.length && !miss.length) return a;
     a.set = w; if (miss.length && miss.every(function (s) { return mineOr(p, w[s]) && (here || !(p.gear && p.gear[s]) || w.hand === p.gear.belt || w.belt === p.gear.hand); })) { arrange(p, w, here ? drop : []); fit(p, a); miss = []; }          // it is in their bag, or already in the other hand
     if (here) { arrange(p, w, drop); fit(p, a); return a; }
     b = pile(); if (!miss.length && !(a.type === 'sleep' && drop.length && G.dist(p.x, p.y, G.S.map.camp.x, G.S.map.camp.y) < 34 && !p.sick)) { if (isPile(a.steps[a.i], b)) a.steps.splice(a.i + 1, 0, ['do', 'gear', 'take']); return a; }
@@ -331,15 +335,15 @@
   /* ---- what comes first: a thing that was put aside, a job for two, somebody else's axe at night ---- */
   function onMind(p) {
     var S = G.S, w = p.want, n = p.need, t = G.date().t, night = t >= C.NIGHT + 14 && t < DAY - 60, a = null, q, h; if (p.carry || p.sick || p.leaving || p.guest || n.food < 22 || n.water < 22 || (G.fightIn && G.fightIn(G.hereTown())) || (S.woe && S.woe.length)) return null;
-    if (w && w.until < S.tick) { if (!(w.how === 'turn' && w.until > S.tick - DAY)) delete p.want; w = null; }
+    if (w && w.until < S.tick) { if (!(w.how === 'turn' && w.until > S.tick - DAY)) p.want = undefined; w = null; }
     if (night) { if (w && w.how === 'steal') return sneak(p, w); if (p.loot && p.loot.sorry) return bringBack(p); return null; } if (t > C.DUSK - 30 || t < 14 || n.rest < 16) return null;
-    if (p.next) { a = doIt(p, p.next.job); q = person(p.next.by); delete p.next; if (a) { if (q) a.label += ', and ' + q.name + '\u2019s share, too'; return a; } }
+    if (p.next) { a = doIt(p, p.next.job); q = person(p.next.by); p.next = undefined; if (a) { if (q) a.label += ', and ' + q.name + '\u2019s share, too'; return a; } }
     if (w && w.how === 'turn' && !w.ready && myTurn(homeOf(p), w.id, p)) { w.ready = 1; w.until = S.tick + 160; }
-    if (w && w.ready && w.job) { a = doIt(p, w.job); if (a && a.steps.some(function (s) { return s[4] || s[2]; })) { tell(p, 'mine', { id: w.id, q: person(w.q) }, w.how === 'turn' ? 0.6 : 0.3); delete p.want; return a; } if (w.ready++ > 2) delete p.want; return null; }
+    if (w && w.ready && w.job) { a = doIt(p, w.job); if (a && a.steps.some(function (s) { return s[4] || s[2]; })) { tell(p, 'mine', { id: w.id, q: person(w.q) }, w.how === 'turn' ? 0.6 : 0.3); p.want = undefined; return a; } if (w.ready++ > 2) p.want = undefined; return null; }
     if (p.lost && p.lost.id && !p.lost.n && t > 40 && t < 170) return search(p); return null;
   }
   var choose = G.choose, live = G.live, actOf = G.actOf;
-  G.choose = function (p) { var a = null; cap = null; if (p.then && !p.carry) { a = p.then; delete p.then; return a; } if (p.want || p.next || p.lost || p.loot) { deciding = true; a = onMind(p); deciding = false; } if (!a) { deciding = true; a = choose(p); deciding = false; } return a ? ready(p, a) : a; };
+  G.choose = function (p) { var a = null; cap = null; if (p.then && !p.carry) { a = p.then; p.then = undefined; return a; } if (p.want || p.next || p.lost || p.loot) { deciding = true; a = onMind(p); deciding = false; } if (!a) { deciding = true; a = choose(p); deciding = false; } return a ? ready(p, a) : a; };
   G.live = function (p) {
     var a, t; who = p; deciding = false; if (p.pose === 'sleep' && ((p.want && p.want.night && !p.want.gone) || (p.loot && p.loot.sorry)) && (G.S.tick + p.id * 7) % 40 === 0) {                      // awake, although everybody else is asleep
       t = G.date().t; if (t > C.NIGHT + 24 && t < DAY - 60 && !p.sick && !(p.act && p.act.busy)) { deciding = true; a = onMind(p); deciding = false; if (a) { G.release(p); p.act = a; } }
@@ -369,7 +373,7 @@
     /* they have talked about it */
     settle: function (p, a, s) { var q = person(s[3]), g = a.gear, f; if (!q || !g || !p.want) return 1; f = SETTLE[g.yes || 'no']; if (f) f(p, q, g, p.want); if (g.work && has(q, g.id) && !q.then) q.next = { job: g.work, by: 0 }; return 1; },          // and the other one goes back to work
     lift: function (p, a, s) { return lifted(p, person(s[3]), s[4]); },
-    back: function (p) { var l = p.loot; if (!l) return 1; if (l.out) { var s = has(p, l.id); if (s) put(p, s); } home(l); delete p.loot; tell(p, 'sorry', { id: l.id, q: G.person(l.of) }, 1, 'mo_duty'); if (p.guilt) p.guilt = Math.round(p.guilt * 0.4 * 10) / 10; return 1; },
+    back: function (p) { var l = p.loot; if (!l) return 1; if (l.out) { var s = has(p, l.id); if (s) put(p, s); } home(l); p.loot = undefined; tell(p, 'sorry', { id: l.id, q: G.person(l.of) }, 1, 'mo_duty'); if (p.guilt) p.guilt = Math.round(p.guilt * 0.4 * 10) / 10; return 1; },
     looked: function (p) { var l = p.lost; if (l) { l.n = 1; tell(p, 'looked', { id: l.id }, 1); glad(p, -6); } return 1; },
     tug: function (p, a, s) { return tug(p, a, person(s[3]), s[4]); }
   };
@@ -391,23 +395,23 @@
   function skill(q, p) { var k = p.want && p.want.need === 'hunt' ? 'hunt' : p.want && p.want.need === 'fish' ? 'fish' : p.want && p.want.job && p.want.job.k === 'make' ? 'craft' : 'gather'; return (q.skill[k] || 0) - (p.skill[k] || 0); }
   /* From one hand into the other. It stays whose it was. */
   function over(q, p, id) {
-    var s = has(q, id), x, d; if (!s) { if (!(q.own && q.own[id] > 0)) return false; if (!(--q.own[id] > 0)) delete q.own[id]; if (empty(q.own)) delete q.own; x = { id: id, of: q.id }; } else x = strip(q, s);
-    if (x.of === 'loot') { x.of = q.loot ? q.loot.of : 0; delete q.loot; } d = G.slotOf(id); if (p.gear && p.gear[d]) put(p, d); hold(p, id, d, x.of); if (q.tool === id) q.tool = null; G.emit('gear', { p: p, id: id, slot: d, what: 'took', from: q }); return true;
+    var s = has(q, id), x, d; if (!s) { if (!(q.own && q.own[id] > 0)) return false; if (!(--q.own[id] > 0)) delete q.own[id]; if (empty(q.own)) q.own = undefined; x = { id: id, of: q.id }; } else x = strip(q, s);
+    if (x.of === 'loot') { x.of = q.loot ? q.loot.of : 0; q.loot = undefined; } d = G.slotOf(id); if (p.gear && p.gear[d]) put(p, d); hold(p, id, d, x.of); if (q.tool === id) q.tool = null; G.emit('gear', { p: p, id: id, slot: d, what: 'took', from: q }); return true;
   }
   function now2(p, w) { w.ready = 1; w.until = G.S.tick + 170; }
   var SETTLE = {
-    gone: function (p, q, g, w) { delete w.until; delete p.want; },
+    gone: function (p, q, g, w) { delete w.until; p.want = undefined; },
     now: function (p, q, g, w) { var own = q.own && q.own[g.id] || (q.gear && q.gear.of && q.gear.of[has(q, g.id)] === q.id); if (!over(q, p, g.id)) return; if (own) p.want.lent = q.id; now2(p, w); G.bond(p, q, 2.5); G.bond(q, p, 1); glad(p, 6); tell(p, 'given', { id: g.id, q: q }, 0.45); if (G.deed && G.chance(0.3)) G.deed(q, 'helped', p, { quiet: 1 }); },
     soon: function (p, q, g, w) { var t = homeOf(p); w.how = 'wait'; w.until = G.S.tick + 330; if (!t.queue) t.queue = []; t.queue = t.queue.filter(function (x) { return x !== p.id; }); t.queue.unshift(p.id); tell(p, 'soon', { id: g.id, q: q }, 0.4); },
     no: function (p, q, g, w) { var n = w.n; G.bond(p, q, -2); glad(p, -4); tell(p, 'refused', { id: g.id, q: q }, 0.6); w.how = 'wait'; w.until = G.S.tick + 150; w.n = n + 1; if (G.chance(0.04 * (1 + n))) quarrel(p, q, 10 + G.rnd() * 10, 'rack', g.id); },
     deal: function (p, q, g, w) { if (strike(p, q, g)) { now2(p, w); G.bond(p, q, 1.5); } },
     half: function (p, q, g, w) { turns(p, q, g, w, 'half'); }, days: function (p, q, g, w) { turns(p, q, g, w, 'days'); },
     both: function (p, q, g, w) {
-      var j = w.job, n = g.node && G.nodeById(g.node), s; if (!j || !g.work || !n || n.k === 'digging' || !G.NODE[n.k].gives[j.id]) { SETTLE.soon(p, q, g, w); return; } delete p.want; s = q.gear && Object.assign({}, q.gear); if (s) { delete s.of; s.tool = g.id; }
+      var j = w.job, n = g.node && G.nodeById(g.node), s; if (!j || !g.work || !n || n.k === 'digging' || !G.NODE[n.k].gives[j.id]) { SETTLE.soon(p, q, g, w); return; } p.want = undefined; s = q.gear && Object.assign({}, q.gear); if (s) { delete s.of; s.tool = g.id; }
       p.then = act('gather', 'Gathering ' + low(G.nameOf(j.id, 2)) + ' together with ' + q.name, [['go', n.x, n.y, 1, 1, 1], ['do', 'gear', 'beside', q.id], ['pick', n.id, j.id, Math.max(1, Math.min(now(p, j.id), Math.ceil(j.n))), g.id], toPile(), ['do', 'drop']], { gain: { id: j.id, n: 1 }, mate: q.id, skill: 'gather', set: {} });
       q.then = act('gather', 'Gathering ' + low(G.nameOf(g.work.id, 2)) + ' together with ' + p.name, [['go', n.x, n.y, 1, 1, 1], ['do', 'gear', 'beside', p.id], ['pick', n.id, g.work.id, g.work.n, g.id], toPile(), ['do', 'drop']], { gain: { id: g.work.id, n: g.work.n }, node: n.id, skill: 'gather', set: s || {} }); G.bond(p, q, 4); G.bond(q, p, 3); tell(p, 'both', { id: g.id, q: q }, 0.8);
     },
-    better: function (p, q, g, w) { if (w.job && w.job.k !== 'finish') q.next = { job: w.job, by: p.id }; delete p.want; G.bond(p, q, 1.5); tell(p, 'better', { id: g.id, q: q }, 0.8); }
+    better: function (p, q, g, w) { if (w.job && w.job.k !== 'finish') q.next = { job: w.job, by: p.id }; p.want = undefined; G.bond(p, q, 1.5); tell(p, 'better', { id: g.id, q: q }, 0.8); }
   };
   /* A thing for a thing, a day of work, coins: js/49-trades.js keeps the book. Whoever owns it sells it; what belongs to everybody can only be had until the evening. */
   function offer(p, q, id, x) {
@@ -418,7 +422,7 @@
   function payWords(f, lv) { var W = G.GEARWORDS; return G._trades && G._trades.payWords ? G._trades.payWords(f, lv) : W ? W.pay[f.k] : f.k; }
   function strike(p, q, g) {
     var T = G._trades, t = homeOf(p), s = has(q, g.id), sold = !s || (q.gear.of && q.gear.of[s] === q.id), d, o = q.own && q.own[g.id]; if (!T || (!s && !o)) return false;
-    if (sold) { if (s) strip(q, s); else { if (!(--q.own[g.id] > 0)) delete q.own[g.id]; if (empty(q.own)) delete q.own; } } else if (!over(q, p, g.id)) return false;
+    if (sold) { if (s) strip(q, s); else { if (!(--q.own[g.id] > 0)) delete q.own[g.id]; if (empty(q.own)) q.own = undefined; } } else if (!over(q, p, g.id)) return false;
     d = T.make(p, q, sold ? { k: 'thing', item: g.id, n: 1 } : { k: 'lend', item: g.id, n: 1 }, sold ? T.thing(g.id) : 'the ' + thing(g.id) + ' until evening', g.pay, t); T.agree(d); d.q = 1; d.done = 1; T.delivered(d); return true;          // T.delivered puts it among what is theirs
   }
   /* One in the morning and one after noon, or even days and odd days for good. */
@@ -435,14 +439,14 @@
 
   /* ---- at night ---- */
   function sneak(p, w) {
-    var q = person(w.q), t = G.hereTown(), b, from = null, S = G.S; if (w.gone) return null; w.gone = 1; if (q && q.town === t.id && !q.at && (has(q, w.id) || (q.own && q.own[w.id]))) from = q; else if (!(free(t, w.id, p) > 0)) { delete p.want; return null; }
+    var q = person(w.q), t = G.hereTown(), b, from = null, S = G.S; if (w.gone) return null; w.gone = 1; if (q && q.town === t.id && !q.at && (has(q, w.id) || (q.own && q.own[w.id]))) from = q; else if (!(free(t, w.id, p) > 0)) { p.want = undefined; return null; }
     b = from ? G.byId(S.builds, from.in || from.home) : null; b = b || (from ? { x: Math.floor(from.x), y: Math.floor(from.y), w: 1, h: 1 } : pile()); if (!b) return null;
     return act('sneak', 'Up, although everybody is asleep', [['go', b.x, b.y, b.w || 1, b.h || 1, 1], ['pose', 'think', 16], ['do', 'gear', 'lift', from ? from.id : 0, w.id], ['pose', 'stand', 6]], { busy: true, set: {} });
   }
   function lifted(p, q, id) {
-    var t = G.hereTown(), M = G._morals, s, of = q ? q.id : 0, x; delete p.want; if (p.loot) return -1;
+    var t = G.hereTown(), M = G._morals, s, of = q ? q.id : 0, x; p.want = undefined; if (p.loot) return -1;
     if (M && M.gives && M.deeds.lifted && M.gives(p, 'lifted', 0.45 + hardship() * 0.3) <= -0.05) { tell(p, 'turned', { id: id, q: q }, 1, 'mo_duty'); if (G.deed) G.deed(p, 'stood', null, { quiet: 1 }); return -1; }
-    if (q) { s = has(q, id); if (s) { x = strip(q, s); of = x.of || 0; } else if (q.own && q.own[id]) { if (!(--q.own[id] > 0)) delete q.own[id]; if (empty(q.own)) delete q.own; } else return -1; } else { if (!(t.stock[id] >= 1)) return -1; t.stock[id]--; if (!(t.stock[id] > 0)) delete t.stock[id]; }
+    if (q) { s = has(q, id); if (s) { x = strip(q, s); of = x.of || 0; } else if (q.own && q.own[id]) { if (!(--q.own[id] > 0)) delete q.own[id]; if (empty(q.own)) q.own = undefined; } else return -1; } else { if (!(t.stock[id] >= 1)) return -1; t.stock[id]--; if (!(t.stock[id] > 0)) delete t.stock[id]; }
     did('steal'); p.loot = { id: id, of: typeof of === 'number' ? of : 0, from: q ? q.id : 0, t: G.S.tick }; touch(); G.emit('gear', { p: p, id: id, slot: null, what: 'stole', from: q }); if (q && !(q.lost && q.lost.why)) q.lost = { id: id, t: G.S.tick, by: p.id };          /* why: they are lost themselves, js/47-ways.js */
     tell(p, 'stole', { id: id, q: q }, 1, 'mo_guilt'); if (G.deed) G.deed(p, M && M.deeds.lifted ? 'lifted' : 'took', q, { x: 'the ' + thing(id) }); return 1;
   }
@@ -456,12 +460,12 @@
   function lootDay(p) {
     var l = p.loot, t = homeOf(p), q = person(l.from), age = (G.S.tick - l.t) / DAY, w, S = G.S, x, s; if (age < 0.4) return; w = G.folk().filter(function (o) { return o !== p && G.age(o) > 9 && !o.guest; });
     if (G.chance(q ? 0.2 : 0.14)) {                                            // somebody knows that axe
-      x = q && q.town === p.town && !q.at ? q : G.pick(w); if (!x) return; s = has(p, l.id); if (s) strip(p, s); touch(); delete p.loot; home(l); tell(x, 'found', { id: l.id, q: p }, 1, 'mo_guilt'); tell(p, 'caught', { id: l.id, q: x }, 1, 'mo_guilt'); G.bond(x, p, -12); glad(p, -8); if (q && q.lost && q.lost.id) delete q.lost;
+      x = q && q.town === p.town && !q.at ? q : G.pick(w); if (!x) return; s = has(p, l.id); if (s) strip(p, s); touch(); p.loot = undefined; home(l); tell(x, 'found', { id: l.id, q: p }, 1, 'mo_guilt'); tell(p, 'caught', { id: l.id, q: x }, 1, 'mo_guilt'); G.bond(x, p, -12); glad(p, -8); if (q && q.lost && q.lost.id) q.lost = undefined;
       if (G.blame) G.blame(p, 8, null); if (q) quarrel(q, p, 26 + G.rnd() * 18, 'lifted', l.id);
       (S.cases || NONE).forEach(function (c) { if (c.who === p.id && c.k === 'lifted' && c.state === 'whispered' && c.saw.indexOf(x.id) < 0) c.saw.push(x.id); }); if (t.theftAt === undefined || G.since(t.theftAt) > 5) { t.theftAt = S.tick; log(t, 'theft', { id: l.id, p: p, q: x }); } return;
     }
     if (G.chance(0.12 + Math.min(0.4, (p.guilt || 0) / 90))) { l.sorry = 1; return; }
-    if (age > 7 && G.chance(0.3)) { s = has(p, l.id); if (s) { delete p.gear.of[s]; if (empty(p.gear.of)) delete p.gear.of; (p.gear.of = p.gear.of || {})[s] = p.id; } else belongs(p, l.id); delete p.loot; if (q && q.lost && q.lost.id) delete q.lost; touch(); }          // by now they believe it themselves
+    if (age > 7 && G.chance(0.3)) { s = has(p, l.id); if (s) { delete p.gear.of[s]; if (empty(p.gear.of)) delete p.gear.of; (p.gear.of = p.gear.of || {})[s] = p.id; } else belongs(p, l.id); p.loot = undefined; if (q && q.lost && q.lost.id) q.lost = undefined; touch(); }          // by now they believe it themselves
   }
 
   /* Something comes between two people because of a thing. k: 'rack' | 'lifted' | 'borrowed' (js/49-feuds.js has the reasons, js/46-talk-gear.js the words). */
@@ -473,7 +477,7 @@
     if (!a.tug) { if (!talks(q) && !(q.act && q.act.type === 'gather')) return -1; a.tug = S.tick; G.release(q); q.act = act('tug', 'Not letting go of the ' + thing(id), [['pose', 'work', 44]], { busy: true, set: {} }); p.say = { icon: id, text: words('shout', {}), until: S.tick + 24, kind: 'say' }; }
     dx = G.dx(p.x, q.x); dy = q.y - p.y; p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0; q.dir = [1, 0, 3, 2][p.dir]; q.pose = 'work'; if ((S.tick - a.tug) === 22) q.say = { icon: 'ui_grudge', text: words('shout', {}), until: S.tick + 22, kind: 'say' }; if ((S.tick - a.tug) % 9 === 4) G.fx('puff', G.wrapX(p.x + dx / 2), p.y); if (S.tick - a.tug < 42) return 0;
     pq = might(p) - might(q) * 1.15 + G.range(-0.5, 0.5); w = pq > 0 ? p : q; l = w === p ? q : p; G.bond(p, q, -7); G.bond(q, p, -9); glad(p, -5); glad(q, -7); hot = (l.trait.hardy - l.trait.kind + 0.5) * 0.6 + (G.sour && G.sour(p, q) < 0 ? 0.3 : 0); ring = G.built('wrestling_ring')[0];
-    q.act = null; delete p.want; if (w === p) { over(q, p, id); p.want = { need: id, id: id, q: q.id, how: 'fight', t: S.tick, until: S.tick + 170, n: 1, ready: 1, job: a.job }; if (!a.job) delete p.want.job; }
+    q.act = null; p.want = undefined; if (w === p) { over(q, p, id); p.want = { need: id, id: id, q: q.id, how: 'fight', t: S.tick, until: S.tick + 170, n: 1, ready: 1, job: a.job }; if (!a.job) delete p.want.job; }
     if (ring && !t.bout && G.chance(0.5) && p.sex === q.sex && G.age(p) < 60 && G.age(q) < 60 && (g = quarrel(l, w, 18, 'rack', id))) { t.bout = { a: p.id, b: q.id, g: g.id, from: S.tick, until: S.tick + 260, n: 0, who: [], tool: id }; tell(p, 'ring', { id: id, q: q }, 1, 'ui_fist'); }
     else if (!S.noWar && G.chance(hot * 0.55) && (g = quarrel(l, w, 34 + G.rnd() * 12, 'rack', id))) { if (F.toBlows(g, l, w, t)) g.tool = id; else tell(l, 'shoved', { id: id, q: w }, 1, 'ui_fist'); }
     else { if (G.chance(0.45)) quarrel(l, w, 10 + G.rnd() * 14, 'rack', id); tell(w, 'won', { id: id, q: l }, 1, 'ui_fist'); tell(l, 'shoved', { id: id, q: w }, 0.7, 'ui_fist'); }
@@ -496,17 +500,17 @@
   function heads(t, fn) { var k = 'n' + fn.name, d = G.date().days; if (!heads.S || heads.S !== G.S || heads.d !== d) heads = Object.assign(heads, { S: G.S, d: d, by: {} }); k += t.id; if (heads.by[k] === undefined) heads.by[k] = G.folk().filter(fn).length; return heads.by[k]; }
   /* Of all the baskets, bags and carts they know, it is the best one that they make more of, and not too much work for a small town. */
   function bestCarrier(q) { var l = index().carry, i, s = G.slotOf(q.id), v = CAN[kindOf(q.id)] || 1, x; for (i = 0; i < l.length; i++) { x = l[i]; if (x !== q.id && known(x) && G.slotOf(x) === s && (CAN[kindOf(x)] || 1) > v && (!G.someCan || G.someCan(x)) && G.handy(x)) return false; } return true; }
-  G.on('made', function (e) { var t = G.hereTown(), m = t && t.miss, it = e && G.item(e.id), k; if (!m || !it) return; if (it.tool) for (k in it.tool) delete m[k]; delete m[e.id]; if (it.fx && it.fx.carry && m.carry) m.carry = Math.max(0, Math.round((m.carry - 1.5) * 100) / 100); if (empty(m)) delete t.miss; });
+  G.on('made', function (e) { var t = G.hereTown(), m = t && t.miss, it = e && G.item(e.id), k; if (!m || !it) return; if (it.tool) for (k in it.tool) delete m[k]; delete m[e.id]; if (it.fx && it.fx.carry && m.carry) m.carry = Math.max(0, Math.round((m.carry - 1.5) * 100) / 100); if (empty(m)) t.miss = undefined; });
 
   /* ================================================================ day after day */
   function daily() {
     var S = G.S; S.towns.forEach(function (t) {
-      var k, d = G.date().days; if (t.miss) { for (k in t.miss) { t.miss[k] = Math.round(t.miss[k] * 60) / 100; if (t.miss[k] < 0.15) delete t.miss[k]; } if (empty(t.miss)) delete t.miss; }
-      if (t.kept) { t.kept = t.kept.filter(function (x) { return x.until > S.tick; }); if (!t.kept.length) delete t.kept; } if (t.queue) { t.queue = t.queue.filter(function (id) { var q = person(id); return q && q.want && q.want.until > S.tick && q.town === t.id; }); if (!t.queue.length) delete t.queue; }
-      if (t.turns) { t.turns = t.turns.filter(function (x) { var a = person(x.a), b = person(x.b), n; if (!a || !b || a.town !== t.id || b.town !== t.id || a.at || b.at) return false; if (x.k === 'half') return x.day === d; n = inTown(t, function () { return G.owned(x.id); }); if (n < 1 || d - x.day > 40) return false; if (n > 1) { tell(a, 'enough', { id: x.id, q: b }, 1); return false; } return true; }); if (!t.turns.length) delete t.turns; }
+      var k, d = G.date().days; if (t.miss) { for (k in t.miss) { t.miss[k] = Math.round(t.miss[k] * 60) / 100; if (t.miss[k] < 0.15) delete t.miss[k]; } if (empty(t.miss)) t.miss = undefined; }
+      if (t.kept) { t.kept = t.kept.filter(function (x) { return x.until > S.tick; }); if (!t.kept.length) t.kept = undefined; } if (t.queue) { t.queue = t.queue.filter(function (id) { var q = person(id); return q && q.want && q.want.until > S.tick && q.town === t.id; }); if (!t.queue.length) t.queue = undefined; }
+      if (t.turns) { t.turns = t.turns.filter(function (x) { var a = person(x.a), b = person(x.b), n; if (!a || !b || a.town !== t.id || b.town !== t.id || a.at || b.at) return false; if (x.k === 'half') return x.day === d; n = inTown(t, function () { return G.owned(x.id); }); if (n < 1 || d - x.day > 40) return false; if (n > 1) { tell(a, 'enough', { id: x.id, q: b }, 1); return false; } return true; }); if (!t.turns.length) t.turns = undefined; }
     });
     S.people.forEach(function (p) {
-      if (p.at || p.guest) return; if (p.loot) inTown(G.town(p.town), function () { lootDay(p); }); if (p.lost && S.tick - p.lost.t > DAY * 2) delete p.lost; if (p.want && p.want.until < S.tick) delete p.want; delete p.next; delete p.then;
+      if (p.at || p.guest) return; if (p.loot) inTown(G.town(p.town), function () { lootDay(p); }); if (p.lost && S.tick - p.lost.t > DAY * 2) p.lost = undefined; if (p.want && p.want.until < S.tick) p.want = undefined; p.next = undefined; p.then = undefined;
       if (p.gear && p.gear.of) PLACES.forEach(function (s) { var q = p.gear && p.gear.of && p.gear.of[s]; if (typeof q === 'number' && q !== p.id) lentDay(p, person(q), s); });
     });
   }
@@ -517,7 +521,7 @@
   }
   G.on('day', function () { if (G.S) daily(); });
   /* Whoever dies leaves everything here: what was theirs goes to their family (js/49-trades.js), the rest back on the rack. */
-  G.on('death', function (e) { var p = e && e.p, l; if (!p) return; if (p.gear) putAll(p); l = p.loot; if (l) { delete p.loot; var q = person(l.of); if (q) belongs(q, l.id); else rack(homeOf(p), l.id); } touch(); });
+  G.on('death', function (e) { var p = e && e.p, l; if (!p) return; if (p.gear) putAll(p); l = p.loot; if (l) { p.loot = undefined; var q = person(l.of); if (q) belongs(q, l.id); else rack(homeOf(p), l.id); } touch(); });
   /* A journey: something for the road, as far as there is any. Whoever moves away brings their things to the new town, and whoever comes home puts them back. */
   G.on('voyage', function (e) {
     var t = e && e.ship, home, l; if (!t || e.what !== 'leave' || t.st !== 'out') return; home = G.byId(G.S.towns, t.home); if (!home) return; l = t.crew.map(person).filter(function (p) { return p && G.age(p) >= 14; });
@@ -533,7 +537,7 @@
     });
   };
   /* js/48-voyage.js: how much faster they get there with a compass, a map or an astrolabe along, and with water on the belt. */
-  G.wayPace = function (t) { var f = 1, way = 0, wet = 0; if (t.sea && !t.crew) return 1; t.crew.forEach(function (id) { var p = person(id), g = p && p.gear; if (!g) return; if (useOf(g.belt) === 'way' || useOf(g.hand) === 'way') way = 1; if (useOf(g.belt) === 'thirst') wet++; }); if (way) f *= 1.08; if (!t.sea && wet) f *= 1 + 0.05 * wet / t.crew.length; return f; };
+  G.wayPace = function (t) { var f = 1, way = 0, wet = 0, i, p, g; if (t.sea && !t.crew) return 1; for (i = 0; i < t.crew.length; i++) { p = person(t.crew[i]); g = p && p.gear; if (!g) continue; if (useOf(g.belt) === 'way' || useOf(g.hand) === 'way') way = 1; if (useOf(g.belt) === 'thirst') wet++; } if (way) f *= 1.08; if (!t.sea && wet) f *= 1 + 0.05 * wet / t.crew.length; return f; };
   /* ================================================================ worlds from before */
   /* Until now one axe was enough for all of them. So that nothing breaks off in the middle, enough pieces for the people there are lie in the stores one morning. */
   function stockUp(t) {

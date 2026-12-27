@@ -164,7 +164,11 @@
   /* A slice for looking at a place before anybody digs there. */
   G.lookBelow = function (t, x, y) { return { k: 'mine', town: t.id, cx: t.cx || 0, cy: t.cy || 0, x: x, y: y, w: W, h: H, dug: '', fell: [] }; };
   /* How many cells of one kind lie under a place, down to a row and so many columns to either side of the shaft. */
-  G.cellsBelow = function (m, kind, rows, wide) { var c = cells(m), id = NO[kind], n = 0, i, j; for (j = 0; j < Math.min(rows, H); j++) for (i = Math.max(1, MID - wide); i <= Math.min(W - 2, MID + wide); i++) if (c[j * W + i] === id) n++; return n; };
+  var sums = new WeakMap();                                                  // counted once for every mine: what lies in the ground stays there
+  G.cellsBelow = function (m, kind, rows, wide) {
+    var id = NO[kind], c, q, k, n; if (m.id === undefined || id === undefined) return below(m, id, rows, wide); c = cells(m); q = sums.get(c); if (!q) sums.set(c, q = {}); k = (id * 1000 + Math.min(rows, H)) * 1000 + wide; n = q[k]; return n === undefined ? (q[k] = below(m, id, rows, wide)) : n;
+  };
+  function below(m, id, rows, wide) { var c = cells(m), n = 0, i, j; for (j = 0; j < Math.min(rows, H); j++) for (i = Math.max(1, MID - wide); i <= Math.min(W - 2, MID + wide); i++) if (c[j * W + i] === id) n++; return n; }
   /* How much rock a pit at this spot would lay open: quick, for choosing among hundreds of spots. */
   G.pitBelow = function (t, x, y, rows) { var l = land(t.cx || 0, t.cy || 0), n = 0, i, o; for (i = -12; i <= 12; i += 2) { o = cover(l, x + i, y); n += Math.max(0, Math.min(rows, 14 - Math.abs(i)) - o.rock) * 2; } return n; };
   /* The bodies of ore of one kind that begin not too deep, for those who can read the signs. */
@@ -186,10 +190,11 @@
   var DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
   /* What is in the walls changes only when somebody digs, what lies ready changes all the time. */
   function withReady(m, r) { var k; r.have = Object.assign({}, r.wall); for (k in m.loose) if (m.loose[k] > 0) r.have[k] = (r.have[k] || 0) + m.loose[k]; return r; }
+  function walls(m) { var r = reaches.get(m); return r && r.dug === m.dug && r.rows === m.rows && r.hard === m.hard && r.water === m.water && r.fell === (m.fell ? m.fell.length : 0) && r.shut === (m.shut || 0) && landsOf === G.S ? r : null; }          // as they were worked out the last time, if nobody has dug since
   G.reach = function (m) {
-    var key = [m.rows, m.hard, m.water, m.fell ? m.fell.length : 0, m.shut || 0].join() + ':' + m.dug, r = reaches.get(m); if (r && r.key === key && landsOf === G.S) return withReady(m, r);
+    var r = walls(m); if (r) return withReady(m, r);
     var c = cells(m), dist = new Int16Array(N).fill(-1), seen = new Uint8Array(N), q = [], i, j, d, x, y, k, a, b, pit = m.k === 'quarry', rows = Math.min(m.rows || 6, m.h), dry = m.water === null || m.water === undefined ? H : m.water;
-    r = { key: key, dist: dist, edge: [], have: {}, more: {}, rest: {}, open: 0, left: W, right: 0 };
+    r = { dug: m.dug, rows: m.rows, hard: m.hard, water: m.water, fell: m.fell ? m.fell.length : 0, shut: m.shut || 0, dist: dist, edge: [], have: {}, more: {}, rest: {}, open: 0, left: W, right: 0 };
     function give(kind) { for (var g in G.CELL[kind].gives) r.have[g] = (r.have[g] || 0) + G.CELL[kind].gives[g]; }
     if (pit) {
       for (y = 0; y < rows; y++) for (x = 1; x < W - 1; x++) {
@@ -235,7 +240,7 @@
 
   /* ================================================================ asking about it */
   G.mineAt = function (id) { var l = (G.S && G.S.mines) || [], i; for (i = 0; i < l.length; i++) if (l[i].build === id) return l[i]; return null; };
-  G.minesOf = function (t) { return ((G.S && G.S.mines) || []).filter(function (m) { return m.town === t.id; }); };
+  G.minesOf = function (t) { var l = (G.S && G.S.mines) || [], out = [], i; for (i = 0; i < l.length; i++) if (l[i].town === t.id) out.push(l[i]); return out; };
   G.mineNode = function (m) { var t = G.byId(G.S.towns, m.town), l = (t && t.nodes) || [], i; for (i = l.length - 1; i >= 0; i--) if (l[i].k === 'digging' && l[i].mine === m.id) return l[i]; return null; };
   /* All that lies under the country around a town, as if somebody cut a slice through it every few steps. For balance and tests: nobody there knows it. */
   G.belowOf = function (t) {
@@ -257,13 +262,16 @@
   var REACH = G.MINE.REACH = 30, open = new WeakMap();
   function around(t) {
     var o = open.get(t), S = G.S, c, m; if (o && S.tick - o.at < 40 && S.tick >= o.at) return o; c = t.camp; m = t.map; o = { at: S.tick, n: {}, far: {} };
-    (t.nodes || []).forEach(function (n) {
-      var d, k, def = G.NODE[n.k]; if (n.k === 'digging' || !def || n.cut || (m && m.seen && !m.seen[n.y * m.w + n.x])) return; d = G.dist(n.x, n.y, c.x, c.y);
-      for (k in n.have) if (n.have[k] >= 1) { if (d <= REACH) o.n[k] = (o.n[k] || 0) + Math.floor(n.have[k]); if (o.far[k] === undefined || d < o.far[k]) o.far[k] = d; }
-    });
+    for (var l = t.nodes || [], seen = m && m.seen, w = m && m.w, i = 0, n, d, k; i < l.length; i++) {
+      n = l[i]; if (n.cut || seen && !seen[n.y * w + n.x] || n.k === 'digging' || !G.NODE[n.k]) continue; d = -1;
+      for (k in n.have) if (n.have[k] >= 1) { if (d < 0) d = G.dist(n.x, n.y, c.x, c.y); if (d <= REACH) o.n[k] = (o.n[k] || 0) + Math.floor(n.have[k]); if (o.far[k] === undefined || d < o.far[k]) o.far[k] = d; }
+    }
     open.set(t, o); return o;
   }
-  G.leftFor = function (t, item) { var o = around(t), n = 0; G.minesOf(t).forEach(function (m) { if (!m.shut) n += G.reach(m).have[item] || 0; }); return { open: o.n[item] || 0, below: n }; };
+  G.leftFor = function (t, item) {
+    var o = around(t), n = 0, l = (G.S && G.S.mines) || [], i, m, r; for (i = 0; i < l.length; i++) { m = l[i]; if (m.town !== t.id || m.shut) continue; r = walls(m); n += r ? (r.wall[item] || 0) + (m.loose && m.loose[item] > 0 ? m.loose[item] : 0) : G.reach(m).have[item] || 0; }
+    return { open: o.n[item] || 0, below: n };
+  };
   /* How many steps it is to the nearest of it that lies in the open, or null when they know of none. */
   G.howFar = function (t, item) { var d = around(t).far[item]; return d === undefined ? null : Math.round(d); };
 

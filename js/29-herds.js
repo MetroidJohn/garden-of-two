@@ -358,7 +358,7 @@
   /* The first goats come before the first fence. They stand around the camp and eat hats, until somebody has an idea (js/40-mind.js asks how much more likely it is now). */
   function loose(t) { return G.beastsOf(t).filter(function (b) { return !b.pen && b.k !== 'dog' && b.k !== 'hen'; }).length; }
   G.herdPush = function (id) { var t; if (id !== 'pen') return 1; t = G.hereTown(); return t && !places().length && loose(t) ? 3 : 1; };
-  function free(b) { var p = person(b.with); if (p && p.ride === b.id) delete p.ride; if (b.with) touch(); delete b.with; if (b.st !== 'wild') b.st = 'pasture'; }
+  function free(b) { var p = person(b.with); if (p && p.ride === b.id) p.ride = undefined; if (b.with) touch(); delete b.with; if (b.st !== 'wild') b.st = 'pasture'; }
   function fitFor(p, k) { var a = G.age(p); return a >= (k === 'dog' || k === 'hen' ? 9 : 13) && a < 66 && !p.sick && !p.preg && !p.leaving && !p.at && !p.guest; }
   function tamer(t, k, not) { return best(G.folk().filter(function (p) { return fitFor(p, k) && p.id !== not; }), function (p) { return p.trait.kind + p.trait.careful * 0.6 + (p.skill.farm || 0) / 90 + (k === 'horse' ? p.trait.hardy : 0) + (p.goal && p.goal.k === 'tame' && p.goal.done === undefined ? (p.goal.to === k ? 4 : 1) : 0) + (p.job && p.job.k === 'herder' ? 0.6 : 0) - (p.act && p.act.busy ? 1 : 0) + G.hash(p.id, G.date().days, 17) * 0.8; }); }
   function begin(t, k, p) { var h = herd(t), s = source(t, k); if (!s || !p) return null; return (h.tame = { k: k, id: s.id, band: s.band, by: p.id, n: 0, st: 'watch', since: Math.round(G.cal()), next: G.S.tick + 30 }); }
@@ -702,7 +702,7 @@
   /* ================================================================ worlds from before, and worlds that have just begun
      Every pen gets two to four animals that fit the climate, with names. A pet that somebody has tamed stays what it is. */
   function adopt() {
-    var S = G.S, many = S.towns.length; if (Array.isArray(S.beasts)) return; S.beasts = []; delete S.herds; book(); touch(); S.towns.forEach(function (t, i) { if (t.map && t.camp) inTown(t, function () { people(t, i ? (many > 4 ? 1 : 2) : many > 4 ? 3 : 5); }); });
+    var S = G.S, many = S.towns.length; if (Array.isArray(S.beasts)) return; S.beasts = []; S.herds = undefined; book(); touch(); S.towns.forEach(function (t, i) { if (t.map && t.camp) inTown(t, function () { people(t, i ? (many > 4 ? 1 : 2) : many > 4 ? 3 : 5); }); });
     S.towns.forEach(function (t) { if (t.map && t.camp) inTown(t, function () { fillPens(t); }); });
   }
   function fillPens(t) {

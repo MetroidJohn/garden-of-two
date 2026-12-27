@@ -17,7 +17,7 @@
   function freshTown() {
     return { board: null, boardAt: -99, byKind: null, open: {}, openAt: -999, busyNode: {}, unseen: {}, sought: {}, badUntil: {}, thoughts: {}, thoughtsAt: -999, allSeen: false, folk: [], folkAt: -1 };
   }
-  function reset() { G.useLand(0); X.paths = {}; X.after = {}; RT = {}; T = null; R = freshTown(); if (G.S && G.S.towns) G.enterTown(G.S.towns[0]); }
+  function reset() { G.useLand(0); X.paths = {}; X.after = {}; X.upright = null; RT = {}; T = null; R = freshTown(); if (G.S && G.S.towns) G.enterTown(G.S.towns[0]); }
   /* Every town has its own stores, plans, homes, jobs and its own book of what it knows (js/38-knowing.js). While a town's people live
      their tick, G.S.stock, G.S.projects, G.S.known and G.S.map.camp are that town's. */
   G.enterTown = function (t) {
@@ -36,12 +36,12 @@
   /* The people of this town who are at home in it (not at sea). */
   function folk() {
     var S = G.S;
-    if (R.folkAt !== S.tick || R.folkN !== S.people.length) { R.folk = S.people.filter(function (p) { return p.town === T.id && !p.at && !(p.guest && G.isFoe && G.isFoe(p)); }); R.folkAt = S.tick; R.folkN = S.people.length; }
+    if (R.folkAt !== S.tick || R.folkN !== S.people.length) { var l = S.people, n = l.length, id = T.id, out = [], i, p; for (i = 0; i < n; i++) { p = l[i]; if (p.town === id && !p.at && !(p.guest && G.isFoe && G.isFoe(p))) out.push(p); } R.folk = out; R.folkAt = S.tick; R.folkN = n; }
     return R.folk;
   }
   G.folk = folk;
   /* Those of them who belong here. Whoever is a guest, or has come to fight, is not counted when it is about beds, bread, work or votes. */
-  G.ownFolk = function () { var l = folk(); if (R.ownOf !== l) { R.ownOf = l; R.own = l.filter(function (p) { return !p.guest; }); } return R.own; };
+  G.ownFolk = function () { var l = folk(), i; if (R.ownOf !== l) { R.ownOf = l; R.own = []; for (i = 0; i < l.length; i++) if (!l[i].guest) R.own.push(l[i]); } return R.own; };
   /* Everybody who belongs to a town, wherever they are right now: at home, on a journey, or a guest somewhere else. */
   G.peopleOf = function (t) { return G.S.people.filter(function (p) { var q = p.guest && G.trip ? G.trip(p.guest) : null; return (q ? q.home : p.town) === t.id; }); };
   G.folkChanged = function () { for (var k in RT) RT[k].folkAt = -1; };
@@ -58,11 +58,22 @@
   G.addStock = add;
   function known(id) { return !!G.S.known[id]; }
   function byKind() {
-    if (!R.byKind) { R.byKind = {}; G.S.builds.forEach(function (b) { if (b.town === undefined || b.town === T.id) (R.byKind[b.k] = R.byKind[b.k] || []).push(b); }); }
+    if (!R.byKind) { var l = G.S.builds, i, b; R.byKind = {}; for (i = 0; i < l.length; i++) { b = l[i]; if (b.town === undefined || b.town === T.id) (R.byKind[b.k] = R.byKind[b.k] || []).push(b); } }
     return R.byKind;
   }
   G.built = function (k) { return byKind()[k] || []; };
-  G.buildsChanged = function () { for (var k in RT) { RT[k].byKind = null; RT[k].boardAt = -99; RT[k].openAt = -999; } if (G.refreshGrid) G.refreshGrid(); };
+  /* Whoever puts up, takes down or turns a building into another one says so with G.buildsChanged(): then what is kept about them is worked out again. */
+  G.buildsChanged = function () { for (var k in RT) { RT[k].byKind = RT[k].houses = null; RT[k].boardAt = -99; RT[k].openAt = -999; } X.upright = null; if (G.refreshGrid) G.refreshGrid(); };
+  /* All buildings of a town, or of this one, in the order in which they were put up. */
+  G.houses = function (t) {
+    var r = !t || t === T ? R : RT[t.id] || (RT[t.id] = freshTown()), id = (t || T).id, l = G.S.builds, i, n = l.length; if (r.houses && r.housesOf === l && r.housesN === n) return r.houses;
+    r.houses = []; r.housesOf = l; r.housesN = n; for (i = 0; i < n; i++) if (l[i].town === id) r.houses.push(l[i]); return r.houses;
+  };
+  /* And those, of all towns, that somebody could sweep out or patch up. */
+  function upright() {
+    var l = G.S.builds, u = X.upright, i, b, it, k, ok; if (u && u.of === l && u.n === l.length) return u.list; u = X.upright = { of: l, n: l.length, list: [] }; ok = {};
+    for (i = 0; i < l.length; i++) { b = l[i]; k = b.k; if (ok[k] === undefined) { it = G.item(k); ok[k] = k !== 'site' && k !== 'stock' && !!it && k !== 'field' && !(it.on && it.on !== 'land'); } if (ok[k]) u.list.push(b); } return u.list;
+  }
   function buildById(id) { return id ? G.byId(G.S.builds, id) : null; }
   function person(id) { return G.byId(G.S.people, id); }
 
@@ -96,11 +107,16 @@
   G.toolFor = function (role) {
     if (G.S.tick - (R.toolsAt || -99) > 40) { R.tools = {}; R.toolsAt = G.S.tick; }
     if (R.tools[role]) return R.tools[role];
-    var best = null, power = 0;
-    for (var id in G.S.stock) { var it = G.INV[id]; if (it && it.tool && it.tool[role] > power) { power = it.tool[role]; best = id; } }
+    var best = null, power = 0, id, it, l = toolsFor(role), i, s = G.S.stock;
+    for (i = 0; i < l.length; i++) if (s[l[i]] !== undefined) { best = l[i]; power = G.INV[best].tool[role]; break; }          // the strongest comes first
+    if (best && i + 1 < l.length && G.INV[l[i + 1]].tool[role] === power) { best = null; power = 0; for (id in s) { it = G.INV[id]; if (it && it.tool && it.tool[role] > power) { power = it.tool[role]; best = id; } } }          // several of the same strength: the one that has been there longest
     if (G.inUse) for (id in G.inUse(T)) { it = G.INV[id]; if (it && it.tool && it.tool[role] > power) { power = it.tool[role]; best = id; } }
     return (R.tools[role] = { id: best, power: power });
   };
+  var TOOLS = null;
+  function toolsFor(role) { var k, r; if (!TOOLS) { TOOLS = {}; for (k in G.INV) if (G.INV[k].tool) for (r in G.INV[k].tool) if (G.INV[k].tool[r] > 0) (TOOLS[r] = TOOLS[r] || []).push(k); for (r in TOOLS) TOOLS[r].sort(byPower(r)); } return TOOLS[role] || NOTHING; }
+  function byPower(r) { return function (a, b) { return G.INV[b].tool[r] - G.INV[a].tool[r]; }; }
+  G.on('loaded', function () { TOOLS = null; });
   G.townTool = G.toolFor;                              // js/43-gear.js: G.toolFor is about the one whose turn it is, and this about all of them
   function owned(id) { return has(id) + (G.inUse && T ? G.inUse(T)[id] || 0 : 0); }          // in the stores or in somebody's hands
   G.owned = owned;
@@ -111,6 +127,8 @@
     if (it && it.tool) for (r in it.tool) if (G.townTool(r).power >= it.tool[r]) return true;
     return false;
   }
+  /* Something to hold on to for whoever keeps things that hang on what this town knows: it is another one as soon as they learn or forget something. */
+  G.knowing = function () { knownOf('tool'); return R.kinds; };
   function knowTool(role, power) {
     if (!R.skills) { R.skills = {}; knownOf('tool').forEach(function (it) { for (var r in it.tool) R.skills[r] = Math.max(R.skills[r] || 0, it.tool[r]); }); }
     return (R.skills[role] || 0) >= (power || 0.1);
@@ -123,9 +141,13 @@
     if ((id === 'wool' || id === 'milk') && G.herdGives) return G.herdGives(id);       // from those who live with them: js/29-herds.js
     if (id === 'wool' || id === 'milk') return G.built('pen').length > 0;
     if (id === 'ash') return G.built('campfire').length > 0;
-    for (var k in G.NODE) { var g = G.NODE[k].gives[id]; if (g && (!g.role || knowTool(g.role, g.power))) return true; }
+    for (var l = sources(id), i = 0; i < l.length; i++) if (!l[i].role || knowTool(l[i].role, l[i].power)) return true;
     return false;
   }
+  /* What it can be got from, by plant and stone: the same in every world. */
+  var SOURCES = null;
+  function sources(id) { var k, q, g; if (!SOURCES) { SOURCES = {}; for (k in G.NODE) { g = G.NODE[k].gives; for (q in g) if (g[q]) (SOURCES[q] = SOURCES[q] || []).push(g[q]); } } return SOURCES[id] || NOTHING; }
+  G.on('loaded', function () { SOURCES = null; });
   /* And have they seen where to find it? Checked now and then, since it means looking over the land. */
   function rawOpen(id) {
     if (G.S.tick - R.openAt > 60) { R.open = {}; R.openAt = G.S.tick; }
@@ -174,13 +196,18 @@
   function fire() { var f = G.built('campfire'), i; for (i = 0; i < f.length; i++) if (f[i].state === 0) return f[i]; return f[0] || null; }
 
   /* ------------------------------------------------------------ how the body feels, every tick */
+  /* How fast joy wears off is the same for a whole town, until they learn something, or have another law or somebody else to decide. */
+  function dulling() {
+    var r = T.rule, l = r ? r.laws : null, n = l ? l.length : 0, k = r ? r.kind : null, d = R.dull, a, b, c; if (d && R.levels && d.levels === R.levels && d.laws === l && d.n === n && d.kind === k) return d;
+    a = 1 + 0.025 * G.level('joy'); b = G.law && G.law('word') ? 0.94 : 1; c = G.rulePace ? G.rulePace('joy') : 1; return (R.dull = { levels: R.levels, laws: l, n: n, kind: k, awake: 0.05 / a * b * c, asleep: 0.006 / a * b * c });
+  }
   G.feel = function (p) {
     var S = G.S, n = p.need, asleep = p.pose === 'sleep', k = asleep ? 0.4 : 1, a;
     n.food = Math.max(0, n.food - 0.082 * k);
     n.water = Math.max(0, n.water - (G.thirst ? G.thirst(p) : known('water_skin') ? 0.075 : 0.1) * k);
     if (!asleep) n.rest = Math.max(0, n.rest - 0.15);
     n.company = Math.max(0, n.company - (asleep ? 0.01 : 0.05));
-    n.joy = Math.max(0, n.joy - (asleep ? 0.006 : 0.05) / (1 + 0.025 * G.level('joy')) * (G.law && G.law('word') ? 0.94 : 1) * (G.rulePace ? G.rulePace('joy') : 1));
+    n.joy = Math.max(0, n.joy - (asleep ? dulling().asleep : dulling().awake));
     if ((S.tick + p.id) % 8) return;
 
     a = G.age(p);
@@ -204,59 +231,66 @@
   /* ------------------------------------------------------------ the job board: what the village needs doing now
      Looks at ideas in progress, food, fuel, tools and clothes, and works backwards to things to gather and make. */
   function coming() {                                  // what is already on its way, in somebody's hands or plans
-    var c = {};
-    folk().forEach(function (p) {
-      if (p.act && p.act.gain) c[p.act.gain.id] = (c[p.act.gain.id] || 0) + p.act.gain.n;
-      else if (p.carry) c[p.carry.id] = (c[p.carry.id] || 0) + p.carry.n;
-    });
+    var c = {}, l = folk(), i, q;
+    for (i = 0; i < l.length; i++) { q = l[i].act && l[i].act.gain || l[i].carry; if (q) c[q.id] = (c[q.id] || 0) + q.n; }
     return c;
   }
+  var FORAGE = ['fruit', 'berry', 'nut', 'mushroom', 'root', 'egg'], PLACES3 = ['body', 'feet', 'head'], PENS = ['pen', 'fish_trap'], TRAPS = ['fish_trap'], LAID_IN = [['stone', 4], ['stick', 8], ['fiber', 3], ['clay', 3], ['log', 3], ['flint', 2], ['reed', 3]];
   function board() {
     var S = G.S;
     if (R.board && S.tick - R.boardAt < 14) return R.board;
     R.boardAt = S.tick;
     fillProjects();
-    var real = Object.assign({}, S.stock), soon = coming(), gather = {}, jobs = [], makes = {};
-    var pop = G.ownFolk().length, grown = G.ownFolk().filter(function (p) { return G.age(p) >= 12; }).length, season = G.date().season;
+    var stock = S.stock, used = new Map(), soon = coming(), gather = {}, jobs = [], makes = {}, tooled = new Map(), held = G.inUse ? G.inUse(T) : {}, here = folk(), own = G.ownFolk(), pop = own.length, grown = 0, season = G.date().season, i, k, n, id, it, l, b;
+    for (i = 0; i < pop; i++) if (G.age(own[i]) >= 12) grown++;
+    /* who is busy where: at a field, a pen, a roof. Asked for many places, looked up once. */
+    var at = new Map(); for (i = 0; i < here.length; i++) { k = here[i].act; if (k && k.at !== undefined && k.at !== null) at.set(k.at, (at.get(k.at) || 0) + 1); }
+    function busy(id) { return at.has(id); }
+    function onIt(project) { for (var i = 0, n = 0; i < here.length; i++) if (here[i].act && here[i].act.project === project) n++; return n; }
+    /* What lies in the stores and has not been set aside for something else yet. */
+    function real(id) { var v = used.get(id); return v === undefined ? stock[id] || 0 : v; }
 
     function source(ids) {                             // which of 'fish|meat' to go for
-      var best = null, bs = -1;
-      ids.forEach(function (id) {
-        if (!gettable(id) || (R.badUntil[id] || 0) > S.tick) return;
-        var s = 1 + G.hash(id.length, S.tick >> 8, id.charCodeAt(0)) - (G.RAW[id] ? 0 : 0.3);
+      var best = null, bs = -1, i, id, s;
+      if (ids.length === 1) { id = ids[0]; return !gettable(id) || (R.badUntil[id] || 0) > S.tick ? null : id; }
+      for (i = 0; i < ids.length; i++) {
+        id = ids[i]; if (!gettable(id) || (R.badUntil[id] || 0) > S.tick) continue;
+        s = 1 + G.hash(id.length, S.tick >> 8, id.charCodeAt(0)) - (G.RAW[id] ? 0 : 0.3);
         if (s > bs) { bs = s; best = id; }
-      });
+      }
       return best;
     }
     /* Set aside n of something. True if it is all here now; otherwise gets the rest under way. */
     function need(key, n, u, depth, goal) {
-      var ids = G.either(key), i, id, a, ready = true;
-      for (i = 0; i < ids.length && n > 0; i++) { a = Math.min(real[ids[i]] || 0, n); real[ids[i]] -= a; n -= a; }
+      var ids = G.either(key), i, id, a, v, g;
+      for (i = 0; i < ids.length && n > 0; i++) { id = ids[i]; v = real(id); a = Math.min(v, n); if (a !== 0) { used.set(id, v - a); n -= a; } }
       if (n <= 0) return true;
-      ready = false;
-      for (i = 0; i < ids.length && n > 0; i++) { a = Math.min(soon[ids[i]] || 0, n); soon[ids[i]] -= a; n -= a; }
+      for (i = 0; i < ids.length && n > 0; i++) { a = Math.min(soon[ids[i]] || 0, n); if (a !== 0) { soon[ids[i]] -= a; n -= a; } }
       if (n <= 0) return false;
       id = source(ids);
-      if (!id && G.lacking) G.lacking(T, ids, n, u, goal);                     // nothing of it left anywhere they know of: js/41-digging.js
-      if (!id) { ids.forEach(function (x) { if (G.RAW[x] && rawAllowed(x)) { R.unseen[x] = S.tick; if (goal) R.sought[x] = S.tick; } }); return false; }
+      if (!id) {
+        if (G.lacking) G.lacking(T, ids, n, u, goal);                          // nothing of it left anywhere they know of: js/41-digging.js
+        for (i = 0; i < ids.length; i++) if (G.RAW[ids[i]] && rawAllowed(ids[i])) { R.unseen[ids[i]] = S.tick; if (goal) R.sought[ids[i]] = S.tick; }
+        return false;
+      }
       if (G.RAW[id]) {
-        var g = gather[id] || (gather[id] = { k: 'gather', id: id, n: 0, u: 0, goal: goal });
+        g = gather[id] || (gather[id] = { k: 'gather', id: id, n: 0, u: 0, goal: goal });
         g.n += n; if (u > g.u) { g.u = u; g.goal = goal; }
       } else make(id, n, u, depth + 1, goal);
-      return ready;
+      return false;
     }
     function tools(it, u, depth, goal) {               // the shaping tools of a recipe: are they here?
-      var ok = true;
-      it.with.forEach(function (t) {
-        if (haveTool(t)) return;
+      var ok = true, w = it.with, i, t, h;
+      for (i = 0; i < w.length; i++) {
+        t = w[i]; h = tooled.get(t); if (h === undefined) tooled.set(t, h = haveTool(t)); if (h) continue;
         ok = false;
         if (G.RAW[t]) need(t, 1, u, depth, goal); else make(t, 1, u, depth + 1, goal);
-      });
+      }
       return ok;
     }
     function make(id, n, u, depth, goal) {
-      var it = G.item(id), run, ok, k;
-      if (depth > 8 || !known(id) || (it.at && !G.built(it.at).length)) return;
+      var it, run, ok, k;
+      if (depth > 8 || !known(id)) return; it = G.item(id); if (it.at && !G.built(it.at).length) return;
       for (run = 0; run < 4 && n > 0; run++, n -= it.makes) {
         ok = tools(it, u, depth, goal);
         for (k in it.uses) if (!need(k, it.uses[k], u, depth, goal)) ok = false;
@@ -266,21 +300,21 @@
         jobs.push({ k: 'make', id: id, u: u, goal: goal });
       }
     }
-    function keep(id, n, u) { var short = n - owned(id) - (soon[id] || 0); if (short > 0) make(id, short, u, 0, null); }
+    function keep(id, n, u) { var short = n - ((stock[id] || 0) + (held[id] || 0)) - (soon[id] || 0); if (short > 0) make(id, short, u, 0, null); }
 
     /* 1. ideas and buildings in progress */
-    S.projects.forEach(function (pr) {
+    function project(pr) {
       if (pr.rest || pr.lone) return;                                         // a great work in hard times, or somebody's own at night: js/49-works.js
-      var it = G.item(pr.what), u = pr.first && !it.more ? 66 : pr.u || 50, all = true, key;
-      for (key in it.uses) { var miss = it.uses[key] - (pr.have[key] || 0); if (miss > 0) { all = false; need(key, miss + (pr.work ? G.workSpare(G.either(key)[0]) : 0), u, 0, pr.what); } }
+      var it = G.item(pr.what), u = pr.first && !it.more ? 66 : pr.u || 50, all = true, key, miss, site, hands;
+      for (key in it.uses) { miss = it.uses[key] - (pr.have[key] || 0); if (miss > 0) { all = false; need(key, miss + (pr.work ? G.workSpare(G.either(key)[0]) : 0), u, 0, pr.what); } }
       if (!tools(it, u, 0, pr.what)) all = false;
       if (it.at && !G.built(it.at).length) all = false;
-      if (all) {
-        if (it.w && !pr.site) jobs.push({ k: 'start', project: pr.id, u: u + 14, goal: pr.what });
-        else if (it.w) { var site = buildById(pr.site), hands = folk().filter(function (p) { return p.act && p.act.project === pr.id; }).length; var all = G.custom && G.custom('hands', T, 'build'); if (site && hands < 1 + site.w + (all ? 4 : 0)) jobs.push({ k: 'build', project: pr.id, u: u + 10 - hands * (all ? 1 : 6), goal: pr.what, many: !!all }); }
-        else if (!folk().some(function (p) { return p.act && p.act.project === pr.id; })) jobs.push({ k: 'finish', project: pr.id, u: u + 14, goal: pr.what });
-      }
-    });
+      if (!all) return;
+      if (it.w && !pr.site) jobs.push({ k: 'start', project: pr.id, u: u + 14, goal: pr.what });
+      else if (it.w) { site = buildById(pr.site); hands = onIt(pr.id); all = G.custom && G.custom('hands', T, 'build'); if (site && hands < 1 + site.w + (all ? 4 : 0)) jobs.push({ k: 'build', project: pr.id, u: u + 10 - hands * (all ? 1 : 6), goal: pr.what, many: !!all }); }
+      else if (!onIt(pr.id)) jobs.push({ k: 'finish', project: pr.id, u: u + 14, goal: pr.what });
+    }
+    for (l = S.projects, i = 0; i < l.length; i++) project(l[i]);
     if (G.tunnelNeeds) G.tunnelNeeds(need, keep);                              // logs to hold the roof of a tunnel, and lamps: js/25-passes.js
 
     /* 2. the fire must not go out */
@@ -289,77 +323,72 @@
     if (G.thingJobs) G.thingJobs(T, keep, need);                               // one or two of the smaller things, and coffee: js/50-things.js
 
     /* 3. food: cook what can be cooked, gather the rest, lay in more for winter */
-    var food = 0, id, it;
-    for (id in S.stock) { it = G.item(id); if (it && it.food) food += it.food * S.stock[id]; }
+    var food = 0;
+    for (l = G.sorts().food, i = 0; i < l.length; i++) if ((n = stock[l[i]])) food += G.item(l[i]).food * n;
     for (id in soon) { it = G.item(id); if (it && it.food) food += it.food * soon[id]; }
     var target = pop * 58 * (G.larder ? G.larder() : [2.2, 2.4, 4.5, 3][season]) * (1 + 0.04 * G.level('store'));
-    var hunger = G.clamp(1 - food / target, 0, 1), fu = 26 + 52 * hunger;
-    var dishes = [];
-    knownOf('food').forEach(function (q) { if (!q.at || G.built(q.at).length) dishes.push(q); });
-    if (G.canCook) dishes = dishes.filter(G.canCook);
-    dishes.sort(function (a, b) { return b.food - a.food; });
-    dishes.slice(0, 5).forEach(function (q, i) { keep(q.id, Math.ceil(pop * (i ? 0.45 : 0.8)), 30 + 34 * hunger - i * 2); });
-    if (hunger > 0) ['fruit', 'berry', 'nut', 'mushroom', 'root', 'egg'].forEach(function (id, i) {
-      if (!rawOpen(id)) return;
-      var short = Math.ceil(target * hunger / (G.RAW[id].food * 3));
-      if (short > 0) need(id, (real[id] || 0) + short, fu - i * 1.5, 0, null);
-    });
+    var hunger = G.clamp(1 - food / target, 0, 1), fu = 26 + 52 * hunger, dish = [];
+    l = knownOf('food'); if (R.menuOf !== l) { R.menuOf = l; R.menu = l.slice().sort(function (a, b) { return b.food - a.food; }); }          // the best first
+    for (l = R.menu, i = 0; i < l.length; i++) if ((!l[i].at || G.built(l[i].at).length) && (!G.canCook || G.canCook(l[i])) && dish.length < 5) dish.push(l[i]);
+    for (i = 0; i < dish.length; i++) keep(dish[i].id, Math.ceil(pop * (i ? 0.45 : 0.8)), 30 + 34 * hunger - i * 2);
+    if (hunger > 0) for (i = 0; i < FORAGE.length; i++) {
+      id = FORAGE[i]; if (!rawOpen(id)) continue;
+      n = Math.ceil(target * hunger / (G.RAW[id].food * 3));
+      if (n > 0) need(id, real(id) + n, fu - i * 1.5, 0, null);
+    }
 
     /* 4. clothes for everyone, the best they know, from head to foot */
-    ['body', 'feet', 'head'].forEach(function (slot) {
-      var best = bestWear(slot);
-      if (!best) return;
-      var bare = folk().filter(function (p) { return G.age(p) >= 2 && (fine(G.item(wearing(p, slot))) < fine(best) || (slot === 'body' && G.since(p.wear.since) > 5)); }).length;
-      if (bare) keep(best.id, Math.min(2, bare), (slot === 'body' ? 34 : 24) + (season >= 2 ? 14 : 0));
-    });
+    for (k = 0; k < 3; k++) {
+      var slot = PLACES3[k], best = bestWear(slot), bare = 0, good; if (!best) continue;
+      for (good = fine(best), i = 0; i < here.length && bare < 2; i++) if (G.age(here[i]) >= 2 && (fine(G.item(wearing(here[i], slot))) < good || (slot === 'body' && G.since(here[i].wear.since) > 5))) bare++;
+      if (bare) keep(best.id, bare, (slot === 'body' ? 34 : 24) + (season >= 2 ? 14 : 0));
+    }
 
     /* 5. tools wear out and are made again; more hands need more tools */
-    var arms = G.warNeeds ? G.warNeeds(T) : {}; for (id in arms) keep(id, arms[id], 45);
-    knownOf('tool').forEach(function (q) {
-      if (q.war) return;
-      if (q.tool) { for (var r in q.tool) if (G.townTool(r).id === q.id || !G.townTool(r).id) { keep(q.id, G.enough ? G.enough(T, q, Math.max(1, Math.ceil(grown / 5)), grown, r) : Math.max(1, Math.ceil(grown / 5)), 31); return; } if (!owned(q.id)) return; }
-      else keep(q.id, G.enough ? G.enough(T, q, 1 + Math.floor(pop / 14), grown) : 1 + Math.floor(pop / 14), 28);
-    });
+    var arms = G.warNeeds ? G.warNeeds(T) : {}, some = Math.max(1, Math.ceil(grown / 5)), r, w; for (id in arms) keep(id, arms[id], 45);
+    for (l = knownOf('tool'), i = 0; i < l.length; i++) {
+      it = l[i]; if (it.war) continue;
+      if (!it.tool) { n = 1 + Math.floor(pop / 14); keep(it.id, G.enough ? G.enough(T, it, n, grown) : n, 28); continue; }
+      for (r in it.tool) { w = G.townTool(r).id; if (w === it.id || !w) { keep(it.id, G.enough ? G.enough(T, it, some, grown, r) : some, 31); break; } }
+    }
 
     /* 6. good things to have about the house */
-    knownOf('goods').forEach(function (q) { keep(q.id, G.enough ? G.enough(T, q, 1 + Math.floor(pop / 9), grown) : 1 + Math.floor(pop / 9), 21); });
+    for (l = knownOf('goods'), n = 1 + Math.floor(pop / 9), i = 0; i < l.length; i++) keep(l[i].id, G.enough ? G.enough(T, l[i], n, grown) : n, 21);
     var sells = G.forTrade ? G.forTrade(T) : {}; for (id in sells) need(id, sells[id], 18, 0, null);                      // what others have none of: js/49-scarce.js
 
     /* 7. fields and animals */
-    G.built('field').forEach(function (b) {
-      var on = folk().filter(function (p) { return p.act && p.act.at === b.id; }).length; var all = b.state === 3 && G.custom && G.custom('hands', T, 'reap'); if (on >= (b.state === 3 && b.left > 3 ? (all ? 6 : 3) : 1)) return;       // a great harvest takes many hands
+    for (l = G.built('field'), i = 0; i < l.length; i++) {
+      b = l[i]; var all = b.state === 3 && G.custom && G.custom('hands', T, 'reap'); if ((at.get(b.id) || 0) >= (b.state === 3 && b.left > 3 ? (all ? 6 : 3) : 1)) continue;       // a great harvest takes many hands
       if (b.state === 3) jobs.push({ k: 'reap', build: b.id, u: 70, many: !!all });
       /* in years of plenty some fields lie fallow */
-      else if (b.state === 0 && season < 2 && !(G.share() < 0.5 && has('grain') > pop * 260)) { if ((real.grain || 0) >= 1) { real.grain--; jobs.push({ k: 'sow', build: b.id, u: 60 }); } else need('grain', 1, 58, 0, 'field'); }
-    });
+      else if (b.state === 0 && season < 2 && !(G.share() < 0.5 && has('grain') > pop * 260)) { if (real('grain') >= 1) { used.set('grain', real('grain') - 1); jobs.push({ k: 'sow', build: b.id, u: 60 }); } else need('grain', 1, 58, 0, 'field'); }
+    }
     if (G.herdJobs) jobs.push.apply(jobs, G.herdJobs(T));                      // milk, wool, hay: js/29-herds.js
-    (G.herdJobs ? ['fish_trap'] : ['pen', 'fish_trap']).forEach(function (k) { G.built(k).forEach(function (b) { if ((b.tended || 0) < G.date().days && !taken('field', b.id)) jobs.push({ k: 'tend', build: b.id, u: 44 }); }); });
-    if (G.beeJobs) G.beeJobs(T, jobs, function (id) { return taken('field', id); });          // honey from the baskets: js/26-nature.js
+    for (w = G.herdJobs ? TRAPS : PENS, k = 0; k < w.length; k++) for (l = G.built(w[k]), i = 0; i < l.length; i++) if ((l[i].tended || 0) < G.date().days && !busy(l[i].id)) jobs.push({ k: 'tend', build: l[i].id, u: 44 });
+    if (G.beeJobs) G.beeJobs(T, jobs, busy);                                   // honey from the baskets: js/26-nature.js
     if (G.built('steam_engine').length + G.built('generator').length + G.built('steam_train').length) need('coal', has('coal') + Math.max(0, 6 - has('coal') - (soon.coal || 0)), 25, 0, null);
     if (G.built('car').length + G.built('airplane').length) need('oil', has('oil') + Math.max(0, 4 - has('oil') - (soon.oil || 0)), 24, 0, null);
     var figure = G.idolNeeds ? G.idolNeeds(T) : {}; for (id in figure) need(id, figure[id], 40, 0, null);                  // what somebody needs to finish a figure
     var props = G.digNeeds ? G.digNeeds(T) : {}; for (id in props) need(id, props[id], 43, 0, 'mine');                       // posts, ladders and rails for the tunnels
 
     /* old buildings that something better has replaced come down, piece by piece */
-    S.builds.forEach(function (b) { if (b.doomed && b.town === T.id) { var on = folk().filter(function (p) { return p.act && p.act.wreck === b.id; }).length; if (on < 2) jobs.push({ k: 'wreck', build: b.id, u: 46 - on * 8 }); } });
+    var houses = G.houses();
+    for (i = 0; i < houses.length; i++) if (houses[i].doomed) { b = houses[i]; for (n = 0, k = 0; k < here.length; k++) if (here[k].act && here[k].act.wreck === b.id) n++; if (n < 2) jobs.push({ k: 'wreck', build: b.id, u: 46 - n * 8 }); }
 
     /* 8. a few useful things in reserve, and a look over the next hill */
-    [['stone', 4], ['stick', 8], ['fiber', 3], ['clay', 3], ['log', 3], ['flint', 2], ['reed', 3]].forEach(function (a) {
-      if (S.known[a[0] === 'log' ? 'hand_axe' : 'cord'] && rawOpen(a[0])) { var short = a[1] + Math.floor(pop / 5) - has(a[0]) - (soon[a[0]] || 0); if (short > 0) need(a[0], has(a[0]) + short, 16, 0, null); }
-    });
-    function away(list) { return Object.keys(list).some(function (k) { return S.tick - list[k] < 200 && !seenSomewhere(k); }); }
-    var sought = away(R.sought), lost = sought || away(R.unseen);
-    var out = folk().filter(function (p) { return p.act && p.act.type === 'explore'; }).length;
+    for (i = 0; i < LAID_IN.length; i++) {
+      id = LAID_IN[i][0]; if (S.known[id === 'log' ? 'hand_axe' : 'cord'] && rawOpen(id)) { n = LAID_IN[i][1] + Math.floor(pop / 5) - has(id) - (soon[id] || 0); if (n > 0) need(id, has(id) + n, 16, 0, null); }
+    }
+    function away(list) { for (var k in list) if (S.tick - list[k] < 200 && !seenSomewhere(k)) return true; return false; }
+    var sought = away(R.sought), lost = sought || away(R.unseen), out = 0, small = Math.ceil(grown / 5);
+    for (i = 0; i < here.length; i++) if (here[i].act) { if (here[i].act.type === 'explore') out++; if (here[i].act.small) small--; }
     if (out < (sought ? 2 : 1) && !R.allSeen) jobs.push({ k: 'explore', u: sought ? 62 : lost ? 33 : 20 });
 
     /* 9. looking after what they have: mending, watering, planting */
-    S.builds.forEach(function (b) { if (b.hurt && b.town === T.id && !taken('mend', b.id)) jobs.push({ k: 'repair', build: b.id, u: 49 }); });      // broken in a fight
-    var small = Math.ceil(grown / 5) - folk().filter(function (p) { return p.act && p.act.small; }).length;
+    for (i = 0; i < houses.length; i++) if (houses[i].hurt && !busy(houses[i].id)) jobs.push({ k: 'repair', build: houses[i].id, u: 49 });      // broken in a fight
     if (small > 0) {
-      var standing = S.builds.filter(function (b) { return b.k !== 'site' && b.k !== 'stock' && G.item(b.k) && b.k !== 'field' && !(G.item(b.k).on && G.item(b.k).on !== 'land'); });
-      if (standing.length) jobs.push({ k: 'mend', build: standing[(S.tick >> 4) % standing.length].id, u: 27 });
-      var dry = G.built('field').filter(function (b) { return (b.state === 1 || b.state === 2) && !b.wet; })[0];
-      if (dry && S.sky.kind !== 'rain') jobs.push({ k: 'water', build: dry.id, u: 36 });
+      l = upright(); if (l.length) jobs.push({ k: 'mend', build: l[(S.tick >> 4) % l.length].id, u: 27 });
+      if (S.sky.kind !== 'rain') for (l = G.built('field'), i = 0; i < l.length; i++) if ((l[i].state === 1 || l[i].state === 2) && !l[i].wet) { jobs.push({ k: 'water', build: l[i].id, u: 36 }); break; }
       if (season < 2 && known('digging_stick')) jobs.push({ k: 'plant', u: 22 });
       var spade = G.replantJob ? G.replantJob(T) : null; if (spade) jobs.push(spade);          // where a tree has been felled: js/27-woods.js
     }
@@ -371,27 +400,27 @@
     return jobs;
   }
   G.jobs = board;
-  function taken(kind, id) { return folk().some(function (p) { return p.act && p.act.at === id; }); }
+  function taken(kind, id) { for (var l = folk(), i = 0; i < l.length; i++) if (l[i].act && l[i].act.at === id) return true; return false; }
+  /* The best of what they know, for one of the three places. It stays the best until they learn something; how much warmth is worth is settled by where a town lies. */
   function bestWear(slot) {
-    var best = null;
-    knownOf('wear').forEach(function (q) { if ((q.slot || 'body') === slot && (!best || fine(q) > fine(best))) best = q; });
-    return best;
+    var l = knownOf('wear'), c = G.coat ? G.coat() : 1, b = R.finest, i, q; if (!b || b.of !== l || b.coat !== c) b = R.finest = { of: l, coat: c, body: undefined, feet: undefined, head: undefined };
+    if (b[slot] === undefined) { b[slot] = null; for (i = 0; i < l.length; i++) { q = l[i]; if ((q.slot || 'body') === slot && (!b[slot] || fine(q) > fine(b[slot]))) b[slot] = q; } } return b[slot];
   }
 
   /* Whatever the shared pile holds that an idea is waiting for is set aside for it. */
   function fillProjects() {
-    var S = G.S, moved = false;
-    S.projects.forEach(function (pr) {
-      var it = G.item(pr.what), key;
-      if (pr.rest) return;
-      for (key in it.uses) G.either(key).forEach(function (id) {
-        while ((pr.have[key] || 0) < it.uses[key] && has(id) >= 1 + (pr.work ? G.workSpare(id, pr) : 0)) {
-          if (it.with.indexOf(id) >= 0 && has(id) < 2 && G.RAW[id]) return;      // keep one rock back to strike with
+    var S = G.S, moved = false, l = S.projects, n = l.length, i, pr, it, key, ids, k, id, most;
+    for (i = 0; i < n; i++) {
+      pr = l[i]; if (pr.rest) continue; it = G.item(pr.what);
+      for (key in it.uses) {
+        most = it.uses[key]; if ((pr.have[key] || 0) >= most) continue;
+        for (ids = G.either(key), k = 0; k < ids.length; k++) for (id = ids[k]; (pr.have[key] || 0) < most && has(id) >= 1 + (pr.work ? G.workSpare(id, pr) : 0); ) {
+          if (it.with.indexOf(id) >= 0 && has(id) < 2 && G.RAW[id]) break;      // keep one rock back to strike with
           S.stock[id]--; if (!S.stock[id]) delete S.stock[id];
           pr.have[key] = (pr.have[key] || 0) + 1; pr.moved = S.tick; moved = true;
         }
-      });
-    });
+      }
+    }
     return moved;
   }
   G.fillProjects = fillProjects;
@@ -400,6 +429,10 @@
   G.choose = function (p) {
     var S = G.S, n = p.need, t = G.date().t, a = G.age(p), st = G.stage(p), night = t >= C.NIGHT || t < 14, evening = t >= C.DUSK && !night, opts = [], i, act;
     function opt(score, fn) { opts.push([score + G.rnd() * 9, fn]); }
+    function helping(q) {
+      if (q.need.food < 60 && G.stage(q) === 'baby' && !taken('care', q.id)) opt((p.kids.indexOf(q.id) >= 0 ? 78 : G.law && G.law('many') ? 70 : 40) - q.need.food * 0.2, function () { return actCare(p, q); });
+      if (q.sick && !q.helped && has('herb_remedy') && !taken('care', q.id)) opt(58 + p.trait.kind * 14, function () { return actHeal(p, q); });
+    }
     if (st === 'baby') return babyAct(p);
     if (S.woe && S.woe.length && G.woeAct && (act = G.woeAct(p))) return act;     // the ground is moving, or the river is in the street: js/22-disasters.js
     if (S.trips && S.trips.length && (act = G.warAct(p))) return act;
@@ -426,11 +459,7 @@
     opt((100 - n.joy) * 0.6 + (evening ? 12 : -8), actFun);
     if (!p.sick && a >= 7) opt(evening ? 14 : night ? -30 : a < 12 ? 32 : a < 18 ? 46 : a < 60 ? 56 : a > 70 && G.law && G.law('old') ? 18 : 42, G.law && G.law('day') && t > 60 && G.date().days % 7 === 6 ? actFun : actWork);
     if (a >= 18 && !night) {
-      folk().forEach(function (q) {
-        if (q === p) return;
-        if (G.stage(q) === 'baby' && q.need.food < 60 && !taken('care', q.id)) opt((p.kids.indexOf(q.id) >= 0 ? 78 : G.law && G.law('many') ? 70 : 40) - q.need.food * 0.2, function () { return actCare(p, q); });
-        if (q.sick && !q.helped && has('herb_remedy') && !taken('care', q.id)) opt(58 + p.trait.kind * 14, function () { return actHeal(p, q); });
-      });
+      for (var near = folk(), k = 0; k < near.length; k++) if (near[k] !== p && (near[k].need.food < 60 || near[k].sick)) helping(near[k]);
     }
     if (p.grief && p.grief > S.tick && !night) opt(30, actGrieve);
     var anger = G.soreAct && a >= 16 && !night ? G.soreAct(p) : null;             // somebody they have to say something to: a few hard words, or that they are sorry
@@ -494,13 +523,13 @@
   function foodValue(id) { var it = G.item(id); return !it || !it.food ? 0 : it.food * (it.better ? 0.5 : 1) + (it.joy || 0) * 2; }
   function pickFood(fresh) {
     var best = null, bv = 7, id, v;
-    for (id in G.S.stock) { v = foodValue(id); if (v && id === 'grain') v = 0; if (v) v *= 0.9 + 0.2 * G.rnd(); if (v > bv && !(fresh && fresh[id])) { bv = v; best = id; } }
+    var eaten = G.sorts().eaten; for (id in G.S.stock) { if (!eaten.has(id)) continue; v = foodValue(id); if (v && id === 'grain') v = 0; if (v) v *= 0.9 + 0.2 * G.rnd(); if (v > bv && !(fresh && fresh[id])) { bv = v; best = id; } }
     return best;
   }
   /* Two laws make people get up from the table early: 'enough', always a little, and 'share', when there is not much left and children are hungry. */
   function holdsBack(food, meal) {
     if (G.custom('enough') && food > (meal ? 68 : 56)) return true;
-    if (!G.law('share') || food < 42) return false; var n = 0, id, it; for (id in G.S.stock) { it = G.item(id); if (it && it.food && id !== 'grain') n += it.food * G.S.stock[id]; }
+    if (!G.law('share') || food < 42) return false; var n = 0, l = G.sorts().food, s = G.S.stock, i; for (i = 0; i < l.length; i++) if (s[l[i]] && l[i] !== 'grain') n += G.item(l[i]).food * s[l[i]];
     return n < folk().length * 30 && folk().some(function (q) { return G.age(q) < 14 && q.need.food < 70; });
   }
   function actEat(p) {
@@ -605,15 +634,19 @@
   function fine(it) { return it ? (it.warm || 0) * (G.coat ? G.coat() : 1) + (it.joy || 0) + (it.rank || 0) + (it.slot ? it.era * 0.1 : 0) : 0; }
   function wearing(p, slot) { return slot === 'head' ? p.head : slot === 'feet' ? p.feet : p.wear.id; }
   function betterClothes(p) {                          // things in the pile that beat what they have on
-    var out = {}, id, it, slot;
+    var out = {}, l, i, id, slot, stock = G.S.stock, top, v, even = false;
     if (G.age(p) < 2) return out;
-    for (id in G.S.stock) {
-      it = G.item(id);
-      if (!it || it.kind !== 'wear') continue;
-      slot = it.slot || 'body';
-      if (fine(it) > Math.max(fine(G.item(wearing(p, slot))), out[slot] ? fine(G.item(out[slot])) : 0)) out[slot] = id;
+    for (l = G.sorts().wear, i = 0; i < l.length; i++) {
+      id = l[i]; if (stock[id] === undefined) continue; slot = G.item(id).slot || 'body'; v = fine(G.item(id)); if (!top) top = {};
+      if (top[slot] === undefined) top[slot] = fine(G.item(wearing(p, slot))); if (v > top[slot]) { top[slot] = v; out[slot] = id; } else if (v === top[slot] && out[slot]) even = true;
     }
+    if (even) out = firstOfThem(p);                    // two are just as good: then it is the one that has been lying there longer
     if (!out.body && G.since(p.wear.since) > 5 && has(p.wear.id)) out.body = p.wear.id;      // worn through: the same again, new
+    return out;
+  }
+  function firstOfThem(p) {
+    var out = {}, id, it, slot;
+    for (id in G.S.stock) { it = G.item(id); if (!it || it.kind !== 'wear') continue; slot = it.slot || 'body'; if (fine(it) > Math.max(fine(G.item(wearing(p, slot))), out[slot] ? fine(G.item(out[slot])) : 0)) out[slot] = id; }
     return out;
   }
   function actFeast(p) {
@@ -645,14 +678,14 @@
   var LIGHT = { berry: 1, fruit: 1, stick: 1, leaf: 1, flower: 1, shell: 1, reed: 1, fiber: 1, mushroom: 1, egg: 1, herb: 1, nut: 1, feather: 1, flint: 1 };
   var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build' };
   function actWork(p) {
-    var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, s, act, late = G.date().t > C.DUSK - 45;
+    var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45;
     for (i = 0; i < jobs.length; i++) {
       j = jobs[i];
       if (j.done || !able(p, j)) continue;
       if (a < 12 && !(j.k === 'gather' && LIGHT[j.id])) continue;
       if (late && (j.k === 'explore' || (j.k === 'gather' && !LIGHT[j.id]))) continue;
       s = j.u + (p.skill[skillFor(j)] || 0) * 0.16 + G.rnd() * 10;
-      if (j.project || j.goal) { var pr = S.projects.filter(function (q) { return q.id === j.project || q.what === j.goal; })[0]; if (pr && pr.by === p.id) s += pr.first ? 44 : 22; }
+      if (j.project || j.goal) for (k = 0; k < S.projects.length; k++) { pr = S.projects[k]; if (pr.id === j.project || pr.what === j.goal) { if (pr.by === p.id) s += pr.first ? 44 : 22; break; } }
       if (p.promise && j.k === 'gather' && j.id === p.promise.item && S.tick < p.promise.until) s += 60;     // gave their word
       if (p.trade && skillFor(j) === p.trade && G.law && G.law('trades')) s += 15;
       if ((j.k === 'make' || j.k === 'start') && (S.known[j.id || j.goal] || {}).who) s += 16;          // hardly anybody else could do it
@@ -961,15 +994,15 @@
 
   /* Walking: the route is worked out once and followed; a new wall on the way means thinking again. */
   function walk(p, a, x, y, w, h, nearBy) {
-    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, key = a.i + ':' + x + ',' + y, gx, gy, m = 1;          // r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
-    if (!r || r.key !== key) {
+    var r = X.paths[p.id], cx = Math.floor(p.x), cy = Math.floor(p.y), step, tx, ty, d, gx, gy, m = 1, age;          // ki, kx, ky: for which step of what they do, and to where; r.r: the tiles of the way, r.s: the soft line through them (js/47-ways.js)
+    if (!r || r.ki !== a.i || r.kx !== x || r.ky !== y) {
       var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
       if (!route) return -1;
-      r = X.paths[p.id] = { key: key, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
+      r = X.paths[p.id] = { ki: a.i, kx: x, ky: y, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
     }
     m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between
     p.pose = p.carry ? 'carry' : 'walk'; p.tool = a.light || (p.posy && !p.carry ? 'flower' : null);
-    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * (G.age(p) < 6 ? 0.7 : G.age(p) > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
+    step = 0.27 * m * (1 + 0.028 * G.level('travel')) * ((age = G.age(p)) < 6 || age > 65 ? 0.7 : 1) * (p.sick ? 0.6 : 1) * (p.carry && p.carry.n > 3 ? 0.93 : 1) * (G.custom && G.custom('path') ? 1.07 : 1) * (T.air ? T.air.slow : 1) * G.paceAt(cx, cy) * (G.gearPace ? G.gearPace(p) : 1); if (m > 1 && step > 0.7) step = Math.max(0.7, step / m);          // on a good road nobody hurries on top of it
     while (step > 0) {
       if (r.i >= r.r.length) { X.paths[p.id] = null; p.pose = 'stand'; return 1; }
       gx = r.r[r.i]; gy = r.r[r.i + 1]; tx = r.s ? r.s[r.i] : gx + 0.5; ty = r.s ? r.s[r.i + 1] : gy + 0.5;
@@ -1334,7 +1367,7 @@
     return false;
   };
   function strike(p, c, want) {
-    if (c.it.from === 'them' && c.id === c.it.id && !G.S.custom[c.id]) { c.it.spark = G.pick(G.FORMS[c.it.form].sparks); G.S.custom[c.id] = c.it; }
+    if (c.it.from === 'them' && c.id === c.it.id && !G.S.custom[c.id]) { c.it.spark = G.pick(G.FORMS[c.it.form].sparks); G.S.custom[c.id] = c.it; G.newKind(); }
     release(p);
     p.act = A('think', 'Struck by an idea', [['pose', 'think', 26], ['do', 'inspired', c.id, want, c.toward]], { busy: true });
     say(p, 'ui_idea', 60, 'think');

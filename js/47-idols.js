@@ -435,7 +435,7 @@
     return act('talk', 'Looking up at ' + o.name, [['do', 'idol', 'begin', o.id], front(b, p), ['do', 'idol', 'face', o.id], ['pose', 'stand', 18], ['meet', q.id], ['do', 'greet', q.id], ['speak', q.id], ['do', 'talked', q.id]], { busy: false, with: q.id, asks: o.id, u: 52 });
   }
   function pushing(p, now) {
-    var S = G.S, o = idol(p.shove.id), b = build(o); if (S.tick > p.shove.until || !b || o.state !== 'stands' || S.noWar || b.town !== p.town || p.sick) { delete p.shove; return null; }
+    var S = G.S, o = idol(p.shove.id), b = build(o); if (S.tick > p.shove.until || !b || o.state !== 'stands' || S.noWar || b.town !== p.town || p.sick) { p.shove = undefined; return null; }
     if (now < C.NIGHT - 6 || now > C.NIGHT + 64) return null;
     return act('push', 'Out in the dark, alone', [['go', b.x, b.y, 1, 1, 1], ['do', 'idol', 'face', o.id], ['pose', 'stand', 18], ['pose', 'work', 12], ['do', 'idol', 'shove', o.id]], { u: 140 });
   }
@@ -478,7 +478,7 @@
       up.who.forEach(function (id) { var q = person(id); if (q && q !== p) G.bond(p, q, 3.2); }); if (up.who.indexOf(p.id) < 0) up.who.push(p.id);
       cheer(p, 6); p.need.company = Math.min(100, p.need.company + 14); if (G.chance(0.3)) think(p, o, 'raise'); if (up.done >= up.of) raised(o); return 1;
     },
-    shove: function (p, a, s) { delete p.shove; G.toppleIdol(s[3], p); return 1; }
+    shove: function (p, a, s) { p.shove = undefined; G.toppleIdol(s[3], p); return 1; }
   };
   G.idolDo = function (p, a, s) { var f = DO[s[2]]; return f ? f(p, a, s) : 1; };
 
