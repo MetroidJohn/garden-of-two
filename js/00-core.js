@@ -56,7 +56,7 @@ G.back = function (years) {                                           // the liv
 G.C.STEPS = 1;
 G.steps = function () { var S = G.S; return !S || S.flow > 2 || S.brisk ? 1 : G.C.STEPS; };
 G.soon = function (n) { return G.S.tick + n / G.steps(); };                        // the moment in n steps: for whatever a person watches happen, such as how long words hang in the air
-G.moments = function (since) { return (G.S.tick - since) * G.steps(); };           // how many steps ago that was
+G.stepsSince = function (since) { return (G.S.tick - since) * G.steps(); };           // how many steps ago that was
 G.beat = function () { return Math.round(G.S.tick * G.steps()); };                 // the steps counted, a whole number: for whatever happens every so many steps
 /* What a new day brings: how many days of the calendar have passed since yesterday, which share of a leap that is, and what turned with it. */
 var today = { day: -1, S: null };

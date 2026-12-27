@@ -475,7 +475,7 @@
   function tug(p, a, q, id) {
     var s = q && has(q, id), t = G.hereTown(), pq, w, l, hot, g, F = G._feuds, ring, dx, dy, S = G.S; if (!q || q.at || q.in || !s) return -1; p.pose = 'work'; p.tool = null;
     if (!a.tug) { if (!talks(q) && !(q.act && q.act.type === 'gather')) return -1; a.tug = S.tick; G.release(q); q.act = act('tug', 'Not letting go of the ' + thing(id), [['pose', 'work', 44]], { busy: true, set: {} }); p.say = { icon: id, text: words('shout', {}), until: G.soon(24), kind: 'say' }; }
-    dx = G.dx(p.x, q.x); dy = q.y - p.y; p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0; q.dir = [1, 0, 3, 2][p.dir]; q.pose = 'work'; if (G.moments(a.tug) === 22) q.say = { icon: 'ui_grudge', text: words('shout', {}), until: G.soon(22), kind: 'say' }; if (G.moments(a.tug) % 9 === 4) G.fx('puff', G.wrapX(p.x + dx / 2), p.y); if (G.moments(a.tug) < 42) return 0;
+    dx = G.dx(p.x, q.x); dy = q.y - p.y; p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : dy < 0 ? 1 : 0; q.dir = [1, 0, 3, 2][p.dir]; q.pose = 'work'; if (G.stepsSince(a.tug) === 22) q.say = { icon: 'ui_grudge', text: words('shout', {}), until: G.soon(22), kind: 'say' }; if (G.stepsSince(a.tug) % 9 === 4) G.fx('puff', G.wrapX(p.x + dx / 2), p.y); if (G.stepsSince(a.tug) < 42) return 0;
     pq = might(p) - might(q) * 1.15 + G.range(-0.5, 0.5); w = pq > 0 ? p : q; l = w === p ? q : p; G.bond(p, q, -7); G.bond(q, p, -9); glad(p, -5); glad(q, -7); hot = (l.trait.hardy - l.trait.kind + 0.5) * 0.6 + (G.sour && G.sour(p, q) < 0 ? 0.3 : 0); ring = G.built('wrestling_ring')[0];
     q.act = null; p.want = undefined; if (w === p) { over(q, p, id); p.want = { need: id, id: id, q: q.id, how: 'fight', t: S.tick, until: S.tick + 170, n: 1, ready: 1, job: a.job }; if (!a.job) delete p.want.job; }
     if (ring && !t.bout && G.chance(0.5) && p.sex === q.sex && G.age(p) < 60 && G.age(q) < 60 && (g = quarrel(l, w, 18, 'rack', id))) { t.bout = { a: p.id, b: q.id, g: g.id, from: S.tick, until: S.tick + 260, n: 0, who: [], tool: id }; tell(p, 'ring', { id: id, q: q }, 1, 'ui_fist'); }
@@ -532,7 +532,7 @@
   G.armUp = function (t, list, arms) {
     list.forEach(function (p) {
       var a = arms[p.id], h = inHand(p, 'fight'), g; if (!a) return; if (!h.id) h = inHand(p, 'hunt'); function get(id, slot) { if (!(t.stock[id] >= 1)) return false; t.stock[id]--; if (!(t.stock[id] > 0)) delete t.stock[id]; hold(p, id, slot, 0); return true; }
-      if (h.id && h.power >= (a.p || 0) * 0.99) { a.w = h.id; a.p = h.power; } else if (a.w && SLOT[a.w] === 'hand' && !get(a.w, 'hand')) { g = h.id || ['stone_spear', 'wooden_spear', 'stone_axe', 'hand_axe'].filter(function (id) { return get(id, 'hand'); }).slice(0, 1)[0]; a.w = g || 'stick'; a.p = g ? power(g, 'hunt') || 0.8 : 0.5; }
+      if (h.id && h.power >= (a.p || 0) * 0.99) { a.w = h.id; a.p = h.power; } else if (a.w && SLOT[a.w] === 'hand' && !get(a.w, 'hand')) { g = h.id || ['stone_spear', 'wooden_spear', 'stone_axe', 'hand_axe'].find(function (id) { return get(id, 'hand'); }); a.w = g || 'stick'; a.p = g ? power(g, 'hunt') || 0.8 : 0.5; }
       if (a.s && has(p, 'shield') !== 'back') a.s = get('shield', 'back') ? 1 : 0;
     });
   };

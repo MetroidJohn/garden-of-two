@@ -244,7 +244,7 @@
   var FORAGE = ['fruit', 'berry', 'nut', 'mushroom', 'root', 'egg'], PLACES3 = ['body', 'feet', 'head'], PENS = ['pen', 'fish_trap'], TRAPS = ['fish_trap'], LAID_IN = [['stone', 4], ['stick', 8], ['fiber', 3], ['clay', 3], ['log', 3], ['flint', 2], ['reed', 3]];
   function board() {
     var S = G.S;
-    if (R.board && G.moments(R.boardAt) < 14) return R.board;
+    if (R.board && G.stepsSince(R.boardAt) < 14) return R.board;
     R.boardAt = S.tick;
     fillProjects();
     var stock = S.stock, used = new Map(), soon = coming(), gather = {}, jobs = [], makes = {}, tooled = new Map(), held = G.inUse ? G.inUse(T) : {}, here = folk(), own = G.ownFolk(), pop = own.length, grown = 0, season = G.date().season, i, k, n, id, it, l, b;
@@ -898,7 +898,7 @@
     fight: function (p, a) { return G.clash(p, a, function (q, d) { if (a.n % (d > 12 ? 30 : 12) === 1) X.paths[p.id] = null; walk(p, a, Math.floor(q.x), Math.floor(q.y), 1, 1, 1); }); },
     /* Standing there and looking at a fight, until it is over or until a certain tick. */
     watch: function (p, a, s) { var t = G.trip(s[1]), f = t && t.fight, q = f && !f.over && person(f.a.indexOf(p.id) >= 0 ? f.d[0] : f.a[0]); p.pose = 'stand'; if (q) face(p, q.x, q.y); return !f || f.over || (s[2] && G.S.tick >= s[2]) ? 1 : 0; },
-    hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.moments(t.fight.over) >= p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
+    hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.stepsSince(t.fight.over) >= p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
     splash: function (p, a, s) { p.pose = 'dance'; if (a.n % 10 === 0) G.fx('splash', p.x, p.y); return ++a.n >= s[1] ? 1 : 0; },
     woe: function (p, a, s) { return G.woeStep ? G.woeStep(p, a, s) : 1; },
     war: function (p, a, s) { return G.warStep ? G.warStep(p, a, s) : 1; },                                             // to the stores for a weapon, waiting for the others, and all of it back again: js/49-warpath.js

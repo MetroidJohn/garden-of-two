@@ -25,7 +25,7 @@ function pair(S, n) {
   const a = l[0], b = l.slice(1).find(t => G.roadTo(a, t)) || l[1]; [a, b].forEach(t => { t.word = 60; t.under = null; t.stock.grain = 300; t.stock.nut = 200; }); G.tie(a, b).met = 5; G.tie(a, b).trades = 6; D.mirror(); return [a, b, G.tie(a, b), l.find(t => t !== a && t !== b)];
 }
 const part = (name, fn) => { if (want && want.indexOf(name) < 0) return; const t0 = Date.now(), n = bad.length; try { fn(); } catch (e) { fail(name + ': ' + (e && e.stack || e).toString().split('\n').slice(0, 4).join(' | ')); } done.push(`${name} ${bad.length > n ? 'BAD' : 'ok'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`); };
-const adult = (t, n) => K.adults(t).filter(p => G.age(p) > 18 && G.age(p) < 55 && !p.leaving && !p.sick)[n || 0], holds = tr => tr.st === 'holds', kinds = tr => tr.terms.map(q => q.k).join(' ');
+const adult = (t, n) => K.adults(t).filter(p => G.age(p) > 18 && G.age(p) < 55 && !p.leaving && !p.sick && !G.S.trips.some(q => q.crew.includes(p.id)))[n || 0], holds = tr => tr.st === 'holds', kinds = tr => tr.terms.map(q => q.k).join(' ');
 
 part('terms', () => {
   const S = load(o.world); let [a, b, q, c] = pair(S), tr, x, n; const on = (terms, y) => D.write(a, b, terms, { years: y || 6 }), fresh = () => { [a, b, q, c] = pair(S); };
@@ -47,7 +47,7 @@ part('terms', () => {
     tr = on([{ k: 'court', by: null, who: c.id }], 12); K.quarrel(q, 'song', { a: a.name, b: b.name }, 0); q.row.since -= DAY * 3; q.row.heat = 45; n = seen.length; pass(4, () => !q.row); ok(!q.row || q.row.judged, 'court: nobody was asked'); if (holds(tr)) broken(tr, 'a', 'court'); fresh();
   }
   a.stock.sword = 9; tr = on([{ k: 'arms', by: 'a', n: 2 }]); ok(G.weaponsOf(a) <= 2, 'arms: they still have ' + G.weaponsOf(a)); broken(tr, 'a', 'arms'); fresh();
-  x = adult(a); D.stay('captive', x, a, b, { war: 'the Goat War', x: 'the Goat War' }); x.town = b.id; x.x = b.camp.x; x.y = b.camp.y; ok(G.homeTown(x) === a && G.trip(x.guest), 'captives: the prisoner is nowhere'); tr = on([{ k: 'captives', by: null }]); pass(3, () => !S.abroad.length && x.town === a.id && !x.at); ok(!S.abroad.length && x.town === a.id && !x.guest, 'captives: not home: ' + x.town + ' ' + x.guest + ' ' + x.at); fresh();
+  x = adult(a); D.stay('captive', x, a, b, { war: 'the Goat War', x: 'the Goat War' }); x.town = b.id; x.x = b.camp.x; x.y = b.camp.y; ok(G.homeTown(x) === a && G.trip(x.guest), 'captives: the prisoner is nowhere'); tr = on([{ k: 'captives', by: null }]); pass(3, () => !S.abroad.length && x.town === a.id && !x.at && !x.guest); ok(!S.abroad.length && x.town === a.id && !x.guest, 'captives: not home: ' + x.town + ' ' + x.guest + ' ' + x.at); fresh();
   x = D.wedded(a, b); if (x) { tr = on([{ k: 'wedding', by: null, x: x[0].name, y: x[1].name, ids: [x[0].id, x[1].id] }]); if (!tr.terms[0] || !tr.terms[0].off) { ok(x[0].mate === x[1].id, 'wedding: not married'); pass(3, () => x[0].town === x[1].town && !x[0].at && !x[1].at); ok(x[0].town === x[1].town && !x[0].guest && !x[1].guest, 'wedding: they do not live together'); } } fresh();
   tr = on([{ k: 'same', by: null, coin: 1 }]); ok(G.noRow(q, 'grain') && G.nearer(a, b) < 1, 'same: nothing has changed'); broken(tr, 'a', 'same'); fresh();
   tr = on([{ k: 'aid', by: null }]); b.stock.grain = 500; n = S.trips.length; D.hands(a); ok(S.trips.some(t => t.word && t.word.k === 'hands' && t.to === a.id), 'aid: nobody came'); broken(tr, 'b', 'aid'); fresh();

@@ -184,7 +184,7 @@
     if (S.noWar) return;
     ready = !outside(t) && foes.every(function (p) { return dist(p, f.meet) < 6; });
     for (i = 0; !near && i < foes.length; i++) for (j = 0; j < f.d.length; j++) { q = person(f.d[j]); if (q && q.armed && f.told[q.id] === undefined && G.dist(q.x, q.y, foes[i].x, foes[i].y) < 7) { near = true; break; } }
-    if (f.seen && !outside(t) && ((ready && G.moments(f.seen) > 12) || near) || S.tick - f.since > 520) begin(t);
+    if (f.seen && !outside(t) && ((ready && G.stepsSince(f.seen) > 12) || near) || S.tick - f.since > 520) begin(t);
   }
   /* The first blow is about to fall. The rest is told in js/49-war.js. */
   function begin(t) {
@@ -223,7 +223,7 @@
   /* js/49-war.js: a fight is over. Whoever has a weapon out of the stores of this town brings it back there. */
   G.keepsArms = function (t, p) { return slow() && !p.at && !!p.armed && t.why === 'war'; };
   /* The wounded go to bed with it. What they hold comes back to the stores when they are up again. */
-  function asleep(f) { var i, p; for (i = 0; i < f.d.length; i++) if (f.hp[f.d[i]] === 0 && (p = person(f.d[i])) && p.armed && !p.guest && (p.in || p.pose === 'sleep' || (f.over && G.moments(f.over) > 160))) p.armed = undefined; }
+  function asleep(f) { var i, p; for (i = 0; i < f.d.length; i++) if (f.hp[f.d[i]] === 0 && (p = person(f.d[i])) && p.armed && !p.guest && (p.in || p.pose === 'sleep' || (f.over && G.stepsSince(f.over) > 160))) p.armed = undefined; }
   /* Nobody stands inside somebody else: whoever is too close to one of their own takes half a step to the side. */
   function elbow(p, ids) {
     var i, q, dx, dy, d, x, y; for (i = 0; i < ids.length; i++) {
@@ -268,7 +268,7 @@
     if (t.st === 'pack') { if (t.go && t.go < t.since2) delete t.go; if (S.tick - t.since2 > 900) crewOf(t).forEach(function (p) { if (p.leaving === t.id) G.depart(p); }); return true; }
     if (t.st !== 'stay') return false;
     if (f && f.step) { coming(t); return true; }
-    if (f && f.over) { if (!f.out) { f.out = 1; t.until = S.tick + 900; } if (S.tick < t.until && !t.tail && G.moments(f.over) > 30 && together(t)) t.until = S.tick; }
+    if (f && f.over) { if (!f.out) { f.out = 1; t.until = S.tick + 900; } if (S.tick < t.until && !t.tail && G.stepsSince(f.over) > 30 && together(t)) t.until = S.tick; }
     else if (t.word && t.word.side && t.word.k !== 'guard' && t.stood) { m = G.trip(t.word.with); if (!t.out) { t.out = 1; t.until = S.tick + 900; } if (S.tick < t.until && together(t) && !(m && m.fight && !m.fight.over)) t.until = S.tick; }
     return false;
   };

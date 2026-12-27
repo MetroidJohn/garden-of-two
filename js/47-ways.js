@@ -175,7 +175,7 @@
     a.halt = { k: o.k, s: S.tick, t: G.soon(o.n), w: o.w }; if (o.x !== undefined) { a.halt.x = Math.round(o.x * 10) / 10; a.halt.y = Math.round(o.y * 10) / 10; } if (o.who) a.halt.who = o.who;
     if (MOMENT[o.k][3]) say(p, MOMENT[o.k][3], Math.min(28, o.n)); if (o.k === 'wave' && (q = person(o.who))) { face(q, p.x, p.y); if (!q.say) say(q, 'ui_heart', 14); } stand(p, a.halt);
   }
-  function stand(p, h) { var n = G.moments(h.s); p.tool = null; p.pose = MOMENT[h.k] ? MOMENT[h.k][2] : 'stand'; if (h.k === 'back') return; if (h.k === 'blank') p.dir = [0, 2, 0, 3][(n >> 3) & 3]; else if (h.k === 'shoe' || h.k === 'thorn') p.dir = 0; else if (h.x !== undefined) face(p, h.x, h.y); }
+  function stand(p, h) { var n = G.stepsSince(h.s); p.tool = null; p.pose = MOMENT[h.k] ? MOMENT[h.k][2] : 'stand'; if (h.k === 'back') return; if (h.k === 'blank') p.dir = [0, 2, 0, 3][(n >> 3) & 3]; else if (h.k === 'shoe' || h.k === 'thorn') p.dir = 0; else if (h.x !== undefined) face(p, h.x, h.y); }
   /* The moment is over. Now and then somebody who could not remember goes and does something else. */
   function over(p, a, h) {
     var q; up(p, 'joy', (MOMENT[h.k] || NONE)[4] || 0); if (h.k === 'breath') up(p, 'rest', 2); if (h.k === 'wave' && (q = person(h.who))) { up(p, 'company', 7); up(q, 'company', 7); G.bond(p, q, 0.8); }

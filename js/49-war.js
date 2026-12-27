@@ -335,9 +335,9 @@
     if (!a.length || a.length < f.a.length * 0.4) { finish(t, 'd'); return; }
     if (!d.length || d.length < f.d.length * 0.34) { finish(t, 'a'); return; }
     if (S.tick > f.until) { finish(t, null); return; }
-    if (f.guns && Math.round(G.moments(f.since)) % 84 === 40) {                             // the cannon by the gate
+    if (f.guns && Math.round(G.stepsSince(f.since)) % 84 === 40) {                             // the cannon by the gate
       town = G.town(t.to); q = G.pick(a);
-      inTown(town, function () { c = G.built('cannon')[Math.floor(G.moments(f.since) / 84) % f.guns] || G.built('cannon')[0]; if (!c) return; c.fired = S.tick; G.fx('puff', c.x + c.w / 2, c.y); G.fx('chip', q.x, q.y, 'stone'); G.emit('clash', { town: t.to, x: c.x, y: c.y, gun: true }); });
+      inTown(town, function () { c = G.built('cannon')[Math.floor(G.stepsSince(f.since) / 84) % f.guns] || G.built('cannon')[0]; if (!c) return; c.fired = S.tick; G.fx('puff', c.x + c.w / 2, c.y); G.fx('chip', q.x, q.y, 'stone'); G.emit('clash', { town: t.to, x: c.x, y: c.y, gun: true }); });
       if (c && G.chance(0.6)) { f.hp[q.id] = Math.round(f.hp[q.id] - 45); if (f.hp[q.id] <= 0) { f.hp[q.id] = 0; inTown(town, function () { fall(t, f, q, true); }); } }
     }
   };
