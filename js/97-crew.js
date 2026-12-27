@@ -5,21 +5,25 @@
    did not exist. */
 (function () {
   'use strict';
-  var KEY = 'garden-cores', want = 0, crew = null, workers = [], trouble = '', refused = false, waited = 0, queue = [], rushed = false, C = G.C;
+  var KEY = 'garden-cores', lag = 0, want = 0, crew = null, workers = [], trouble = '', refused = false, waited = 0, queue = [], rushed = false, C = G.C;
   try { want = Math.max(0, Math.min(6, Math.floor(+localStorage.getItem(KEY)) || 0)); } catch (e) { /* no storage: fine */ }
   function now() { return performance.now(); }
   function has() { return navigator.hardwareConcurrency || 1; }
   /* Four tenths of the cores there are, at most five and the page: a computer has other things to do as well. */
-  function most() { var n = has(); return want ? Math.min(want - 1, Math.max(0, n - 1)) : G.manyCores ? n < 4 ? 0 : Math.min(5, Math.max(1, Math.floor(n * 0.4))) : 0; }          // G.manyCores: not on by themselves until every test of tests/cores-test.js is through
+  function most() { var n = has(); return want ? Math.min(want - 1, Math.max(0, n - 1)) : n < 4 ? 0 : Math.min(5, Math.max(1, Math.floor(n * 0.4))); }
+  /* A computer that can share the work out carries a fuller planet. */
+  var FEW = [G.MOST_TOWNS, G.CROWD];
+  function room() { var much = typeof Worker === 'function' && /^http/.test(location.protocol) && !refused && !trouble && has() >= 8 && want !== 1; G.MOST_TOWNS = much ? 40 : FEW[0]; G.CROWD = much ? 640 : FEW[1]; }
+  room();
   function helpers() { var S = G.S; return !S || refused || trouble || typeof Worker !== 'function' || S.towns.length < 3 || S.people.length < 60 ? 0 : Math.min(most(), S.towns.length - 1); }
-  function fast() { var g = G.game; return !!g && g.state === 'playing' && G.steps() === 1 && (g.speed >= 10 || !!g.trip); }
+  function fast() { var g = G.game; return !!g && g.state === 'playing' && (g.speed >= 10 || !!g.trip); }
 
   /* The logic files, in the order in which the page has loaded them. */
   function files() { return Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.src; }).filter(function (s) { return /\/([0-4]\d|50)-[^\/]*\.js(\?|$)/.test(s); }); }
   function start(n) {
-    var l = files(), here = l.length && l[0].replace(/[^\/]*$/, 'helper.js'), i, mine; workers = []; waited = 0; rushed = false;
+    var l = files(), here = l.length && l[0].replace(/[^\/]*$/, 'helper.js'), i, mine = null; workers = []; waited = 0; rushed = false;
     try { for (i = 0; i < n; i++) workers.push(new Worker(here)); } catch (e) { refused = true; end(); return; }          // a page from a disk may not do that
-    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
+    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return G.steps() > 1 ? C.DAY / 8 : g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, check: function () { return mine && mine.round % 25 === 4 ? G.sameness() : 0; }, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
     workers.forEach(function (w, i) {
       w.onmessage = function (e) { if (crew !== mine) return; waited = 0; mine.hear(i + 1, e.data); };
       w.onerror = function (e) { if (crew !== mine) return; if (e && e.preventDefault) e.preventDefault(); if (!mine.round) refused = true; mine.broken = String((e && e.message) || 'a helper did not start'); }; w.postMessage({ do: 'logic', files: l });
@@ -30,7 +34,7 @@
   /* The world is whole. What has waited for that happens now, and the crew goes to rest when time does not run fast anymore. */
   function before() {
     var l = queue, soon = false; queue = []; rushed = false; l.forEach(function (f) { f(); }); if (!crew) return; if (G.game.dayAhead) soon = G.game.dayAhead();
-    if (!crew.more && crew.round > 30 && helpers() > workers.length) crew.more = true;          // the world has grown: more hands
+    if (!crew.more && (crew.odd || crew.round > 30 && helpers() > workers.length)) crew.more = true;          // the world has grown: more hands. Or now and then (check) it turns out that a helper has a slightly different one: then they get a new copy of it
     crew.rest = soon || !fast() || !!crew.more || !helpers();
   }
 
@@ -38,13 +42,15 @@
     /* Asked in every picture. */
     look: function (dt) {
       if (crew && crew.state === 'wait') { waited += Math.min(dt, 200); if (waited > 8000 && !crew.broken) crew.broken = 'a helper has not said anything for eight seconds'; } else waited = 0;
-      if (crew && crew.more && crew.whole) end(); if (!crew && fast() && helpers()) start(helpers());
+      if (crew && crew.more && crew.whole) end(); if (!crew && fast() && helpers() && (want || G.game.trip || lag > 0.5)) start(helpers());
     },
     on: function () { return !!crew && (fast() || !crew.whole); },
+    /* The page has not got through with what this picture owed. Without that, one core is enough, and the smoother choice: whoever shares work also has to tell each other about it. */
+    late: function (y) { lag += ((y ? 1 : 0) - lag) * 0.02; },
     /* One tick more, if there may be one now; false if the page has to wait for the others or has to put the world together, until the next picture. */
     tick: function (until) {
       var st, t; if (!crew) { G.tick(); return true; } st = crew.step(until, now); if (st === 'live') { t = now(); G.tick(); crew.lived(now() - t); return true; } if (st === 'alone') { if (!fast()) return false; G.tick(); return true; }
-      if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Garden of Two goes on with one core: ' + trouble); } end(); G.emit('cores'); } return false;
+      if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Garden of Two goes on with one core: ' + trouble); } end(); room(); G.emit('cores'); } return false;
     },
     whole: function () { return !crew || crew.whole; },
     /* As soon as the world is whole: at once, if it is. */
@@ -55,7 +61,7 @@
     hidden: function () { return !!crew && crew.back; },
     /* For the menu. */
     has: has, most: function () { return helpers() + 1; }, choice: function () { return want; },
-    choose: function (n) { want = n; try { if (n) localStorage.setItem(KEY, n); else localStorage.removeItem(KEY); } catch (e) { /* no storage: fine */ } if (crew) { crew.more = true; } G.emit('cores'); },
+    choose: function (n) { want = n; try { if (n) localStorage.setItem(KEY, n); else localStorage.removeItem(KEY); } catch (e) { /* no storage: fine */ } if (crew) { crew.more = true; } room(); G.emit('cores'); },
     state: function () { return { helpers: crew ? workers.length : 0, busy: !!crew && crew.round > 0 && !crew.rest, trouble: trouble, refused: refused, crew: crew }; }
   };
   G.on('focus', function () { if (crew && !crew.whole && crew.share && !crew.share[0][G.focus]) rushed = true; });

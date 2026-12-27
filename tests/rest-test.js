@@ -26,7 +26,7 @@ for (const type of ['fireside', 'shade', 'stars', 'meet']) {
 /* 3. on the road and at sea */
 if (o.from) {
   const t = fs.readFileSync(o.from, 'utf8'), q = JSON.parse(t); G.unpack(typeof q === 'string' ? q : t); let n = 0, back = 0, far = null;
-  for (let d = 0; d < 60 && !far; d++) { for (let i = 0; i < DAY && !far; i++) { G.tick(); const l = G.S.people.filter(p => p.at && G.trip(p.at) && G.trip(p.at).st === 'out' && !p.preg); if (l.length > 1) far = l.slice(0, 3); } }
+  for (let d = 0; d < 60 && !far; d++) { for (let i = 0; i < DAY && !far; i++) { G.tick(); const l = G.S.people.filter(p => p.at && G.trip(p.at) && G.trip(p.at).camp && G.date().t < 420 && !p.preg); if (l.length) far = l.slice(0, 3); } }          /* whoever has to spend a night out there: most ways take less than a day */
   if (far) { far.forEach(p => { p.dream = null; G.sendDream(p, 'come home soon'); }); for (let i = 0; i < DAY * 1.6; i++) { G.tick(); far.forEach(p => { if (p.at && p.dream.state === 'dreaming' && !p.sawIt) { p.sawIt = 1; n++; } if (p.dream.state === 'dreamt' && !p.told) { p.told = 1; back++; } }); } console.log(`${far.length} people on a journey: ${n} dreamed on the way, ${back} remember it.`); assert(n >= 1 && back >= 1, 'nobody dreams on the road'); far.forEach(p => { delete p.sawIt; delete p.told; }); }
   else console.log('nobody set out in these sixty days');
 }
