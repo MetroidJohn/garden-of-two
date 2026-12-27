@@ -32,10 +32,12 @@ let made = 0; const addStock = G.addStock, seen = [], kept = {}; const hung = ne
 G.on('war', e => seen.push(e.what + (e.won !== undefined ? ':' + e.won : '')));
 let worst = 0, slowest = 0, ticks = 0, phase = '', phases = [], on = false, home = 0, arms = weapons(), crafts = 0, walkers = new Set(), saves = 0, armedAt = 0, t0 = Date.now(), lay = places();
 const state = t => !t ? 'none' : t.st + (t.wait ? ' waiting' : '') + (t.tail ? ' tail' : '') + (t.off ? ' off' : '') + (t.inn ? ' inn' : '') + (t.fight ? ' ' + (t.fight.step ? t.fight.step + (t.fight.seen ? ' seen' : '') : t.fight.over ? 'over' : 'blows') : '');
-while (ticks < o.days * C.DAY) {
+let begun = 0;                                    /* the days count from the morning on which they set out, and the weapons from the moment before */
+while (ticks < begun + o.days * C.DAY || (!on && ticks < 40 * C.DAY)) {
+  if (!on) { arms = weapons(); lay = places(); }
   const S = G.S, was = new Map(S.people.map(p => [p.id, { x: p.x, y: p.y, town: p.town, at: p.at, in: p.in, armed: p.armed ? p.armed.w : null, hand: p.gear && p.gear.hand, home: G.homeTown(p).id, act: p.act && p.act.type, p }])), worn = JSON.stringify(S.worn || {}), stock = {}; S.towns.forEach(t => { stock[t.id] = Object.assign({}, t.stock); });
   const t1 = process.hrtime.bigint(); G.tick(); const ms = Number(process.hrtime.bigint() - t1) / 1e6; ticks++;
-  const t = band(), st = state(t); if (t) { on = true; slowest = Math.max(slowest, ms); }
+  const t = band(), st = state(t); if (t) { if (!on) begun = ticks; on = true; slowest = Math.max(slowest, ms); }
   if (st !== phase) { phase = st; phases.push(`${G.date().t} ${st}`); if (o.show) console.log(G.stamp(), G.date().t, st); if (on && t && (o.saves || o.rush)) { const x = G.pack(); if (!kept[st]) kept[st] = x; if (o.saves) { G.unpack(x); if (G.pack() !== x) fail('save', 'changes when opened: ' + st); saves++; } } }
   if (on) {
     const A = town(o.from), B = town(o.to);

@@ -46,7 +46,7 @@ a programmer: every word is plain, every control obvious.
    they were first to invent as pictures, their best skills. The view follows them while the card is open.
 9. Place card: a building's picture, name, when it was built and by whom, what it does.
 10. Small notices for births, love, arrivals, farewells and new ages: one line with a face, a few seconds, never covering the middle.
-11. Menu: save a copy, open a copy, start a new world, sound on or off (G.sound if present), new ideas from Claude on or off, install, "Your world: 61 KB, saved a minute ago", keys, and credits for the font (Pixelify Sans, SIL Open Font License).
+11. Menu: save a copy, open a copy, start a new world, sound on or off, how loud, and everyday sounds on or off (G.sound if present), new ideas from Claude on or off, install, "Your world: 61 KB, saved a minute ago", keys, and credits for the font (Pixelify Sans, SIL Open Font License).
 12. When G.game.state is 'elsewhere': a calm cover, "Your world is open in another window", with "Play here instead" (G.game.resume()).
 
 ## Behaviour

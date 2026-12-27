@@ -1490,22 +1490,23 @@
   /* ================================================================ how somebody thinks: their own small network at work */
 
   const WANT = { carry: 'Full arms', food: 'Hunger', warmth: 'Cold', rest: 'Poor sleep', gather: 'Slow gathering', craft: 'Slow making', joy: 'Boredom', health: 'Sickness', learn: 'Questions', wonder: 'Wonder', store: 'Spoiled food', safe: 'Fear', travel: 'Long walks', love: 'Missing someone', water: 'Thirst', company: 'Loneliness' };
-  const MIND = { w: 52, h: 105, cells: 10, up: ['K', 'p', 'q', 's', 'x'], down: ['K', 'l', 'm', 'n', 'o'] };
+  const MIND = { w: 64, h: 105, cells: 10, up: ['K', 'p', 'q', 's', 'x'], down: ['K', 'l', 'm', 'n', 'o'] };
   function glow(v) { return (v >= 0 ? MIND.up : MIND.down)[Math.min(4, Math.round(Math.abs(v) * 4.4))]; }
   function drawMind(canvas, m, step) {
     const W = MIND.w, H = MIND.h, px = new G.Px(W, H), ins = m.inputs.slice(0, 5), outs = m.ideas.slice(0, 3), cx = W >> 1;
-    const yIn = i => Math.round((i + 0.5) * H / 5), yOut = i => Math.round((i + 0.5) * H / 3), N = Math.max(MIND.cells, m.cells.length), yCell = i => Math.round((i + 0.5) * H / N), lines = [];
+    const yIn = i => Math.round((i + 0.5) * H / 5), yOut = i => Math.round((i + 0.5) * H / 3), N = Math.max(MIND.cells, m.cells.length), many = m.cells.length > 20, rows = Math.ceil(m.cells.length / 3), yCell = i => many ? Math.round((Math.floor(i / 3) + (i % 3 === 1 ? 0.7 : 0.32)) * H / rows) : Math.round((i + 0.5) * H / N), xCell = i => many ? cx + (i % 3 - 1) * 8 : cx, lines = [];          // a large mind stands in three rows, like seeds
     m.cells.forEach((c, j) => {
-      ins.forEach((q, i) => lines.push([0, yIn(i), cx - 4, yCell(j), Math.abs(c) * q.value, c, i * 10 + j]));
-      outs.forEach((q, i) => lines.push([cx + 4, yCell(j), W - 1, yOut(i), Math.abs(c) * q.score, c, 60 + i * 10 + j]));
+      ins.forEach((q, i) => lines.push([0, yIn(i), xCell(j) - (many ? 2 : 4), yCell(j), Math.abs(c) * q.value, c, i * 10 + j]));
+      outs.forEach((q, i) => lines.push([xCell(j) + (many ? 2 : 4), yCell(j), W - 1, yOut(i), Math.abs(c) * q.score, c, 60 + i * 10 + j]));
     });
-    lines.sort((a, b) => a[4] - b[4]).forEach(l => px.line(l[0], l[1], l[2], l[3], l[4] > 0.42 ? (l[5] >= 0 ? 'q' : 'm') : l[4] > 0.16 ? (l[5] >= 0 ? 'p' : 'l') : 'K'));
+    lines.sort((a, b) => a[4] - b[4]); if (many) lines.splice(0, lines.length - 90);                      // only what matters most, or one would see nothing at all
+    lines.forEach(l => px.line(l[0], l[1], l[2], l[3], l[4] > 0.42 ? (l[5] >= 0 ? 'q' : 'm') : l[4] > 0.16 ? (l[5] >= 0 ? 'p' : 'l') : 'K'));
     lines.filter(l => l[4] > 0.2).forEach(l => {                                           // sparks run along the lines that matter
       const t = (step / 16 + G.hash(l[6], 1, 3)) % 1.6;
       if (t < 1) px.set(l[0] + (l[2] - l[0]) * t, l[1] + (l[3] - l[1]) * t, l[5] >= 0 ? 'x' : 'O');
     });
     m.cells.forEach((c, j) => {
-      const y = yCell(j) - 3, g = glow(c);
+      const y = yCell(j) - 3, g = glow(c); if (many) { px.rect(xCell(j) - 2, y + 1, 5, 5, 'k').rect(xCell(j) - 1, y + 2, 3, 3, g); if (Math.abs(c) > 0.5) px.set(xCell(j) - 1, y + 2, 'w'); return; }
       px.rect(cx - 4, y - 1, 9, 9, 'k').rect(cx - 3, y, 7, 7, g);
       if (Math.abs(c) > 0.35) px.rect(cx - 2, y + 1, 2, 2, Math.abs(c) > 0.7 ? 'w' : c >= 0 ? 'S' : 'O');
     });
@@ -1527,7 +1528,7 @@
       put(says, 'What wears on ' + w.them + ' lights up ' + cn + ' small cells, and they light up ideas.'); put(capCells, G.cap(cn) + ' cells');
       const L = G.learnedOf ? G.learnedOf(p) : null, end = q => G.IDEALS[q.k][q.dir > 0 ? 0 : 1].text, low = s => s.charAt(0).toLowerCase() + s.slice(1); show(heart, !!L);
       if (L) put(heart, 'About living with others, ' + w.she + ' has learned from ' + (L.judged === 1 ? 'one thing' : L.judged + ' things') + ' that happened: ' + (Math.abs(L.likes.n) < 0.012 && Math.abs(L.mistrusts.n) < 0.012 ? 'nothing has made up ' + w.her + ' mind yet.' : 'to trust “' + low(end(L.likes)) + '”, and to be careful with “' + low(end(L.mistrusts)) + '”.'));
-      m = { inputs: m.inputs || [], cells: m.cells || [], ideas: m.ideas || [], lessons: m.lessons || 0, from: m.from || [], leans: m.leans || [] };
+      m = { inputs: m.inputs || [], cells: m.cells || [], ideas: m.ideas || [], lessons: m.lessons || 0, from: m.from || [], leans: m.leans || [] }; if (!G.game || !G.game.speed) drawMind(canvas, m, 0);          // nothing moves while the world stands still, but one can look
       Array.prototype.forEach.call(ins.children, (r, i) => {
         const q = m.inputs[i];
         mark(r, 'off', !q); if (!q) return;
@@ -1575,7 +1576,7 @@
     if (!k) return null;
     const line = (word, who) => { who = (who || []).filter(Boolean); if (who.length) rows.push(el('div', 'kin-row', el('span', 'dim', word), tiles(who.map(q => faceTile(q)), 'small'))); };
     line(k.partner && k.partner.died ? 'Was with' : 'With', [k.partner]);
-    line('Children', k.children); line('Parents', k.parents); line('Brothers and sisters', k.siblings); line('Grandchildren', k.grandchildren); line('Grandparents', k.grandparents);
+    line('Children', k.children); line('Parents', k.parents); line('Twin', k.siblings.filter(q => q.id === p.twin)); line('Brothers and sisters', k.siblings.filter(q => q.id !== p.twin)); line('Grandchildren', k.grandchildren); line('Grandparents', k.grandparents);
     return rows.length ? part('Family', add(box, rows)) : null;
   }
   function madePart(p) {
@@ -1596,7 +1597,8 @@
   /* A child is on the way: whose, and how long it will still take. Told in weeks and months, as people do. */
   function childLine(p) {
     if (!p.preg) return ''; const days = Math.max(0, (p.preg.due - G.cal()) / G.C.DAY), dad = G.person(p.preg.dad), n = days < 14 ? Math.round(days) : days < 63 ? Math.round(days / 7) : Math.round(days / 30.4);
-    return 'Expecting a child' + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? 'It can be any moment now.' : 'It is due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
+    const two = p.preg.n > 1 && days < 130;                    // for the first months nobody can tell
+    return (two ? 'Expecting twins' : 'Expecting a child') + (dad ? ' with ' + dad.name : '') + '. ' + (days < 2 ? (two ? 'They' : 'It') + ' can be here any moment now.' : (two ? 'They are' : 'It is') + ' due in about ' + plural(n, days < 14 ? 'day' : days < 63 ? 'week' : 'month', days < 14 ? 'days' : days < 63 ? 'weeks' : 'months') + '.');
   }
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);
@@ -1905,7 +1907,14 @@
     on() { const s = G.sound; return s.enabled ? s.enabled() : s.on !== undefined && typeof s.on !== 'function' ? !!s.on : true; },
     set(v) { const s = G.sound; if (s.setEnabled) s.setEnabled(v); else if (s.set) s.set(v); else s.on = v; }
   };
-  const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
+  /* On or off, how loud, and whether everyday life can be heard as well: js/76-life-sounds.js */
+  function soundPart() {
+    const s = G.sound, more = [], tell = () => more.forEach(n => show(n, sound.on())), main = toggle('Sound', '', sound.on, v => { sound.set(v); tell(); }).node; if (!s.setLoud) return main;
+    const bar = attr(attr(attr(named(el('input', 'slide'), 'Loudness'), 'type', 'range'), 'min', 0), 'max', 100), num = el('span', 'state'), paintBar = () => { bar.style.setProperty('--v', bar.value / 100); put(num, bar.value); };
+    bar.value = Math.round(s.loud * 100); paintBar(); bar.addEventListener('input', () => { s.setLoud(bar.value / 100); paintBar(); }); bar.addEventListener('change', () => s.start('knock_wood', { news: true, more: true, wait: true }));
+    more.push(el('label', 'slider', el('span', 'words', el('b', '', 'Loudness')), bar, num), toggle('Everyday sounds', 'Steps, work and talk, and the fire, the water and the birds around them. Without them you hear only what happens.', () => s.everyday, s.setEveryday).node); tell(); return [main].concat(more);
+  }
+  const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['B', 'borders and countries on the map, on or off'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
 
   function openMenu() {
     if (ui.querySelector('dialog')) return;
@@ -1921,7 +1930,7 @@
           button('plain', () => saveCopy(out), icon('ui_save', 1), 'Save a copy'),
           button('plain', () => ask('Open a copy?', 'The copy takes the place of the world you are in now.', [{ word: 'Choose a file', main: true, act: () => openCopy(out) }, { word: 'Save this one first', stay: true, act: () => saveCopy(out) }]), icon('ui_box', 1), 'Open a copy'),
           button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
-        el('section', 'part', G.sound ? toggle('Sound', '', sound.on, sound.set).node : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
+        el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),

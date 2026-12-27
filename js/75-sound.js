@@ -7,7 +7,7 @@
   function start() {
     if (ctx || !on) return;
     try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0.16; out.connect(ctx.destination);
+      ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0.16; out.connect(ctx.destination); if (G.sound.wire) G.sound.wire(ctx, out);          // js/76-life-sounds.js: one slider and one limiter for everything
       noise = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate); var d = noise.getChannelData(0), i, v = 0; for (i = 0; i < d.length; i++) { if (i % 6 === 0) v = Math.random() * 2 - 1; d[i] = v; }
     } catch (e) { ctx = null; }
   }
@@ -54,7 +54,7 @@
   };
   G.sound = {
     get on() { return on; },
-    setOn: function (v) { on = !!v; try { localStorage.setItem('garden-of-two-sound', on ? 'on' : 'off'); } catch (e) { } if (on) start(); else if (ctx) { ctx.close(); ctx = null; } },
+    setOn: function (v) { on = !!v; if (!on && G.sound.unwire) G.sound.unwire(); try { localStorage.setItem('garden-of-two-sound', on ? 'on' : 'off'); } catch (e) { } if (on) start(); else if (ctx) { ctx.close(); ctx = null; } },
     play: function (name) {
       var now = performance.now(), gap = { shot: 120, clash: 150, bow: 200, boom: 700, chop: 260, craft: 320, splash: 500, build: 300, click: 40, idea: 500 }[name] || 900;
       if (!on || !ctx || !SOUNDS[name] || now - (last[name] || -9999) < gap) return;
@@ -62,7 +62,9 @@
     }
   };
   G.sound.more = function (make) { var l = make({ note: note, hit: hit, tune: tune }), k; for (k in l) SOUNDS[k] = l[k]; };          // js/74-disaster-view.js brings its own
+  G.sound.set = G.sound.setOn;                          // the switch in the menu
   function calm() { return !G.game || G.game.speed <= 3; }
+  function hear(what, fn) { G.on(what, function (e) { if (!G.EVENT_SOUNDS) fn(e); }); }          // js/76-life-sounds.js tells all of this better, if it is there
   /* Something that can be heard only from close by, and only at a speed ears can follow. x, y: tiles of the town in view. */
   G.sound.near = function (name, x, y) {
     var p, now = performance.now(); if (!on || !ctx || !SOUNDS[name] || !calm() || !G.view || !G.view.toScreen || (G.far && G.far.on)) return;
@@ -70,20 +72,20 @@
     p = G.view.toScreen(x, y); if (!p || p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight) return;
     last[name] = now; try { SOUNDS[name](); } catch (e) { }
   };
-  G.on('rule', function (e) { var c = e.town && e.town.camp; if (e.how === 'vote' && c && e.town.id === G.focus) G.sound.near('cheer', c.x + 0.5, c.y + 0.5); });
-  G.on('idea', function () { if (calm()) G.sound.play('idea'); });
-  G.on('new', function () { G.sound.play('new'); });
-  G.on('birth', function () { if (calm()) G.sound.play('birth'); });
-  G.on('love', function () { if (calm()) G.sound.play('love'); });
-  G.on('death', function () { G.sound.play('farewell'); });
-  G.on('arrive', function () { if (calm()) G.sound.play('arrive'); });
-  G.on('war', function (e) { if (e.what === 'begins') G.sound.play('horn'); else if (e.what === 'peace' || e.what === 'free') G.sound.play('bells'); else if ((e.what === 'seen' || (e.what === 'fight' && !(e.trip && e.trip.fight && e.trip.fight.seen))) && calm()) G.sound.play('horn'); });
-  G.on('clash', function (e) {
+  hear('rule', function (e) { var c = e.town && e.town.camp; if (e.how === 'vote' && c && e.town.id === G.focus) G.sound.near('cheer', c.x + 0.5, c.y + 0.5); });
+  hear('idea', function () { if (calm()) G.sound.play('idea'); });
+  hear('new', function () { G.sound.play('new'); });
+  hear('birth', function () { if (calm()) G.sound.play('birth'); });
+  hear('love', function () { if (calm()) G.sound.play('love'); });
+  hear('death', function () { G.sound.play('farewell'); });
+  hear('arrive', function () { if (calm()) G.sound.play('arrive'); });
+  hear('war', function (e) { if (e.what === 'begins') G.sound.play('horn'); else if (e.what === 'peace' || e.what === 'free') G.sound.play('bells'); else if ((e.what === 'seen' || (e.what === 'fight' && !(e.trip && e.trip.fight && e.trip.fight.seen))) && calm()) G.sound.play('horn'); });
+  hear('clash', function (e) {
     if (e.fist && e.town === G.focus) { G.sound.near('thud', e.x, e.y); return; }        // bare hands: js/49-feuds.js
     if (!calm() || !G.view || !G.view.toScreen || e.town !== G.focus) return;
     var p = G.view.toScreen(e.x, e.y); if (p && p.x > -60 && p.y > -60 && p.x < innerWidth + 60 && p.y < innerHeight + 60) G.sound.play(e.gun ? 'boom' : e.shot ? 'shot' : e.far ? 'bow' : 'clash');
   });
-  G.on('fx', function (e) {                             // work can be heard only at normal speed and only when it is in view
+  hear('fx', function (e) {                             // work can be heard only at normal speed and only when it is in view
     if (!G.game || G.game.speed !== 1 || !G.view || !G.view.toScreen) return;
     var k = { chip: 'chop', spark: 'craft', splash: 'splash', puff: 'build' }[e.type], p; if (!k) return;
     p = G.view.toScreen(e.x, e.y); if (p && p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight) G.sound.play(k);

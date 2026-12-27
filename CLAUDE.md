@@ -24,6 +24,7 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 - Lines are long. A `//` comment in the middle of one switches off everything after it. Use `/* */`.
 - Two parts gave different functions the same name on `G`. `python3 tools/twice.py` finds those, `python3 tools/loose.py` finds names nobody defined.
 - What is meant for one town must run inside that town: `G.enterTown(t)`, and back.
+- One wrong link in the tree of inventions moves everything behind it. `node tools/tree-check.js list=1` shows all of them with their real dates, and what needs something that came later.
 - Measure over several worlds, not one: births, food, inventions and people should stay within a few percent. `node tools/history-run.js js <seed> <years> <seconds>`.
 
 ## Rules of this world, given by the person who plays it

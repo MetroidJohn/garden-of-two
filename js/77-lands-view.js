@@ -254,7 +254,11 @@
   }
   function banner() { return new G.Px(16, 16).rect(3, 1, 2, 14, 'c').rect(3, 1, 1, 14, 'e').rect(5, 2, 8, 3, 'r').rect(5, 5, 8, 3, 'v').rect(5, 7, 8, 1, 'u').rect(11, 4, 2, 2, '.').outline().canvas(); }
   function mark() { if (flagKey) { flagKey.classList.toggle('down', on); flagKey.setAttribute('aria-pressed', on); } }
-  function toggle(yes) { turn(yes === undefined ? !on : yes); mark(); if (!on) hush(); told.legend = ''; return on; }
+  function toggle(yes) {
+    var k = G.ui && G.ui.kit; turn(yes === undefined ? !on : yes); mark(); if (!on) hush(); told.legend = '';
+    if (yes === undefined && k && k.note) k.note(on ? 'The borders are back.' : 'The borders are off now. The key B, or the flag at the edge of the map, brings them back.', { pic: 'ui_realm', ms: on ? 2500 : 7000 });          // whoever hits the key by accident should know what has happened
+    return on;
+  }
   L.show = toggle; L.shown = function () { return on; };
   function hush() { if (sign && !sign.hidden) sign.hidden = true; told.key = ''; }
   /* The place under the pointer, if it is somebody's land: the same as the colors say, so the sea is nobody's. */

@@ -170,7 +170,7 @@ G.GAME = {
   inv('bread', 'Bread', 'food', 3, 'food', { uses: { flour: 2 }, at: 'oven', makes: 4, food: 48, joy: 9, lasts: true });
   inv('granary', 'Granary', 'place', 3, 'store', { uses: { log: 4, clay: 4, reed: 4 }, with: ['stone_axe'], needs: ['field'], w: 2, h: 2, fx: { store: 4 } });
   inv('water_channel', 'Water channel', 'place', 3, 'food', { uses: { stone: 5, clay: 4 }, with: ['hoe'], needs: ['field'], w: 3, h: 1, fx: { food: 3 } });
-  inv('plow', 'Plow', 'tool', 4, 'food', { uses: { log: 2, cord: 1, bronze: 1 }, with: ['bronze_tools'], needs: ['pen', 'field'], tool: { farm: 3 }, fx: { food: 3 } });
+  inv('plow', 'Plow', 'tool', 3, 'food', { uses: { log: 2, cord: 1, bronze: 1 }, with: ['bronze_tools'], needs: ['pen', 'field'], tool: { farm: 3 }, fx: { food: 3 } });
   inv('pie', 'Fruit pie', 'food', 3, 'joy', { uses: { flour: 1, 'fruit|berry': 2, egg: 1 }, at: 'oven', makes: 3, food: 44, joy: 16 });
 
   /* C — shelter, clay and building */
@@ -187,7 +187,7 @@ G.GAME = {
   inv('brick_house', 'Brick house', 'home', 3, 'rest', { uses: { brick: 8, log: 3, clay: 3 }, with: ['stone_axe'], needs: ['hut'], w: 3, h: 2, beds: 5, rest: 4, warm: 3, multi: true, fx: { rest: 1, warmth: 2 } });
   inv('stone_path', 'Stone paths', 'works', 3, 'travel', { uses: { stone: 8, sand: 2 }, with: ['sledge'], fx: { travel: 2 } });
   inv('bathhouse', 'Bathhouse', 'place', 4, 'health', { uses: { brick: 6, stone: 4, log: 2 }, needs: ['soap', 'well', 'brick'], w: 3, h: 2, fx: { health: 3, joy: 1 } });
-  inv('glass', 'Glass', 'part', 5, 'craft', { uses: { sand: 2, ash: 1, charcoal: 1 }, with: ['crucible'], at: 'forge', makes: 2 });
+  inv('glass', 'Glass', 'part', 4, 'craft', { uses: { sand: 2, ash: 1, charcoal: 1 }, with: ['crucible'], at: 'forge', makes: 2 });
   inv('glass_window', 'Glass windows', 'goods', 5, 'warmth', { uses: { glass: 2, plank: 1 }, with: ['iron_tools'], fx: { warmth: 1, joy: 2 } });
   inv('timber_house', 'Timber house', 'home', 5, 'rest', { uses: { plank: 6, nails: 2, brick: 4 }, with: ['saw'], needs: ['brick_house'], w: 3, h: 3, beds: 6, rest: 5, warm: 4, multi: true, fx: { rest: 2, warmth: 1 } });
   inv('bridge', 'Bridge', 'place', 4, 'travel', { uses: { plank: 6, log: 4, cord: 3 }, with: ['bronze_tools'], w: 4, h: 2, on: 'river', fx: { travel: 2 } });
@@ -247,15 +247,15 @@ G.GAME = {
   inv('bronze_knife', 'Bronze knife', 'tool', 4, 'craft', { uses: { bronze: 1, stick: 1 }, with: ['stone'], needs: ['rock_knife'], tool: { cut: 2.4, reap: 2.4 }, fx: { craft: 1 } });
   inv('bronze_tools', 'Bronze tools', 'tool', 4, 'gather', { uses: { bronze: 2, stick: 2 }, with: ['stone'], tool: { mine: 2, dig: 2.4, chop: 3 }, fx: { gather: 2, craft: 1 }, opens: ['iron_ore', 'gold'] });
   inv('saw', 'Saw', 'tool', 4, 'craft', { uses: { bronze: 1, stick: 1 }, with: ['bronze_tools'], fx: { craft: 1 } });
-  inv('plank', 'Planks', 'part', 4, 'craft', { uses: { log: 1 }, with: ['saw'], makes: 2 });
+  inv('plank', 'Planks', 'part', 3, 'craft', { uses: { log: 1 }, with: ['saw'], makes: 2 });
   inv('wheel', 'Wheel', 'part', 4, 'carry', { uses: { plank: 2 }, with: ['bronze_tools'], needs: ['sledge'] });
   inv('cart', 'Cart', 'tool', 4, 'carry', { uses: { wheel: 2, plank: 2, cord: 1 }, with: ['bronze_tools'], fx: { carry: 4, travel: 1 } });
   inv('bell', 'Bronze bell', 'goods', 4, 'joy', { uses: { bronze: 2, clay: 1 }, with: ['crucible'], at: 'smelter', fx: { joy: 2 } });
   inv('gold_ring', 'Gold ring', 'goods', 4, 'joy', { uses: { gold: 1 }, with: ['crucible'], at: 'smelter', fx: { joy: 2 } });
   inv('harbor', 'Harbor', 'place', 4, 'travel', { uses: { log: 6, stone: 6, cord: 2 }, with: ['stone_axe'], needs: ['canoe', 'bronze_tools'], w: 3, h: 2, on: 'coast', fx: { travel: 1, food: 2 } });
-  inv('ship', 'Seagoing ship', 'place', 5, 'travel', { uses: { plank: 9, cloth: 4, cord: 4, pitch: 3 }, with: ['saw'], needs: ['harbor', 'sailboat'], w: 4, h: 2, on: 'sea', multi: true, fx: { travel: 4 } });
+  inv('ship', 'Seagoing ship', 'place', 4, 'travel', { uses: { plank: 9, cloth: 4, cord: 4, pitch: 3 }, with: ['saw'], needs: ['harbor', 'sailboat'], w: 4, h: 2, on: 'sea', multi: true, fx: { travel: 4 } });
   inv('lighthouse', 'Lighthouse', 'place', 5, 'travel', { uses: { stone: 8, brick: 6, glass: 1 }, with: ['iron_tools'], needs: ['ship', 'torch'], w: 2, h: 2, on: 'coast', fx: { travel: 2, learn: 1 } });
-  inv('sailboat', 'Sailboat', 'place', 5, 'travel', { uses: { plank: 6, cloth: 3, cord: 3, pitch: 2 }, with: ['saw'], needs: ['canoe'], w: 3, h: 2, on: 'water', fx: { travel: 4, food: 2 } });
+  inv('sailboat', 'Sailboat', 'place', 4, 'travel', { uses: { plank: 6, cloth: 3, cord: 3, pitch: 2 }, with: ['saw'], needs: ['canoe'], w: 3, h: 2, on: 'water', fx: { travel: 4, food: 2 } });
   inv('forge', 'Forge', 'place', 5, 'craft', { uses: { brick: 6, stone: 4, bellows: 1 }, with: ['bronze_tools'], w: 3, h: 2, fx: { craft: 2 } });
   inv('iron', 'Iron', 'part', 5, 'craft', { uses: { iron_ore: 2, charcoal: 2 }, with: ['stone'], at: 'forge', makes: 2 });
   inv('iron_tools', 'Iron tools', 'tool', 5, 'gather', { uses: { iron: 2, stick: 2 }, with: ['stone'], at: 'forge', tool: { chop: 4, mine: 3.4, dig: 3.4, cut: 3, reap: 3 }, fx: { gather: 3, craft: 2 } });

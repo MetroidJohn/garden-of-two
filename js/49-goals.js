@@ -645,7 +645,7 @@
   };
   K.found = {
     icon: 'ui_town', w: 1, age: [17, 20, 38, 47], suit: { curious: 0.6, hardy: 0.6 }, holds: { free: 0.3, new: 0.3 }, need: 6, seldom: 1,
-    can: function (p) { return G.S.towns.length < 8 && G.ownFolk().length >= 18 && mem(p).found === undefined ? { words: 'to found a town' } : null; }, n: function (p, g) { var t = p.at && G.trip(p.at); return mem(p).found !== undefined ? 1 : t && t.why === 'settle' ? 0.8 : Math.min(0.5, (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 50 || G.S.towns.length >= 8; },
+    can: function (p) { return G.S.towns.length < G.MOST_TOWNS && G.ownFolk().length >= 16 && mem(p).found === undefined ? { words: 'to found a town' } : null; }, n: function (p, g) { var t = p.at && G.trip(p.at); return mem(p).found !== undefined ? 1 : t && t.why === 'settle' ? 0.8 : Math.min(0.5, (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 50 || G.S.towns.length >= 8; },
     act: function () { var c = camp(); return sit(spot(c.x, c.y, 8, 16), 52, 'Looking at an empty meadow', 'step', 'stand'); },
     how: ['Looks at every empty meadow as if there were a street in it.', 'Has the name already, and will not tell it.', 'Keeps one of every seed in a small bag, dry.'], far: function (p, g) { return p.at ? 'Has left. The bag with the seeds is around ' + (p.sex === 'f' ? 'her' : 'his') + ' neck.' : g.n > 0.35 ? 'Has asked who would come along. Four people said yes, and one of them meant it.' : 'It has a name already. It has no houses.'; },
     got: ['Put down the bundle and said: here. And then it was a town.', 'The first night there. No roof, no wall, and everybody slept like stones.', 'Drove the first post into the ground. It is not straight, and it stays.'],

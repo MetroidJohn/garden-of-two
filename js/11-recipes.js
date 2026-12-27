@@ -105,10 +105,10 @@
   r("granary", { log: 4, clay: 4, stone: 3, reed: 4 }, ["stone_axe"], null, ["field", "hut"], 1,
     "The mice eat our grain before we do. A little house on legs would keep them out.",
     "Keeps grain dry and away from mice.", "Round walls of mud and stone held a floor of wooden beams raised on notched stones, so air moved under the grain and mice stayed out.", "about 11,000 years ago");
-  r("water_channel", { stone: 5, clay: 4 }, ["hoe", "basket"], null, ["field"], 1,
+  r("water_channel", { stone: 5, clay: 4 }, ["digging_stick", "basket"], null, ["field"], 1,
     "I carry water to the field all day while the river just runs past. It could walk here by itself.",
     "Waters the field even when no rain falls.", "Farmers dug a sloping ditch from a stream down to their fields, and some lined the bed with rough stones and burned clay.", "about 8,000 years ago");
-  r("plow", { log: 2, cord: 1, bronze: 1 }, ["bronze_tools"], null, ["pen", "hoe"], 1,
+  r("plow", { log: 2, cord: 2, stick: 1 }, ["stone_axe"], null, ["pen", "hoe"], 1,
     "The big ram dragged me clear across the pen today. Next time he can drag my hoe.",
     "Lets animals turn the soil for bigger harvests.", "A bent tree limb was hewn into a wooden hook that oxen dragged through the soil, and later its tip was capped with cast bronze.", "about 6,000 years ago");
   r("pie", { flour: 1, "fruit|berry": 2, "egg|milk": 1 }, [], "oven", [], 3,
@@ -138,7 +138,7 @@
   r("potters_wheel", { log: 1, stone: 1, clay: 1 }, ["stone_axe"], null, ["kiln"], 1,
     "I keep walking around this pot to reach the other side. The pot could do the walking.",
     "Makes round, even pots in no time.", "A heavy disc turned on a pivot let the potter shape wet clay with both hands while it spun.", "about 6,000 years ago");
-  r("storage_jar", { clay: 3 }, ["potters_wheel"], "kiln", [], 1,
+  r("storage_jar", { clay: 3 }, ["stone"], "kiln", ["pot"], 1,
     "Mice in the baskets, damp in the sacks. I want something tall, hard and shut.",
     "Keeps grain, oil and water safe for months.", "Great jars were built from rings of clay, fired in a kiln and closed with a lid, for grain, oil or wine.", "about 8,000 years ago");
   r("well", { stone: 8, cord: 2, log: 1 }, ["digging_stick", "basket"], null, ["pot"], 1,
@@ -153,7 +153,7 @@
   r("bathhouse", { brick: 6, stone: 4, pitch: 2 }, ["digging_stick"], null, ["soap", "well"], 1,
     "One warm pot of water between nine of us, and I am always the ninth. I want to sit in it.",
     "Warm, clean water for everyone.", "The Great Bath of Mohenjo-daro was built of tightly fitted bricks and sealed with natural tar to hold water.", "about 4,500 years ago");
-  r("glass", { sand: 2, ash: 1, charcoal: 1 }, ["crucible"], "forge", [], 2,
+  r("glass", { sand: 2, ash: 1, charcoal: 1 }, ["crucible"], "smelter", [], 2,
     "The sand under the fire has gone shiny and hard. I can see my finger through it.",
     "Hard, clear, and lets the light through.", "Sand was melted together with the ash of plants, which makes it melt at a heat a good furnace can reach.", "about 4,500 years ago");
   r("glass_window", { glass: 2, plank: 1 }, ["iron_tools"], null, [], 1,
@@ -294,9 +294,9 @@
   r("crucible", { clay: 2, sand: 1 }, [], "kiln", ["charcoal"], 1,
     "Whatever that shiny stuff was, it ran away into the ashes. I need a cup that does not mind the fire.",
     "Holds what is too hot for any pot.", "A thick little cup of clay mixed with sand was baked hard, so that it could stand in the coals and not crack.", "about 7,000 years ago");
-  r("smelter", { clay: 6, stone: 6, bellows: 1 }, ["digging_stick"], null, ["crucible"], 1,
+  r("smelter", { clay: 6, stone: 6, reed: 3 }, ["digging_stick"], null, ["crucible"], 1,
     "The green stones around the fire are weeping something red. I want to make them weep more.",
-    "Melts metal out of stone.", "Ore and charcoal were heated together while air was blown in, until beads of metal ran out of the rock.", "about 7,000 years ago");
+    "Melts metal out of stone.", "Ore and charcoal were heated together while people blew air in through reeds tipped with clay, until beads of metal ran out of the rock.", "about 7,000 years ago");
   r("copper", { copper_ore: 2, charcoal: 2 }, ["crucible"], "smelter", [], 2,
     "It went in green and came out the color of sunset, and it is not a stone anymore.",
     "Metal that bends and can be hammered.", "Crushed green malachite gives up its copper when it is heated red hot with charcoal.", "about 7,000 years ago");
@@ -315,13 +315,13 @@
   r("saw", { bronze: 1, stick: 1 }, ["bronze_tools"], null, [], 1,
     "The nicked knife went through the branch faster than the good one. More nicks, then. In a row.",
     "Cuts logs into straight boards.", "Small teeth were cut along one edge of a thin metal blade, and the first saws only cut when pulled.", "about 5,000 years ago");
-  r("plank", { log: 1 }, ["saw"], null, [], 2,
+  r("plank", { log: 1 }, ["stone_axe"], null, ["lever"], 2,
     "Everything I build out of round things rolls away. I would like something flat, please.",
     "Flat, straight wood for building.", "The first planks were split from oak trunks with wedges, and later ones were sawn from end to end.", "about 7,000 years ago");
-  r("wheel", { plank: 2 }, ["bronze_tools"], null, ["sledge"], 1,
+  r("wheel", { plank: 2 }, ["copper_axe"], null, ["sledge"], 1,
     "The sledge ran away from me over some round logs. It has never been so easy to push.",
     "Rolls where everything else drags.", "The oldest wooden wheel, found in Slovenia, is two planks of ash held together by crosspieces of oak.", "about 5,200 years ago");
-  r("cart", { wheel: 2, plank: 2, cord: 1 }, ["bronze_tools"], null, [], 1,
+  r("cart", { wheel: 2, plank: 2, cord: 1 }, ["copper_axe"], null, [], 1,
     "One wheel falls over. Two wheels with a stick between them follow me around like a goat.",
     "Brings home a whole harvest at once.", "Solid wooden wheels turned with an axle under a simple box, pulled along by oxen.", "about 5,500 years ago");
   r("bell", { bronze: 2, clay: 1 }, ["crucible"], "smelter", [], 1,
@@ -360,13 +360,13 @@
   r("lantern", { glass: 1, iron: 1, candle: 1 }, ["iron_tools"], "forge", [], 1,
     "I walked home with a candle, and the wind put it out at the first corner. It was laughing at me.",
     "Light that goes outside with you.", "Roman lanterns had a metal frame with thin sheets of horn or glass, so the wind could not reach the flame.", "about 2,000 years ago");
-  r("lens", { glass: 1, sand: 1 }, ["stone"], null, ["glass_window"], 1,
+  r("lens", { glass: 1, sand: 1 }, ["stone"], null, [], 1,
     "Through this drop of glass the ant is as big as my thumb. It has a face.",
     "Makes small things big.", "Clear rock crystal or glass was ground with wet sand until it curved smoothly and gathered the light.", "about 2,700 years ago");
   r("spectacles", { lens: 2, iron: 1 }, ["iron_tools"], null, [], 1,
     "My eyes are fine. It is my arms that got too short to read with.",
     "Gives the old their eyes back.", "Two polished lenses were set in frames of wood or bone and joined by a rivet that sat on the nose.", "about 730 years ago");
-  r("compass", { iron: 1, bark: 1 }, ["pot"], null, ["sailboat"], 1,
+  r("compass", { iron: 1, bark: 1 }, ["pot"], null, ["iron_tools"], 1,
     "My needle floats in the water bowl, and it always turns to the same wall. I moved the bowl. Same wall.",
     "Knows the way, even in fog.", "A needle rubbed on a natural magnet was floated in a bowl of water, where it turned to point north and south.", "about 1,000 years ago");
   r("gears", { iron: 1 }, ["iron_tools"], "forge", ["wheel"], 2,
@@ -387,7 +387,7 @@
   r("steam_engine", { iron: 5, copper: 3, coal: 3, gears: 2 }, ["iron_tools"], "forge", ["clock_tower", "barrel"], 1,
     "The lid of the kettle keeps lifting itself off. Something in there wants to work.",
     "Does the work of many hands, all day.", "Coal boiled water into steam, and its power moved a heavy beam that pumped water out of deep mines.", "1712, in England");
-  r("balloon", { cloth: 8, cord: 4, basket: 2, paper: 3 }, ["bone_needle"], "campfire", ["steam_engine"], 1,
+  r("balloon", { cloth: 8, cord: 4, basket: 2, paper: 3 }, ["bone_needle"], "campfire", [], 1,
     "My shirt was drying over the fire, and it filled up and tried to leave. I would like to go with it.",
     "Sees the whole land from above.", "The Montgolfier brothers filled a huge bag of cloth and paper with hot air from a fire, and it rose into the sky.", "1783, in France");
   r("microscope", { lens: 2, bronze: 1 }, ["iron_tools"], null, ["spectacles"], 1,
@@ -396,25 +396,25 @@
   r("steel", { iron: 2, coal: 1 }, ["bellows", "crucible"], "forge", ["steam_engine"], 2,
     "My axe bent again. Iron that sat in the wind of the bellows never does. Let the wind go through all of it.",
     "Makes metal tough enough for rails, engines and machines.", "Henry Bessemer blew air through melted iron in a deep vessel, and the blast burned out the carbon that made it brittle while keeping it hot.", "1856 for cheap steel, by hand long before");
-  r("steam_train", { steel: 6, wheel: 4, copper: 2, coal: 2 }, ["iron_tools"], null, ["steam_engine", "cart"], 1,
+  r("steam_train", { iron: 6, wheel: 4, copper: 2, coal: 2 }, ["iron_tools"], null, ["steam_engine", "cart"], 1,
     "The engine pumps all day and never tires, while my feet gave out before noon. It could pull itself, and me.",
     "Pulls whole crowds and heavy loads across the land.", "Copper tubes in the boiler made steam fast enough to drive the wooden wheels of the 1829 Rocket, and steel rails later replaced worn iron ones.", "1804, on an ironworks track in Wales");
-  r("wire", { copper: 1 }, ["iron_tools", "steel"], null, [], 3,
+  r("wire", { copper: 1 }, ["iron_tools"], null, ["steam_engine"], 3,
     "My wool cloak bit my finger with a little spark, and a copper rod passed it on. How far would copper take it?",
-    "Carries electricity from one place to another.", "A copper rod was gripped with tongs and pulled through smaller and smaller holes in a hard steel plate until it was long and thin.", "about 1,200 years ago, for drawn wire");
+    "Carries electricity from one place to another.", "A copper rod was gripped with tongs and pulled through smaller and smaller holes in a hard iron plate until it was long and thin.", "about 1,200 years ago, for drawn wire");
   r("battery", { copper: 1, tin_ore: 1, cloth: 1, ash: 1 }, ["pot"], null, ["wire"], 2,
     "The tin cup I mended with copper stings my tongue. Tin alone never did. Something wakes when the two meet.",
     "Holds a little electricity, ready whenever it is needed.", "Alessandro Volta stacked discs of copper or silver with discs of tin or zinc, and put cloth or card soaked in salt water or lye between them.", "1800");
   r("telegraph", { wire: 2, battery: 1, iron: 1 }, ["iron_tools"], null, ["writing"], 1,
     "It took me all day to carry one word over the hill. A click runs down this wire before I can blink.",
     "Sends words over the hills in the blink of an eye.", "Samuel Morse sent pulses from a battery down a wire to an iron magnet wound with more wire, which pushed a pencil onto a strip of paper.", "1837");
-  r("generator", { wire: 4, steel: 3, brick: 4, coal: 2 }, ["iron_tools"], null, ["steam_engine", "compass"], 1,
+  r("generator", { wire: 4, iron: 3, brick: 4, coal: 2 }, ["iron_tools"], null, ["steam_engine", "compass"], 1,
     "I slid a magnet through a coil of wire and the compass twitched. The steam engine could do that all day long.",
     "Turns steam into electricity for the whole village.", "Coal-fired steam engines spun coils of copper wire between strong magnets, and the moving magnetism pushed electricity out along the lines.", "1832, and 1882 for a city power house");
   r("light_bulb", { glass: 1, yarn: 1, wire: 1 }, ["iron_tools"], "forge", ["generator"], 1,
     "The thin wire shone bright enough to read by, then burned up. Fire needs air, so I will take the air away.",
     "Lights the night with no flame and no smoke.", "Edison and his team baked cotton thread into carbon, joined it to wires inside a blown glass bulb, pumped out the air and sealed the glass.", "1879");
-  r("camera", { lens: 1, plank: 1, tin_ore: 1, oil: 1 }, ["saw"], null, [], 1,
+  r("camera", { lens: 1, plank: 1, tin_ore: 1, resin: 1 }, ["saw"], null, [], 1,
     "A crack in the shutter paints the garden upside down on my wall. I wish I could make it stay.",
     "Keeps a face or a moment just as it was.", "The oldest surviving photo was a pewter plate coated with natural tar and left behind a lens in a wooden box until daylight had hardened it.", "about 1827");
   r("sewing_machine", { gears: 2, steel: 1, plank: 1 }, ["iron_tools"], null, ["bone_needle"], 1,
@@ -447,7 +447,7 @@
   r("car", { engine: 1, steel: 4, rubber: 2, leather: 1 }, ["iron_tools"], null, ["bicycle"], 1,
     "My legs burn on the bicycle before I am halfway up the hill. The engine never tires. Let it turn the wheels.",
     "Carries people and loads faster than any horse.", "A single cylinder engine was hung in a frame of bent and welded steel tube, on three wire spoked wheels with solid rubber tires, driven by a flat leather belt.", "1885, patented in January 1886");
-  r("road", { stone: 6, oil: 3, sand: 3 }, ["iron_tools", "cart"], null, ["stone_path", "car"], 1,
+  r("road", { stone: 6, oil: 3, sand: 3 }, ["iron_tools", "cart"], null, ["stone_path"], 1,
     "The cars pull the dust out from between the stones and leave ruts behind them. The road needs a binding.",
     "Smooth, dustless going for every wheel in the village.", "Broken stone was mixed hot with tar, or with the heavy residue of refined oil, spread over a firm bed with sand, and rolled flat with a heavy roller.", "1870 in sheet asphalt, 1902 in tarmac");
   r("airplane", { engine: 1, cloth: 4, plank: 5, wire: 2 }, ["saw", "sewing_machine"], null, ["bicycle"], 1,
@@ -486,7 +486,7 @@
   r("microchip", { sand: 2, gold: 1, transistor: 1 }, ["microscope", "camera"], null, ["printing_press"], 2,
     "Every joint in it is soldered by hand, and one loose wire stops the lot. What if the parts grew in one piece?",
     "A thousand parts in one piece, with no wires to solder.", "Transistor, resistor and capacitor were cut into one slice of semiconductor and joined by printed metal paths, patterned with a camera as printers etch a plate.", "September 12, 1958");
-  r("computer", { microchip: 2, plastic: 1, glass: 1 }, ["iron_tools"], null, ["television"], 1,
+  r("computer", { transistor: 2, wire: 1, plastic: 1, glass: 1 }, ["iron_tools"], null, ["television"], 1,
     "The same long sums every evening, and one slip spoils them all. A machine could do them and never tire.",
     "Works out in a blink what took a year by hand.", "The first working one was built from about 2,600 salvaged telephone relays and read its program off punched film; later ones fit on one board of chips.", "1941 for the first, 1975 for home ones");
   r("robot", { steel: 2, microchip: 1, engine: 1 }, ["computer"], null, ["plumbing"], 1,
@@ -498,7 +498,7 @@
   r("smartphone", { microchip: 1, battery: 1, glass: 1, plastic: 1 }, ["computer"], null, ["internet", "camera"], 1,
     "My pockets are full: the phone, the camera, the letters, the maps. One flat thing could be all of them.",
     "A phone, a camera and a library in one pocket.", "A pocket computer with a cellular radio was worked by touching its glass screen instead of pressing keys, and held a notebook, a fax and a pager in one case.", "1994");
-  r("rocket", { steel: 6, oil: 4, microchip: 2, plastic: 2 }, ["computer"], null, ["airplane", "star_tower"], 1,
+  r("rocket", { steel: 6, oil: 4, transistor: 2, plastic: 2 }, ["computer"], null, ["airplane", "star_tower"], 1,
     "A fire pushing out of the back pushes the rest of it forward. Pointed down, it might carry us past the stars.",
     "Carries people and instruments out past the sky.", "Gasoline and liquid oxygen were fed up thin pipes to a small burner mounted above the tanks, and the whole frame rose 41 feet in two and a half seconds.", "March 16, 1926");
   r("shield", { bark: 3, stick: 2, cord: 1 }, ["rock_knife"], null, [], 1,
