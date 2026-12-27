@@ -1,0 +1,37 @@
+# Ways that people really walk
+
+The player: "Could we also work a bit on path tracing. The NPCs seem to go pretty much directly to the area they want. It should be a bit sporadic. They might get lost too. It just feels too straightforward."
+
+Until now `G.path` (js/20-world.js) finds the shortest way there is, everybody takes the same one, and nobody ever looks left or right.
+
+## 1. Nobody walks along a ruler
+- The way still avoids water and rock and likes trails, but it bends: every person sees the land a little differently on every day. What a tile costs is changed by soft patches of noise (three to seven tiles across, from the person's id and the day, up to about a third dearer or cheaper on open ground, hardly at all on trails, never on bridges, fords and gates). Two people going to the same tree take different ways.
+- Between the tiles they do not go from middle to middle: a soft line, a step to the side, wider in the open, narrow on a path. Two who meet on a path make room.
+- Pace changes: slower uphill, with a load, in deep snow, when dawdling; faster when late, cold, hungry, or somebody waits for them. Children run ahead, stop, and run after.
+
+## 2. Things on the way
+Only when there is time for it: nobody hungry, cold, sick, in danger, at war, carrying much, or late in the evening.
+- They stop: to look (at a view, a flower, an animal, a new house), to shake a stone out of a shoe, to catch their breath, to listen. One to four seconds.
+- They leave the straight way for something that is close: a bush with berries, a flower for somebody, a friend who sits there, the new building. A few steps, and on.
+- They change their mind now and then: turn around because something was forgotten, stand in the middle of the meadow and cannot remember what they came for, pick a nearer tree.
+- Children take the long way on principle. The old take the flat one. The curious (`p.trait.curious`) stop more often, the careful (`careful`) stay on the trail.
+
+## 3. Getting lost
+- Everybody knows some of the land: where they have been often (trails, `map.wear`, around the houses, along the river) and where they have hardly been. Far from what they know, in the woods, in fog, a snowstorm or at night, they may lose their way. Rarely: in a town of twenty perhaps once in ten to twenty lived days, more often in the first year, in a new town, for guests and for children.
+- `p.lost` = {since, why: 'fog' | 'snow' | 'night' | 'woods' | 'far' | 'child', went: tiles, saw: something}: they believe they are right, walk the wrong way in a bow, begin to doubt, come past the same tree again, climb a hill to look, call.
+- They find back: a trail, the river (follow it down), smoke or lights of the town, the stars (more easily once star pictures, a compass or a map are known), a dog, or somebody who has gone out to look. When it gets dark and somebody is missing, one to three people go and search with torches, and call. It is a good moment when they are found.
+- It ends well: at the latest after a day and a half they are home, hungry and tired, never dead of it. What it brings: a story, sometimes a place nobody had seen, mushrooms, a quarrel ("Where were you"), for a child an evening on somebody's shoulders.
+- Explorers and traders on the planet (js/48-voyage.js) do not go in straight lines either: their way bends around what they cannot know, and once in a while they come out somewhere else and are days late.
+
+## Data and what others call
+`p.lost` as above (or absent); `G.wayFor(p, x, y, w, h, near)` -> the way as `G.path` gives it, bent for this person and day (js/40-mind.js `walk` calls it); `G.knowsWay(p, x, y)` 0..1; `G.sideways(p)` -> something to do on the way, or null; event `lost` {p, what: 'lost' | 'searched' | 'found', by}. Everything lives in js/47-ways.js (name it so that it loads before js/48-voyage.js), with small hooks elsewhere.
+
+## What one sees
+The bent line itself. A question mark, a hand above the eyes, somebody turning around. On the card: "Lost in the woods since this morning. Does not know it yet." A pin nobody needs. In the story: who was lost, who found them, where. Whispers (js/44-hints.js): "Find Rowan", "Take a walk", "Go the long way round".
+
+## What must hold
+- It costs little: measured over days lived one by one in a grown world, people walk at most 12 % more than before, and what gets done (food brought in, things made, buildings finished) is at most 4 % less. In years that fly by nothing of 2 and 3 happens and 1 costs nothing: births, food, inventions as before.
+- Nobody starves, freezes or drowns because of it; nobody stands around for more than a few seconds without a reason one can see; nobody is stuck. No two people in one spot for long.
+- Bands in a war, people in danger, those who carry somebody, and the last way home at night go straight.
+- At most 0.05 ms a tick more in a village of forty.
+- Trails still form where many walk.
