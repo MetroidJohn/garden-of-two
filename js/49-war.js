@@ -117,10 +117,16 @@
   function plural(id) { return MANY[id] || lower(G.nameOf(id, 2)); }
   function armed(t) { return G.knows(t, 'wooden_spear') || G.knows(t, 'stone_spear') || G.knows(t, 'bow'); }
 
+  /* A small world has room for one war at a time, and is quiet for some years after it. The more towns there are, the less all of them have to do with each other: with twenty two wars may go on at once, with forty four,
+     but nobody is in two of them. */
+  G.warRoom = function (a, b, years) {
+    var S = G.S, n = S.towns.length, l = wars(); if (l.length >= Math.max(1, Math.floor(n / 10))) return false; if (l.length && G.warFor && (G.warFor(a) || G.warFor(b))) return false;
+    return S.warEnd === undefined || G.since(S.warEnd) >= years * Math.min(1, 8 / n);
+  };
   /* Every day while two towns are not talking. True if it came to a war. */
   G.mayWar = function (tie) {
     var S = G.S, r = tie.row, a = G.town(tie.a), b = G.town(tie.b), t, o, v;
-    if (!r || !tie.closed || tie.war || S.noWar || !armed(a) && !armed(b) || G.cal() < (tie.asked || 0) || (S.warEnd !== undefined && G.since(S.warEnd) < 4) || wars().length) return false;
+    if (!r || !tie.closed || tie.war || S.noWar || !armed(a) && !armed(b) || G.cal() < (tie.asked || 0) || !G.warRoom(a, b, 4)) return false;
     if (S.league && S.league.towns.indexOf(a.id) >= 0 && S.league.towns.indexOf(b.id) >= 0) return false;
     if (!G.chance((0.1 + (r.heat - 74) / 160 + (r.deep || 0) * 0.08) * (G.knows(a, 'telephone') && G.knows(b, 'telephone') ? 0.4 : 1))) return false;
     t = K.kind(a) <= K.kind(b) ? a : b; if (G.chance(0.25)) t = t === a ? b : a; if (r.id === 'free') t = G.town(r.n.from);

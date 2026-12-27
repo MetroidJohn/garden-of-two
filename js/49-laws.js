@@ -352,7 +352,7 @@
     if (list.length < 3 || !list.some(function (t) { return G.eraOf(t).id >= 6 && G.knows(t, 'paper'); })) return;
     ok = list.filter(function (t) { return list.filter(function (o) { return o !== t && has(G.tie(t, o), 'trade') && !G.tie(t, o).row && G.tie(t, o).warmth > 60; }).length >= 2; });
     if (ok.length < 3 || (!now && !G.chance(0.05))) return;
-    heads = ok.map(headOf).filter(Boolean); name = 'the ' + G.pick(['League', 'Circle', 'Union', 'Table']) + ' of the ' + ['', '', '', 'Three', 'Four', 'Five', 'Six', 'Seven'][Math.min(7, ok.length)] + ' ' + G.pick(['Fires', 'Rivers', 'Harbors', 'Bells']);
+    heads = ok.map(headOf).filter(Boolean); name = G.naming.league(ok.length, ok.map(function (t) { return t.name; }), (G.rnd() + G.rnd()) % 1);
     S.league = { name: name, since: S.tick, towns: ok.map(function (t) { return t.id; }) };
     G.log('pact', G.list(ok.map(function (t) { return low(t.name); })).replace(/^./, function (c) { return c.toUpperCase(); }) + ' have become ' + name + '. ' + G.list(heads.slice(0, 3).map(function (p) { return p.name; })) + ' signed it with the same pen: what concerns all of them, all of them decide.', { who: heads.map(function (p) { return p.id; }), big: true });
     G.emit('pact', { league: S.league });

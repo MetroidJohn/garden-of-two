@@ -26,6 +26,17 @@ ship with tools and seed and found a town over there. Ships go back and forth wi
 - `G.sailPath(x0, y0, x1, y1)`: a course over water as [x, y, x, y, ...] with points up to about 60 tiles apart, never crossing land, or null. Up to 50 ms.
 - `G.goodPlace(x, y)`: the best place for a new village within about 45 tiles of a landfall: flat, near fresh water, with wood, rocks, flint, clay, reeds, tall grass, wild grain, berries and fishing within 20 tiles. Where something is missing it may add a few plants or rocks. Returns {x, y} for the camp with a clearing of 4 tiles around it.
 
+## What places are called (js/28-names.js)
+
+The person who asked for this game: "Can the names of the places really be random, i feel like i see the same names over and over again."
+
+- Every name of a place comes from `G.naming`: lands, the line, volcanoes, passes and tunnels, pits and wells, towns, countries, leagues. Nobody else keeps a list of names. It is put together from parts, in one of some twenty ways: what the place looks like, its color, a sound,
+  the weather, an animal, a number, whoever came there first, somebody's grandmother, what went wrong on the way, how many days it is from home, why they moved there, or a new word.
+- Every world has a sound of its own and habits of its own, both drawn from its seed. New words in one world are cousins, and a town may end like the one its people come from.
+- No name twice in one world, not even that of a place that is gone (`S.named` keeps those that stand in no list anymore), and hardly a word twice among the lands. Nothing from the real world, nothing rude, 24 letters at most, 18 for a town, "the" with a small t.
+- It takes one number of the world's own luck and works everything else out from that and the seed. So new names change nothing else about a world, and the number of calls of `G.rnd` around them has to stay as it is.
+- A new kind of place: a row in `K` (what one can call it, what fits only there, its colors, who lives there), a row in `W` (which ways fit it), and a line in tests/names-test.js, which reads forty names for every kind in sixty worlds.
+
 ## New inventions (js/10-catalog.js)
 
 harbor (place, era 4), ship (place, era 5), lighthouse (place, era 5).

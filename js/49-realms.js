@@ -116,29 +116,12 @@
   function flags() { G.S.towns.forEach(function (t) { if (!t.flag && knows(t, 'cloth') && pop(t) > 3) t.flag = flagFor(t, null, null); }); }
 
   /* ================================================================ what it is called
-     After its towns, the land, whoever began it, what they believe, how they decide, what they hold to be right, or the day itself. */
-  var STEM = { 'The Garden': 'Garden', Gullhaven: 'Gull', Saltmeadow: 'Salt', Longshore: 'Shore', 'Driftwood Bay': 'Driftwood', Seaholly: 'Holly', Foamlight: 'Foam', Hazelbank: 'Hazel', Owlwood: 'Owl', Mossgate: 'Moss', Oakhollow: 'Oak', Fernhill: 'Fern', Reedwater: 'Reed',
-    Otterbend: 'Otter', Willowford: 'Willow', Heronsmere: 'Heron', Stillwater: 'Water', Greenhollow: 'Hollow', Figgrove: 'Fig', Sunfall: 'Sun', Amberfield: 'Amber', 'Lizard Rock': 'Lizard', Highgrass: 'Grass', Larkfield: 'Lark', Windhollow: 'Wind', Farlight: 'Light', Goldmead: 'Gold',
-    Newhearth: 'Hearth', Stonyford: 'Stone', Clayhill: 'Clay', Graywall: 'Wall', Ramsden: 'Ram', Flintmoor: 'Flint' };
-  var NUMBER = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'], BESIDES = { sea: 'the Country by ', mountains: 'the Country under ', forest: 'the Edge of ', jungle: 'the Edge of ', plain: 'the Country beside ', steppe: 'the Country beside ', desert: 'the Country before ' };
-  var UNDER = { tree: 'the Land under the Tree', star: 'the Land under the Star', moon: 'the Land under the Moon', sun: 'the Land of the Morning', river: 'the Land along the River', flame: 'the Land around the Fire', hand: 'the Land of the Open Hands', dream: 'the Land of the Same Dream', grain: 'the Land of the Ripe Grain', bird: 'the Land of the Returning Birds' };
-  var BYRULE = { elders: 'the Country of Old Voices', circle: 'the Wide Circle', keepers: 'the Listening Country', crafts: 'the Country of Many Hands', council: 'the Square Table', votes: 'the Country of Pebbles' };
-  var BYIDEAL = { own: ['the Country of Good Fences', 'the Country of the Long Table'], open: ['the Open Country', 'the Country of Warm Kitchens'], new: ['the Country of Tomorrow', 'the Old Country'], peace: ['the Quiet Country', 'the Country of Strong Doors'], free: ['the Loose Lands', 'the Country of Straight Roads'],
-    earth: ['the Country of Tall Grass', 'the Country of Chimneys'], sky: ['the High Country', 'the Level Ground'] };
-  function stem(t) { return STEM[t.name] || t.name.replace(/^The /, ''); }
+     After its towns, the land, whoever began it, what they believe, how they decide, what they hold to be right, or with a word of its own: js/28-names.js. */
   function callIt(seat, others, how) {
-    var S = G.S, m = mind(seat), h = K.headOf(seat), i = G.spiritRanked(seat, 14)[0], l, out = [], n = others.length + 1, by, r, total = 0;
-    function add(w, name, sign) { if (!S.realms.some(function (q) { return q.name === name; }) && !S.towns.some(function (t) { return low(t.name) === name; })) { out.push([w, name, sign || null]); total += w; } }
-    add(2.4, 'the Land of ' + stem(seat) + ' and ' + stem(others[0])); add(1, 'the ' + stem(seat) + ' Lands');
-    add(how === 'treaty' ? 1.8 : 1, 'the ' + (NUMBER[n] || 'Many') + ' ' + G.pick(['Chimneys', 'Wells', 'Gates', 'Hearths', 'Kettles', 'Roofs']));
-    l = (S.lands || []).filter(function (q) { return BESIDES[q.kind] && G.P.dist(q.x, q.y, (seat.cx || 0) * G.P.CW + seat.camp.x, (seat.cy || 0) * G.P.CH + seat.camp.y) < 1300; }); if (l.length) { l = G.pick(l); add(2, BESIDES[l.kind] + low(l.name)); }
-    by = (seat.founders || []).map(G.person).filter(Boolean).slice(0, seat === S.towns[0] ? 2 : 1).map(function (p) { return p.name; }); if (by.length) add(how === 'grown' ? 1.8 : 0.5, 'the Children of ' + G.list(by));
-    if (h && K.ALONE[m.kind] && m.kind !== 'keepers') add(2.6, h.name + '\u2019s Country', 'rule_' + m.kind);
-    if (m.faith && others.some(function (t) { return mind(t).faith === m.faith; })) { add(2.4, 'the Country of ' + low(m.faith.name), m.faith.symbol); l = UNDER[String(m.faith.symbol).replace('sy_', '')]; if (l) add(1.8, l, m.faith.symbol); }
-    if (BYRULE[m.kind]) add(1.1, BYRULE[m.kind], 'rule_' + m.kind); if (i) add(1.3, BYIDEAL[i.k][i.dir > 0 ? 0 : 1], 'sd_' + i.k + (i.dir > 0 ? 1 : 2));
-    if (how === 'treaty') add(1.8, G.pick(['the Handshake', 'the Same Bread', 'the Joined Roads', 'the Second Table'])); if (how === 'won') { add(2.4, 'Greater ' + seat.name.replace(/^The /, '')); add(1.6, stem(seat) === 'Garden' ? 'the Garden and Beyond' : seat.name + ' and Beyond'); }
-    r = G.rnd() * total; for (i = 0; i < out.length - 1 && (r -= out[i][0]) > 0; ) i++;
-    return { name: out[i][1], sign: out[i][2] };
+    var S = G.S, m = mind(seat), h = K.headOf(seat), i = G.spiritRanked(seat, 14)[0], v = G.rnd(), l;
+    l = (S.lands || []).filter(function (q) { return /^(sea|mountains|forest|jungle|plain|steppe|desert)$/.test(q.kind) && G.P.dist(q.x, q.y, (seat.cx || 0) * G.P.CW + seat.camp.x, (seat.cy || 0) * G.P.CH + seat.camp.y) < 1300; }); l = l.length ? G.pick(l) : null; if (how === 'treaty') v += G.rnd(); v = (v + G.rnd()) % 1;
+    return G.naming.realm({ a: seat.name, b: others[0].name, n: others.length + 1, how: how, rule: m.kind, alone: !!K.ALONE[m.kind] && m.kind !== 'keepers', who: (seat.founders || []).map(G.person).filter(Boolean).slice(0, seat === S.towns[0] ? 2 : 1).map(function (p) { return p.name; }), h: h && h.name, near: l,
+      faith: m.faith && m.faith.symbol, creed: m.faith && low(m.faith.name), same: !!m.faith && others.some(function (t) { return mind(t).faith === m.faith; }), ideal: i && [i.k, i.dir > 0 ? 1 : 2] }, v);
   }
 
   /* ================================================================ how two towns go together
@@ -208,7 +191,7 @@
     i = S.towns.length > 6 && G.P ? G.inkFor((seat.cx || 0) * G.P.CW + seat.camp.x, (seat.cy || 0) * G.P.CH + seat.camp.y, seat.id + S.seed % 997, function (t) { return t === seat || others.indexOf(t) >= 0; }) : i % 10; while (S.towns.length <= 6 && used.indexOf(i) >= 0 && used.length < 10) i = (i + 1) % 10;
     r = { id: G.id(), name: c.name, seat: seat.id, towns: [], since: S.tick, how: how, color: i, flag: null, by: idOf(h), byName: h ? h.name : '', was: [], story: [] }; r.flag = flagFor(seat, r, c.sign); S.realms.push(r);
     [seat].concat(others).forEach(function (t) { var old = G.realmOf(t); if (old) out(old, t); r.towns.push(t.id); t.realm = r.id; t.belong = t === seat ? null : { since: S.tick, how: how, mood: how === 'won' ? 33 : how === 'treaty' ? 66 : 61, forced: [] }; t.apart = undefined; if (t.under && t.under.to === seat.id) t.under = null; });
-    if (S.realms.length > 24) { i = S.realms.filter(function (q) { return !live(q); })[0]; if (i) S.realms.splice(S.realms.indexOf(i), 1); }
+    if (S.realms.length > 24) { i = S.realms.filter(function (q) { return !live(q); })[0]; if (i) { G.naming.lost(i.name); S.realms.splice(S.realms.indexOf(i), 1); } }
     S.realmNext = G.inYears(G.range(2, 5)); return r;
   }
   var ENDED = {
@@ -476,13 +459,13 @@
 
   /* ================================================================ promises to stand together
      Smaller, sharper and shorter than the league (js/49-laws.js). Every side of it is a country, or a town of its own. */
-  var ROPES = ['Ropes', 'Lanterns', 'Umbrellas', 'Ladders', 'Doors', 'Buckets'], THINGS = ['the Umbrella', 'the Long Ladder', 'the Spare Key', 'Bread and Salt', 'the Good Fence', 'the Double Knot', 'the Shared Roof', 'the Long Bench'], SEASON = ['Spring', 'Summer', 'Autumn', 'Winter'];
+  var SEASON = ['Spring', 'Summer', 'Autumn', 'Winter'];
   function nameBloc(l, why, foe) {
-    var S = G.S, out = [], total = 0, i, r, x = K.headOf(l[0]), y = K.headOf(l[1]), f = why.k === 'faith' && G.byId(S.faiths, why.id);
+    var S = G.S, out = [], total = 0, i, r, v, x = K.headOf(l[0]), y = K.headOf(l[1]), f = why.k === 'faith' && G.byId(S.faiths, why.id);
     function add(w, name) { if (!S.blocs.some(function (b) { return b.name === name; })) { out.push([w, name]); total += w; } }
-    add(1.6, 'the Promise of ' + l[0].name.replace(/^The /, 'the ')); add(1.2, 'the ' + SEASON[seasonAt(l[0])] + ' Promise'); add(1.4, 'the ' + (NUMBER[l.length] || 'Many') + ' ' + G.pick(ROPES)); add(2, G.pick(THINGS)); if (x && y && x !== y) add(1.1, x.name + ' and ' + y.name + '\u2019s Handshake');
+    add(1.6, 'the Promise of ' + l[0].name.replace(/^The /, 'the ')); v = G.rnd(); add(1.2, 'the ' + SEASON[seasonAt(l[0])] + ' ' + ['Promise', 'Oath', 'Pledge', 'Word', 'Vow', 'Handshake'][Math.floor(v * 977) % 6]); add(1.4, G.naming.bloc('few', l.length, v)); add(2, G.naming.bloc('sign', l.length, G.rnd())); if (x && y && x !== y) add(1.1, x.name + ' and ' + y.name + '\u2019s Handshake');
     if (f) { add(2.4, 'the Friends of ' + low(f.name)); } if (why.k === 'ideal') add(2, 'the ' + { own: ['Careful Hands', 'Full Bowls'], open: ['Unlocked Doors', 'Drawn Curtains'], new: ['Rolled-up Sleeves', 'Grandmothers'], peace: ['Empty Hands', 'Folded Arms'], free: ['Loose Shoelaces', 'Straight Backs'], earth: ['Tall Trees\u2019 Neighbors', 'Good Nails'], sky: ['Raised Heads', 'Level Heads'] }[why.key][why.dir > 0 ? 0 : 1]);
-    if (foe) { add(1.8, 'Everybody but ' + low(foe.name)); add(1.4, 'the Careful Neighbors'); } if (why.k === 'war') add(2.2, 'the Friends of ' + low(l[0].name));
+    if (foe) { add(1.8, 'Everybody but ' + low(foe.name)); add(1.4, G.naming.bloc('close', l.length, v)); } if (why.k === 'war') add(2.2, 'the Friends of ' + low(l[0].name));
     if (why.names) why.names.forEach(function (n) { add(2.4, n); });
     r = G.rnd() * total; for (i = 0; i < out.length - 1 && (r -= out[i][0]) > 0; ) i++; return out[i][1];
   }

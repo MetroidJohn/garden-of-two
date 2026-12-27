@@ -440,7 +440,6 @@
 
   /* ================================================================ the line
      Nobody can see it. The first people who cross it give it a name, because at noon their shadows are gone. */
-  var CALL = ['the Short Noon', 'the Line Nobody Drew', 'the Belt', 'the Fold of the World', 'the Place Without Shadows', 'the Waist', 'the Middle of Everything', 'Straight Up'];
   var CROSS = ['The sun stood exactly above them. Nobody had a shadow, and {p} looked for {his} for a while. They call it {line}.', 'At noon {p} put a stick into the ground, and the stick had no shadow. They tried it with a second stick, to be fair to the first. They call the place {line}.',
     'Today {p} stepped on {his} own shadow, all of it, with both feet. The sun was straight above them. They have named it {line}, and nobody at home is going to believe it.', '{p} noticed it first. Yesterday the shadows still pointed one way at noon, today there were none, and nobody had seen them leave. They call it {line}.'];
   var AGAIN = ['Crossed {line} today, and looked at the ground at noon, although everybody had told {him} what {he} would see.', 'Went over {line}. It does not feel like anything. {he} jumped, to be on the safe side.', 'Crossed {line} and turned around twice at noon, looking for {his} shadow.'];
@@ -457,7 +456,7 @@
   function overhead(t, crew) {
     var S = G.S, up = crew.filter(function (p) { return G.age(p) >= 10; }), p = G.pick(up.length ? up : crew), f = p.sex === 'f', w = { p: p.name, he: f ? 'she' : 'he', his: f ? 'her' : 'his', him: f ? 'her' : 'him' }, land;
     if (!S.line) {
-      S.line = { name: G.pick(CALL), tick: S.tick, by: crew.map(function (q) { return q.name; }), x: Math.round(t.x), y: LINE }; w.line = S.line.name;
+      S.line = { name: G.naming.land('line', [p].concat(crew).map(function (q) { return q.name; }), G.rnd()).name, tick: S.tick, by: crew.map(function (q) { return q.name; }), x: Math.round(t.x), y: LINE }; w.line = S.line.name;
       G.log('sky', fill(G.pick(CROSS), w), { who: [p.id].concat(crew.filter(function (q) { return q !== p; }).map(function (q) { return q.id; })), what: 'line', big: true }); if (t.news) t.news.unshift('a place where nobody has a shadow');
       land = { id: G.id(), name: G.cap(S.line.name), x: S.line.x, y: LINE, tick: S.tick, by: S.line.by.slice(0, 3), kind: 'line' }; if (S.lands) S.lands.push(land); G.emit('discover', { land: land }); G.emit('line', { line: S.line, trip: t });
       crew.forEach(function (q) { if (G.wonder) G.wonder(q, 'stars', 14); });
@@ -492,5 +491,5 @@
     if (!S.skies) { S.skies = {}; if (S.tick > C.DAY * 12) for (k in FIRST) S.skies[k] = 1; }                      // people of sixty do not marvel at their first fog
     S.towns.forEach(skyOf);
   });
-  G._climate = { press: press, rank: rank, kindAt: kindAt, climate: climate, seasonIn: seasonIn, warmIn: warmIn, wetIn: wetIn, mixOf: mixOf, townKind: townKind };      // for tests
+  G._climate = { press: press, rank: rank, kindAt: kindAt, climate: climate, seasonIn: seasonIn, warmIn: warmIn, wetIn: wetIn, mixOf: mixOf, townKind: townKind, crossed: [CROSS, AGAIN] };      // for tests
 })();
