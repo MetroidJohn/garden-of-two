@@ -1,0 +1,34 @@
+/* The land of a village from above, with the ways of one lived day, before and after, side by side.
+   node tools/ways-sheet.js <js before> <js after> <new | world file> <out.png> [days to live first=0] [town number=0] [half width in tiles=46] [shake]
+   Every person has a color. White rings: somebody stood still there for a moment. Red: somebody lost, and where they went. tools/ways-run.js counts the same days. */
+'use strict';
+const path = require('path'), fs = require('fs'), zlib = require('zlib'), cp = require('child_process'), a = process.argv.slice(2);
+if (a[0] === '--walk') {                                  // one side of the picture: the land and the ways, as JSON
+  const [, J, from, first, no, , shake] = a; for (const f of fs.readdirSync(path.resolve(J)).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.resolve(J, f));
+  if (from === 'new') G.newWorld({ seed: (1 + (+shake || 0)) * 7919, her: 'Wren', him: 'Ash' }); else { const text = fs.readFileSync(path.resolve(from), 'utf8'), o = JSON.parse(text); G.unpack(typeof o === 'string' ? o : text); G.S.rng = (G.S.rng + (+shake || 0) * 7919) | 0; }
+  G.S.flow = 1; const S = G.S, DAY = G.C.DAY, n = S.tick + first * DAY; while (S.tick % DAY || S.tick < n) G.tick(); const t = S.towns[+no] || S.towns[0], ways = {}, end = S.tick + DAY, rest = []; while (S.tick < end) {
+    G.tick(); for (const p of S.people) { if (p.town !== t.id || p.at || p.pose === 'sleep' || p.in || G.age(p) < 3) continue; const w = ways[p.id] || (ways[p.id] = []), q = w[w.length - 1], l = p.lost && p.lost.why ? 1 : 0; if (!q || Math.abs(q[0] - p.x) + Math.abs(q[1] - p.y) > 0.05) w.push([+p.x.toFixed(2), +p.y.toFixed(2), l]); if (p.act && p.act.halt && p.act.halt.s === S.tick) rest.push([+p.x.toFixed(1), +p.y.toFixed(1)]); }
+  }
+  G.enterTown(t); const m = t.map || S.map; process.stdout.write(JSON.stringify({ w: m.w, h: m.h, t: Array.from(m.t), wear: Array.from(m.wear), camp: t.camp, builds: S.builds.filter(b => b.town === undefined || b.town === t.id).map(b => [b.x, b.y, b.w || 1, b.h || 1, b.k === 'field' ? 1 : 0]), nodes: S.nodes.filter(q => !q.cut).map(q => [q.x, q.y, G.NODE[q.k].solid ? 1 : 0]), ways: Object.values(ways), rest, name: t.name }), () => process.exit(0));          // not before all of it is in the pipe
+} else draw();
+function draw() {
+const [J0, J1, from, out, first, no, half, shake] = a, Z = 9, R = +(half || 46), D = Math.round(R * 0.72), walk = J => JSON.parse(cp.execFileSync(process.execPath, [__filename, '--walk', J, from, first || 0, no || 0, 0, shake || 0], { maxBuffer: 1 << 28 }).toString());
+const sides = [walk(J0), walk(J1)], PW = R * 2 * Z, W = PW * 2 + 12, H = D * 2 * Z + 26, px = Buffer.alloc(W * H * 3, 24);
+const LAND = [[126, 166, 92], [142, 178, 96], [88, 130, 78], [212, 192, 138], [168, 160, 146], [120, 176, 206], [78, 132, 178], [120, 110, 108], [84, 120, 70], [140, 180, 104], [226, 234, 240], [190, 178, 120], [70, 122, 74], [60, 104, 156]];
+const dot = (x, y, c, k) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 3; for (let j = 0; j < 3; j++) px[i + j] = Math.round(px[i + j] * (1 - k) + c[j] * k); };
+const FONT = { B: '110101110101110', E: '111100110100111', F: '111100110100100', O: '111101101101111', R: '110101110101101', A: '010101111101101', T: '111010010010010', ' ': '000000000000000' }, word = (s, x, y) => [...s].forEach((ch, n) => [...(FONT[ch] || FONT[' '])].forEach((b, i) => { if (b === '1') for (let u = 0; u < 9; u++) dot(x + n * 14 + (i % 3) * 3 + u % 3, y + Math.floor(i / 3) * 3 + Math.floor(u / 3), [240, 236, 220], 1); }));
+const hue = n => { const h = (n * 0.61803) % 1 * 6, f = h - Math.floor(h), v = [[1, f, 0], [1 - f, 1, 0], [0, 1, f], [0, 1 - f, 1], [f, 0, 1], [1, 0, 1 - f]][Math.floor(h)]; return v.map(q => 60 + q * 190); };
+sides.forEach((s, n) => {
+  const X0 = n * (PW + 12), ox = Math.max(0, Math.min(s.w - 2 * R, s.camp.x - R)), oy = Math.max(0, Math.min(s.h - 2 * D, s.camp.y - D)), inside = (x, y) => x >= X0 && x < X0 + PW && y >= 26, P = (x, y) => [X0 + (x - ox) * Z, 26 + (y - oy) * Z];
+  for (let y = 0; y < 2 * D; y++) for (let x = 0; x < 2 * R; x++) { const k = (y + oy) * s.w + x + ox; if (x + ox >= s.w || y + oy >= s.h) continue; const w = s.wear[k], c = w >= 254 ? [176, 172, 166] : w >= 90 ? [186, 158, 112] : LAND[s.t[k]] || [90, 90, 90]; for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) dot(X0 + x * Z + i, 26 + y * Z + j, c, 1); }
+  for (const [x, y, solid] of s.nodes) { const [u, v] = P(x + 0.5, y + 0.5); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i * i + j * j < (solid ? 10 : 4) && inside(u + i, v + j)) dot(u + i, v + j, solid ? [52, 88, 50] : [196, 120, 150], 0.9); }
+  for (const [x, y, w, h, field] of s.builds) { const [u, v] = P(x, y); for (let j = 1; j < h * Z - 1; j++) for (let i = 1; i < w * Z - 1; i++) if (inside(u + i, v + j)) dot(u + i, v + j, field ? [160, 140, 70] : [96, 62, 48], field ? 0.6 : 1); }
+  s.ways.forEach((w, id) => { const c = hue(id + 1); for (let i = 1; i < w.length; i++) { const [x0, y0] = P(w[i - 1][0], w[i - 1][1]), [x1, y1] = P(w[i][0], w[i][1]), d = Math.hypot(x1 - x0, y1 - y0); if (d > 40) continue; for (let k = 0; k <= d; k++) { const x = x0 + (x1 - x0) * k / (d || 1), y = y0 + (y1 - y0) * k / (d || 1); if (!inside(x, y)) continue; const e = w[i][2] ? [255, 30, 30] : c; dot(x, y, e, 0.8); dot(x + 1, y, e, 0.5); if (w[i][2]) { dot(x, y + 1, e, 0.9); dot(x + 1, y + 1, e, 0.9); } } } });
+  for (const [x, y] of s.rest) { const [u, v] = P(x, y); for (let k = 0; k < 24; k++) { const g = u + Math.cos(k / 24 * 6.283) * 4.5, h = v + Math.sin(k / 24 * 6.283) * 4.5; if (inside(g, h)) dot(g, h, [255, 255, 255], 1); } }
+  word(n ? 'AFTER' : 'BEFORE', X0 + 8, 6);
+});
+const T = new Int32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; }), crc = b => { let c = -1; for (const v of b) c = T[(c ^ v) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+const chunk = (k, d) => { const b = Buffer.concat([Buffer.from(k), d]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length, 0); b.copy(o, 4); o.writeUInt32BE(crc(b), b.length + 4); return o; }, head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 2;
+const raw = Buffer.alloc((W * 3 + 1) * H); for (let y = 0; y < H; y++) px.copy(raw, y * (W * 3 + 1) + 1, y * W * 3, (y + 1) * W * 3);
+fs.writeFileSync(out, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])); console.log(out, W + ' x ' + H, sides.map(s => s.ways.length + ' people, ' + s.ways.reduce((n, w) => n + w.length, 0) + ' points, ' + s.rest.length + ' stops').join('; '));
+}

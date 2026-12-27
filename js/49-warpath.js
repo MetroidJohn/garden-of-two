@@ -38,7 +38,7 @@
      Asked when a band has been called: true if they are going to see to their weapons themselves. */
   G.muster = function (t, home) {
     if (!slow()) return false;
-    t.off = 0; t.call = {}; crewOf(t).forEach(function (p, i) { t.call[p.id] = G.S.tick + 2 + i * 5 + G.int(0, 9); });
+    t.off = 0; t.call = {}; crewOf(t).forEach(function (p, i) { t.call[p.id] = G.soon(2 + i * 5 + G.int(0, 9)); });
     G.emit('war', { trip: t, tie: G.tie(home, G.town(t.to)), what: 'muster', friend: !!t.word.side || t.word.k === 'guard' }); return true;
   };
   var ARMS = ['musket', 'sword', 'bow', 'stone_spear', 'wooden_spear'], TOOLS = ['stone_axe', 'copper_axe', 'bronze_tools', 'iron_tools', 'hand_axe', 'hammer', 'sickle', 'hoe', 'stone_pick', 'digging_stick'];
@@ -54,7 +54,7 @@
   function rack(p) {
     var a = p.armed, g = p.gear; if (p.carry) { if (p.carry.id && !p.carry.parts) G.addStock(p.carry.id, p.carry.n); p.carry = null; }
     if (g && G.putGear) { if (a && g.hand === a.w || g.hand && ARMS.indexOf(g.hand) >= 0) G.putGear(p, 'hand'); if (p.gear && p.gear.back === 'shield') G.putGear(p, 'back'); }
-    delete p.armed; delete p.took; p.tool = null;
+    p.armed = undefined; p.took = undefined; p.tool = null;
   }
   /* What somebody does with it when all is over. A stick is simply put down. */
   function back(p, town, id) {
@@ -91,7 +91,7 @@
         late = S.tick - t.since > 300; if (late && crew.filter(function (p) { return p.armed; }).length < 2) late = S.tick - t.since > 460;
         if (crew.every(function (p) { return p.armed && dist(p, pile(home)) < 12; }) || late) { t.off = S.tick; t.looked = []; crew.forEach(function (p) { if (p.act && p.act.type === 'leave') { G.release(p); p.pose = 'stand'; } }); }
       } else {
-        if (S.tick % 4 === 0) lookAfter(t, home, crew);
+        if (G.beat() % 4 === 0) lookAfter(t, home, crew);
         if (S.tick - t.off > 460 && !together(t)) crew.forEach(function (p) { if (p.at !== t.id && (dist(p, t.exit) >= 5 || crewOf(t).length < 2)) stays(t, p); });          // the others are not going to wait any longer, and nobody goes alone
       }
     });
@@ -120,12 +120,12 @@
   /* js/48-voyage.js lets somebody into a town: true if only the first one of them steps over the edge now. */
   G.inARow = function (t, crew) {
     if (t.why !== 'war' || !slow() || crew.length < 2) return false;
-    t.tail = crew.slice(1).map(function (p) { return p.id; }); t.tailAt = G.S.tick + STEP; return true;
+    t.tail = crew.slice(1).map(function (p) { return p.id; }); t.tailAt = G.soon(STEP); return true;
   };
   function tailIn(t, all) {
     var p, m;
     while (t.tail && (all || G.S.tick >= t.tailAt)) {
-      p = person(t.tail.shift()); if (!t.tail.length) { delete t.tail; delete t.tailAt; } else t.tailAt = G.S.tick + STEP + G.int(-1, 2);
+      p = person(t.tail.shift()); if (!t.tail.length) { delete t.tail; delete t.tailAt; } else t.tailAt = G.soon(STEP + G.int(-1, 2));
       if (!p || p.at !== t.id) continue; G.setFoot(t, p, 0); if (t.climb && t.st === 'stay') inTown(G.town(t.to), function () { G.fx('puff', p.x, p.y); });
       m = !t.inn && !t.fight && t.word && t.word.k === 'guard' && G.fightIn(G.town(t.to)); if (m && m.fight && m.fight.seen !== 0 && !m.fight.over && G.friendsGuard) G.friendsGuard(m, m.fight);      // in the middle of it
     }
@@ -155,8 +155,8 @@
       list = K.war.called(t, town, n); if (!who) who = list[0] || all.filter(function (p) { return G.age(p) > 8 && !below(p); })[0] || null;
       f.seen = S.tick; f.by = who ? who.id : null; f.d = list.map(function (p) { return p.id; }); list.forEach(function (p) { f.hp[p.id] = K.war.hearty(town, p); });
       o = { p: who ? who.name : 'Somebody', a: low(home), b: low(town), who: K.war.namesOf(crewOf(t)), arms: K.war.plural((crew[0] && crew[0].armed || { w: 'stick' }).w) };
-      if (who && !who.in) { who.say = { icon: 'ui_war', until: S.tick + 75, kind: 'say', text: f.below ? 'The ground is moving. There is somebody down there.' : fill(G.pick(CALLS), o) }; if (crew[0]) face(who, crew[0]); }
-      all.forEach(function (p) { if (G.age(p) < 2) return; f.told[p.id] = S.tick + (p === who ? 14 : Math.round(8 + Math.min(46, who ? apart(p, who) * 0.55 : 20) + (p.in ? 7 : 0) + (p.pose === 'sleep' ? 12 : 0) + p.id % 7)); });
+      if (who && !who.in) { who.say = { icon: 'ui_war', until: G.soon(75), kind: 'say', text: f.below ? 'The ground is moving. There is somebody down there.' : fill(G.pick(CALLS), o) }; if (crew[0]) face(who, crew[0]); }
+      all.forEach(function (p) { if (G.age(p) < 2) return; f.told[p.id] = G.soon(p === who ? 14 : Math.round(8 + Math.min(46, who ? apart(p, who) * 0.55 : 20) + (p.in ? 7 : 0) + (p.pose === 'sleep' ? 12 : 0) + p.id % 7)); });
     });
     if (!f.below) G.log('war', G.cap(fill(G.pick(how === 'tower' ? TOWERS : how === 'close' ? CLOSE : SAW), o)), { who: (who ? [who.id] : []).concat(t.crew) });
     G.emit('war', { tie: G.tie(home, town), trip: t, what: 'seen', by: who, met: met });
@@ -173,7 +173,7 @@
     var S = G.S, f = t.fight, town = G.town(t.to), foes = f.a.map(person).filter(function (p) { return p && !p.at && p.town === town.id && f.hp[p.id] > 0; }), k, eye = null, far, ready, near, i, j, q, c = town.camp;
     if (!foes.length && !outside(t)) { begin(t); return; }
     inTown(town, function () {
-      if (!f.seen && S.tick % 2 === 0 && foes.length) {
+      if (!f.seen && G.beat() % 2 === 0 && foes.length) {
         far = f.tower ? 70 : f.watch ? 26 : 15;
         own(town).some(function (p) { if (p.in || p.pose === 'sleep' || G.age(p) < 5 || !foes.some(function (q) { return apart(p, q) < far; })) return false; eye = p; return true; });
         if (eye) callOut(t, eye, f.tower && !foes.some(function (q) { return apart(eye, q) < 20; }) ? 'tower' : 'seen');
@@ -184,7 +184,7 @@
     if (S.noWar) return;
     ready = !outside(t) && foes.every(function (p) { return dist(p, f.meet) < 6; });
     for (i = 0; !near && i < foes.length; i++) for (j = 0; j < f.d.length; j++) { q = person(f.d[j]); if (q && q.armed && f.told[q.id] === undefined && G.dist(q.x, q.y, foes[i].x, foes[i].y) < 7) { near = true; break; } }
-    if (f.seen && !outside(t) && ((ready && S.tick - f.seen > 12) || near) || S.tick - f.since > 520) begin(t);
+    if (f.seen && !outside(t) && ((ready && G.stepsSince(f.seen) > 12) || near) || S.tick - f.since > 520) begin(t);
   }
   /* The first blow is about to fall. The rest is told in js/49-war.js. */
   function begin(t) {
@@ -223,7 +223,7 @@
   /* js/49-war.js: a fight is over. Whoever has a weapon out of the stores of this town brings it back there. */
   G.keepsArms = function (t, p) { return slow() && !p.at && !!p.armed && t.why === 'war'; };
   /* The wounded go to bed with it. What they hold comes back to the stores when they are up again. */
-  function asleep(f) { var i, p; for (i = 0; i < f.d.length; i++) if (f.hp[f.d[i]] === 0 && (p = person(f.d[i])) && p.armed && !p.guest && (p.in || p.pose === 'sleep' || (f.over && G.S.tick - f.over > 160))) delete p.armed; }
+  function asleep(f) { var i, p; for (i = 0; i < f.d.length; i++) if (f.hp[f.d[i]] === 0 && (p = person(f.d[i])) && p.armed && !p.guest && (p.in || p.pose === 'sleep' || (f.over && G.stepsSince(f.over) > 160))) p.armed = undefined; }
   /* Nobody stands inside somebody else: whoever is too close to one of their own takes half a step to the side. */
   function elbow(p, ids) {
     var i, q, dx, dy, d, x, y; for (i = 0; i < ids.length; i++) {
@@ -268,7 +268,7 @@
     if (t.st === 'pack') { if (t.go && t.go < t.since2) delete t.go; if (S.tick - t.since2 > 900) crewOf(t).forEach(function (p) { if (p.leaving === t.id) G.depart(p); }); return true; }
     if (t.st !== 'stay') return false;
     if (f && f.step) { coming(t); return true; }
-    if (f && f.over) { if (!f.out) { f.out = 1; t.until = S.tick + 900; } if (S.tick < t.until && !t.tail && S.tick - f.over > 30 && together(t)) t.until = S.tick; }
+    if (f && f.over) { if (!f.out) { f.out = 1; t.until = S.tick + 900; } if (S.tick < t.until && !t.tail && G.stepsSince(f.over) > 30 && together(t)) t.until = S.tick; }
     else if (t.word && t.word.side && t.word.k !== 'guard' && t.stood) { m = G.trip(t.word.with); if (!t.out) { t.out = 1; t.until = S.tick + 900; } if (S.tick < t.until && together(t) && !(m && m.fight && !m.fight.over)) t.until = S.tick; }
     return false;
   };

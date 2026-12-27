@@ -318,7 +318,7 @@
 
   /* ================================================================ pins
      A pin for every village, and a smaller one for everybody who is on a journey. */
-  var plates = new Map(), pins = [], PIN = ['..kkkkk..', '.krrrrsk.', 'krrkkkrsk', 'krkwwwkrk', 'krkwwwkrk', 'kqrkkkrrk', '.kqrrrrk.', '..kqrrk..', '...kqk...', '...kqk...', '....k....'], pinPic = null, pinTeal = null;
+  var plates = new Map(), pins = [], PIN = ['..kkkkk..', '.krrrrsk.', 'krrkkkrsk', 'krkwwwkrk', 'krkwwwkrk', 'kqrkkkrrk', '.kqrrrrk.', '..kqrrk..', '...kqk...', '...kqk...', '....k....'], pinPic = null, pinTeal = null, pinGray = null;
   function plate(text, soft) {
     var key = text + (soft ? 1 : 0) + dpr, c = plates.get(key), g, w, h = Math.round(24 * dpr);
     if (c) return c;
@@ -329,12 +329,18 @@
     g.font = '400 ' + Math.round(15 * dpr) + 'px "Pixelify Sans", ui-monospace, monospace'; g.textBaseline = 'middle'; g.fillStyle = '#fdf8e8'; g.fillText(text, Math.round(8 * dpr), h / 2 + Math.round(0.5 * dpr));
     plates.set(key, c); return c;
   }
+  /* With many towns not every one of them can have its name on the map: the largest, the seats of countries, those at war and the one in view come first. The farther away one is, the fewer names there are,
+     and whoever points at a pin reads the rest. */
+  var few = 9;
   function listPins() {
-    var S = G.S, list = [];
+    var S = G.S, list = [], heads = {}, many = (S.towns || []).length > few, seats = {}, wars = {}, far = eye.s > 2.4, k, sizes, least; S.people.forEach(function (p) { var q = p.guest && G.trip ? G.trip(p.guest) : null, id = q ? q.home : p.town; heads[id] = (heads[id] || 0) + 1; });
+    (S.realms || []).forEach(function (r) { if (r.ended === undefined) seats[r.seat] = 1; }); for (k in S.ties || {}) if (S.ties[k].war) wars[S.ties[k].a] = wars[S.ties[k].b] = 1;
     (S.towns || []).forEach(function (t) {
-      var o = P.originOf(t.id), n = G.peopleOf(t).length;
-      list.push({ x: o.x + t.camp.x + 0.5, y: o.y + t.camp.y + 0.5, name: t.name + ', ' + (n === 1 ? '1 person' : n + ' people'), town: t.id, war: !!G.warOf(t) });
+      var n = heads[t.id] || 0, v = n + (t.id === G.focus ? 1000 : 0) + (wars[t.id] ? 60 : 0) + (seats[t.id] ? 14 : 0);
+      list.push({ x: P.wrap((t.cx || 0) * P.CW + t.camp.x + 0.5), y: (t.cy || 0) * P.CH + t.camp.y + 0.5, name: many && far ? t.name : t.name + ', ' + (n === 1 ? '1 person' : n + ' people'), full: t.name + ', ' + (n === 1 ? '1 person' : n + ' people'), town: t.id, war: !!wars[t.id], v: v });
     });
+    if (many && far) { sizes = list.map(function (p) { return p.v; }).sort(function (a, b) { return b - a; }); least = sizes[Math.min(sizes.length, eye.s > 9 ? 8 : eye.s > 4.9 ? 14 : 26) - 1]; list.forEach(function (p) { p.quiet = p.v < least; }); }
+    if (eye.s < 3 || over < 0) (S.ruins || []).forEach(function (r) { if (eye.s < 5) list.push({ x: P.wrap(r.cx * P.CW + r.x + 0.5), y: r.cy * P.CH + r.y + 0.5, name: r.name + ', empty since year ' + G.dateAt(G.cal(r.until)).year, small: true, ruin: r.id }); });
     (S.trips || []).forEach(function (t) {
       var war = t.why === 'war', there = t.st === 'stay' && t.to; if (t.st === 'gather' || t.st === 'pack' || (there && !war)) return;
       list.push({ x: t.x, y: t.y, name: war ? bandName(t) : t.title || 'Travelers', small: true, trip: t.id, sail: t.sea, war: war, band: war ? t : null, there: there });
@@ -379,9 +385,15 @@
     var a = toScreen(q.ends[0][0] + 0.5, q.ends[0][1] + 0.5), b = toScreen(q.ends[1][0] + 0.5, q.ends[1][1] + 0.5), n, i, w; if (!a.seen || !b.seen || q.left && !q.done) return; w = Math.max(1.5, Math.min(4, 1.2 / eye.s)); n = Math.max(1, Math.round(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) / w));
     for (i = 0; i <= n; i++) box(a.x + (b.x - a.x) * i / n - w / 2 - 1, a.y + (b.y - a.y) * i / n - w / 2 - 1, w + 2, w + 2, G.PAL.K); for (i = 0; i <= n; i++) if (q.k === 'pass' || i % 3 < 2) box(a.x + (b.x - a.x) * i / n - w / 2, a.y + (b.y - a.y) * i / n - w / 2, w, w, q.shut || !q.done ? G.PAL[3] : G.PAL.x);
   }
+  /* What lies on top of the map: the clock, the keys, the list of lands. A name behind them is no use to anybody. */
+  var zones = [], zonesAt = -1e9;
+  function behind() {
+    if (typeof document === 'undefined' || clock - zonesAt < 500 && clock >= zonesAt) return zones; zonesAt = clock; zones = [];
+    document.querySelectorAll('#ui .hud > *, #ui .lands-legend, #ui .tabs, #ui .hud .plate').forEach(function (n) { var r = n.getBoundingClientRect(); if (r.width > 8 && r.height > 8 && r.width * r.height < W * H * 0.2 && getComputedStyle(n).visibility !== 'hidden' && !n.classList.contains('notes')) zones.push({ x: r.left, y: r.top, w: r.width, h: r.height }); }); return zones;
+  }
   function drawPins() {
     var u = 2, bob, i, p, q, c, w, h, hot, named = [];
-    if (!pinPic) { pinPic = G.Px.rows(PIN).canvas(); pinTeal = G.Px.rows(PIN.map(function (r) { return r.replace(/r/g, 'F').replace(/q/g, 'D').replace(/s/g, 'H'); })).canvas(); }
+    if (!pinPic) { pinGray = G.Px.rows(PIN.map(function (r) { return r.replace(/r/g, '3').replace(/q/g, '4').replace(/s/g, '2'); })).canvas(); pinPic = G.Px.rows(PIN).canvas(); pinTeal = G.Px.rows(PIN.map(function (r) { return r.replace(/r/g, 'F').replace(/q/g, 'D').replace(/s/g, 'H'); })).canvas(); }
     pins = listPins();
     if (curl() > 0.5) pins = gather(pins); else (G.S.passes || []).forEach(drawPass);
     if (curl() <= 0.5) pins.forEach(function (p) { if (p.band && p.band.st !== 'stay') drawMarch(p.band); });
@@ -389,25 +401,25 @@
       p = pins[i]; q = toScreen(p.x, p.y); if (p.there) { q.x -= 30; q.y += 5; }                // beside the town, not on top of it
       p.sx = q.x; p.sy = q.y; p.seen = q.seen && q.x > -30 && q.y > -30 && q.x < W + 30 && q.y < H + 40;
       if (!p.seen) continue;
-      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small && !p.band ? 1.5 : 3); u = p.band ? 2 : p.small ? 1.5 : hot ? 2.5 : 2; w = 9 * u; h = 11 * u; c = p.band ? bandPin(p.band) : p.small ? pinTeal : pinPic;
+      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small && !p.band ? 1.5 : 3); u = p.band ? 2 : p.small ? 1.5 : hot ? 2.5 : p.quiet ? 1.25 : 2; if (p.quiet || p.ruin) bob = 0; w = 9 * u; h = 11 * u; c = p.band ? bandPin(p.band) : p.ruin ? pinGray : p.small ? pinTeal : pinPic; if (hot && p.full) p.name = p.full;
       box(q.x - 4, q.y - 1, 8, 2, 'rgba(12,8,30,0.45)');
       cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
       if (p.trip && G.riderPic && (c = G.riderPic(p.trip, clock))) { w = c.width * 1.5; h = c.height * 1.5; cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - 2) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // they ride: js/79-herds-view.js
       if (p.town !== undefined && G.flagPicOf && (c = G.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
       if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x - 19) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
       if (p.war) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? 5 : 7)) * dpr), Math.round((q.y - (p.small ? 32 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
-      if (((F.names !== false && (!p.small || p.band || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
+      if (((F.names !== false && !p.quiet && (!p.small || p.band || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
     }
     writeNames(named);
   }
   /* The names of the pins. Two that would lie on each other step apart: below the pin, above it, or a line farther off. Near the edge a name moves in until all of it can be read, and a name is as good to click as its pin. */
   function writeNames(list) {
-    var taken = pins.filter(function (p) { return p.seen; }).map(function (p) { return { x: p.sx - 9, y: p.sy - 22, w: 18, h: 22, p: p }; }), right = Math.min(W, midX * 2);
-    list.sort(function (a, b) { return (a.small ? 1 : 0) - (b.small ? 1 : 0); }).forEach(function (p) {
+    var many = pins.length > few, taken = pins.filter(function (p) { return p.seen; }).map(function (p) { return p.quiet ? { x: p.sx - 6, y: p.sy - 14, w: 12, h: 14, p: p } : { x: p.sx - 9, y: p.sy - 22, w: 18, h: 22, p: p }; }), right = Math.min(W, midX * 2); if (many) taken = taken.concat(behind());
+    list.sort(function (a, b) { return (pins[over] === b ? 1 : 0) - (pins[over] === a ? 1 : 0) || (a.small ? 1 : 0) - (b.small ? 1 : 0) || (b.v || 0) - (a.v || 0); }).forEach(function (p) {
       var c = plate(p.name, p.small), w = c.width / dpr, h = c.height / dpr, x = p.sx - w / 2, at = [5, -h - 32, h + 8, -h * 2 - 35, h * 2 + 11], i, y;
       if (p.sx < right) x = Math.max(6, Math.min(right - w - 6, x));
       for (i = 0; i < at.length; i++) { y = p.sy + at[i]; if (y > 4 && y + h < H - 4 && !taken.some(function (q) { return q.p !== p && x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h; })) break; }
-      if (i === at.length) y = p.sy + 5;
+      if (i === at.length) { if (many && pins[over] !== p && !p.band && p.town !== G.focus) return; y = p.sy + 5; }          // no room for it: it is there as soon as somebody points at it
       p.tag = { x: x, y: y, w: w, h: h, p: p }; taken.push(p.tag); cx.drawImage(c, Math.round(x * dpr), Math.round(y * dpr));
     });
   }
@@ -424,7 +436,7 @@
   /* How far a day's walk goes, or how long the way around is. */
   function drawScale() {
     var days = 1, w, x, y, c, text;
-    if (curl() > 0.5) { c = plate('365 days on foot, once around', true); cx.drawImage(c, Math.round(midX * dpr - c.width / 2), Math.round(Math.min(H - 34, midY + radius() + 22) * dpr)); return; }
+    if (curl() > 0.5) { c = plate(Math.round(P.W / P.STEP) + ' days on foot, once around', true); cx.drawImage(c, Math.round(midX * dpr - c.width / 2), Math.round(Math.min(H - 34, midY + radius() + 22) * dpr)); return; }
     if (P.STEP / eye.s > 170) days = P.STEP / eye.s > 400 ? 0.1 : 0.2;                                 // somebody walks about ten hours a day
     while (P.STEP * days / eye.s < 45 && days < 400) days *= days === 1 ? 5 : 2;
     w = P.STEP * days / eye.s; text = days === 0.1 ? 'One hour on foot' : days < 1 ? Math.round(days * 10) + ' hours on foot' : days === 1 ? 'One day on foot' : days + ' days on foot'; x = midX - w / 2; y = H - 26;
@@ -514,7 +526,7 @@
     hand.down = false; if (performance.now() - hand.at > 60) spin.x = spin.y = 0;
     if (hand.moved) return;
     var i = hit(x, y); spin.x = spin.y = 0;
-    if (i >= 0) { if (pins[i].trip && G.view.follow) G.view.follow(pins[i].trip); else F.land(pins[i].x, pins[i].y, { home: true, town: pins[i].town }); return; }
+    if (i >= 0) { if (pins[i].ruin && G.ui && G.ui.ruin) G.ui.ruin(pins[i].ruin); else if (pins[i].trip && G.view.follow) G.view.follow(pins[i].trip); else F.land(pins[i].x, pins[i].y, { home: true, town: pins[i].town }); return; }
     if (arguments[2] || (F.pick && F.pick(x, y))) return;                    // two fingers have come down, or somebody has clicked on a land
     if (placeAt(x, y)) F.zoomBy(1, x, y);
   };

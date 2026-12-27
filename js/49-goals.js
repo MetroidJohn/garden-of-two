@@ -47,7 +47,7 @@
 
   /* How much one hour for it counts. Weighed for a year of which eight days are lived, when somebody has about ten such hours in seven years. When every day is
      lived there are many more of them, and each counts for less; for small things, which are for children, it does not count for quite so little. */
-  function often() { return 0.22 + 0.14 * (1 - Math.min(1, G.share() * 3)); }
+  function often() { return G.steps() > 1 ? 0.9 : 0.22 + 0.14 * (1 - Math.min(1, G.share() * 3)); }          // on a long day there is an hour for it nearly every day
   function hour(small) { return Math.min(1, Math.pow(G.share(), small ? 0.5 : 1) * 0.17 / often()); }
 
   /* ---- places and things to do ---- */
@@ -250,7 +250,9 @@
   /* ---------------------------------------------------------------- places */
   /* Where people of this town could stand at the sea, if it is not too far to walk in a day. */
   function coast(p) { var c = G.coast(); return c && G.dist(c.x, c.y, camp().x, camp().y) < 95 ? c : null; }
-  function seaKnown() { var S = G.S; return S.lands.some(function (l) { return l.kind === 'sea'; }) || S.towns.some(function (t) { return inTown(t, function () { return !!G.coast(); }); }); }
+  var seaAt = null, seaSaid = false;                                          // asked by everybody, and for all towns: once a day is enough
+  function seaKnown() { var S = G.S, k = S.seed + ':' + Math.floor(S.tick / DAY) + ':' + S.towns.length + ':' + S.lands.length; if (k !== seaAt) { seaAt = k; seaSaid = seaSeen(); } return seaSaid; }
+  function seaSeen() { var S = G.S; return S.lands.some(function (l) { return l.kind === 'sea'; }) || S.towns.some(function (t) { return inTown(t, function () { return !!G.coast(); }); }); }
   /* The nearest sea on the planet, seen from a town. It never moves, so it is worked out once. */
   var seas = {};
   G.on('loaded', function () { seas = {}; });
@@ -522,11 +524,15 @@
   };
   var PETS = ['Button', 'Crumb', 'Pebble', 'Nettle', 'Acorn', 'Tuft', 'Moss', 'Plum', 'Ember', 'Fig', 'Dot', 'Barley', 'Turnip', 'Old Man', 'Whisper', 'Bramble', 'Puddle', 'Soot', 'Radish', 'Thimble'], BEASTS = { rabbit: 'a wild rabbit', duck: 'a wild duck', goat: 'a wild goat', deer: 'a deer', boar: 'a boar' };
   function wild(p, k) { return best(G.S.animals.filter(function (a) { return a.k === k && !a.pet && G.dist(a.x, a.y, p.x, p.y) < 46 && G.seenAt(Math.floor(a.x), Math.floor(a.y)); }), function (a) { return -G.dist(a.x, a.y, p.x, p.y); }); }
+  /* The ones that come to live with people have ways of their own, in js/29-herds.js: this only sees to it that it is this person who sits there. */
+  function tamed(g) { return !!(G.tameGoal && G.HERDKINDS[g.to] && !BEASTS[g.to]); }
+  G.on('beast', function (e) { var p = e.p, g = p && p.goal; if (e.what !== 'tamed' || !g || g.k !== 'tame' || g.done !== undefined || g.to !== e.b.k) return; g.y = e.b.name || 'the first one'; mem(p).pet = [e.b.id, g.y, e.b.k]; reach(p, g); });
   K.tame = {
     icon: 'feather', w: 1.5, age: [11, 12, 60, 82], young: 1, suit: { kind: 0.6, careful: 0.4 }, holds: { earth: 0.5 }, need: 5, small: 1, day: 1,
-    can: function (p) { var l = Object.keys(BEASTS).filter(function (k) { return (k !== 'boar' || p.trait.hardy > 0.6) && wild(p, k); }), k = l.length ? G.pick(l) : null; return k && !mem(p).pet ? { to: k, x: lower(BEASTS[k]).replace(/^a (wild )?/, ''), words: 'to tame ' + BEASTS[k] } : null; },
-    n: function (p, g) { return Math.min(0.95, (g.m.c || 0) * 0.95); },
-    act: function (p, g, t) { var a = t < 320 && wild(p, g.to); return a ? act('Sitting very still, not far from ' + (g.to === 'deer' ? 'a deer' : 'a ' + g.x), [['stalk', a.id, 150], ['pose', 'sit', 60], end('sat', a.id)]) : null; },
+    can: function (p) { var one = G.tameWish && G.chance(0.6) ? G.tameWish(p) : null; if (one && !mem(p).pet) return { to: one.k, x: one.x, words: 'to tame ' + one.a };          // a wolf, a horse: js/29-herds.js
+      var l = Object.keys(BEASTS).filter(function (k) { return (k !== 'boar' || p.trait.hardy > 0.6) && (k !== 'deer' || !G.tameWish) && wild(p, k); }), k = l.length ? G.pick(l) : null; return k && !mem(p).pet ? { to: k, x: lower(BEASTS[k]).replace(/^a (wild )?/, ''), words: 'to tame ' + BEASTS[k] } : null; },
+    n: function (p, g) { var z = tamed(g) && G.tameJob(town(p)); return z ? (z.by === p.id ? Math.min(0.95, 0.1 + z.n * 0.8) : g.n || 0) : Math.min(0.95, (g.m.c || 0) * 0.95); },
+    act: function (p, g, t) { if (tamed(g)) { G.tameGoal(p, g.to); return null; } var a = t < 320 && wild(p, g.to); return a ? act('Sitting very still, not far from ' + (g.to === 'deer' ? 'a deer' : 'a ' + g.x), [['stalk', a.id, 150], ['pose', 'sit', 60], end('sat', a.id)]) : null; },
     did: function (p, g, w, id) { var a = G.byId(G.S.animals, id), b, s; step(p, g); if (g.m.c < 1 || !a) return; b = homeOf(p); a.pet = p.id; a.name = G.pick(PETS); a.calm = 1e9; s = b && spot(b.x + b.w / 2, b.y + b.h, 5, 2); if (s) { a.hx = s.x; a.hy = s.y; } g.y = a.name; mem(p).pet = [a.id, a.name, a.k]; reach(p, g); },
     how: ['Sits in the grass with something to eat in an open hand, and does not move.', 'Has learned to walk without a sound, and frightens people with it.', 'Leaves something out every evening, a little closer to the house each time.'],
     far: function (p, g) { return g.n > 0.6 ? 'It takes what is lying next to ' + (p.sex === 'f' ? 'her' : 'him') + ', and stays to eat it.' : g.n > 0.25 ? 'It comes as near as ten steps now.' : 'It runs away, but not as far as before.'; },
@@ -645,7 +651,7 @@
   };
   K.found = {
     icon: 'ui_town', w: 1, age: [17, 20, 38, 47], suit: { curious: 0.6, hardy: 0.6 }, holds: { free: 0.3, new: 0.3 }, need: 6, seldom: 1,
-    can: function (p) { return G.S.towns.length < G.MOST_TOWNS && G.ownFolk().length >= 16 && mem(p).found === undefined ? { words: 'to found a town' } : null; }, n: function (p, g) { var t = p.at && G.trip(p.at); return mem(p).found !== undefined ? 1 : t && t.why === 'settle' ? 0.8 : Math.min(0.5, (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 50 || G.S.towns.length >= 8; },
+    can: function (p) { return G.S.towns.length < G.MOST_TOWNS && G.ownFolk().length >= 16 && mem(p).found === undefined ? { words: 'to found a town' } : null; }, n: function (p, g) { var t = p.at && G.trip(p.at); return mem(p).found !== undefined ? 1 : t && t.why === 'settle' ? 0.8 : Math.min(0.5, (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 50 || G.S.towns.length >= G.MOST_TOWNS; },
     act: function () { var c = camp(); return sit(spot(c.x, c.y, 8, 16), 52, 'Looking at an empty meadow', 'step', 'stand'); },
     how: ['Looks at every empty meadow as if there were a street in it.', 'Has the name already, and will not tell it.', 'Keeps one of every seed in a small bag, dry.'], far: function (p, g) { return p.at ? 'Has left. The bag with the seeds is around ' + (p.sex === 'f' ? 'her' : 'his') + ' neck.' : g.n > 0.35 ? 'Has asked who would come along. Four people said yes, and one of them meant it.' : 'It has a name already. It has no houses.'; },
     got: ['Put down the bundle and said: here. And then it was a town.', 'The first night there. No roof, no wall, and everybody slept like stones.', 'Drove the first post into the ground. It is not straight, and it stays.'],
@@ -753,7 +759,7 @@
     d = G.date(); q = kind(g); if (d.t < 30 || d.t > (q.late ? 374 : C.NIGHT - 18) || n.food < 38 || n.water < 34 || n.rest < 26 || n.warm < 32) return null;
     a = G.age(p); always = q.always && q.always(p, g);
     if (!always && (p.hour === d.days || G.hash(p.id, d.days, 61) > often() * (a < 18 || a > 62 ? 1.5 : 1) || (!q.day && d.t < 205 && a >= 16 && a < 62) || pressed())) return null;
-    return { u: always ? 70 : 59, act: function () { var o = q.act ? q.act(p, g, d.t) : null; if (!o) return null; p.hour = d.days; o.for = g.since; p.say = { icon: q.icon, until: G.S.tick + 56, kind: 'think' }; return o; } };
+    return { u: always ? 70 : 59, act: function () { var o = q.act ? q.act(p, g, d.t) : null; if (!o) return null; p.hour = d.days; o.for = g.since; p.say = { icon: q.icon, until: G.soon(56), kind: 'think' }; return o; } };
   };
   function step(p, g, luck) { var q = kind(g); g.m.c = r3(Math.min(1, (g.m.c || 0) + (luck === undefined ? 1 : luck) * hour(q.small) * (0.75 + G.rnd() * 0.5) / (q.need || 6) / (q.small ? 1.3 : 2.3))); }
   function measure(p, g) { var q = kind(g), n = q.n ? q.n(p, g) : g.m.c || 0; if (g.done !== undefined) return; if (n >= 1) reach(p, g); else g.n = r3(G.clamp(n || 0, 0, 0.99)); }
@@ -832,7 +838,10 @@
     for (i in q.suit) w *= Math.max(0.12, 1 + (p.trait[i] - 0.5) * 1.7 * q.suit[i]);
     v = G.idealsOf(p); for (i in q.holds || {}) w *= Math.max(0.2, 1 + (v[i] || 0) / 100 * q.holds[i]);
     if (p.moral) w *= (k === 'heal' || k === 'teach' ? 0.7 + (p.moral.care || 0) / 160 : k === 'garden' || k === 'trees' ? 0.7 + (p.moral.whole || 0) / 160 : k === 'thing' || k === 'even' ? 0.7 + (p.moral.own || 0) / 160 : k === 'faith' ? 0.7 + (p.moral.divine || 0) / 160 : 1);
-    G.S.people.forEach(function (o) { if (o !== p && o.goal && o.goal.done === undefined && (o.goal.s || o.goal.k) === k) { all++; if (o.town === p.town) n++; } if (o !== p && o.goals && !COMMON[k] && o.goals.some(function (e) { return e.k === k && e.how === 'reached'; })) had++; });
+    for (var l = G.S.people, j = 0, o, s, x; j < l.length; j++) {
+      o = l[j]; if (o === p) continue; if (o.goal && o.goal.done === undefined && (o.goal.s || o.goal.k) === k) { all++; if (o.town === p.town) n++; }
+      if (o.goals && !COMMON[k]) for (s = o.goals, x = 0; x < s.length; x++) if (s[x].k === k && s[x].how === 'reached') { had++; break; }
+    }
     return w * q.w / (1 + n * 0.9 + all * 0.15 + had * 0.22);                 // what half of the town has done already is not much of a dream
   }
   function possible(k, p, a, q) { var c = K[k].can(p, a, q), g, n; if (!c) return null; g = { k: k, to: c.to === undefined ? null : c.to, x: c.x, words: c.words, since: G.S.tick, m: {}, n: 0 }; n = K[k].n ? K[k].n(p, g) : 0; return n < 0.9 ? Object.assign({ k: k }, c) : null; }
@@ -872,7 +881,7 @@
   function begin(p, c, quiet, old) {
     var g = p.goal = { k: c.k, to: c.to === undefined ? null : c.to, words: c.words, since: G.S.tick, from: c.from || 'nature', n: 0, m: {} }; ['x', 'y', 's', 'of', 'why'].forEach(function (f) { if (c[f] !== undefined && c[f] !== null) g[f] = c[f]; });
     if (/^(trees|garden|treefor)$/.test(g.s || g.k)) g.m.id = G.S.next; inTown(town(p), function () { measure(p, g); });
-    if (!quiet) { G.note(p, 'feeling', kind(g).icon, fill(G.pick(old ? TURNS : WANTS), p, { goal: g.words, old: old }), g.why || '', null); if (!p.at) p.say = { icon: kind(g).icon, until: G.S.tick + 70, kind: 'think' }; }
+    if (!quiet) { G.note(p, 'feeling', kind(g).icon, fill(G.pick(old ? TURNS : WANTS), p, { goal: g.words, old: old }), g.why || '', null); if (!p.at) p.say = { icon: kind(g).icon, until: G.soon(70), kind: 'think' }; }
     G.emit('goal', { p: p, what: old ? 'changed' : 'new' }); return g;
   }
 
@@ -888,7 +897,7 @@
     text = fill(G.pick(q.got), p, o) + (g.of ? ' ' + fill(G.pick(FOR), p, o) : ''); g.v = keep(p, g, 'reached', q.was).v;
     G.note(p, 'feeling', q.icon, text, '', null); g.k === 'even' ? 0 : (p.need.joy = Math.min(100, p.need.joy + 45), p.need.company = Math.min(100, p.need.company + 10));
     g.rest = r3(G.range(1.5, 4.5) * (a > 58 ? 1.5 : a < 20 ? 0.8 : 1)); if (a > 56 && G.chance(0.16 + (a - 56) * 0.022)) g.enough = 1;                                                 // and for some it is enough
-    if (!p.at) { p.say = { icon: q.icon, until: S.tick + 90, kind: 'say' }; if (!p.guest) inTown(town(p), function () { G.fx('star', p.x, p.y - 1.5); G.fx('heart', p.x, p.y - 1.1); }); }
+    if (!p.at) { p.say = { icon: q.icon, until: G.soon(90), kind: 'say' }; if (!p.guest) inTown(town(p), function () { G.fx('star', p.x, p.y - 1.5); G.fx('heart', p.x, p.y - 1.1); }); }
     o.y = years(G.since(g.since)); o.goal = g.words;
     if (!told && G.since(g.since) > 0.9 && (q.tell || G.chance(0.5)) && (S.goalAt === undefined || G.since(S.goalAt) > 1.1)) { S.goalAt = S.tick; G.log('goal', q.tell && !g.of ? fill(q.tell, p, o) : fill(G.pick(DONE), p, o) + ' ' + text, { who: [p.id], big: G.since(g.since) > 12 }); }
     G.emit('goal', { p: p, what: 'reached' });
@@ -931,7 +940,7 @@
   var OFF = ['Set out this morning. Did not sleep, and does not mind.', 'Has asked for some bread, tied both shoes, and gone.', 'Went at first light, before anybody could think of a reason.'];
   function fit(p) { var a = G.age(p); return a >= 17 && a < 66 && !p.sick && !p.preg && !p.leaving && !p.at && !p.guest && p.need.food > 30 && !alive(p.kids).some(function (k) { return G.age(k) < 3; }); }
   function setOut(p, g) {
-    var S = G.S, t = town(p), r, m, trip, i; if (!G.sendOut || !fit(p) || G.date().season === 3 || S.trips.length > 6 || (t.outAt !== undefined && G.since(t.outAt) < 1.6) || folk(t).filter(function (q) { return G.age(q) >= 16; }).length < 7 || (G.warOf && G.warOf(t)) || !G.rare(0.6)) return;
+    var S = G.S, t = town(p), r, m, trip, i; if (!G.sendOut || !fit(p) || G.date().season === 3 || S.trips.length > 6 + S.towns.length / 2 || (t.outAt !== undefined && G.since(t.outAt) < 1.6) || folk(t).filter(function (q) { return G.age(q) >= 16; }).length < 7 || (G.warOf && G.warOf(t)) || !G.rare(0.6)) return;
     r = kind(g).road(p, g); if (!r) { g.m.no = (g.m.no || 0) + 1; return; } if (r.to === t.id) return; if (r.to) { i = G.tie(t, G.town(r.to)); if (i.closed || i.war) return; }
     m = best(folk(t).filter(function (q) { return q !== p && fit(q); }), function (q) { return bond(p, q) + (q.goal && q.goal.done === undefined && kind(q.goal).road ? 40 : 0) + G.rnd() * 12; }); trip = G.sendOut(t, m && (bond(p, m) > 12 || (m.goal && kind(m.goal).road)) ? [p, m] : [p], r); if (!trip) { g.m.no = (g.m.no || 0) + 1; return; }
     t.outAt = S.tick; G.note(p, 'feeling', kind(g).icon, fill(G.pick(OFF), p) + (trip.crew.length > 1 ? ' ' + m.name + ' has come along.' : ''), '', null);

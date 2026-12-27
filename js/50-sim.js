@@ -11,11 +11,11 @@
   G.newWorld = function (o) {
     o = o || {};
     var seed = (o.seed === undefined ? 1 : o.seed) | 0, S, c, her, him, spot, home;
-    S = G.S = {
+    S = G.S = G.cast('world', {
       v: 1, cal: [[0, 0, 1]], flow: 1, pace: o.pace === undefined ? 1 : o.pace, seed: seed, rng: seed ^ 0x5f3759df, tick: 20, next: 1, map: null, sky: { kind: 'clear', until: C.DAY + 60 },
       nodes: [], animals: [], builds: [], people: [], gone: [], stock: {}, known: {}, projects: [], custom: {}, pool: [], asks: [], trials: [], log: [], talks: [], thoughts: [], faiths: [], sides: [], meets: [], grudges: [], feuds: [], frays: [], idols: [], causes: [], rite: null, towns: [], ships: [], lands: [], trips: [], ties: {}, wars: [], trod: {},
-      found: {}, shelved: {}, worn: {}, seasons: {}, nextIdea: 130, nextOwn: C.DAY * 3, nextAsk: C.DAY * 6
-    };
+      found: {}, shelved: {}, worn: {}, seasons: {}, nextIdea: Math.round(130 / Math.min(3, C.STEPS)), nextOwn: C.DAY * 3, nextAsk: C.DAY * 6
+    });
     G.makeMap(seed); if (G.P) { G.P.home(S.map, S.seed); G.refreshGrid(); }
     c = S.map.camp;
     home = newTown('The Garden', c, S.stock, S.projects); home.map = S.map; home.nodes = S.nodes; home.animals = S.animals; home.cx = home.cy = 0;
@@ -36,7 +36,7 @@
     return S;
   };
   function newTown(name, camp, stock, projects) {
-    var t = { id: G.id(), name: name, x: camp.x, y: camp.y, camp: { x: camp.x, y: camp.y }, founded: G.S.tick, founders: [], stock: stock || {}, projects: projects || [] };
+    var t = G.cast('town', { id: G.id(), name: name, x: camp.x, y: camp.y, camp: { x: camp.x, y: camp.y }, founded: G.S.tick, founders: [], stock: stock || {}, projects: projects || [] });
     G.S.towns.push(t);
     if (G.focus === undefined || G.S.towns.length === 1) G.focus = t.id;
     return t;
@@ -64,11 +64,12 @@
 
   /* ------------------------------------------------------------ one tick */
   G.tick = function () {
-    var S = G.S, i, j, list, t, town, p;
-    S.tick++;
+    var S = G.S, M = G.mine, i, j, list, t, town, p, n = G.steps();              // M: only some of the towns, while others live on other cores: js/50-together.js
+    if (n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1) { S.tick += 1 / n; between(); return; }          // one more step, and the clock has not struck yet: js/00-core.js
+    S.tick = Math.floor(S.tick) + 1; G.dawning = n > 1 && S.towns.length === 1 && Object.keys(S.known).length < 14;          // the very first things on long days: nobody should have to watch half an hour for the first knife
     t = S.tick % C.DAY;
     if (t === 0) G.turnPage();
-    if (G.skyTick) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
+    if (G.skyTick && G.owns()) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
     if (G.thingsTick) G.thingsTick(t);                                         // js/50-things.js
     if (t < 2 * S.towns.length + 8) morning(t);
     if (G.skies) G.skies(); else if (S.tick >= S.sky.until) weather();               // a sky of its own for every town: js/21-climate.js
@@ -79,22 +80,40 @@
     list = S.people;
     for (i = 0; i < list.length; i++) if (!list[i].day || list[i].town === undefined) fit(list[i]);
     for (j = 0; j < S.towns.length; j++) {
-      town = S.towns[j]; G.enterTown(town); G.animalsTick();
+      town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
+      G.enterTown(town); G.animalsTick();
       if (t === C.DUSK - 14) feedFires();
-      for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); }
+      G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); } G.living = 0;
       if (S.tick % 60 === 30) pileUp();
+      if (M && M.end) M.end(town);
     }
-    if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at) { G.enterTown(G.townOf(p)); G.maybeIdea(p); } }
+    if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at && G.owns(p.town)) { G.enterTown(G.townOf(p)); G.maybeIdea(p); } }
     if (S.tick % 60 === 30) outings();
     if (S.tick % 10 === 5 && S.trips && S.trips.length) roadDreams();
     if (G.minesTick) G.minesTick();                                            // who is down there: js/41-digging.js
     G.enterTown(G.town(G.focus));
   };
 
+  /* A step between two ticks of the clock: feet, hands, words, animals, bands, blows and whoever is on the road go on. Nothing grows, nothing is decided for a town, and nobody gets hungrier. */
+  function between() {
+    var S = G.S, M = G.mine, list = S.people, i, j, town, p;
+    if (G.voyages) G.voyages();
+    if (G.fraysTick && S.frays && S.frays.length) G.fraysTick();
+    if (G.woeSteps && S.woe && S.woe.length) G.woeSteps();
+    G.living = G.steps();
+    for (j = 0; j < S.towns.length; j++) {
+      town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
+      G.enterTown(town); G.animalsTick(); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) G.live(p); }
+      if (M && M.end) M.end(town);
+    }
+    G.living = 0; G.enterTown(G.town(G.focus));
+  }
+  G.living = 0;                                                                  // while people live a step: how many of them there are to a tick, otherwise 0
+
   /* ------------------------------------------------------------ once a day, in the small hours */
   /* The chores of a new day are spread over its first ticks, one step at a time, so that nobody watching feels a jolt. */
-  function morning(n) {
-    var S = G.S, d = G.date(), N = S.towns.length, t, now;
+  function morning(n, between) {                                               // between: the chores that belong to no single town, done between two spans of several cores: G.midnight in js/50-together.js
+    var S = G.S, d = G.date(), N = S.towns.length, t, now; if (G.mine && (n < 1 || n > N + 1 || (n <= N && !G.owns(S.towns[n - 1])))) return;
     if (n === 0) {
       if (G.seasonsTurn) G.seasonsTurn(d); else if (G.today().newSeason) { S.seasons[d.season] = (S.seasons[d.season] || 0) + 1; G.emit('season', { season: d.season, year: d.year }); }
       G.enterTown(S.towns[0]);
@@ -109,7 +128,7 @@
       if (G.airDaily) { d = G.date(); G.airDaily(d); }                       // the season of this town, not that of the one in view
       fields(d); spoil(d); homes(); plans(); tidyProjects(); lights(); usedUp(); harvestFeast(d);
       if (G.diggingDaily) G.diggingDaily(t);
-    } else if (n === N + 1) { if (G.brainDaily) G.brainDaily(); if (G.faithDaily) G.faithDaily(); }
+    } else if (n === N + 1) { if (G.brainDaily && !between) G.brainDaily(); if (G.faithDaily && !G.mine) G.faithDaily(); }
     else if (n <= 2 * N + 5) { if (G.voyagesDaily) G.voyagesDaily(n - N - 2); }
     else if (n === 2 * N + 6) { if (G.lawsDaily) G.lawsDaily(); }
     else if (n === 2 * N + 7) {
@@ -117,11 +136,12 @@
       S.asks = S.asks.filter(function (q) { var p = G.byId(S.people, q.who); return q.answer || (p && S.tick - q.since < C.DAY * 26 && (S.tick - q.since < C.DAY * 5 || (p.bother[q.want] || 0) > 22)); });
       if (S.log.length > 1400) { t = S.log.length - 700; S.log = S.log.filter(function (e, i) { return e.big || i >= t; }); }          // of the older days only what mattered
       now = S.towns.map(G.eraOf).sort(function (a, b) { return b.id - a.id; })[0]; if (S.eraWas !== undefined && now.id !== S.eraWas) G.emit('era', { era: now }); S.eraWas = now.id;          // the age of the town that is furthest ahead
-      G.enterTown(G.town(G.focus)); G.emit('day', d); return;
+      G.enterTown(G.town(G.focus)); if (!between) G.emit('day', d); return;
     } else return;
     G.enterTown(G.town(G.focus));
   }
 
+  G.chores = morning;
   /* What a new day does to one person: yesterday's bothers fade a little, some things nag quietly by themselves. */
   function daily(p, d) {
     var a = G.age(p), S = G.S, k, sick = 0, kids = 0;
@@ -224,7 +244,7 @@
     var folk = G.ownFolk(), list = homeList().sort(function (a, b) { return restOf(b) - restOf(a); }), done = {}, kept = {};
     var room = {}; list.forEach(function (b) { room[b.id] = bedsOf(b); });
     folk.forEach(function (p) { if (p.home && !room[p.home] && room[p.home] !== 0) p.home = null; });
-    folk.forEach(function (p) { if (p.bed) delete p.bed; });
+    folk.forEach(function (p) { if (p.bed) p.bed = undefined; });
     G.S.people.forEach(function (p) { if (p.bed && room[p.bed] > 0 && (p.at || p.guest)) { room[p.bed]--; kept[p.id] = p.bed; } });          // whoever is on a journey finds their own bed when they come back
     var heads = folk.filter(function (p) { return G.age(p) >= 18; }).sort(function (a, b) { return (b.mate ? 1 : 0) - (a.mate ? 1 : 0) || a.born - b.born; });
     heads.forEach(function (p) {
@@ -334,7 +354,7 @@
      before the next step, and a wiser, larger village only partly makes up for it. */
   G.pace = function () {
     var S = G.S, n = Object.keys(S.known).filter(function (k) { return G.INV[k]; }).length, heads = S.people.filter(function (p) { return p.town === G.hereTown().id && G.age(p) >= 12; }).length;
-    return C.DAY * (n < 24 ? Math.min(0.14 + n * 0.09, 1.9) : [1, 1.6, 2, 3.4, 6.4, 8.4, 9, 6.4, 4.4][G.era().id]) / (1 + 0.0015 * G.level('learn')) / Math.pow(Math.max(2, heads) / 2, 0.09) * G.range(0.65, 1.35) * G.stretch(n, 24) / (G.readiness ? G.readiness() : 1) * (G.spark ? G.spark() : 1) / (G.rulePace ? G.rulePace('idea') : 1) / (1 + 0.09 * Math.min(3, S.towns.filter(function (t) { return G.law && G.law('books', t); }).length));
+    return C.DAY * (G.dawning ? 0.3 + n * 0.05 : 1) * (n < 24 ? Math.min(0.14 + n * 0.09, 1.9) : [1, 1.6, 2, 3.4, 6.4, 8.4, 9, 6.4, 4.4][G.era().id]) / (1 + 0.0015 * G.level('learn')) / Math.pow(Math.max(2, heads) / 2, 0.09) * G.range(0.65, 1.35) * G.stretch(n, 24) / (G.readiness ? G.readiness() : 1) * (G.spark ? G.spark() : 1) / (G.rulePace ? G.rulePace('idea') : 1) / (1 + 0.09 * Math.min(3, S.towns.filter(function (t) { return G.law && G.law('books', t); }).length));
   };
   G.afterInvention = function (it, maker, b) {
     var S = G.S;
@@ -370,7 +390,7 @@
   function outings() {
     var S = G.S, day = G.darkness() === 0, odds = { car: 0.12, airplane: 0.06, balloon: G.staysIn || S.sky.kind === 'clear' ? 0.07 : 0, steam_train: 0.14, sailboat: 0.08, canoe: 0.06, rocket: 0.004 };
     S.builds.forEach(function (b) {
-      if (odds[b.k] === undefined) return;
+      if (odds[b.k] === undefined || !G.owns(b.town)) return;
       if (b.state === 1) { if (S.tick >= (b.until || 0)) b.state = 0; } else if (day && G.chance(odds[b.k]) && !(G.staysIn && G.staysIn(b))) { b.state = 1; b.until = S.tick + G.int(140, 260); }
     });
   }
@@ -385,7 +405,7 @@
     var back = G.hereTown(), S = G.S, pop, beds, c, r;
     if (p) G.enterTown(G.townOf(p));
     pop = G.peopleOf(G.hereTown()).length; beds = homeList().reduce(function (a, b) { return a + bedsOf(b); }, 0); c = G.comfort();
-    r = G.clamp((G.roomFor(G.hereTown()) - pop) / 12, 0, 1) * G.clamp((178 - S.people.length) / 36, 0, 1) * (pop <= 4 ? 1 : beds >= pop + 1 ? 1 : beds >= pop - 1 ? 0.55 : 0.2) * (c.food > 50 ? 1 : c.food > 35 ? 0.5 : 0.15);
+    r = G.clamp((G.roomFor(G.hereTown()) - pop) / 12, 0, 1) * G.clamp((G.CROWD * 0.92 - S.people.length) / (G.CROWD * 0.2), 0, 1) * (pop <= 4 ? 1 : beds >= pop + 1 ? 1 : beds >= pop - 1 ? 0.55 : 0.2) * (c.food > 50 ? 1 : c.food > 35 ? 0.5 : 0.15);
     G.enterTown(back);
     return r;
   };
@@ -463,7 +483,7 @@
   function startDream(p) {
     var d = p.dream, it = d.id && G.item(d.id);
     d.state = 'dreaming'; d.began = G.S.tick;
-    p.say = { icon: it && it.era <= G.era().id + 1 ? d.id : d.want ? G.wantIcon(d.want) : 'ui_star', until: G.S.tick + 90, kind: 'think' };
+    p.say = { icon: it && it.era <= G.era().id + 1 ? d.id : d.want ? G.wantIcon(d.want) : 'ui_star', until: G.soon(90), kind: 'think' };
     G.emit('dream', { p: p });
   }
   function endDream(p) {
@@ -517,7 +537,7 @@
   /* Those who are away sleep beside the road, and sailors take turns. */
   function roadDreams() {
     var S = G.S, back; S.people.forEach(function (p) {
-      var d = p.dream, t; if (!d || d.state === 'dreamt') return; if (!p.at) { if (d.road) { delete d.road; if (d.state === 'dreaming') home(p, endDream); } return; } t = G.trip(p.at); if (!t) return;
+      var d = p.dream, t; if (!d || d.state === 'dreamt' || !G.owns(p.at ? 0 : p.town)) return; if (!p.at) { if (d.road) { delete d.road; if (d.state === 'dreaming') home(p, endDream); } return; } t = G.trip(p.at); if (!t) return;
       if (d.state === 'waiting' && (t.camp || t.wait || (t.sea && G.chance(0.05)))) { d.road = S.tick; startDream(p); }
       else if (d.state === 'dreaming' && S.tick - (d.road || 0) > 70 && !(t.camp && !t.sea && G.darkness() > 0.75)) { delete d.road; home(p, endDream); }
     });
@@ -534,7 +554,7 @@
         p.dreamIdea = null; if (p.dream && p.dream.id === q.id) { p.dream.became = st; p.dream.woke = G.S.tick; G.emit('dream', { p: p }); }
         G.release(p);
         p.act = { type: 'think', label: 'Thinking about a dream', steps: [['pose', 'think', 30], ['do', 'inspired', st, q.want, st === q.id ? null : q.id]], i: 0, n: 0, busy: true };
-        p.say = { icon: 'ui_idea', until: G.S.tick + 60, kind: 'think' };
+        p.say = { icon: 'ui_idea', until: G.soon(60), kind: 'think' };
       }
     }
   };
@@ -611,7 +631,7 @@
     for (k in p.bother) if (p.bother[k] > 8) out.push({ want: k, text: BOTHER[k], level: Math.round(p.bother[k]) });
     return out.sort(function (a, b) { return b.level - a.level; });
   };
-  G.doing = function (p) { return p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
+  G.doing = function (p) { var w = G.wayWords && G.wayWords(p); return w ? w : p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
   G.feeling = function (p) {
     var n = p.need, S = G.S, a = G.age(p);
     if (p.sick) return p.wound && S.tick - p.wound < C.DAY * 6 ? 'Wounded' : 'Ill'; if (p.pose === 'sleep') return p.dream && p.dream.state === 'dreaming' ? 'Dreaming' : 'Asleep';
@@ -675,7 +695,7 @@
   };
   G.log = function (kind, text, o) {
     o = o || {};
-    var e = { t: G.S.tick, kind: kind, text: text, who: o.who || [], what: o.what || null, big: !!o.big };
+    var e = { t: G.S.tick, kind: kind, text: text, who: (o.who || []).slice(), what: o.what || null, big: !!o.big };
     G.S.log.push(e); G.emit('log', e);
     return e;
   };
@@ -703,6 +723,7 @@
       o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
     }
     delete o.map; o.v = 2; o.focus = G.focus;
+    if (G.packHerds && o.beasts) o.beasts = G.packHerds(o.beasts);                 // js/29-herds.js
     yield* write(o, 3, out); w.text = out.join('');
   }
   /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
@@ -746,16 +767,18 @@
     ['builds', 'gone', 'pool', 'asks', 'trials', 'log', 'talks', 'thoughts', 'faiths', 'ships', 'lands', 'trips', 'wars', 'sides', 'meets', 'feuds', 'grudges', 'frays', 'idols', 'causes'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
     ['known', 'custom', 'found', 'shelved', 'worn', 'seasons', 'trod', 'ties'].forEach(function (k) { if (!o[k]) o[k] = {}; });
     if (!Array.isArray(o.works)) o.works = [];
+    if (G.unpackHerds && Array.isArray(o.beasts)) o.beasts = G.unpackHerds(o.beasts);
     ['woes', 'woe', 'peaks'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
+    o = G.cast('world', o); o.towns = o.towns.map(function (t) { return G.cast('town', t); }); o.people = o.people.map(function (p) { return G.cast('person', p); });          // js/00-core.js: everybody with the same fields in the same order
     G.S = o; if (!Array.isArray(o.cal) || !o.cal.length) adopt(o);
     try {
       o.towns.forEach(function (t, n) {
         G.useLand(n); o.map = t.map; o.nodes = []; o.animals = t.animals = t.animals || []; o.stock = t.stock; o.projects = t.projects; G.focus = t.id;
-        G.unpackLand(t.land); delete t.land; t.map = o.map; t.nodes = o.nodes;
+        G.unpackLand(t.land); t.land = undefined; t.map = o.map; t.nodes = o.nodes;
         if (n === 0 && G.P) G.P.home(t.map, o.seed);
       });
       o.map = o.towns[0].map; o.nodes = o.towns[0].nodes; o.animals = o.towns[0].animals; o.stock = o.towns[0].stock; o.projects = o.towns[0].projects;
-      G.focus = G.byId(o.towns, o.focus) ? o.focus : o.towns[0].id; delete o.focus; G.useLand(0);
+      G.focus = G.byId(o.towns, o.focus) ? o.focus : o.towns[0].id; o.focus = undefined; G.useLand(0);
       o.people.forEach(fit); if (G.adoptKnowing) G.adoptKnowing(o);
     } catch (e) { G.S = before; G.emit('loaded'); throw new Error('This file is damaged and could not be opened.'); }
     G.emit('loaded'); G.enterTown(G.town(G.focus));

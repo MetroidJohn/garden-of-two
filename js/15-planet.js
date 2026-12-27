@@ -1,4 +1,4 @@
-/* Garden of Two — the planet. It takes 365 days to walk around: 190 lands of 144 x 80 tiles side by side, 171 from pole to pole.
+/* Garden of Two — the planet. It takes 40 days to walk around: 190 lands of 144 x 80 tiles side by side, 171 from pole to pole.
    Nobody ever makes or keeps all of it. Any tile can be worked out at any moment from the world's seed, always the same, so a piece of the
    planet only comes into being where somebody looks or lives. The garden is one of the lands; the country around grows out of its edges.
 
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var GRASS = 0, MEADOW = 1, WOODS = 2, SAND = 3, GRAVEL = 4, SHALLOW = 5, DEEP = 6, CLIFF = 7, ICE = 10, DRY = 11, JUNGLE = 12;
-  var P = G.P = { CW: 144, CH: 80, NX: 190, NY: 171, ROW: 49, STEP: 75, PATCH: 8 };       // STEP: tiles walked in a day; ROW: lands north of the garden
+  var P = G.P = { CW: 144, CH: 80, NX: 190, NY: 171, ROW: 49, STEP: 684, WALK: 9.12, PATCH: 8 };       // STEP: tiles walked in a day, WALK: how many times as far as in the days when the planet was 365 days around; ROW: lands north of the garden
   P.W = P.CW * P.NX; P.H = P.CH * P.NY; P.TOP = -P.ROW * P.CH;
   var TAU = Math.PI * 2, W = P.W, H = P.H, TOP = P.TOP;
 

@@ -198,7 +198,7 @@
   G.skies = function () {
     var S = G.S, i, t, s, was, k; everywhere();
     for (i = 0; i < S.towns.length; i++) {
-      t = S.towns[i]; s = skyOf(t);
+      t = S.towns[i]; if (!G.owns(t)) continue; s = skyOf(t);
       if (S.tick >= s.until) {
         soak(t); k = townKind(t, S.tick);
         if (k === s.kind) s.until = S.tick + 20; else t.sky = { kind: k, until: S.tick + LEAST[k] };
@@ -314,7 +314,7 @@
   };
   var NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   function count(p) {                                                        // between the light and the noise
-    var n = G.int(2, 6); p.say = { icon: 'ui_storm', text: G.pick(['One. Two. Three. That was closer.', 'One. Two. ' + G.cap(NUMBER[n + 1]) + '. It is going away.', 'I counted to ' + NUMBER[n] + '. Then it came.']), until: G.S.tick + 44, kind: 'say' };
+    var n = G.int(2, 6); p.say = { icon: 'ui_storm', text: G.pick(['One. Two. Three. That was closer.', 'One. Two. ' + G.cap(NUMBER[n + 1]) + '. It is going away.', 'I counted to ' + NUMBER[n] + '. Then it came.']), until: G.soon(44), kind: 'say' };
     if (G.noteFeeling) G.noteFeeling(p, 'storm', 'ui_storm', G.pick(['Counted between the light and the noise. ' + G.cap(NUMBER[n]) + '. The time before, it was ' + NUMBER[n - 1] + '.', 'Lay awake in the storm and counted for the others, so that they could sleep.', 'Counted out loud in the storm. Somewhere next door, somebody else was counting, too.']));
   }
   /* The moment the sky changes over a town. */
@@ -410,7 +410,7 @@
   function neverSeen(t, folk) {
     var list = folk.filter(function (p) { return p.snow === 0 && G.age(p) >= 4; }), p, w; folk.forEach(function (q) { if (!q.in || q.snow) q.snow = 1; }); if (!list.length) return;
     p = list.filter(function (q) { return !q.in; })[0] || list[0]; list.forEach(function (q) { q.snow = 1; q.need.joy = Math.min(100, q.need.joy + 16); if (G.wonder) G.wonder(q, 'winter', 9); if (q !== p && G.noteFeeling) G.noteFeeling(q, 'snow', 'ui_snow', G.pick(['Saw snow for the first time, and tasted it to be sure.', 'Did not know that quiet could fall out of the sky.', 'Had been told about snow. Nobody had said that it would be so small.'])); });
-    w = wordsFor(t, [p]); w.p = p.name; p.say = { icon: 'ui_snow', text: G.pick(['What is it? Who is doing that?', 'It is cold and it is nothing.', 'Everybody said white. Nobody said soft.']), until: G.S.tick + 80, kind: 'say' };
+    w = wordsFor(t, [p]); w.p = p.name; p.say = { icon: 'ui_snow', text: G.pick(['What is it? Who is doing that?', 'It is cold and it is nothing.', 'Everybody said white. Nobody said soft.']), until: G.soon(80), kind: 'say' };
     G.log('sky', fill(G.pick(SKY.never), w), { who: [p.id], what: 'snow' });
   }
 
@@ -462,7 +462,7 @@
       land = { id: G.id(), name: G.cap(S.line.name), x: S.line.x, y: LINE, tick: S.tick, by: S.line.by.slice(0, 3), kind: 'line' }; if (S.lands) S.lands.push(land); G.emit('discover', { land: land }); G.emit('line', { line: S.line, trip: t });
       crew.forEach(function (q) { if (G.wonder) G.wonder(q, 'stars', 14); });
     } else if (!p.lined && G.note) { w.line = S.line.name; G.note(p, 'feeling', 'ui_sun', fill(G.pick(AGAIN), w), '', null); }
-    crew.forEach(function (q) { q.lined = 1; q.need.joy = Math.min(100, q.need.joy + 12); if (G.age(q) >= 10) q.say = { icon: 'ui_sun', text: G.pick(['Where did my shadow go?', 'It is right under me. All of it.', 'Do not laugh. Yours is gone, too.']), until: S.tick + 90, kind: 'say' }; });
+    crew.forEach(function (q) { q.lined = 1; q.need.joy = Math.min(100, q.need.joy + 12); if (G.age(q) >= 10) q.say = { icon: 'ui_sun', text: G.pick(['Where did my shadow go?', 'It is right under me. All of it.', 'Do not laugh. Yours is gone, too.']), until: G.soon(90), kind: 'say' }; });
   }
   G.EQUATOR = LINE;
   /* Where a ship might look for it: once somebody has been far enough south to notice that the shadows get shorter, the question does not go away. Returns a place on

@@ -29,7 +29,7 @@
   /* What makes it easier or harder, each as [day it began, how much, years until all of it counts, years until it is forgotten]. */
   function helps(t) {
     var S = G.S, out = [], k, q;
-    for (k in S.ties) { q = S.ties[k]; if (q.a !== t.id && q.b !== t.id) continue; (q.pacts || NONE).forEach(function (p) { if (p.id === 'road') out.push([dayOf(p.tick), 0.045, 8]); }); if (q.paved) out.push([dayOf(q.paved), 0.045, 8]); }
+    for (k in S.ties) { q = S.ties[k]; if (q.a !== t.id && q.b !== t.id) continue; (q.pacts || NONE).forEach(function (p) { if (p.id === 'road') out.push([dayOf(p.tick), 0.045, 8]); }); if (q.paved) out.push([dayOf(q.paved), 0.045, 8]); if (q.line && q.line.give) out.push([q.line.give.since, q.line.give.to === t.id ? q.line.give.n : -q.line.give.n, 2]); }          // a strip that has changed hands: js/50-diplomacy.js
     (S.passes || NONE).forEach(function (q) { if (q.done && !q.shut && (q.town === t.id || q.to === t.id)) out.push([dayOf(q.done), 0.03, 8]); });
     (S.wars || NONE).forEach(function (w) { if (w.won && (w.a === t.id || w.b === t.id)) out.push([dayOf(w.until), w.won === t.id ? 0.16 : -0.24, 3, 35]); });
     if (t.under) out.push([dayOf(t.under.since), -0.12, 3]);
@@ -62,7 +62,8 @@
     if (t.flag) INK.forEach(function (c, i) { if (c[1] === t.flag.inks[0]) k = i; });
     if (k < 0) {
       used = S.towns.map(function (o) { return o !== t && o.hue >= 0 ? o.hue : -1; }).concat((S.realms || NONE).map(function (r) { return r.ended === undefined ? r.color : -1; }));
-      k = Math.floor(G.hash(t.id, 1, 7) * INK.length); for (i = 0; i < INK.length && used.indexOf(k) >= 0; i++) k = (k + 3) % INK.length;
+      if (S.towns.length > 6 && G.inkFor) return (t.hue = G.inkFor((t.cx || 0) * P.CW + t.camp.x, (t.cy || 0) * P.CH + t.camp.y, t.id, function (o) { return o === t; }));          // none that looks like the one next to it
+      k = Math.floor(G.hash(t.id, 1, 7) * 10); for (i = 0; i < 10 && used.indexOf(k) >= 0; i++) k = (k + 3) % 10;
     }
     return (t.hue = k);
   }
@@ -136,12 +137,12 @@
   function tieOf(a, b) { return (G.S.ties || {})[Math.min(a.id, b.id) + '|' + Math.max(a.id, b.id)] || null; }
   /* How wide the strip is that both say is theirs, as a part of the way there: only between towns that are not on speaking terms, and it does not come overnight. */
   var ABOUT = { wood: 0.09, fish: 0.09, ore: 0.13, seam: 0.13, belong: 0.16, free: 0.16, cause: 0.1 };
-  function strip(q) { var w = 0; if (!q) return 0; if (q.row) w = (ABOUT[q.row.id] || (q.closed ? 0.07 : 0)) * G.clamp(0.35 + G.since(q.row.since) / 2, 0.35, 1); if (q.war) w = Math.max(w, 0.1 + 0.07 * G.clamp(G.since(q.war.since), 0, 1)); return w; }
+  function strip(q) { var w = 0; if (!q) return 0; if (q.row) w = (ABOUT[q.row.id] || (q.closed ? 0.07 : 0)) * G.clamp(0.35 + G.since(q.row.since) / 2, 0.35, 1); if (q.war) w = Math.max(w, 0.1 + 0.07 * G.clamp(G.since(q.war.since), 0, 1)); if (q.line && q.line.st === 'claimed') w = Math.max(w, 0.1 * G.clamp(0.35 + G.since(q.line.since) / 2, 0.35, 1)); return w; }
   /* Everything but the reach that a map depends on. */
   function signature() {
     var S = G.S, l = [];
     S.towns.forEach(function (t) { var r = G.realmOf ? G.realmOf(t) : null; l.push(t.id, t.name, r ? r.id + r.name + r.color + r.seat : t.hue, t.under ? t.under.to : ''); });
-    for (var k in S.ties) if (S.ties[k].war || S.ties[k].row) l.push(k, S.ties[k].war ? 'w' : '', Math.round(strip(S.ties[k]) * 100));
+    for (var k in S.ties) if (S.ties[k].war || S.ties[k].row || (S.ties[k].line && S.ties[k].line.st === 'claimed')) l.push(k, S.ties[k].war ? 'w' : '', Math.round(strip(S.ties[k]) * 100));
     (S.blocs || NONE).forEach(function (b) { if (b.ended === undefined) l.push(b.id, b.name, b.towns.join('.')); });
     return l.join('|');
   }
@@ -166,7 +167,7 @@
   L.busy = function () { return !!job; };                                    // is there something left to do for the next slice?
   L.now = function () { if (was !== G.S) restart(); dirty = true; job = null; return L.work(Infinity, 0); };
   L.at = function (x, y) { var q = L.map && was === G.S ? L.map : L.now(); return q ? q.at(x, y) : null; };
-  ['realm', 'bloc', 'war', 'row', 'town', 'pact', 'pass'].forEach(function (k) { G.on(k, function () { dirty = true; }); });
+  ['realm', 'bloc', 'war', 'row', 'town', 'townover', 'pact', 'pass'].forEach(function (k) { G.on(k, function () { dirty = true; }); });
   G.on('loaded', function () { was = null; }); G.on('day', function () { L.daily(); });
 
   function draw(list) {

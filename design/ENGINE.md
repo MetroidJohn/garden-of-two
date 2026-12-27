@@ -22,7 +22,7 @@ grow old, and hand everything on, climbing from the stone age to roughly today. 
 
 ## Time
 
-10 ticks a second at normal speed, 480 ticks a day, 365 days a year. `S.tick` counts what is lived; the calendar is a layer on top (`S.cal`), so that time can fly: use `G.since(tick)`, `G.inYears(n)`, `G.cal()`, `G.today()` and `G.rare(p)` for ages, seasons and anything that happens so many times a year, and plain ticks for what is lived. See `js/00-core.js`: `G.date()`, `G.stamp()`,
+10 steps a second at normal speed, 480 ticks a day, 365 days a year. A tick has `G.steps()` steps while days are lived one by one (8 in the app, chosen in the menu, 1 in Node): see the head of `js/00-core.js`. `S.tick` counts what is lived; the calendar is a layer on top (`S.cal`), so that time can fly: use `G.since(tick)`, `G.inYears(n)`, `G.cal()`, `G.today()` and `G.rare(p)` for ages, seasons and anything that happens so many times a year, and plain ticks for what is lived. See `js/00-core.js`: `G.date()`, `G.stamp()`,
 `G.darkness()`. A tile is 16 art pixels. Positions are in tiles; a person at (x, y) = (10.5, 8.5) stands in the middle of tile
 (10, 8), and that point is their feet.
 

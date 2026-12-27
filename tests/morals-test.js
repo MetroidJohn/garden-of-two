@@ -33,7 +33,7 @@ function look() {                                                              /
   S.cases.forEach(x => { assert(/^(whispered|known|judged)$/.test(x.state), x.state); assert(x.state !== 'judged' || x.verdict, 'judged without a verdict'); if (!ids.has(x.id)) { ids.add(x.id); n.whispered++; } }); assert(S.cases.length < 60);
 }
 function moving() {                                                            // every half hour or so: does anybody stand around in the same act forever?
-  G.S.people.forEach(p => { if (!p.act) return; n.acts++; if (p.act.type === 'heed') n.heed++; const q = still.get(p.id); if (!q || q[0] !== p.act || q[2] !== p.act.i || p.at || p.pose === 'sleep') still.set(p.id, [p.act, G.S.tick, p.act.i]); else assert(G.S.tick - q[1] < 520 || /^(fight|hide|meet|sleep)$/.test(p.act.type), `${p.name}: ${p.act.label} for ${G.S.tick - q[1]} ticks`); });
+  G.S.people.forEach(p => { if (!p.act) return; n.acts++; if (p.act.type === 'heed') n.heed++; const q = still.get(p.id); if (!q || q[0] !== p.act || q[2] !== p.act.i || p.at || p.pose === 'sleep' || Math.abs(p.x - q[3]) + Math.abs(p.y - q[4]) > 4) still.set(p.id, [p.act, G.S.tick, p.act.i, p.x, p.y]); /* a long way is no standstill */ else assert(G.S.tick - q[1] < 520 || /^(fight|hide|meet|sleep)$/.test(p.act.type), `${p.name}: ${p.act.label} for ${G.S.tick - q[1]} ticks`); });
 }
 const cpu = process.cpuUsage(), tick0 = G.S.tick;
 while (G.S.tick < stop && (end === null || G.cal() < end) && Date.now() - t0 < o.limit * 1000) { G.tick(); if (G.S.tick % 30 === 0) moving(); if (G.S.tick % DAY === 100) look(); }

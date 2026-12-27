@@ -38,7 +38,7 @@
     },
     o: function (p, h) { return { q: (person(h.who) || {}).name, t: h.to ? low((G.town(h.to) || {}).name || '') : '', a: h.item ? G.the(h.item) : h.raw ? word(h.raw, 2) : 'something' }; },
     no: function (p, h) {
-      var yes = G.age(p) > 13 && G.chance(willing(p, h)); p.lured = { k: 'steal', n: p.lured && p.lured.k === 'steal' ? p.lured.n + 1 : 1 }; if (yes) { delete p.lured; return null; }
+      var yes = G.age(p) > 13 && G.chance(willing(p, h)); p.lured = { k: 'steal', n: p.lured && p.lured.k === 'steal' ? p.lured.n + 1 : 1 }; if (yes) { p.lured = undefined; return null; }
       return (h.who && !h.to ? NOT.who : h.to ? NOT.to : NOT.here).map(function (s) { return s + (p.lured.n === 2 ? ' But {he} looked back once.' : ''); });
     },
     say: ['\u201cOnly a little,\u201d said {p} to nobody.', '\u201cNobody would even notice,\u201d said {p}.', 'Did not say anything. {He} only looked at the door.'], night: 1, later: 1, act: act, did: function (p, h) { return h.went || ['Has done it, and has been very polite since.']; }, after: function () { }
@@ -68,7 +68,7 @@
     l = want ? [want] : Object.keys(S).filter(function (k) { return S[k] >= 1 && k !== 'stick' && k !== 'leaf'; }).sort(function (a, b) { return val(b) * Math.min(S[b], 4) - val(a) * Math.min(S[a], 4); }).slice(0, 2);
     l.forEach(function (k) { var it = G.item(k), m = Math.min(Math.floor(S[k] || 0), it && it.tool ? 1 : Math.max(1, most - n)); if (m < 1 || n >= most) return; S[k] -= m; if (!(S[k] > 0)) delete S[k]; got[k] = m; n += m; }); return n ? got : null;
   }
-  function seen(p, t, more) { return G.chance(G.clamp(0.34 + (G.law && G.law('watch', t) ? 0.2 : 0) + (more || 0) - p.trait.careful * 0.2, 0.08, 0.75)); }
+  function seen(p, t, more) { return G.chance(G.clamp(0.34 + (G.law && G.law('watch', t) ? 0.2 : 0) + (G.barks ? G.barks(t) * 0.2 : 0) + (more || 0) - p.trait.careful * 0.2, 0.08, 0.75)); }
   function blame(q, p, n) { if (G.grudge && q && G.age(q) > 13) G.grudge(q, p, n, 'work', {}); G.bond(q, p, -14); if (G.S.people.length > 3) G.noteFeeling && G.noteFeeling(q, 'robbed', 'ui_question', 'Something is missing, and it did not walk away by itself.'); }
   var done = G.hintDo;
   G.hintDo = function (p, a, s) {
@@ -96,14 +96,14 @@
   /* Everybody is asleep, but for one. */
   function wake() {
     var S = G.S, d = S.tick % DAY; if (d < C.NIGHT + 22) return; S.people.forEach(function (p) {
-      var h = p.hint; if (!h || h.k !== 'steal' || h.to || p.at || p.guest || p.sick || p.pose !== 'sleep' || h.up === Math.floor(S.tick / DAY)) return; h.up = Math.floor(S.tick / DAY);
+      var h = p.hint; if (!h || !G.owns(p.town) || h.k !== 'steal' || h.to || p.at || p.guest || p.sick || p.pose !== 'sleep' || h.up === Math.floor(S.tick / DAY)) return; h.up = Math.floor(S.tick / DAY);
       inTown(G.townOf(p), function () { var a = act(p, h, true); if (!a) return; G.release(p); p.in = null; p.pose = 'stand'; p.act = a; if (p.dream && p.dream.hint && p.dream.hint.k === 'steal') { p.dream.st = 'now'; p.dream.did = a.label + '.'; G.emit('dream', { p: p }); } });
     });
   }
   function trips() { return (G.S.trips || []).filter(function (t) { return t.heist; }); }
   function watch() {
     trips().forEach(function (t) {
-      var z = t.heist, p = person(z.by), o = t.to && G.town(t.to), d, b, q; if (!p || !o) { delete t.heist; return; } if (t.st !== 'stay' || z.st !== 'wait' || p.at || p.town !== o.id) return;
+      var z = t.heist, p = person(z.by), o = t.to && G.town(t.to), d, b, q; if (o && !G.owns(o)) return; if (!p || !o) { delete t.heist; return; } if (t.st !== 'stay' || z.st !== 'wait' || p.at || p.town !== o.id) return;
       t.cargo = {}; d = G.S.tick % DAY; t.until = Math.max(t.until, G.S.tick + 60); if (d < C.NIGHT + 14 || (p.act && p.act.heist)) return; q = person(z.who); b = inTown(o, function () { return (q && q.town === o.id && G.byId(G.S.builds, q.home)) || G.built('stock')[0] || { x: o.camp.x, y: o.camp.y, w: 1, h: 1 }; });
       inTown(o, function () { G.release(p); p.in = null; p.pose = 'stand'; p.act = G.acts.make('sneak', 'Up, although everybody is asleep', [['go', b.x, b.y, b.w || 1, b.h || 1, 1], ['pose', 'think', 14], ['whisper', 'take', 20], ['do', 'whisper', 'heist']], { busy: true, set: {}, heist: 1 }); });
     });

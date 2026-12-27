@@ -113,7 +113,7 @@
   /* The chronicle hears of these things rarely: not twice within so many years. */
   function spare(years) { return G.S.moralAt === undefined || G.since(G.S.moralAt) > years; }
   function log(text, who, big) { G.S.moralAt = G.S.tick; return G.log('moral', text, { who: who, big: !!big }); }
-  function bubble(p, icon, ticks) { p.say = { icon: icon, until: G.S.tick + (ticks || 60), kind: 'think' }; }
+  function bubble(p, icon, ticks) { p.say = { icon: icon, until: G.soon(ticks || 60), kind: 'think' }; }
 
   /* Something big has happened. For a year everything is softer, and one thing moves at once: which one depends on who they are. */
   function shake(p, cause, d) {
@@ -306,7 +306,7 @@
     watered: { by: [0.1, 1, 0.1, 0.15, 0, 0, 0], hour: 'day',
       find: function (p, c) { var m = G.S.map.camp, l = G.S.animals.filter(function (a) { return a.k !== 'butterfly' && a.k !== 'hen' && G.dist(a.x, a.y, m.x, m.y) < 26; }), a = l.length ? G.pick(l) : null, s = a && spot(m.x + G.dx(m.x, a.x) * 0.7, m.y + (a.y - m.y) * 0.7, 2); return s && { px: s.x, py: s.y }; },
       act: function (p, h) { var w = G.waterNear(p.x, p.y); return w && act('Putting out water for the animals', [stand(w), ['pose', 'work', 10], show(known('pot') ? 'pot' : 'leaf'), ['go', h.px, h.py, 1, 1, 0], ['pose', 'work', 14], end()]); },
-      done: function (p) { G.S.animals.forEach(function (a) { if (G.dist(a.x, a.y, p.x, p.y) < 14) a.calm = G.S.tick + 260; }); G.fx('splash', p.x, p.y); } },
+      done: function (p) { G.S.animals.forEach(function (a) { if (G.dist(a.x, a.y, p.x, p.y) < 14) a.calm = G.soon(260); }); G.fx('splash', p.x, p.y); } },
     planted: { by: [0, 1, 0.1, 0.1, 0.05, 0, 0.05], hour: 'day',
       find: function (p, c) { var m = G.S.map.camp, l = G.S.nodes.filter(function (n) { return n.cut && G.dist(n.x, n.y, m.x, m.y) < 20; }), n = l.length ? G.pick(l) : null, s = n ? spot(n.x, n.y, 2) : around(8); return c.season < 3 && s && { px: s.x, py: s.y }; },
       act: function (p, h) { return act('Planting something back', [['go', h.px, h.py, 1, 1, 0], work(30, G.toolFor('dig').id), ['do', 'planted'], end()]); },
@@ -609,7 +609,7 @@
     toil: { hour: 'day',
       find: function () { return {}; },
       act: function (p) { var l = G.S.builds.filter(function (b) { return b.town === p.town && b.k !== 'site' && b.k !== 'stock'; }), b = l.length ? G.pick(l) : null; return act('Working it off', [stores(), show(G.pick(['stick', 'stone', 'log'])), b ? at(b) : stand(around(6)), work(80, 'hand_axe'), end()]); },
-      done: function (p) { p.toil--; G.addStock('stick', 2); lighten(p, 0.8); tell(p, p.toil > 0 ? 'toil' : 'toil_last', null, null, 'mo_duty'); if (p.toil <= 0) delete p.toil; },
+      done: function (p) { p.toil--; G.addStock('stick', 2); lighten(p, 0.8); tell(p, p.toil > 0 ? 'toil' : 'toil_last', null, null, 'mo_duty'); if (p.toil <= 0) p.toil = undefined; },
       quiet: 1 },
     alone: { hour: 'day',
       find: function () { return {}; },
@@ -858,7 +858,7 @@
     S.towns.forEach(function (t) {
       var c; G.enterTown(t); if (!G.ownFolk().length) return; G.folk().forEach(function (p) { if (!p.moral && moralOf(p) && p.from === 'traveler') leads(p, G.age(p), true); });
       c = look(t); c.all.forEach(function (p) {
-        if (!moralOf(p)) return; grow(p, c); conscience(p); if (p.sick) p.fever = 1; else if (p.fever) { delete p.fever; if (G.chance(0.3)) shake(p, 'ill'); } if ((p.fought || []).length > (p.wars || 0)) { p.wars = p.fought.length; if (G.chance(0.4)) shake(p, 'war'); }
+        if (!moralOf(p)) return; grow(p, c); conscience(p); if (p.sick) p.fever = 1; else if (p.fever) { p.fever = undefined; if (G.chance(0.3)) shake(p, 'ill'); } if ((p.fought || []).length > (p.wars || 0)) { p.wars = p.fought.length; if (G.chance(0.4)) shake(p, 'war'); }
         if (p.tell && S.tick > p.tell.until) p.tell = null; if (p.word && (S.tick > p.word.until || !c.by[p.word.to])) p.word = null; if (p.promise && S.tick >= p.promise.until) forgot(p); if (p.shunned && p.shunned < S.tick) p.shunned = 0;
       });
       whispers(c); weatherwise(t, c); c.all.forEach(function (p) { plan(p, c); }); endSilence(c); if (c.alone.length && G.rare(0.6)) shelter(c);
@@ -879,7 +879,7 @@
   /* ---- what happens to people ---- */
   function kinOf(r, p) { return p.kids.indexOf(r.id) >= 0 || p.mom === r.id || p.dad === r.id || p.mate === r.id; }
   G.on('death', function (e) {
-    var r = e && e.rec, h = e && e.p && e.p.hoard, t, q; if (!r || !G.S.cases) return; G.S.people.forEach(function (p) { if (p.moral && kinOf(r, p)) shake(p, 'death', r); if (p.shy === r.id) p.shy = null; if (p.foster === r.id) delete p.foster; });
+    var r = e && e.rec, h = e && e.p && e.p.hoard, t, q; if (!r || !G.S.cases) return; G.S.people.forEach(function (p) { if (p.moral && kinOf(r, p)) shake(p, 'death', r); if (p.shy === r.id) p.shy = null; if (p.foster === r.id) p.foster = undefined; });
     if (!h) return; t = G.town(r.town); q = bestOf(G.S.people, function (p) { return p.town === t.id && !p.at && G.age(p) >= 12 ? (kinOf(r, p) ? 50 : 0) + G.rnd() * 10 : 0; }); inTown(t, function () { G.addStock(h.x, h.n); if (q) tell(q, 'inherited', { name: r.name }, { x: many(h.x) }, 'mo_own'); });
   });
   G.on('birth', function (e) { if (!e || !e.p || !G.S.cases) return; [e.mom, e.dad].forEach(function (q) { q = q && person(q.id); if (q && q.moral && q.kids.length === 1) shake(q, 'birth', e.p); }); cameTrue(G.townOf(e.p), 'child'); });

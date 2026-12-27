@@ -17,7 +17,7 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 - The order in `index.html` is the order of loading. `js/00` to `js/50` are logic and also run in Node, where the tests load them by name (`/^([0-4]\d|50)-.*\.js$/`). So a file that needs another one while loading must come later in the alphabet as well. `js/60` and up draw and need a page.
 - `G.S` is the whole world as plain data. Caches stay outside of it and are rebuilt on `loaded`. In logic files only `G.rnd()` and its relatives, never `Math.random` or `Date.now`.
 - Parts extend each other by wrapping: `var old = G.x; G.x = function () { ... old.apply(this, arguments) ... };` and by events, `G.emit` and `G.on`. Guard what may be missing: `if (G.x)`.
-- Time: 480 ticks are a day, 365 days a year. When years fly by, a day that is lived stands for many (`S.flow`). Anything that takes months goes by `G.cal()` and `G.inYears()`, never by ticks.
+- Time: 480 ticks are a day, 365 days a year. While days are lived one after the other, each tick has several steps (`G.steps()`: 8 in the app, 1 in the tests unless they set `G.C.STEPS`), and `S.tick` is no whole number in between. Feet, hands, words, animals and blows go by steps (`G.soon(n)`, `G.stepsSince(t)`, `G.beat()`); hunger, sleep, meetings and everything that belongs to a day go by whole ticks. When years fly by, a day that is lived stands for many (`S.flow`) and a tick is one step. Anything that takes months goes by `G.cal()` and `G.inYears()`, never by ticks.
 
 ## Traps we have already fallen into
 
@@ -32,6 +32,8 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 - Ideas come from the people themselves, when they need something. Never from a button.
 - On the first day there are no laws, faiths or politics. People create them, and societies grow apart.
 - A year has 365 days. One can type in a year and watch time run there, with a stop button. The people must not break from it.
+- A day is long enough to get everything done (six and a half minutes at normal speed), and the night as well. The planet takes 40 days to walk around.
+- Treaties are called and worded like real ones. Places have names nobody has read before.
 - Inventions come in the order they really came, and take their time: plastic around year 800 to 1000.
 - Stone and ore never grow back. A felled tree stays felled: only a seed or a planted one grows. What is scarce is something people quarrel and fight over.
 - A building visibly takes its material out of the land.

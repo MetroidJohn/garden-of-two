@@ -213,7 +213,7 @@
   /* ---- looking for other country ---- */
   var SEEK = ['If there is no {x} here, then it is somewhere else, said {p}. From now on whoever leaves {t} for a walk is told to knock on the rocks.', '{p} has scratched a picture of {x} into a piece of bark, so that whoever walks out of {t} knows what to look for.',
     'Somebody in {t} asks every traveler the same question now: whether they have seen {x} on the way. It is mostly {p}.', '{p} would leave {t} tomorrow for a hill with {x} in it. Some others have asked whether there is room for one more bundle.'];
-  function seek(t, L) { var p = K.adults(t).filter(function (q) { return G.age(q) < 55; }).sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; if (!p || G.S.towns.length > 7) return; t.seeks = { item: L.item, since: G.S.tick }; tell('short', fill(one('seek', SEEK), says({ p: p.name, t: low(t.name) }, L.item)), [p]); G.emit('scarce', { what: 'seeks', town: t, item: L.item }); }
+  function seek(t, L) { var p = K.adults(t).filter(function (q) { return G.age(q) < 55; }).sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; if (!p || G.S.towns.length >= G.MOST_TOWNS) return; t.seeks = { item: L.item, since: G.S.tick }; tell('short', fill(one('seek', SEEK), says({ p: p.name, t: low(t.name) }, L.item)), [p]); G.emit('scarce', { what: 'seeks', town: t, item: L.item }); }
   /* What lies in the places explorers have told them about. One a day is enough to think about. */
   function survey() {
     var l = (G.S.sites || NONE).filter(function (s) { return !s.ore; }), s = l[0], o = {}; if (!s || !G.S.towns.some(function (t) { return t.seeks; })) return;
@@ -239,15 +239,15 @@
   }
   /* Somebody who has it, whom they can talk to. The nearest and the friendliest first. */
   function haver(t, item, least, skip) {
-    return G.S.towns.map(function (o) { var q = o !== t && (G.S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; return q && q.met && !q.closed && !q.war && q.warmth > least && !(skip && skip(q, o)) && spare(o, item) ? [q.warmth + spare(o, item) * 20 + (G.sameSide && G.sameSide(o, t) ? 25 : 0) - away(t, o) / 120, o] : null; }).filter(Boolean).sort(function (a, b) { return b[0] - a[0]; }).map(function (q) { return q[1]; })[0] || null;
+    return G.S.towns.map(function (o) { var q = o !== t && (G.S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; return q && q.met && !q.closed && !q.war && q.warmth > least && !(skip && skip(q, o)) && !(G.promisedAway && G.promisedAway(o, t, item)) && spare(o, item) ? [q.warmth + spare(o, item) * 20 + (G.sameSide && G.sameSide(o, t) ? 25 : 0) - away(t, o) / 120, o] : null; }).filter(Boolean).sort(function (a, b) { return b[0] - a[0]; }).map(function (q) { return q[1]; })[0] || null;
   }
   function away(a, b) { var P = G.P; return P.dist((a.cx || 0) * P.CW, (a.cy || 0) * P.CH, (b.cx || 0) * P.CW, (b.cy || 0) * P.CH); }
   function buys(t, item) { return !!t.buys && t.buys[item] > G.cal(); }          // the word has gone around that they would give a lot for it. Nobody brings it before that
   /* What a town digs for others: some of what it has plenty of, if somebody it trades with has asked for it, and what it has promised for a right to dig. */
   function sells(t, l, folk) {
-    var S = G.S, out = null; if (folk < 7) { delete t.sells; return; }
+    var S = G.S, out = null; if (folk < 7) { t.sells = undefined; return; }
     ITEMS.forEach(function (item) { var n = 0; if (!spare(t, item) || !wanted(t, item) && item !== 'stone') return; S.towns.forEach(function (o) { var q = o !== t && (S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; if (q && q.met && !q.closed && !q.war && buys(o, item) && lacks(o, item) > 0.3) n = item === 'stone' ? 8 : 4; if (q && q.dig && q.dig.by === t.id && q.dig.price.item === item) n = Math.max(n, q.dig.price.n); }); if (n) (out = out || {})[item] = n; });
-    if (out) t.sells = out; else delete t.sells;
+    if (out) t.sells = out; else t.sells = undefined;
   }
   G.forTrade = function (t) { return t.sells || {}; };
   /* What traders take along that is worth the walk, and what is given for it: js/48-voyage.js. */

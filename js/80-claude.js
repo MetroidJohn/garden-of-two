@@ -471,7 +471,7 @@
       if (ask && out.answers.some(function (a) { return a.ask === ask.id; })) ask = null;
       r = check(raw, env, ask, !!ask || !!(opt && opt.now));
       if (!r.item) { out.refused.push({ name: r.name || 'Something', why: r.why }); return; }
-      G.S.custom[r.item.id] = r.item;
+      G.S.custom[r.item.id] = r.item; G.newKind();
       env.idx[key(r.item.name)] = r.item.id; near[r.item.id] = 1;
       if (G.forgetArt) G.forgetArt(r.item.id);
       out.added.push(r.item.id);

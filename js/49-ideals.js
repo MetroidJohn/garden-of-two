@@ -135,7 +135,7 @@
     S.sides.push(s); p.side = s.id; l = like.slice(0, 4); l.forEach(function (q) { q.side = s.id; }); t.sideAt = S.tick;
     G.log('side', G.cap(fill(G.pick(FOUND), { p: p.name, q: l[0].name, r: (l[1] || l[0]).name, side: s.name, text: IDEAL[k][dir > 0 ? 0 : 1].text })), { who: [p.id].concat(l.map(function (q) { return q.id; })), big: true });
     G.note(p, 'feeling', s.symbol, 'Said it out loud today: ' + low2(IDEAL[k][dir > 0 ? 0 : 1].text) + '. Three others nodded.', '', null);
-    p.say = { icon: s.symbol, until: S.tick + 90, kind: 'say' }; G.emit('side', { side: s, town: t, what: 'new' }); return s;
+    p.say = { icon: s.symbol, until: G.soon(90), kind: 'say' }; G.emit('side', { side: s, town: t, what: 'new' }); return s;
   }
   function low2(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   var JOIN = ['Has joined {side}. It felt like coming in from the rain.', 'Sat with {side} tonight, and nodded so often that they gave {him} a cup.', 'Belongs to {side} now. {q} is glad, and shows it.'], LEAVE = ['Does not go along with {side} anymore. Nobody did anything wrong.', 'Has left {side}. It had begun to sound like somebody else talking.', 'Was the only one of {side} who did not nod, and noticed.'];
@@ -215,7 +215,7 @@
   /* Called every tick while there is a meeting somewhere. */
   G.meetsTick = function () {
     var S = G.S, l = S.meets, i, m; if (!l || !l.length || S.tick % 6) return;
-    for (i = l.length - 1; i >= 0; i--) { m = l[i]; if (S.tick <= m.until) continue; l.splice(i, 1); if (m.kind === 'speech') spoken(m); else if (G.politics.met) G.politics.met(G.town(m.town), m); }
+    for (i = l.length - 1; i >= 0; i--) { m = l[i]; if (S.tick <= m.until || !G.owns(m.town)) continue; l.splice(i, 1); if (m.kind === 'speech') spoken(m); else if (G.politics.met) G.politics.met(G.town(m.town), m); }
   };
   function spoken(m) {
     var s = side(m.side), p = person(m.by), t = G.town(m.town), n = m.who.length, c = m.cause && G.byId(G.S.causes || [], m.cause);

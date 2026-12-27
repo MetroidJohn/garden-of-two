@@ -2,16 +2,18 @@
 'use strict';
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 require(path.join(root, 'js/00-core.js')); require(path.join(root, 'js/45-talk.js'));
-for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^46-/.test(f)) require(path.join(root, 'js', f));
+for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^46-talk/.test(f)) require(path.join(root, 'js', f));
 const SLOTS = { rule: 'name', vote: 'name', law: 'law', town: 'town', row: 'town', tale: 'tale', war: 'town', fought: 'town', peace: 'town', idea: 'thing athing', help: 'thing athing part place', stuck: '', thanks: '', news_new: 'name thing athing', news_birth: 'baby name', news_death: 'dead', news_arrive: 'name', dream: 'dream', needs: '', sweet: 'you', pair: 'you', teach: 'thing part tool', story: 'thing name', kids: '', kid_adult: 'you', welcome: 'you', spring: '', summer: '', autumn: '', winter: '', rain: '', night: '', meal: 'food', work: 'thing', child_expected: '', faith: 'faith tenet', doubt: 'faith', rite: 'faith rite',
   yes_own1: '', yes_own2: '', no_own1: '', no_own2: '', yes_open1: '', yes_open2: '', no_open1: '', no_open2: '', yes_new1: '', yes_new2: '', no_new1: '', no_new2: '', yes_peace1: '', yes_peace2: '', no_peace1: '', no_peace2: '', yes_free1: '', yes_free2: '', no_free1: '', no_free2: '', yes_earth1: '', yes_earth2: '', no_earth1: '', no_earth2: '', yes_sky1: '', yes_sky2: '', no_sky1: '', no_sky2: '',
   storm: '', blizzard: '', fog: '', heat: '', wind: '', wet: '', dry: '', line: '',
   side: 'side', mood: 'name', grudge: 'name', insult: '', sorry: '', feud: 'side', idol: 'idol', promise: 'name', right_care: '', right_whole: '', right_divine: '', right_hidden: '', right_duty: '', right_fair: '', right_own: '', guilt: '', omen: '', whisper: 'name', cause: 'goal', life: 'goal' };
 SLOTS.how = SLOTS.hush = 'thing athing town';
 'comet eclipse redmoon shower lights'.split(' ').forEach(k => { SLOTS['heaven_' + k] = 'sign'; }); SLOTS.sign = 'sign';          // js/46-talk-sky.js
+Object.assign(SLOTS, { beast_lost: 'beast' }); 'wolf wild dog goat milk horse born new breed hay'.split(' ').forEach(k => { SLOTS['beast_' + k] = ''; });          // js/46-talk-herds.js
 Object.assign(SLOTS, { short: 'x', digthere: 'x town', dighere: 'x town' });      // js/46-talk-scarce.js
+Object.assign(SLOTS, { treaty: 'town', theybroke: 'town', webroke: 'town', guest: 'town name', border: 'town x', gate: 'town', lastword: 'town', table: 'town', chamber: 'town', paper: 'x' });      // js/46-talk-diplomacy.js
 const WANTS = 'carry food warmth rest gather craft joy health learn store travel love wonder'.split(' ');
-const FILL = { thing: 'basket', athing: 'a basket', part: 'reeds', tool: 'rock knife', place: 'by the river', name: 'Zola', me: 'Ash', you: 'Wren', baby: 'Mina', dead: 'Orin', kid: 'Tavi', dream: 'a log that carried him over the river', food: 'stew', side: 'the Open Door', idol: 'the Grandmother of Bark', goal: 'peace with Heronsmere' };
+const FILL = { thing: 'basket', athing: 'a basket', part: 'reeds', beast: 'Button', tool: 'rock knife', place: 'by the river', name: 'Zola', me: 'Ash', you: 'Wren', baby: 'Mina', dead: 'Orin', kid: 'Tavi', dream: 'a log that carried him over the river', food: 'stew', side: 'the Open Door', idol: 'the Grandmother of Bark', goal: 'peace with Heronsmere' };
 Object.assign(SLOTS, { woe_now: 'what', woe: 'woe big' }); Object.assign(FILL, { what: 'the flood', woe: 'the Long Minute', big: 'the wall walked across the room' });
 const bad = [], seen = new Map(); let total = 0, lines = 0;
 Object.assign(SLOTS, { life: 'goal', life_yes: 'goal', life_no: 'goal' }); FILL.goal = FILL.goal || 'to see the sea';

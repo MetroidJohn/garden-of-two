@@ -365,13 +365,16 @@
   /* ================================================================ towns and ships: none of this shows while there is only the garden */
 
   function towns() { return G.S.towns || []; }
+  function byName(l) { return l.length < 9 ? l : l.slice().sort((a, b) => a.name.replace(/^The /, '').localeCompare(b.name.replace(/^The /, ''))); }          // in a long list to choose from one looks for the letter
   function ships() { return (G.S.trips || []).filter(q => q.st !== 'gather' && !q.inn); }
   function manyTowns() { return towns().length > 1; }
   /* How long a year takes just now, measured and not promised. */
   function tellPace() {
     if (!clock.pace) { clock.pace = attr(el('span', 'pace-say dim'), 'aria-hidden', 'true'); clock.age.after(clock.pace); }
-    const g = G.game, r = g && g.rate ? g.rate() : 0, s = r > 0 ? 365 / r : 0; put(clock.pace, !s || (g && !g.speed && !g.trip) ? '' : s > 5400 ? 'A day takes ' + time(1 / r) : 'A year takes ' + time(s));
+    const g = G.game, r = g && g.rate ? g.rate() : 0, s = r > 0 ? 365 / r : 0; put(clock.pace, !s || (g && !g.speed && !g.trip) ? '' : G.steps() > 1 && !g.trip ? hourWord() + '. A day takes ' + time(1 / r) : s > 5400 ? 'A day takes ' + time(1 / r) : 'A year takes ' + time(s));
   }
+  /* On a long day one likes to know how far it has come. */
+  function hourWord() { const t = G.S.tick % 480; return t < 14 || t >= G.C.NIGHT ? 'Night' : t < 62 ? 'Early' : t < 150 ? 'Morning' : t < 200 ? 'Noon' : t < G.C.DUSK ? 'Afternoon' : 'Evening'; }
   function time(s) { return s < 2 ? 'a second' : s < 55 ? Math.round(s) + ' seconds' : s < 90 ? 'a minute' : s < 540 ? (Math.round(s / 30) / 2 + ' minutes').replace('.5', '\u00bd') : s < 5400 ? Math.round(s / 60) + ' minutes' : Math.round(s / 3600) + ' hours'; }
   function townInView() { return towns().find(t => t.id === G.focus) || towns()[0] || null; }
   function townOf(p) { return (G.townOf && G.townOf(p)) || towns().find(t => t.id === p.town) || towns()[0] || null; }
@@ -580,16 +583,19 @@
     named(speed.keys[0].node, n ? 'Pause (Space)' : 'Go on (Space)');
     mark(ui, 'paused', !n);
   }
-  const found = { at: -1, ms: 0 };
+  const found = { at: -1, ms: 0, been: {} };
   function findThem() {
     if (panel.follow) follow(null);
     if (!G.view) return;
     const stops = towns().map(t => ({ t })), now = performance.now();
     if (stops.length < 2) return G.view.home && G.view.home();
     const here = stops.findIndex(o => o.t && o.t.id === (townInView() || {}).id);
-    found.at = now - found.ms > 20000 ? Math.max(0, here) : (found.at + 1) % stops.length;
-    found.ms = now;
-    const o = stops[found.at];
+    if (now - found.ms > 20000) { found.at = Math.max(0, here); found.been = {}; } else if (stops.length < 9 || !G.P) found.at = (found.at + 1) % stops.length;
+    else {                                                                   // many towns: always to the nearest one that has not had its turn yet
+      const spot = t => ({ x: (t.cx || 0) * G.P.CW, y: (t.cy || 0) * G.P.CH }), a = spot(stops[Math.max(0, here)].t); let left = stops.filter(o => !found.been[o.t.id]); if (!left.length) { found.been = { [stops[Math.max(0, here)].t.id]: 1 }; left = stops.filter(o => !found.been[o.t.id]); }
+      found.at = stops.indexOf(left.map(o => { const q = spot(o.t); return [G.P.dist(a.x, a.y, q.x, q.y), o]; }).sort((p, q) => p[0] - q[0])[0][1]);
+    }
+    found.ms = now; const o = stops[found.at]; (found.been = found.been || {})[o.t.id] = 1;
     if (o.t) { flyTo(o.t, o.t); note(o.t.name, { pic: TOWN(), ms: 2200 }); } else { if (G.view.follow) G.view.follow(o.q.id); note(shipName(o.q) + ', ' + lower(shipDoing(o.q)), { pic: ANCHOR(), ms: 2600 }); }
   }
 
@@ -953,7 +959,7 @@
       /* The whole world, or one town: they do not all know the same things. */
       const S = G.S, apart = manyTowns() && towns().some(q => q.known), t = (apart && towns().find(q => String(q.id) === v.where && q.known)) || null, have = t ? t.known : allKnown(), keyIn = id => (t ? t.id + ':' : '') + id;
       const cell = id => cells[keyIn(id)] || (cells[keyIn(id)] = thing(id, have[id], t));
-      show(where, apart); if (apart) fillPick(where, [['', 'The whole world']].concat(towns().filter(q => q.known).map(q => [q.id, q.name])), t ? String(t.id) : '');
+      show(where, apart); if (apart) fillPick(where, [['', 'The whole world']].concat(byName(towns()).filter(q => q.known).map(q => [q.id, q.name])), t ? String(t.id) : '');
       const ids = Object.keys(have).filter(id => G.item(id)), built = ids.filter(id => G.INV[id]), total = Object.keys(G.INV).filter(id => !G.INV[id].war || known(id)).length;
       const theirs = ids.filter(id => G.item(id).from === 'them').length, claude = ids.filter(id => G.item(id).from === 'claude').length;
       paint(fig, cached('fig:' + [total, built.length, theirs + claude], () => figArt(total, built.length, theirs + claude)), 2);
@@ -1066,7 +1072,7 @@
         shape = now;
         const calm1 = people => families(people).map(f => ({ id: f.id, who: f.who.filter(p => lost.indexOf(p) < 0) })).filter(f => f.who.length);
         let list = lost.length ? [{ id: 'stuck', who: lost, title: 'Stuck, and thinking hard' }] : [];
-        if (manyTowns() || (here && here.rule)) towns().slice().sort((a, b) => (b === here) - (a === here)).forEach(t => { list = list.concat({ id: 't' + t.id, who: [], town: t }, calm1(atHome(t)), visitors(t).map(g => Object.assign(g, { who: g.who.filter(p => lost.indexOf(p) < 0) }))); });
+        if (manyTowns() || (here && here.rule)) (UI.bySize && towns().length > 6 ? UI.bySize(towns()) : towns().slice().sort((a, b) => (b === here) - (a === here))).forEach(t => { list = list.concat({ id: 't' + t.id, who: [], town: t }); if (towns().length > 6 && t !== here) return; list = list.concat(calm1(atHome(t)), visitors(t).map(g => Object.assign(g, { who: g.who.filter(p => lost.indexOf(p) < 0) }))); });
         else list = list.concat(calm1(S.people.filter(p => !shipOf(p))));
         away.filter(q => !list.some(g => g.trip === q.id && g.who.length === q.crew.length)).forEach(q => list.push({ id: 's' + q.id, who: q.crew.map(id => G.byId(S.people, id)).filter(p => p && lost.indexOf(p) < 0), title: shipName(q), ship: q }));
         steady(v.node, () => {
@@ -1152,7 +1158,7 @@
   function keyOfEntry(e) { if (!entryId.has(e)) entryId.set(e, entryNext++); return entryId.get(e); }
   function entryArt(e) {
     const own = UI.entryArt && UI.entryArt(e); if (own) return own;                        // groups, quarrels, idols, countries: js/91-society-ui.js
-    const p = e.who && e.who.length ? G.person(e.who[0]) : null, plain = { rule: 'ui_people', law: 'ui_scroll', row: 'ui_question', war: 'ui_war', peace: 'ui_heart', pact: 'ui_scroll', trade: 'ui_box', voyage: 'ui_traveler', discover: 'ui_land', town: 'ui_town', love: 'ui_heart', birth: 'ui_baby', death: 'ui_grave', era: 'ui_star', season: SEASON[G.date(Math.max(0, e.t)).season], feast: 'ui_joy', start: 'ui_people', home: 'ui_center', faith: 'ui_star' };
+    const p = e.who && e.who.length ? G.person(e.who[0]) : null, plain = { rule: 'ui_people', law: 'ui_scroll', row: 'ui_question', war: 'ui_war', peace: 'ui_heart', pact: 'ui_scroll', trade: 'ui_box', voyage: 'ui_traveler', leave: 'ui_traveler', discover: 'ui_land', town: 'ui_town', love: 'ui_heart', birth: 'ui_baby', death: 'ui_grave', era: 'ui_star', season: SEASON[G.date(Math.max(0, e.t)).season], feast: 'ui_joy', start: 'ui_people', home: 'ui_center', faith: 'ui_star' };
     if (e.kind === 'idea' && e.what) return pic(ghostArt(e.what, 0), 2);
     if (e.kind === 'woe' && G.WOE) return icon(G.WOE.icon(e.what), 2);
     if (e.kind === 'nature') return icon(e.what === 'honey' || /\b[Bb]ees?\b|swarm/.test(e.text) ? 'ui_bee' : e.what && G.item(e.what) && G.item(e.what).kind === 'raw' ? e.what : 'ui_sprout', 2);          // js/26-nature.js
@@ -1199,6 +1205,7 @@
 
   /* A town, or a shore somebody was the first to see. A click flies there. */
   function placeRow(p) {
+    if (p.until !== undefined && p.how) return el('li', '', button('person', () => UI.ruin && UI.ruin(p.id), el('span', 'sign-box', icon(LAND(), 2)), el('span', 'words', el('b', 'name', p.name), el('span', 'dim', 'Nobody lives there anymore'), el('span', 'when', when(p.until)))));
     const town = p.founded !== undefined, by = town ? (p.founders || []).map(id => (G.person(id) || {}).name).filter(Boolean) : p.by || [], some = by.length > 3 ? by.slice(0, 2).concat(plural(by.length - 2, 'other', 'others')) : by;
     const words = town && p === towns()[0] ? 'Where it all began' : (town ? 'Founded' : 'Found') + (some.length ? ' by ' + G.list(some) : '');
     return el('li', '', button('person', () => flyTo(p, town ? p : null), el('span', 'sign-box', town && UI.flagOf && UI.flagOf(p) ? pic(UI.flagOf(p), 2) : icon(town ? TOWN() : LAND(), 2)), el('span', 'words', el('b', 'name', p.name), el('span', 'dim', words), el('span', 'when', when(town ? p.founded : p.tick)))));
@@ -1208,7 +1215,7 @@
   const THEMES = [
     ['rule', 'Who decides', 'rule law'], ['side', 'Groups', 'side'], ['feud', 'Quarrels', 'grudge feud'], ['moral', 'Right and wrong', 'moral'], ['faith', 'Faiths and idols', 'faith idol'], ['make', 'What they make', 'idea new era learn lost'],
     ['war', 'War and peace', 'row war peace pact'], ['realm', 'Towns, countries', 'town realm bloc'], ['life', 'Love and farewells', 'start love birth arrive death'], ['road', 'Journeys, trade', 'voyage discover trade']];
-  THEMES.push(['deal', 'Work and deals', 'deal']);
+  THEMES.push(['deal', 'Work and deals', 'deal']); THEMES.push(['leave', 'Who leaves, and why', 'leave town']);
   /* Does this name stand in a sentence? "The Garden" is not every garden. */
   function mentions(text, name) {
     const plain = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1234,7 +1241,7 @@
       const wide = manyTowns() || (G.S.lands || []).length > 0;
       if (v.mode === 'places' && !wide) v.mode = 'story';
       show(modes.keys[3], wide);
-      const S = G.S, now = performance.now(), src = v.mode === 'places' ? towns().concat((S.lands || []).slice().sort((a, b) => b.tick - a.tick)) : v.mode === 'voices' ? S.talks || [] : v.mode === 'thoughts' ? S.thoughts || [] : S.log, end = src[src.length - 1];
+      const S = G.S, now = performance.now(), src = v.mode === 'places' ? towns().concat(S.ruins || [], (S.lands || []).slice().sort((a, b) => b.tick - a.tick)) : v.mode === 'voices' ? S.talks || [] : v.mode === 'thoughts' ? S.thoughts || [] : S.log, end = src[src.length - 1];
       const key = [v.mode, src.length, end ? keyOfEntry(end) : 0, wide, v.theme, v.where].join();
       if (!all && (now < at || (key === seen && v.mode !== 'thoughts'))) return;
       seen = key; at = now + (fast() ? 1500 : 700);
@@ -1246,7 +1253,7 @@
       show(picks, v.mode === 'story' && some1.length > 2); show(where, manyTowns());
       if (v.mode === 'story') {
         const byYear = [], kinds = (some1.find(q => q[0] === v.theme) || [])[2], t = towns().find(q => String(q.id) === v.where);
-        fillPick(theme, [['', 'Everything']].concat(some1), kinds ? v.theme : ''); if (manyTowns()) fillPick(where, [['', 'Everywhere']].concat(towns().map(q => [q.id, q.name])), t ? v.where : '');
+        fillPick(theme, [['', 'Everything']].concat(some1), kinds ? v.theme : ''); if (manyTowns()) fillPick(where, [['', 'Everywhere']].concat(byName(towns()).map(q => [q.id, q.name])), t ? v.where : '');
         const list = kinds || t ? src.filter(e => (!kinds || kinds.split(' ').indexOf(e.kind) >= 0) && (!t || aboutTown(e, t))) : src;
         count = list.length;
         list.slice(-limit).reverse().forEach(e => { const y = G.date(Math.max(0, e.t)).year, g = byYear[byYear.length - 1]; if (g && g.year === y) g.list.push(e); else byYear.push({ year: y, list: [e] }); });
@@ -1619,6 +1626,7 @@
     add(child, [icon('ui_baby', 2), childText]); show(child, !!p.preg); put(childText, childLine(p));
     const lookUp = button('quiet-key look-up', () => G.view.skyView(true, { beside: p.id }), icon('ui_star', 2), 'Look up with ' + w.them); act.after(show(lookUp, false));
 
+    const leave = UI.leavePart ? UI.leavePart(p) : null; if (leave) { lives.node.after(leave.node); const say = lives.tell; lives.tell = force => { say(force); leave.tell(force); }; }          // that they mean to go: js/92-yonder-ui.js
     const work = UI.jobPart ? UI.jobPart(p) : null; if (work) dream.node.after(work.node);              // what they do, for whom, and what they get for it: js/92-trades-ui.js
     const gear = UI.gearPart ? UI.gearPart(p) : null; if (gear) worn.parentNode.before(gear.node);          // what is in their hands and on their back: js/92-gear-ui.js
     const moods = every(700, () => {
@@ -1932,17 +1940,43 @@
           button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
         el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
+        G.dayLength ? dayPart() : null,
         G.PACES && G.S ? pacePart() : null,
+        G.chatty ? chatPart() : null,
+        G.cores ? coresPart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
         el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is ' + (G.UPDATE ? 'update ' + G.UPDATE + ', from ' : 'the version of ') + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
     if (hasClaude()) { said._tell = () => { put(said, claudeText()); show(said, !!claudeText()); }; said._tell(); menuTell = said._tell; }
   }
   let menuTell = null;
+  /* How many cores of this computer live in this world when time runs fast: js/97-crew.js. */
+  function coresPart() {
+    const X = G.cores, say = attr(el('p', 'dim'), 'role', 'status'), row = el('div', 'choices-row'), words = [[0, 'Automatic']].concat([1, 2, 3, 4, 5, 6].map(n => [n, String(n)]));
+    const count = n => n === 1 ? 'one core' : n + ' cores';
+    const tell = () => {
+      const n = X.choice(), s = X.state(), most = X.most(); words.forEach((q, i) => { const on = q[0] === n; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); });
+      put(say, s.trouble ? 'One of the helpers stopped working, so everybody lives on one core until you open the game again. Nothing was lost.'
+        : s.refused ? 'Helpers cannot be started here, so everybody lives on one core.'
+          : 'From 10x on, other cores live some of the towns, so that a full world keeps up with the clock. This computer has ' + (X.has() === 1 ? 'one' : X.has()) + '. ' + (s.busy ? 'Right now ' + count(s.helpers + 1) + ' are at work.' : most > 1 ? 'One is enough for now. When it gets too much for one, ' + count(most) + ' share this world.' : G.S && (G.S.towns.length < 3 || G.S.people.length < 60) ? 'This world is still small enough for one.' : 'This world uses one.'));
+    };
+    words.forEach(q => row.append(button('plain', () => { X.choose(q[0]); tell(); }, q[1]))); tell(); const p = part('Cores', row, say), t = setInterval(() => { if (p.isConnected) tell(); else clearInterval(t); }, 1000); return p;
+  }
+  /* How long a day is while every day is lived: js/00-core.js, kept for this computer by js/99-main.js. */
+  const DAYS = [['short', 'Short', '48 seconds, as it used to be. The night is over in 14.'], ['long', 'Three minutes', 'A bit more than three minutes, almost one of them night.'], ['full', 'Six minutes', 'Six and a half minutes, almost two of them night.'], ['slow', 'Thirteen', 'Thirteen minutes, almost four of them night.']];
+  function dayPart() {
+    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => DAYS.forEach((q, i) => { const on = G.dayLength() === q[0]; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, 'At normal speed: ' + q[2].charAt(0).toLowerCase() + q[2].slice(1) + ' Everybody walks and works at the same speed either way, so the longer the day, the more they get done in it.'); });
+    DAYS.forEach(q => row.append(button('plain', () => { G.dayLength(q[0]); tell(); }, q[1]))); tell(); return part('How long a day is', row, say);
+  }
   /* How fast history goes: js/28-history.js. */
   function pacePart() {
     const say = el('p', 'dim'), row = el('div', 'choices-row'), now = () => G.S.pace === undefined ? 1 : G.S.pace;
     const tell = () => { G.PACES.forEach((q, i) => { const on = Math.abs(now() - q.v) < 0.01; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); }); };
-    G.PACES.forEach(q => row.append(button('plain', () => { G.S.pace = q.v; delete G.S.ahead; if (G.historyCatch) G.historyCatch(); tell(); }, q.word))); tell(); return part('How fast history goes', row, say);
+    G.PACES.forEach(q => row.append(button('plain', () => { G.S.pace = q.v; G.S.ahead = undefined; if (G.historyCatch) G.historyCatch(); tell(); }, q.word))); tell(); return part('How fast history goes', row, say);
+  }
+  /* How much they mutter while one looks at them: js/78-chatter-view.js. Kept on this computer. */
+  function chatPart() {
+    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => G.chatty.LEVELS.forEach((q, i) => { const on = G.chatty.get() === q.v; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); });
+    G.chatty.LEVELS.forEach(q => row.append(button('plain', () => { G.chatty.set(q.v); tell(); }, q.word))); tell(); return part('How much they talk', row, say);
   }
   KEYS.splice(5, 0, ['N', 'names and the equator on the map, on or off']);       // js/72-far.js
 
@@ -2182,6 +2216,7 @@
       const wasOpen = panel.open;
       panel.stack = [];
       if (q.type === 'person') openPerson(q.id, { help: true }); else if (q.type === 'build') openPlace(q.id); else if (q.type === 'node') openNature(q.id); else if (q.type === 'animal') openAnimal(q.id); else if (q.type === 'ship') openShip(q.id);
+      if (q.type === 'beast' && UI.beast) UI.beast(q.id);                                  // js/92-herds-ui.js
       if (panel.stack[0]) { panel.stack[0].picked = true; panel.stack[0].wasOpen = wasOpen; }
     });
     window.addEventListener('keydown', onKey);
@@ -2213,7 +2248,7 @@
   UI.picture = (kind, what, scale) => pic(kind === 'face' ? faceArt(what) : kind === 'build' ? G.buildArt(what) : G.icon(what), scale || 1);
   /* The tools js/91-society-ui.js builds its cards with. It gives back UI.town(id, page), UI.side, UI.feud, UI.idol, UI.realm, UI.bloc, the parts for the cards of a person, a faith and an
      invention, UI.lists for the people tab, and the pictures and ways to go for its kinds of entries in the chronicle. Whatever is missing there is simply not shown here. */
-  UI.kit = { townInView, fold,
+  UI.kit = { townInView, fold, choiceRow,
     el, add, button, attr, named, put, show, mark, swap, keep, paint, pic, icon, fit, cached, ghostArt, face, faceArt, stamp, known, allKnown, plural, lower, an, she, when, idOf, bar, note, told, playing,
     panel, openCard, openTab, tabView, follow, scroller, every, part, tile, tiles, faceTile, cardTitle, stage, buildPicture, openItem, openPerson, openPlace, openFaith, openTown,
     towns, folkOf, manyTowns, ships, inText, mentions, sign, TOWN, flyTo, lookAt, keyOfEntry, followers

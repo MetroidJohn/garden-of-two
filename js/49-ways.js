@@ -142,8 +142,8 @@
   G.tame = function (k) { return !!G.custom('tame', undefined, k); };
   /* Is there an evening at the fire today? The law, or null. */
   G.together = function () {
-    var l = G.customs('evening'), d = G.date(), t = G.today(), i, q; for (i = 0; i < l.length; i++) if (d.days % l[i].n === l[i].w) return l[i];
-    l = G.customs('night'); if (l.length && t.newSeason) for (i = 0; i < l.length; i++) { q = l[i]; if (G.quarterOf) d.season = G.quarterOf(G.hereTown()); if ((q.x === 'winter' && d.season === 3) || (q.x === 'summer' && d.season === 1) || (q.x === 'spring' && t.newYear)) return q; }
+    var l = G.customs('evening'), d = G.date(), t = G.today(), i, q, s; for (i = 0; i < l.length; i++) if (d.days % l[i].n === l[i].w) return l[i];
+    l = G.customs('night'); if (l.length && t.newSeason) for (i = 0; i < l.length; i++) { q = l[i]; s = G.quarterOf ? G.quarterOf(G.hereTown()) : d.season; if ((q.x === 'winter' && s === 3) || (q.x === 'summer' && s === 1) || (q.x === 'spring' && t.newYear)) return q; }
     return null;
   };
   /* Every morning, for the town being looked after: the first bread, and the days of those who are gone. */

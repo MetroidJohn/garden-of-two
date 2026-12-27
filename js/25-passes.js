@@ -286,7 +286,7 @@
   /* The steps of such an act that change something. */
   G.digDo = function (p, a, s, w) {
     var q = G.byId(all(), w.pass), t = town(), out, k, n = 0, id; if (!q) return 1;
-    if (s[2] === 'digout') { p.beyond = [s[4], s[5]]; return 1; } if (s[2] === 'digin') { delete p.beyond; return 1; }
+    if (s[2] === 'digout') { p.beyond = [s[4], s[5]]; return 1; } if (s[2] === 'digin') { p.beyond = undefined; return 1; }
     n = G.date().days; p.dug = p.dug && p.dug[0] === n ? [n, p.dug[1] + 1] : [n, 1]; p.need.rest = Math.max(8, p.need.rest - 5); p.need.joy = Math.min(100, p.need.joy + 3); p.skill.gather = Math.min(100, (p.skill.gather || 0) + 0.6);
     G.fx('chip', p.x, p.y - 0.4); out = dig(q, s[4], 150 * (0.8 + (p.skill.gather || 0) * 0.006 + p.trait.hardy * 0.2), t, p); if (!out) return 1;
     n = 0; for (k in out) if (!n || k !== 'stone') { n = out[k]; id = k; } p.carry = { id: 'stone', n: out.stone, also: {} }; for (k in out) if (k !== 'stone') p.carry.also[k] = out[k]; return 1;
@@ -296,7 +296,7 @@
   /* Once a day for a pass that is being dug (js/49-works.js): somebody goes where nobody can go home from in the evening. */
   G.digDaily = function (w, t, p) {
     var q = w.pass ? G.byId(all(), w.pass) : G.passBegin(w, p), S = G.S, s, i, a, list, from, crew, best, n; if (!q) return; if (w.parts[0] && /^portal/.test(w.parts[0].k) && w.parts[0].done < 1) return;
-    if (!left(q)) return; if (G.date().season === 3 || S.trips.length > 9) return;
+    if (!left(q)) return; if (G.date().season === 3 || S.trips.length > 9 + G.S.towns.length / 2) return;
     for (s = 0; s < 2; s++) {
       i = face(q, s); a = standBy(q, s, i); if (left(q) < 9 && s && sideHome(q, 0, t)) return; if (S.trips.some(function (r) { return r.why === 'dig' && r.word.pass === q.id && r.word.side === s; })) continue;
       if (sideHome(q, s, t)) continue;                                       // that is a day's work from home
@@ -438,6 +438,6 @@
     if (new RegExp(dig + '.{0,34}\\b(under|beneath|underneath|inside)\\b.{0,14}' + hill).test(s)) return 'tunnel'; if (new RegExp(dig + '.{0,34}\\b(through|thru|across|over|into)\\b.{0,14}' + hill).test(s)) return 'pass';
     if (new RegExp('\\b(dig|cut|blast|hack|carry|take|move)\\w*\\b.{0,12}' + hill + '.{0,12}\\b(away|down|apart|open|out of the way)\\b').test(s)) return 'pass'; return null;
   };
-  G.on('loaded', function () { all(); asked = {}; fresh(); });
+  G.on('loaded', function () { all(); asked = {}; fresh(); }); G.on('patched', fresh);
   G._passes = { around: around, lineAt: lineAt, mountainOn: mountainOn, plan: plan, placeFor: placeFor, goalsOf: goalsOf, dig: dig, face: face, left: left, fresh: fresh, need: need, needOf: needOf, rockOn: rockOn, tools: tools, setTile: setTile, owner: owner };          // for tests
 })();

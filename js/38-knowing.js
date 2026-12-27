@@ -58,7 +58,7 @@
     for (k in t.known) if (!others.some(function (o) { return o.known[k]; })) out.push(k);
     return out.sort(function (a, b) { return t.known[b].tick - t.known[a].tick; });
   };
-  var few = new WeakMap();                                                    // town -> the things only some there can make. Worked out again whenever that changes
+  var few = new WeakMap(); G.on('patched', function () { few = new WeakMap(); });                                                   // town -> the things only some there can make. Worked out again whenever that changes
   function fewIn(t) { var l = few.get(t), k; if (!l) { l = []; for (k in t.known) if (t.known[k].who) l.push(k); few.set(t, l); } return l; }
   /* What this person can make and at most two others can, the rarest first. */
   G.skillsOf = function (p) {

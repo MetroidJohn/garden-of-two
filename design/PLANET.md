@@ -1,4 +1,6 @@
-# A planet that takes 365 days to walk around
+# A planet that takes 40 days to walk around
+
+**Since update 11** the way around takes 40 days and no longer 365, as the player asked: the planet is as large as before (27,360 tiles), and a day is eight times as long, so everybody gets about 684 tiles far in it (`P.STEP`, `P.WALK`). What follows is how it came to be, with the numbers from before.
 
 The person who asked for this game: "This is supposed to be a big world / planet / globe they live on." And: "Make it large enough that it takes them 365 days to walk around the world." We take that literally.
 

@@ -16,8 +16,18 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   var lands = [], here = null;
   function land(n) { if (!lands[n]) { lands[n] = Object.create(G); world(lands[n]); } return lands[n]; }
   here = land(0);
-  Object.keys(here).forEach(function (k) { G[k] = function () { return here[k].apply(here, arguments); }; });
-  G.useLand = function (n) { here = land(n); };
+  Object.keys(here).forEach(function (k) {
+    var n = here[k].length; G[k] = n === 0 ? function () { return here[k](); } : n === 1 ? function (a) { return here[k](a); } : n === 2 ? function (a, b) { return here[k](a, b); } : n === 3 ? function (a, b, c) { return here[k](a, b, c); }
+      : n === 4 ? function (a, b, c, d) { return here[k](a, b, c, d); } : function () { return here[k].apply(here, arguments); };
+  });
+  /* What is asked hundreds of times in every tick goes there without looking it up first. */
+  var stand, sides, pace, tread, reveal, tile, wear, node, path, nearest, any, water, byNumber, animals, coast, steps;
+  function point() { stand = here.canStand; sides = here.sides; pace = here.paceAt; tread = here.tread; reveal = here.reveal; tile = here.tileAt; wear = here.wearAt; node = here.nodeAt; path = here.path; nearest = here.nearestNode; any = here.anyNode; water = here.waterNear; byNumber = here.nodeById; animals = here.animalsTick; coast = here.coast; steps = here.stepsTo; }
+  G.canStand = function (x, y) { return stand(x, y); }; G.sides = function (x, y) { return sides(x, y); }; G.paceAt = function (x, y) { return pace(x, y); }; G.tread = function (x, y) { return tread(x, y); };
+  G.reveal = function (x, y, r) { return reveal(x, y, r); }; G.tileAt = function (x, y) { return tile(x, y); }; G.wearAt = function (x, y) { return wear(x, y); }; G.nodeAt = function (x, y) { return node(x, y); };
+  G.path = function (x, y, goal, opt) { return path(x, y, goal, opt); }; G.nearestNode = function (item, x, y, opt) { return nearest(item, x, y, opt); }; G.anyNode = function (item, x, y) { return any(item, x, y); }; G.waterNear = function (x, y, opt) { return water(x, y, opt); };
+  G.nodeById = function (id) { return byNumber(id); }; G.animalsTick = function () { return animals(); }; G.coast = function () { return coast(); }; G.stepsTo = function (x, y) { return steps(x, y); };
+  point(); G.useLand = function (n) { here = land(n); point(); };
 })(function (G) {
   'use strict';
   var C = G.C, T = G.T;
@@ -63,9 +73,15 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
 
   /* Call after anything on the land changes. The work waits until somebody asks. */
   G.refreshGrid = function () { stale = true; };
-  G.on('loaded', G.refreshGrid);
+  G.on('loaded', G.refreshGrid); G.on('patched', G.refreshGrid);           // patched: other copies of the world have told what they have done, js/50-together.js
   function ready() {
-    if (stale || S !== G.S || map !== G.S.map || S.nodes.length !== nodeCount || S.builds.length !== buildCount) rebuild();
+    if (stale || S !== G.S || map !== G.S.map || S.nodes.length !== nodeCount || S.builds.length !== buildCount && !elsewhere()) rebuild();
+  }
+  /* Something has been built or taken down, but nothing of it on this land, and nothing else has changed here since it was last looked over: then all of it is still right. */
+  var fresh = false, ours = [];
+  function elsewhere() {
+    var l, i; if (!fresh) return false; l = mine(); if (l.length !== ours.length) return false; for (i = 0; i < l.length; i++) if (l[i] !== ours[i]) return false;
+    buildCount = S.builds.length; shore = undefined; return true;
   }
   /* The buildings and the people of this land. */
   function mine() { var t = G.hereTown && G.hereTown(); return t ? S.builds.filter(function (b) { return b.town === undefined || b.town === t.id; }) : S.builds; }
@@ -77,7 +93,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (map.w !== W || map.h !== H) allocate(map.w, map.h);
     foot.fill(0); nodeAt.fill(0); fastest = 1;
     for (k = 0; k < N; k++) { cost[k] = crossing(k); if (cost[k] && cost[k] < fastest) fastest = cost[k]; }
-    mine().forEach(stand);
+    ours = mine().slice(); fresh = true; ours.forEach(stand);
     if (G.tunnelGrid) G.tunnelGrid(function (x, y) { k = at(x, y); if (k < N) { cost[k] = 0.95; foot[k] = 4; } });          // ways inside the mountain: js/25-passes.js
     clearBuiltOver();
     for (byItem = {}, n = 0; n < S.nodes.length; n++) grow(S.nodes[n], n + 1);
@@ -144,6 +160,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
 
   G.canStand = function (x, y) { ready(); return cost[at(x, y)] > 0; };
+  /* What is around a tile, in one number: 1 east, 2 west, 4 south, 8 north can be stood on; 16 it is a trail; 32 a cliff stands beside it. js/47-ways.js asks this for every step of a way. */
+  G.sides = function (x, y) {
+    ready(); var k = at(x, y), b = k * 8, e, w, s, n; if (k === N) return 0; e = next[b]; w = next[b + 1]; s = next[b + 2]; n = next[b + 3];
+    return (cost[e] > 0 ? 1 : 0) | (cost[w] > 0 ? 2 : 0) | (cost[s] > 0 ? 4 : 0) | (cost[n] > 0 ? 8 : 0) | (map.wear[k] >= DIRT ? 16 : 0) | (map.t[n] === T.CLIFF || map.t[e] === T.CLIFF || map.t[w] === T.CLIFF ? 32 : 0);
+  };
   G.paceAt = function (x, y) {
     ready();
     var k = at(x, y);
@@ -176,10 +197,13 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     for (i = 0; i < W; i++) { d = Math.abs(i - mx); if (C.ROUND && d > W / 2) d = W - d; gapX[i] = d > rx ? d - rx : 0; }
     for (i = 0; i < H; i++) { d = Math.abs(i - my); gapY[i] = d > ry ? d - ry : 0; }
   }
+  /* How one person sees the land today: a sheet of soft patches, 64 x 64 tiles and without a seam (js/47-ways.js). Open ground is a little dearer here and cheaper there, trails hardly at all; bridges, fields, gates and fords stay what they are. */
+  var sway = null, swayX = 0, swayY = 0;
+  function felt(k, c) { if (foot[k] || c > 2.1) return c; var s = sway[((rowOf[k] + swayY) & 63) * 64 + ((colOf[k] + swayX) & 63)]; return c > 0.85 ? c * s : c * (0.85 + 0.15 * s); }
   /* From a tile to a rectangle, or to within `near` of it. Gives the tile where the way ends (the way itself is in `from`,
      its length in `reached`), or -1. Stops once the way would be longer than `limit`. */
   function seek(start, x, y, w, h, near, limit, cap) {
-    var i, j, d, b, c, g, half, dx, dy, spent = 0, done, lead = Math.max(fastest, 0.72), x0 = wrap(x - near), x1 = wrap(x + w - 1 + near), y0 = y - near, y1 = y + h - 1 + near;
+    var i, j, d, b, c, g, half, dx, dy, spent = 0, done, lead = Math.max(fastest, sway === null ? 0.72 : 0.8), x0 = wrap(x - near), x1 = wrap(x + w - 1 + near), y0 = y - near, y1 = y + h - 1 + near;
     aim(x, y, w, h, near);
     round += 2; done = round + 1; heapN = 0;
     dist[start] = 0; mark[start] = round; from[start] = -1; push(start, 0);
@@ -193,10 +217,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
         push(i + N + 1, g + CORNER);
       }
       if (++spent > cap) return -1;
-      half = cost[i] * 0.5; b = i * 8;
+      half = (sway === null ? cost[i] : felt(i, cost[i])) * 0.5; b = i * 8;
       for (d = 0; d < 8; d++) {
         j = next[b + d]; c = cost[j];
         if (c === 0 || mark[j] === done || (d > 3 && (cost[next[b + SIDE[d]]] === 0 || cost[next[b + DOWN[d]]] === 0))) continue;      // never cut a corner
+        if (sway !== null) c = felt(j, c);
         c = g + (half + c * 0.5) * (d > 3 ? 1.41421356 : 1);
         if (mark[j] === round && c >= dist[j]) continue;
         mark[j] = round; dist[j] = c; from[j] = i;
@@ -219,7 +244,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (start < 0 || !touches(x, y, w, h, near, region[start])) return null;
     stuck = start !== at(x0, G.clamp(y0, 0, H - 0.01));                       // walled in: the first step is out
     if (!stuck && within(start, x, y, w, h, near)) return [];
-    end = seek(start, x, y, w, h, near, 1e9, (opt && opt.max) || N);
+    if (opt && opt.as) { sway = opt.as.sheet; swayX = opt.as.x; swayY = opt.as.y; }
+    end = seek(start, x, y, w, h, near, 1e9, (opt && opt.max) || N); sway = null;
     if (end < 0) return null;
     for (n = stuck ? 1 : 0, i = end; i !== start; i = from[i]) n++;
     out = new Array(n * 2);
@@ -322,12 +348,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   G.waterNear = function (x, y, opt) {
     ready(); drinks(); label();
-    var k = footing(x, y), j, d, i, bd = 1e9, out;
+    var k = footing(x, y), j, d, i, bd = 1e9, out, first = -1;
     if (k < 0) return null;
     if (wetAt(k)) j = k; else if (drinkWalk[k] < 1e9) j = drinkAt[k]; else return null;
-    if (!map.seen[j]) for (i = 0; i < shores.length; i++) {                  // nobody knows of that water yet: the nearest they have seen
-      d = line(k, colOf[shores[i]], rowOf[shores[i]]);
-      if (d < bd && region[shores[i]] === region[k] && map.seen[shores[i]]) { bd = d; j = shores[i]; }
+    if (!map.seen[j]) {                                                      // nobody knows of that water yet: the nearest they have seen, unless that is so far away that whoever is thirsty rather looks around
+      for (i = 0; i < shores.length; i++) { d = line(k, colOf[shores[i]], rowOf[shores[i]]); if (d < bd && region[shores[i]] === region[k] && map.seen[shores[i]]) { bd = d; first = shores[i]; } }
+      if (first >= 0 && bd < drinkWalk[k] * 1.25 + 20) j = first;
     }
     if (opt && opt.wade) for (d = 0; d < 4; d++) if (wetAt(next[j * 8 + d]) && cost[next[j * 8 + d]] > 0) { j = next[j * 8 + d]; break; }
     out = spot(j); out.dir = 0;
@@ -344,8 +370,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (looked[k] >= r) return 0;
     looked[k] = r;
     for (dy = Math.max(-cy, -far); dy <= far && cy + dy < H; dy++) for (dx = -far; dx <= far; dx++) {
-      j = at(cx + dx, cy + dy); d = dx * dx + dy * dy; t = map.t[j];
-      if (j === N || map.seen[j] || d > far2 || (d > near2 && t !== T.CLIFF && t !== T.DEEP)) continue;                   // mountains and open water show from further off
+      d = dx * dx + dy * dy; if (d > far2) continue; j = at(cx + dx, cy + dy); if (j === N || map.seen[j]) continue; t = map.t[j];
+      if (d > near2 && t !== T.CLIFF && t !== T.DEEP) continue;                                      // mountains and open water show from further off
       map.seen[j] = 1; n++; showsNew(colOf[j], cy + dy);
       G.emit('ground', { x: colOf[j], y: cy + dy });
     }
@@ -459,7 +485,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var e = w(0), l = w(1), s = w(2), n = w(3);
     return (s && ((e && w(4)) || (l && w(5)))) || (n && ((e && w(6)) || (l && w(7))));
   }
-  function retread(k) {
+  function retread(k) { fresh = false;
     if (cost[k] > 0 && !foot[k]) cost[k] = crossing(k) + (nodeAt[k] ? PLANT : 0);
     if (cost[k] > 0 && cost[k] < fastest) fastest = cost[k];
     showsNew(colOf[k], rowOf[k]);
@@ -472,6 +498,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (w < DIRT && w + STEP_WEAR >= DIRT && blot(k, DIRT)) { map.wear[k] = DIRT - 8; return; }
     map.wear[k] = Math.min(250, w + STEP_WEAR);
     if (w < DIRT && map.wear[k] >= DIRT) retread(k);
+  };
+  /* Many hooves in one place: grass becomes earth, whether it makes a path or not. js/29-herds.js */
+  G.trample = function (x, y) {
+    ready(); var k = at(x, y), w = map.wear[k]; if (k === N || w >= DIRT + 24 || wetAt(k) || map.t[k] === T.ICE || nodeAt[k] || foot[k]) return;
+    map.wear[k] = Math.min(DIRT + 24, w + 34); if (w < DIRT && map.wear[k] >= DIRT) retread(k);
   };
   G.fadePaths = function () {
     ready();
@@ -594,18 +625,25 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var close = pass < 2 ? total(blockedSum, x - 1, y - 1, ask.w + 2, ask.h + 2) : 0;
     return pass === 0 ? close === 0 : close <= 2;
   }
+  /* The sixteen best, best first; of two that are just as good the one farther up. Asking how the neighbors are takes the longest, so it is only asked where a place could still be among the best with the best of neighbors. */
+  var spotK = null, spotS = null;
   function bestSpot(ask, pass) {
-    var top = [], x, y, s, i, q;
+    var top = [], n = 0, x, y, s, i, q, k, cap = (ask.role === 'farm' || ask.role === 'rest' ? 6 : 4) + 0.81, first = [], done;
+    if (!spotK || spotK.length !== N + 1) { spotK = new Int32Array(N + 1); spotS = new Float64Array(N + 1); }
     for (y = 1; y < H - ask.h; y++) for (x = 0; x <= W - ask.w; x++) {
-      if (!holds(x, y, ask, pass)) continue;
-      s = marks(x, y, ask) - (pass ? total(blockedSum, x - 1, y - 1, ask.w + 2, ask.h + 2) * 1.5 : 0);
-      if (s < -1e6 || (top.length >= 16 && s <= top[15][0])) continue;
-      for (i = top.length; i > 0 && top[i - 1][0] < s; ) i--;
-      top.splice(i, 0, [s, x, y]); if (top.length > 16) top.pop();
+      if (!holds(x, y, ask, pass)) continue; s = marks(x, y, ask); if (s < -1e6) continue;
+      spotK[n] = y * W + x; spotS[n] = s; if (first.length < 16 || s > spotS[first[15]]) { for (i = first.length; i > 0 && spotS[first[i - 1]] < s; ) i--; first.splice(i, 0, n); if (first.length > 16) first.pop(); } n++;
     }
+    function look(i) {
+      var k = spotK[i], x = k % W, y = (k - x) / W, s = spotS[i] + company(x, y, ask) + (G.hash(x, y, (S.seed | 0) + 13) - 0.5) * 1.6 - (pass ? total(blockedSum, x - 1, y - 1, ask.w + 2, ask.h + 2) * 1.5 : 0), j = top.length;
+      if (s < -1e6) return; while (j > 0 && (top[j - 1][0] < s || top[j - 1][0] === s && top[j - 1][3] > k)) j--; if (j < 16) { top.splice(j, 0, [s, x, y, k]); if (top.length > 16) top.pop(); }
+    }
+    for (i = 0; i < first.length; i++) look(first[i]); done = new Set(first);
+    for (i = 0; i < n; i++) if ((top.length < 16 || spotS[i] + cap >= top[15][0]) && !done.has(i)) look(i);
     for (i = 0; i < top.length; i++) { q = top[i]; if ((pass < 3 && q[0] < -28) || !keepsWay(q[1], q[2], ask.w, ask.h, ask.id)) continue; return { x: q[1], y: q[2] }; }
     return null;
   }
+  /* What a place is worth without its neighbors. */
   function marks(x, y, ask) {
     var w = ask.w, h = ask.h, role = ask.role, mx = x + w / 2, my = y + h / 2, front = at(x + (w >> 1), y + h), way = ask.walk[front], rule = WAY[role], s = 0, i, j, k, n, d, home = inGarden(mx - 0.5, my - 0.5);
     if (way > 1e8) way = Math.min(ask.walk[at(x + (w >> 1), y - 1)], ask.walk[at(x - 1, y)], ask.walk[at(x + w, y)]);
@@ -620,7 +658,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       n = nodeAt[k]; if (n) s -= ask.thin[S.nodes[n - 1].k] ? 8 : home ? 1.6 : 0.5;
     }
     s -= total(blockedSum, x, y + h, w, 2) * 0.7 + total(blockedSum, x - 2, y - 2, w + 4, h + 4) * 0.25;
-    return s + company(x, y, ask) + (G.hash(x, y, (S.seed | 0) + 13) - 0.5) * 1.6;
+    return s;
   }
   /* Neighbors: which are welcome, and how close. */
   function company(x, y, ask) {
@@ -740,17 +778,20 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     return open && land < 1e8 ? Math.min(open, 3) - land * 0.3 + (afloat && w * h > 3 && y > map.garden.y + 12 ? 9 : 0) : null;
   }
   /* The open sea: water that goes on past the edge of this land into the planet's seas. Ponds, lakes and rivers are not part of it. */
-  var salt = null, saltFor = -1, shore, noShoreTill = 0;
+  var salt = null, saltFor = -1, saltOf = null, saltSum = 0, beach = [], shore, noShoreTill = 0;          // beach: every dry tile beside the open sea
   function sea() {
-    var k, q = [], d, j, x, y;
+    var k, q = [], d, j, x, y, sum = 7;
     if (saltFor === version && salt) return salt;
-    salt = new Uint8Array(N + 1); saltFor = version; shore = undefined;
+    for (k = 0; k < N; k++) sum = (sum * 31 + map.t[k]) | 0;                  // the land itself is still the same: then so is its sea
+    saltFor = version; shore = undefined; if (salt && saltOf === map && saltSum === sum && salt.length === N + 1) return salt;
+    salt = new Uint8Array(N + 1); saltOf = map; saltSum = sum; beach = [];
     if (!G.P) return salt;
     for (k = 0; k < N; k++) {
       x = colOf[k]; y = rowOf[k]; if (map.t[k] !== T.DEEP || (x && y && x < W - 1 && y < H - 1)) continue;
       if (G.P.sea((map.cx || 0) * W + x + (x === 0 ? -9 : x === W - 1 ? 9 : 0), (map.cy || 0) * H + y + (y === 0 ? -9 : y === H - 1 ? 9 : 0))) { salt[k] = 1; q.push(k); }
     }
     while (q.length) { k = q.pop(); for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (j < N && !salt[j] && wetAt(j)) { salt[j] = 1; q.push(j); } } }
+    for (k = 0; k < N; k++) if (!wetAt(k)) for (d = 0; d < 4; d++) if (salt[next[k * 8 + d]]) { beach.push(k); break; }
     return salt;
   }
   function bySea(x, y, w, h) { var s = sea(), i, j; for (j = -1; j <= h; j++) for (i = -1; i <= w; i++) if (s[at(x + i, y + j)]) return true; return false; }
@@ -759,9 +800,9 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     ready(); label(); sea();
     if (shore) return shore;
     if (shore === null && S.tick < noShoreTill) return null;
-    var k, d, best = -1, bd = 1e9, j;
-    walkFromCamp();
-    for (k = 0; k < N; k++) if (map.seen[k] && !wetAt(k) && cost[k] > 0 && campWalk[k] < bd) for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (salt[j] && map.seen[j]) { best = k; bd = campWalk[k]; break; } }
+    var k, d, i, best = -1, bd = 1e9, j;
+    if (beach.length) walkFromCamp();                                        // far from the sea nobody has to look for a way to it
+    for (i = 0; i < beach.length; i++) { k = beach[i]; if (map.seen[k] && cost[k] > 0 && campWalk[k] < bd) for (d = 0; d < 4; d++) { j = next[k * 8 + d]; if (salt[j] && map.seen[j]) { best = k; bd = campWalk[k]; break; } } }
     shore = best < 0 ? null : spot(best); noShoreTill = S.tick + 200;
     return shore;
   };
@@ -779,20 +820,20 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   var BEYOND = 42;                                                           // tiles from the camp where the far lands begin, for animals
 
   G.animalsTick = function () {
-    ready();
-    var list = S.animals, now = S.tick, i, a, b;
+    ready(); outN = -1;
+    var list = S.animals, now = S.tick, beat = G.beat(), i, a, b, tame = G.tame && (!G.customs || G.customs('tame').length > 0);
     for (i = 0; i < list.length; i++) {
       a = list[i]; b = BEASTS[a.k]; a.px = a.x; a.py = a.y;
       if (!b) continue;
       if (a.hx === undefined) settle(a, a.x, a.y);
       if (a.st === 'flee' && !a.run) bolt(a, b, 5.5);                        // startled by something outside this file, such as a missed shot
-      else if (b.shy && !a.run && (now + a.id) % 5 === 0 && now >= a.calm && !(G.tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
+      else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
       if (a.st !== 'stand') stride(a, b); else if (now >= a.t) decide(a, b, now);
     }
   };
   /* What an animal keeps in mind: hx, hy home; tx, ty where it is going; t when to think again; run; calm until when it will not shy again. */
   function settle(a, hx, hy) { a.hx = Math.floor(hx); a.hy = Math.floor(hy); a.tx = a.x; a.ty = a.y; a.t = S.tick + G.int(5, 90); a.run = 0; a.calm = 0; a.st = 'stand'; }
-  function halt(a, wait) { a.st = 'stand'; a.run = 0; a.t = S.tick + wait; }
+  function halt(a, wait) { a.st = 'stand'; a.run = 0; a.t = G.soon(wait); }
 
   /* May this animal be on this tile? Not in or on anything built, not in the clearing while people are about. */
   function roams(k, b, x, y) {
@@ -816,30 +857,36 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   function decide(a, b, now) {
     var night = G.isNight(), away = G.dist(a.x, a.y, a.hx, a.hy), home, i;
-    if (away <= b.roam && G.rnd() < (night ? 0.85 : 0.4)) { if (G.rnd() < 0.5) a.face = -a.face; a.t = now + Math.round(b.rest * G.range(0.4, 1.4) * (night ? 2 : 1)); return; }
+    if (away <= b.roam && G.rnd() < (night ? 0.85 : 0.4)) { if (G.rnd() < 0.5) a.face = -a.face; a.t = G.soon(Math.round(b.rest * G.range(0.4, 1.4) * (night ? 2 : 1))); return; }
     home = Math.atan2(a.hy - a.y, G.dx(a.x, a.hx));
     for (i = 0; i < 6; i++) if (head(a, b, away > b.roam ? home + G.range(-0.5, 0.5) * (1 + i) : G.rnd() * 6.283, G.range(1.2, away > b.roam ? 6 : b.roam * 0.6))) return;
-    a.t = now + G.int(10, 30);
+    a.t = G.soon(G.int(10, 30));
   }
   function stride(a, b) {
     var dx = G.dx(a.x, a.tx), dy = a.ty - a.y, d = Math.sqrt(dx * dx + dy * dy), v = a.run ? b.run : b.step, nx, ny;
-    if (d <= v) { a.x = a.tx; a.y = a.ty; if (a.run) { a.calm = S.tick + G.int(70, 130); halt(a, G.int(25, 60)); } else halt(a, Math.round(b.rest * G.range(0.3, 1.2))); return; }
+    if (d <= v) { a.x = a.tx; a.y = a.ty; if (a.run) { a.calm = G.soon(G.int(70, 130)); halt(a, G.int(25, 60)); } else halt(a, Math.round(b.rest * G.range(0.3, 1.2))); return; }
     nx = G.wrapX(a.x + dx / d * v); ny = a.y + dy / d * v;
     if (!b.flies && (Math.floor(nx) !== Math.floor(a.x) || Math.floor(ny) !== Math.floor(a.y)) && !roams(a.k, b, nx, ny) && roams(a.k, b, a.x, a.y)) { halt(a, G.int(5, 20)); return; }
     a.x = nx; a.y = ny;
     if (Math.abs(dx) > 0.15) a.face = dx < 0 ? -1 : 1;
   }
+  /* Where everybody is who is out of doors, as two rows of numbers. Nobody walks while the animals have their turn, so it is written down once for all of them, and only if one of them looks up. */
+  var outX = new Float64Array(64), outY = new Float64Array(64), outWho = [], outN = -1;
+  function outdoors() {
+    var l = people(), i, p, n = 0; if (l.length > outX.length) { outX = new Float64Array(l.length * 2); outY = new Float64Array(l.length * 2); }
+    for (i = 0; i < l.length; i++) { p = l[i]; if (p.in) continue; outX[n] = p.x; outY[n] = p.y; outWho[n++] = p; } outWho.length = outN = n;
+  }
   function nearestPerson(a, r) {
-    var best = null, bd = r * r, i, p, dx, d, near;
-    for (i = 0, near = people(); i < near.length; i++) { p = near[i]; if (p.in) continue; dx = G.dx(a.x, p.x); d = dx * dx + (p.y - a.y) * (p.y - a.y); if (d < bd) { bd = d; best = p; } }
-    return best;
+    if (outN < 0) outdoors(); var best = -1, bd = r * r, i, dx, dy, d, x = a.x, y = a.y;
+    for (i = 0; i < outN; i++) { dy = outY[i] - y; if (dy * dy >= bd) continue; dx = G.dx(x, outX[i]); d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
+    return best < 0 ? null : outWho[best];
   }
   /* Off, away from whoever is near. After a run it is out of breath for a while, so a patient hunter can come close. */
   function bolt(a, b, far) {
     var p = nearestPerson(a, 9), turn = p ? Math.atan2(a.y - p.y, G.dx(p.x, a.x)) : G.rnd() * 6.283, side = G.rnd() < 0.5 ? 1 : -1, i;
     a.run = 1;
     for (i = 0; i < 7; i++) if (head(a, b, turn + (i + 1 >> 1) * 0.5 * (i % 2 ? side : -side), i > 4 ? far * 0.6 : far)) { if (!b.flies) a.st = 'flee'; return; }
-    a.calm = S.tick + 40; halt(a, 20);
+    a.calm = G.soon(40); halt(a, 20);
   }
 
   /* What there is to hunt from here: on known ground, within reach, and not out on deep water. */
@@ -886,6 +933,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   }
   function herdSize(k, beyond) {
     var s = G.date().season;
+    if (k === 'hen' && G.beastsOf) return 0;                                 // they are somebody's now: js/29-herds.js
     if (k === 'hen') return beyond ? 0 : Math.min(5, 2 * mine().filter(function (b) { return b.k === 'pen'; }).length);
     return Math.ceil((beyond ? BEASTS[k].beyond : BEASTS[k].herd) * (k === 'butterfly' ? [0.8, 1, 0.5, 0][s] : k === 'bird' && s === 3 ? 0.5 : 1));
   }

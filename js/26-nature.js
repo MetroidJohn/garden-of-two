@@ -74,7 +74,7 @@
 
   /* ================================================================ what is worked out again whenever it is needed: one set of sheets for the land of each town */
   var mem = {};
-  G.on('loaded', function () { mem = {}; });
+  G.on('loaded', function () { mem = {}; }); G.on('patched', function (e) { for (var k in mem) if (!e.mine[k]) delete mem[k]; });
   function sheets(t) {
     var M = mem[t.id], m = t.map, N, i, w;
     if (M && M.map === m) return M;
@@ -414,7 +414,7 @@
   /* The end of a step in js/40-mind.js: ['do', 'bees', what, id]. 1 done, -1 give up. */
   G.beesDo = function (p, a, s) {
     var t = G.hereTown(), w = wild(t), b, q; if (!w) return -1;
-    if (s[2] === 'stung') { p.stung = G.S.tick; p.health = Math.max(20, p.health - 4); p.need.joy = Math.max(0, p.need.joy - 6); p.say = { icon: 'ui_bee', text: G.pick(OUCH), until: G.S.tick + 60, kind: 'say' }; G.fx('puff', p.x, p.y - 0.6); G.noteFeeling(p, 'stung', 'ui_bee', G.pick(STUNG)); G.bother(p, 'craft', 6); w.stings = (w.stings || 0) + 1; return 1; }
+    if (s[2] === 'stung') { p.stung = G.S.tick; p.health = Math.max(20, p.health - 4); p.need.joy = Math.max(0, p.need.joy - 6); p.say = { icon: 'ui_bee', text: G.pick(OUCH), until: G.soon(60), kind: 'say' }; G.fx('puff', p.x, p.y - 0.6); G.noteFeeling(p, 'stung', 'ui_bee', G.pick(STUNG)); G.bother(p, 'craft', 6); w.stings = (w.stings || 0) + 1; return 1; }
     if (s[2] === 'watched') { p.need.joy = Math.min(100, p.need.joy + 12); if (G.wonder) G.wonder(p, 'bees', 2); G.noteFeeling(p, 'swarm', 'ui_bee', G.pick(WATCHED)); return 1; }
     if (s[2] === 'shake') { if (!w.swarm || G.S.tick > w.swarm.until) return -1; G.fx('puff', w.swarm.x + 0.5, w.swarm.y - 0.6); p.tool = 'skep'; w.swarm.until = Math.max(w.swarm.until, G.S.tick + 90); w.swarm.held = p.id; return 1; }
     b = G.byId(G.S.builds, s[3]); if (!b) return -1;

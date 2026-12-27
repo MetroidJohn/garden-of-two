@@ -8,17 +8,32 @@ node tools/make-offline.js > "$E/make-offline.log" 2>&1
 one() { local n="$1" c="$2" t0=$(date +%s); timeout 240 bash -c "$c" > "$E/$n.log" 2>&1; echo "$n: exit $? ($(( $(date +%s) - t0 )) s)" >> "$E/done"; }
 while IFS='|' read -r n c; do [ -z "$n" ] && continue; [ -n "$ONLY" ] && [[ "$n" != *$ONLY* ]] && continue; while [ "$(jobs -rp | wc -l)" -ge "$N" ]; do wait -n; done; one "$n" "$c" < /dev/null & done <<LIST
 lands|node tests/lands-test.js
+settle|node tests/settle-test.js part=reasons,walk,fail
+settle2|node tests/settle-test.js part=again,names,limits,save
+settle3|node tests/settle-test.js part=words,many,old
+diplomacy|node tests/diplomacy-test.js part=terms,talks,war,word,post
+diplomacy2|node tests/diplomacy-test.js part=border,house
+diplomacy3|node tests/diplomacy-test.js part=later,old
+diplomacy4|node tests/diplomacy-test.js part=save,peaceful,whisper,words
 speeds|node tests/speeds-page.js secs=14
 lands-old|node tests/lands-test.js from=$W/y91a.txt
+cores|node tests/cores-test.js part=same
+cores2|node tests/cores-test.js part=text,events,twice,broken,save
+cores-page|node tests/cores-page.js secs=6
+long-day|node tests/longday-test.js
 attack|node tests/attack-test.js saves=1
 attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
 attack-page|node tests/attack-page.js $E/attack only=watch speed=3
 heist|node tests/heist-test.js from=$W/w5.txt
+ways|node tests/ways-test.js part=bend,straight,flow,days,lost,save,wish
+ways-old|node tests/ways-test.js part=old,trips
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
 lands-new|node tests/world-check.js 120 1
 seed|node tests/seed-page.js $E/seed.png
 child|node tests/child-page.js $W/y91b.txt $E/child.png
 menu|node tests/menu-page.js $W/y91b.txt $E/menu.png
+chatter|node tests/chatter-test.js
+chatter-page|node tests/chatter-page.js $W/w5.txt $E/chatter.png
 gear|node tests/gear-test.js part=tools,carry,ways,leave,wait,old,save
 gear-sum|node tests/gear-test.js part=sum
 hints1|node tests/hints-test.js part=1/2 from=$W/y91b.txt

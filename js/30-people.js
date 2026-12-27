@@ -21,12 +21,15 @@
   var LOVE = 60, FRIENDS = 40;             // the bond at which two people pair up, and the most a child has with anyone outside the family
   var CLOSE = 1 / 16;                      // relatives from here on never pair up: half cousins, or a cousin's child
   var LAST_CHILD = 43 - 0.75;              // a baby is born by 43, so it has to be on its way nine months earlier
-  var CROWD = G.CROWD = 260;                // no births and no travelers from here on, whatever G.roomToGrow() says. What a computer can carry, not what the planet could: js/48-voyage.js looks at it too
+  /* What a computer can carry, not what the planet could: this many towns and people at the most. Long before that births thin and fewer people leave to found something (js/49-yonder.js), so a world does
+     not run into a wall, it fills up slowly. They are only read while the game runs, so whoever measures may set them to something else, and a computer with many cores gets a fuller planet: js/97-crew.js. */
+  G.MOST_TOWNS = 26; G.CROWD = 420;
   /* How fast the village grows. tests/people-life.js shows what these lead to over hundreds of years. */
   var PACE = {
     first: 0.3, child: 0.07,               // the chance per day that a couple who wish for a child will have one when everything is right: the very first child in the garden, and any other
     turn: [2.4, 1.3, 0.7, 0.45, 0.35, 0.3],  // times this for a couple with none yet, with one, with two...
     young: 0.11, room: 0.06, pull: 2.5,    // the share of children a full village is content with, how much more when there is room, and how firmly it keeps to that
+    fresh: 0.24, again: 0.13, first30: 32, // a town that has only just been founded would like so many more, and for so many years: there is a whole valley to fill
     twins: 0.1, alike: 0.35,               // one pregnancy in ten brings two, more than in our world, and a third of those look the same to the last hair
     visit: 0.06, more: 0.03, wait: 19      // the chance per day of a traveler when someone is lonely, more for each further one, and the age from which that counts
   };
@@ -130,7 +133,7 @@
   function lookup() { return book && book.world === G.S ? book : (book = { world: G.S, by: {}, kin: {}, blood: new Map() }); }
   function familyChanged() { lookup().kin = {}; }
   G.familyChanged = function () { familyChanged(); };                      // two of them have parted: js/44-hints.js
-  G.on('loaded', function () { book = null; });
+  G.on('loaded', function () { book = null; }); G.on('patched', function () { if (book) { book.by = {}; book.kin = {}; } });
 
   G.person = function (id) {
     if (!id || !G.S) return null;
@@ -212,7 +215,7 @@
   G.bond = function (a, b, n) {
     a = one(a); b = one(b);
     if (!a || !b || a === b || !a.bond || !b.bond) return 0;
-    if (Math.abs(n) < 8 && G.S.people.length > 6) n *= Math.max(0.15, Math.sqrt(G.share()));                  // small things add up over a year, not over a week. The first few have only each other
+    if (Math.abs(n) < 8 && G.S.people.length > 6) n *= Math.max(0.15, Math.sqrt(G.share())) * (G.living > 1 ? 0.35 : 1);                  // small things add up over a year, not over a week. The first few have only each other
     if (n > 0 && G.law && G.S.towns && a.town !== undefined) { var at = G.town(a.town); if (at.rule) n *= G.law('common', at) ? 1.25 : G.law('own', at) ? 0.85 : 1; }
     var was = a.bond[b.id] || 0, now = G.clamp(was + n, 0, 100);
     if (now > FRIENDS && n > 0 && (G.age(a) < ADULT || G.age(b) < ADULT) && !G.related(a, b)) now = Math.max(was, FRIENDS);     // friends, nothing more, until both are grown
@@ -301,7 +304,7 @@
     var from = opt.from || (mom || dad ? 'born' : S.people.length + S.gone.length < 2 ? 'garden' : 'traveler'), sex = opt.sex || (first && from === 'garden' ? (first.sex === 'f' ? 'm' : 'f') : G.chance(0.5) ? 'f' : 'm');
     var age = opt.age !== undefined ? opt.age : from === 'born' ? 0 : from === 'garden' ? G.range(19, 22) : G.range(19, 28), at = (S.map && S.map.camp) || { x: 0, y: 0 }, group, p;
     group = opt.name && folkOf[opt.name] !== undefined ? folkOf[opt.name] : from === 'traveler' ? farFolk() : from === 'born' && (mom || dad) ? folk(G.chance(0.5) ? mom || dad : dad || mom) : 0;
-    p = {
+    p = G.cast('person', {
       id: G.id(), name: opt.name || pickName(sex, [group]), sex: sex, born: age ? G.back(age) : now, bc: Math.round((G.cal() / C.DAY - age * C.YEAR) * 1000) / 1000, from: from,
       mom: mom ? mom.id : null, dad: dad ? dad.id : null, kids: [], mate: null,
       x: opt.x !== undefined ? opt.x : at.x + 0.5, y: opt.y !== undefined ? opt.y : at.y + 0.5, px: 0, py: 0, dir: 0, pose: 'stand', tool: null, carry: null, say: null,
@@ -312,7 +315,7 @@
       head: null, feet: from !== 'traveler' ? null : known('shoes') ? 'shoes' : known('sandals') ? 'sandals' : null,
       home: null, in: null, bond: {}, preg: null, lastBirth: null, dream: null, faith: null, wonder: 0, doubt: 0, made: [], bother: {}, day: { trips: {}, steps: 0 }, act: null,
       drawn: sex === 'f' ? 'm' : 'f', gift: '', wish: from === 'garden' ? G.int(5, 6) : +weighted({ 2: 20, 3: 32, 4: 26, 5: 14, 6: 8 }), trade: '', firstHair: 0, arrived: from === 'traveler' ? now : from === 'born' ? (age ? G.back(age) : now) : 0
-    };
+    });
     p.px = p.x; p.py = p.y;
     if (from === 'garden') {
       p.trait.curious = Math.max(p.trait.curious, round(G.range(0.5, 0.8), 2));                      // the first two are the asking kind
@@ -465,7 +468,7 @@
   }
   function tell(kind, text, who, big) { if (G.log) G.log(kind, text, { who: who, big: !!big }); }
   function hearts(p) { G.fx('heart', p.x, p.y - 1.1); }
-  function say(p, icon) { if (p.died === undefined) p.say = { icon: icon, until: G.S.tick + 70, kind: 'say' }; }
+  function say(p, icon) { if (p.died === undefined) p.say = { icon: icon, until: G.soon(70), kind: 'say' }; }
   function fire() { return known('campfire'); }
 
   var FIRST_LOVE = [
@@ -837,14 +840,15 @@
   function hungry() { var c = G.comfort && G.comfort(); return !!c && c.food < 35; }
   function travelers() {
     var S = G.S, last = -1e9, grownHere = false, space, waiting;
-    if (S.people.length >= CROWD || hungry() || ((!G.hereTown || G.hereTown() === S.towns[0]) && newcomers())) return;
+    if (S.people.length >= G.CROWD || hungry() || ((!G.hereTown || G.hereTown() === S.towns[0]) && newcomers())) return;
     here().forEach(function (p) {
       if (p.from === 'traveler') last = Math.max(last, p.arrived || 0);
       if (p.from === 'born' && G.age(p) >= ADULT - 1) grownHere = true;
     });
-    if ((last > -1e9 && G.since(last) < 0.75) || (S.lastGuest && G.since(S.lastGuest) < 0.37) || S.people.length > CROWD * 0.78) return;       // the road is not that busy
-    if (!hopeful()) {                                                      // the village would die out
-      if (G.chance(0.3)) { waiting = lonely().filter(function (p) { return G.age(p) < 42 && drawnTo(p) !== p.sex; }); G.arrive(waiting.length ? undefined : 'f', waiting[0]); }
+    if ((last > -1e9 && G.since(last) < 0.75) || (S.lastGuest && G.since(S.lastGuest) < 0.37) || S.people.length > G.CROWD * 0.78) return;       // the road is not that busy
+    var first = !G.hereTown || G.hereTown() === S.towns[0]; if (!first && !here().length) return;          // nobody stops where there is no light in any window
+    if (!hopeful()) {                                                      // the village would die out. The garden never does; elsewhere it is up to chance, and to those who might follow from home (js/49-yonder.js)
+      if (first || S.towns.length < 2 ? G.chance(0.3) : G.rare(0.06)) { waiting = lonely().filter(function (p) { return G.age(p) < 42 && drawnTo(p) !== p.sex; }); G.arrive(waiting.length ? undefined : 'f', waiting[0]); }
       return;
     }
     space = room();
@@ -857,7 +861,7 @@
   /* 0..1, how much space, food and beds allow another person. The garden always has a little room for the first few. */
   function room() {
     var n = here().length, r = G.roomToGrow ? +G.roomToGrow() : 1;
-    return G.S.people.length >= CROWD ? 0 : G.clamp(Math.max(isFinite(r) ? r : 1, (9 - n) / 12), 0, 1);
+    return G.S.people.length >= G.CROWD ? 0 : G.clamp(Math.max(isFinite(r) ? r : 1, (9 - n) / 12), 0, 1);
   }
 
   /* Children watch their parents, hair turns gray, beards come and go. */
@@ -958,9 +962,11 @@
   function wishes(space) {
     var n = here().length, young = 0, pull;
     here().forEach(function (p) { if (G.age(p) < ADULT) young++; if (p.preg) { young++; n++; } });
-    pull = G.clamp(Math.pow(n * (PACE.young + PACE.room * space) / Math.max(young, 1), PACE.pull), 0.05, 6);
+    pull = G.clamp(Math.pow(n * (PACE.young + PACE.room * space + fresh(n) * Math.min(1, space * 1.5)) / Math.max(young, 1), PACE.pull), 0.05, 6);
     return 1 + (pull - 1) * G.clamp((n - 7) / 7, 0, 1);                                // the first few families are left to themselves
   }
+  /* A young town has many children. It passes when the town has grown up. And where a table has half emptied because some have left to found another town, they want to hear children again: js/49-yonder.js */
+  function fresh(n) { var t = G.hereTown && G.hereTown(), S = G.S, left; if (!t || !S.towns.length) return 0; left = t.sent === undefined ? 0 : PACE.again * G.clamp(1.6 - (G.cal() - t.sent) / C.DAY / C.YEAR / 14, 0, 1) * G.clamp((24 - n) / 8, 0, 1); if (t === S.towns[0]) return left; return Math.max(left, PACE.fresh * G.clamp((PACE.first30 + 20 - G.since(t.founded || 0)) / 20, 0, 1) * G.clamp((26 - n) / 8, 0, 1)); }
   /* Couples who might have a child: she is 18 to 43, the last birth is far enough back, and they still wish for one. */
   function expecting() {
     var S = G.S, space = room(), village = wishes(space) * (!G.law ? 1 : G.law('many') ? 1.35 : G.law('few') ? 0.45 : 1);

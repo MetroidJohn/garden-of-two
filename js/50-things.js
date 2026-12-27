@@ -30,15 +30,15 @@
   /* What of all this a town has: {id: how many}. Asked all the time, so it is looked up again only every few seconds. */
   var shelf = new WeakMap();
   function things(t) {
-    var h = shelf.get(t), S = G.S, i, b; if (h && h.S === S && S.tick >= h.at && S.tick - h.at < 24) return h.n;
+    var h = shelf.get(t), S = G.S, i, b, l; if (h && h.S === S && S.tick >= h.at && S.tick - h.at < 24) return h.n;
     h = { S: S, at: S.tick, n: {} }; shelf.set(t, h);
     for (i = 0; i < NEW.length; i++) if (!G.INV[NEW[i]].w && t.stock[NEW[i]] >= 1) h.n[NEW[i]] = t.stock[NEW[i]];
-    for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.town === t.id && !b.doomed && !(b.hurt > 2) && G.INV[b.k] && G.INV[b.k].more) h.n[b.k] = (h.n[b.k] || 0) + 1; }
+    for (l = G.houses(t), i = 0; i < l.length; i++) { b = l[i]; if (!b.doomed && !(b.hurt > 2) && G.INV[b.k] && G.INV[b.k].more) h.n[b.k] = (h.n[b.k] || 0) + 1; }
     return h.n;
   }
   function has(t, id) { return (t && things(t)[id]) || 0; }
   G.hasThing = has;
-  function look() { shelf = new WeakMap(); }                                  // something has just been built, or broken
+  G.on('patched', look); function look() { shelf = new WeakMap(); }                                  // something has just been built, or broken
   ['new', 'made', 'learn', 'loaded'].forEach(function (k) { G.on(k, look); });
 
   /* The chronicle hears of it the first time, and then only when it has not been said for some years. */
@@ -126,7 +126,9 @@
     if (h[ore] === undefined) { l = G.leftFor && G.leftFor(t, ore); h[ore] = l ? (l.open || 0) + (l.below || 0) : t.nodes.reduce(function (n, o) { return n + (o.have && o.have[ore] && G.dist(o.x, o.y, t.camp.x, t.camp.y) < 60 ? o.have[ore] : 0); }, 0); }
     return h[ore] + (t.stock[ore] || 0);
   }
-  function spare(t, it, least) { return it.id === 'recycling_yard' || Object.keys(it.uses).every(function (k) { return G.either(k).some(function (x) { return !ORE[x] || left(t, ORE[x]) >= least; }); }); }
+  function spare(t, it, least) {
+    var k, l, i; if (it.id === 'recycling_yard') return true; for (k in it.uses) { for (l = G.either(k), i = 0; i < l.length; i++) if (!ORE[l[i]] || left(t, ORE[l[i]]) >= least) break; if (i === l.length) return false; } return true;
+  }
   /* What somebody could think of now: [{it, id, far, w, toward}], as js/35-brain.js likes it. */
   function wishes(p) {
     var t = G.hereTown(), out = [];
@@ -144,7 +146,7 @@
     if (!G.chance(0.12 + p.trait.curious * 0.4) || S.projects.some(function (q) { return q.first && (q.by === p.id || (G.INV[q.what] || {}).more); })) return false;
     l = wishes(p); if (!l.length) { t.nextMore = Math.round(G.inYears(0.25)); return false; }
     c = G.brainPick ? G.brainPick(p, l) : G.pick(l); G.release(p);
-    p.act = { type: 'think', label: 'Struck by an idea', steps: [['pose', 'think', 26], ['do', 'inspired', c.id, c.it.want, null]], i: 0, n: 0, busy: true }; p.say = { icon: 'ui_idea', until: S.tick + 60, kind: 'think' };
+    p.act = { type: 'think', label: 'Struck by an idea', steps: [['pose', 'think', 26], ['do', 'inspired', c.id, c.it.want, null]], i: 0, n: 0, busy: true }; p.say = { icon: 'ui_idea', until: G.soon(60), kind: 'think' };
     if (c.x && G.brainTry) G.brainTry(p, c, c.it.want); t.nextMore = Math.round(G.inYears(wait(t))); return true;
   }
   /* Why just now, and why this one. */
@@ -229,6 +231,7 @@
     siren: '{n} tried the first siren once. Nobody has asked to hear it again.', weather_radar: '{n} switched on the first weather radar, and saw the rain coming for somebody else.', recycling_yard: '{n} opened the first recycling yard. The first thing somebody brought was what somebody else had been looking for.', air_conditioner: '{n} switched on the first air conditioner. People came to visit, and stayed.'
   };
   G.firstLine = function (it, p) { return FIRST[it.id] ? fill(FIRST[it.id], { n: p.name, his: p.sex === 'f' ? 'her' : 'his' }) : firstLine(it, p); };
+  if (G.herdItems) G.herdItems({ wish: WISH, why: WHY, first: FIRST });          // halter, saddle, wagon: js/14-herd-items.js
   G._things = { wish: WISH, why: WHY, first: FIRST, open: open, wishes: wishes, look: look, wait: WAIT, remember: remember, tell: tell };          // for tests
 
   /* ================================================================ where the new rocks and plants are
@@ -301,7 +304,7 @@
   var DRIPS = { rain: 10, snow: 6, storm: 8 };
   if (airOn) G.airOn = function (p, b, w) {
     var v = airOn(p, b, w), t = G.hereTown(), d = !b && DRIPS[G.S.sky.kind]; if (d && (G.holds ? G.holds(p, 'umbrella') : has(t, 'umbrella')) && G.age(p) >= 4 && p.pose !== 'sleep') { p.umbrella = 1; return v + d; }
-    if (p.umbrella) delete p.umbrella; return v;
+    if (p.umbrella) p.umbrella = undefined; return v;
   };
   if (weatherAct) G.weatherAct = function (p) { var a = weatherAct(p); return a && a.type === 'shade' && has(G.hereTown(), 'air_conditioner') ? null : a; };          // it is cool inside
   G.onIce = function (t) { return has(t, 'ice_skates') > 0; };                 // js/21-climate.js: how well one walks in the snow
@@ -317,13 +320,13 @@
   /* What they had to drink. js/40-mind.js, after every meal. */
   G.tasted = function (p, meal) { if (meal.indexOf('coffee') < 0) return; up(p, 'rest', 14); up(p, 'company', 8); p.cup = G.S.tick; };
   /* Cooking something that nobody has the spice for would only keep a pot from something better. */
-  G.canCook = function (q) { return !q.more || Object.keys(q.uses).every(function (k) { return G.either(k).some(function (x) { return (G.S.stock[x] || 0) > 0 || G.gettable(x); }); }); };
+  G.canCook = function (q) { var k, l, i; if (!q.more) return true; for (k in q.uses) { for (l = G.either(k), i = 0; i < l.length; i++) if ((G.S.stock[l[i]] || 0) > 0 || G.gettable(l[i])) break; if (i === l.length) return false; } return true; };
   /* js/40-mind.js, when they look at what has to be done. One or two of everything are enough, and none of it is as urgent as supper or a roof. Coffee is cooked while there are beans, a little mortar is
      kept where people build in stone, and what grows only here is laid in for those who have none. ONE: a town does not need two calendars. */
   var WARES = ['cotton', 'coffee_bean', 'spice', 'silver_ore', 'cinnabar'], ONE = { scales: 1, seal: 1, calendar: 1, gold_pan: 1, level: 1, quake_jar: 1, astrolabe: 1, thermometer: 1, barometer: 1 };
   var SMALL = NEW.filter(function (k) { var i = G.INV[k]; return i.kind === 'goods' || i.kind === 'tool'; });
   G.thingJobs = function (t, keep, need) {
-    var S = G.S, n = G.ownFolk().length; roofsFirst(); if (n > 5) SMALL.forEach(function (k) { if (known(k) && G.canCook(G.INV[k]) && spare(t, G.INV[k], 45)) keep(k, ONE[k] ? 1 : k === 'encyclopedia' ? (S.towns.length > 1 ? 2 : 1) : 1 + Math.floor(n / 16), 17); }); if (known('coffee') && (S.stock.coffee_bean >= 2 || G.gettable('coffee_bean'))) keep('coffee', Math.ceil(n * 0.3), 27);
+    var S = G.S, n = G.ownFolk().length; roofsFirst(); if (n > 5) for (var i = 0, k; i < SMALL.length; i++) { k = SMALL[i]; if (known(k) && G.canCook(G.INV[k]) && spare(t, G.INV[k], 45)) keep(k, ONE[k] ? 1 : k === 'encyclopedia' ? (S.towns.length > 1 ? 2 : 1) : 1 + Math.floor(n / 16), 17); } if (known('coffee') && (S.stock.coffee_bean >= 2 || G.gettable('coffee_bean'))) keep('coffee', Math.ceil(n * 0.3), 27);
     if (known('mortar') && G.gettable('limestone')) keep('mortar', 3, 19);
     if (S.towns.length > 1 && n > 7 && G.eraOf(t).id > 2) WARES.forEach(function (k) { if (G.gettable(k) && S.towns.some(function (o) { return o !== t && !(o.stock[k] > 4) && G.tie && G.tie(t, o).met > 0; })) need(k, 15, 15, 0, null); });
   };
@@ -491,7 +494,7 @@
   function between(q) {
     var a = town(q.a), b = town(q.b), post, d; if (!a || !b || q.war) return; post = (has(a, 'post_house') ? 0.5 : 0) + (has(b, 'post_house') ? 0.5 : 0);
     if (post && q.warmth > 50 && !q.closed) warm(q, (q.warmth - 50) * 0.011 * post + 0.02 * post * Math.max(0.15, G.share()));          // js/49-laws.js lets a friendship cool by as much
-    if (!q.row) return; d = 0; if (q.pacts.length && (has(a, 'seal') || has(b, 'seal'))) d += 0.9; if (post) d += 0.8 * post; if (d) q.row.heat -= d;          // it is in writing; and somebody hears of it before it has grown
+    if (!q.row) return; d = 0; if (q.pacts.length && (has(a, 'seal') || has(b, 'seal'))) d += 0.9; if (post) d += 0.8 * post; if (d) q.row.heat -= d * Math.min(1, G.share());          // it is in writing; and somebody hears of it before it has grown
   }
   /* Friends in another town write to each other. js/30-people.js thins out what nobody tends, every eight days. */
   function letters() {
@@ -624,12 +627,12 @@
   /* js/50-sim.js, every tick. d: the time of the day. */
   G.thingsTick = function (d) {
     var S = G.S, l = S.trips || NONE, i, t, deg; if (!S.more) return;
-    if (S.tick % 40 === 7) for (i = 0; i < l.length; i++) { t = l[i]; if (t.why === 'explore' && !t.sea && !t.far && t.st !== 'gather' && t.y !== undefined && degrees(t.y) < 24 && (deg = town(t.home)) && degrees((deg.cy || 0) * P.CH + deg.camp.y) > 24) t.far = 1; }
+    if (S.tick % 40 === 7 && G.owns()) for (i = 0; i < l.length; i++) { t = l[i]; if (t.why === 'explore' && !t.sea && !t.far && t.st !== 'gather' && t.y !== undefined && degrees(t.y) < 24 && (deg = town(t.home)) && degrees((deg.cy || 0) * P.CH + deg.camp.y) > 24) t.far = 1; }
     if (S.tick % 10 === 3) S.towns.forEach(function (t) {                      // it is time, and somebody has already gone to fetch the other one
-      var b = t.bout; if (!b || b.called || S.tick < b.from) return; b.called = 1; inTown(t, function () { [b.a, b.b].forEach(function (id) { var p = person(id); if (p && p.town === t.id && p.act && !p.act.busy && p.pose !== 'sleep' && !p.in && !p.carry) { G.release(p); p.pose = 'stand'; } }); });
+      var b = t.bout; if (!b || b.called || S.tick < b.from || !G.owns(t)) return; b.called = 1; inTown(t, function () { [b.a, b.b].forEach(function (id) { var p = person(id); if (p && p.town === t.id && p.act && !p.act.busy && p.pose !== 'sleep' && !p.in && !p.carry) { G.release(p); p.pose = 'stand'; } }); });
     });
     if (d === C.NIGHT + 58) S.towns.forEach(function (t) {                     // a hot day, and a night that is no better
-      if (t.hot !== G.date().days || has(t, 'air_conditioner')) return;
+      if (t.hot !== G.date().days || !G.owns(t) || has(t, 'air_conditioner')) return;
       folkOf(t).forEach(function (p) { if (p.pose !== 'sleep' || !p.act || p.act.type !== 'sleep' || G.age(p) < 3 || !G.chance(0.4)) return; p.need.rest = Math.max(20, p.need.rest - 9); G.bother(p, 'rest', 6); t.awake = (t.awake || 0) + 1; p.act = act('sleep', G.pick(HOT), [['pose', 'sit', G.int(24, 50)], ['sleep']]); p.pose = 'sit'; });
     });
   };

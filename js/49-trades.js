@@ -27,7 +27,7 @@
   function law(id, t) { return !!(G.law && G.law(id, t)); }
   function custom(own, t) { return !!(G.custom && G.custom(own, t)); }
   function glad(p, n) { p.need.joy = G.clamp(p.need.joy + n, 6, 100); }
-  function bubble(p, icon) { p.say = { icon: icon, until: G.S.tick + 56, kind: 'think' }; }
+  function bubble(p, icon) { p.say = { icon: icon, until: G.soon(56), kind: 'think' }; }
   /* So many days from now on the calendar, but at least so many lived ones: when years fly by, one lived day is six weeks. */
   function later(days, lived) { return Math.round(G.cal() + DAY * Math.max(days, lived * G.today().passed)); }
   function roll(l) { var s = 0, r, i; l.forEach(function (q) { s += q[0]; }); r = G.rnd() * s; for (i = 0; i < l.length - 1; i++) if ((r -= l[i][0]) < 0) break; return l[i]; }
@@ -90,7 +90,8 @@
   /* Whose work something on the job board is (js/40-mind.js). */
   function boardJob(j) {
     var b; if (j.k === 'gather') return rawJob(j.id); if (j.k === 'make') return jobFor(j.id); if (j.k === 'build' || j.k === 'start' || j.k === 'finish') return jobFor(j.goal);
-    if (j.k === 'tend') { b = G.byId(G.S.builds, j.build); return b && b.k === 'pen' ? 'herder' : 'fisher'; }
+    if (j.k === 'herd') return 'herder';
+    if (j.k === 'tend') { b = G.byId(G.S.builds, j.build); return b && b.k !== 'fish_trap' ? 'herder' : 'fisher'; }
     if (j.k === 'delve' || j.k === 'dig') return 'miner';                      // js/41-digging.js, js/25-passes.js
     return j.k === 'sow' || j.k === 'reap' || j.k === 'water' || j.k === 'plant' ? 'farmer' : j.k === 'explore' ? 'trader' : 'builder';
   }
@@ -99,7 +100,8 @@
     var t = a.type, b, pr;
     if (t === 'gather') return a.gain ? rawJob(a.gain.id) : null; if (t === 'make') return a.gain ? jobFor(a.gain.id) : null; if (t === 'hunt') return 'hunter';
     if (t === 'build') { pr = G.byId(G.S.projects, a.project); return pr ? jobFor(pr.what) : 'builder'; }
-    if (t === 'farm') { b = G.byId(G.S.builds, a.at); return !b || b.k === 'field' ? 'farmer' : b.k === 'pen' ? 'herder' : 'fisher'; }
+    if (t === 'tame' || t === 'train' || t === 'hay') return 'herder';
+    if (t === 'farm') { b = G.byId(G.S.builds, a.at); return !b || b.k === 'field' ? 'farmer' : b.k === 'pen' || b.k === 'stable' ? 'herder' : 'fisher'; }
     return { water: 'farmer', plant: 'farmer', mend: 'builder', wreck: 'builder', heal: 'healer', care: 'healer', music: 'singer', explore: 'trader', idol: 'sculptor', dig: 'miner' }[t] || null;
   }
   function here(k, t) { return k !== 'trader' || G.S.towns.length > 1 || law('market', t); }
@@ -229,7 +231,7 @@
 
   /* ================================================================ deals: keeping them in order */
   var OPEN = { asked: 1, agreed: 1, made: 1 }, index = { l: null, v: -1, by: {} }, version = 0;
-  function touch() { version++; }
+  function touch() { version++; } G.on('patched', function () { touch(); guess = {}; shelf = { t: null, day: -1 }; });
   function all() { return G.S.deals || (G.S.deals = []); }
   function deal(id) { return G.byId(all(), id); }
   /* What somebody has to do with, of what is going on. Asked very often, so it is kept at hand. */

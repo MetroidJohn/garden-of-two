@@ -105,7 +105,7 @@
   var dark = null, plainDark = G.darkness, plainNight = G.isNight;
   G.darkness = function (tick) { var d = plainDark(tick), c; if (dark && (c = covered(tick === undefined ? G.S.tick : tick)) > 0.5) d = Math.max(d, 0.94 * Math.pow((c - 0.5) * 2, 1.6)); return d; };
   G.isNight = function (tick) { return plainNight(tick) || (!!dark && covered(tick === undefined ? G.S.tick : tick) > 0.86); };
-  function darkAgain() { dark = null; if (G.S && G.S.sky2 && G.S.sky2.events) G.S.sky2.events.forEach(function (e) { if (e.k === 'eclipse' && !e.done && e.until > G.S.tick) dark = e; }); }
+  G.on('patched', darkAgain); function darkAgain() { dark = null; if (G.S && G.S.sky2 && G.S.sky2.events) G.S.sky2.events.forEach(function (e) { if (e.k === 'eclipse' && !e.done && e.until > G.S.tick) dark = e; }); }
   G.on('loaded', function () { field = null; dark = null; if (G.S) { heaven(); darkAgain(); } });
 
   /* Three times a year the stars fall, always in the same nights, and always out of the same corner. How strongly tonight, 0 to 1. */
@@ -350,7 +350,7 @@
       f = person(e.by) || first(); if (!f) return;
       T = G.town(f.town); w = cast(f, T, {}); seen = witness('eclipse'); name = nameFor('eclipse', w); year = G.date().year; e.name = name[0]; w.n = e.name; if (!H.years[year]) w.y = H.years[year] = name[1]; if (seen) Object.assign(w, seen);
       chronicle(e.k, e.gray ? SAY.eclipseGray : seen ? SAY.eclipseAgain : SAY.eclipse, w, f, true);
-      S.towns.forEach(function (t) { (t.animals || []).forEach(function (a) { a.st = 'stand'; a.run = 0; a.t = S.tick + G.int(40, 70); a.calm = S.tick + 40; }); });
+      S.towns.forEach(function (t) { (t.animals || []).forEach(function (a) { a.st = 'stand'; a.run = 0; a.t = G.soon(G.int(40, 70)); a.calm = G.soon(40); }); });
       stir(e, 1);
     } else if (n === 101) S.people.forEach(function (p) { if (outside(p) && G.chance(0.3)) { G.fx('star', p.x, p.y - 1); p.need.company = Math.min(100, p.need.company + 12); } });
   }
@@ -363,7 +363,7 @@
       home = p.home && G.byId(S.builds, p.home);
       if (p.trait.careful > 0.66 && p.trait.curious < 0.55 && home && home.town === p.town && G.dist(p.x, p.y, home.x, home.y) < 16 && G.chance(0.7)) set(p, 'afraid', 'Running inside', [['go', home.x, home.y, home.w, home.h, 1], ['do', 'enter', home.id], ['pose', 'sit', 40], ['do', 'leave']]);
       else set(p, 'stars', e.gray ? 'Looking for the sun' : 'Looking up at the dark sun', [['pose', 'think', 58 + G.int(0, 22)]]);
-      if (G.chance(0.3)) p.say = { icon: G.skyIcon('eclipse'), until: S.tick + G.int(26, 50), kind: 'think' };
+      if (G.chance(0.3)) p.say = { icon: G.skyIcon('eclipse'), until: G.soon(G.int(26, 50)), kind: 'think' };
     });
   }
   function set(p, type, label, steps) { var t = G.hereTown && G.hereTown(), own = G.townOf(p); if (own !== t) G.enterTown(own); G.release(p); p.act = { type: type, label: label, steps: steps, i: 0, n: 0 }; p.dir = G.chance(0.5) ? 1 : p.dir; if (own !== t && t) G.enterTown(t); }
@@ -633,7 +633,7 @@
       sign = { id: G.id(), name: c.name, shape: F.id, stars: t.stars, lines: F.lines.map(function (l) { return l.slice(); }), by: p.id, byName: p.name, town: town.id, tick: at === undefined ? S.tick : at, story: story.trim() };
       H.signs.push(sign); c.w.n = sign.name; if (at !== undefined) return sign;
       if (mine.length < 5 || G.chance(0.4)) chronicle('sign', H.signs.length === 1 ? TOLD.first : mine.length < 1 ? TOLD.town : tower && G.chance(0.4) ? TOLD.glass : TOLD.more, c.w, p, H.signs.length === 1); else if (G.note) G.note(p, 'feeling', G.skyIcon('sign'), tell(MINE, c.w), '', null);
-      p.say = { icon: G.skyIcon('sign'), until: S.tick + 70, kind: 'think' }; p.need.joy = Math.min(100, p.need.joy + 18);
+      p.say = { icon: G.skyIcon('sign'), until: G.soon(70), kind: 'think' }; p.need.joy = Math.min(100, p.need.joy + 18);
       G.emit('sign', { sign: sign, town: town, by: p }); return sign;
     }
     return null;
@@ -681,7 +681,7 @@
   G.on('town', function (e) { var t = e && e.town, back = G.hereTown && G.hereTown(); if (!t || t.from === undefined) return; if (back) G.enterTown(t); take(t, G.byId(G.S.towns, t.from), G.S.tick, 9); if (back) G.enterTown(back); });
 
   /* Whoever knows the pictures walks straighter at night. A little: a day in ten, for those who know many. */
-  G.starPace = function (trip) { var n; if (!G.S.sky2 || G.S.sky.kind === 'rain' || G.S.sky.kind === 'snow') return 1; n = G.signsOf(G.town(trip.home)).length; return 1 + Math.min(0.12, n * 0.02); };
+  G.starPace = function (trip) { var n, l, id, i; if (!G.S.sky2 || G.S.sky.kind === 'rain' || G.S.sky.kind === 'snow') return 1; for (n = 0, l = heaven().signs, id = G.town(trip.home).id, i = 0; i < l.length; i++) if (l[i].town === id) n++; return 1 + Math.min(0.12, n * 0.02); };
   G.on('voyage', function (e) {
     var t = e && e.ship, l, p, s; if (!t || e.what !== 'home' || !G.note || !G.S.sky2 || !G.chance(0.3)) return;
     l = G.signsOf(G.town(t.home)); p = l.length && person(G.pick(t.crew)); if (!p || G.age(p) < 14) return;
