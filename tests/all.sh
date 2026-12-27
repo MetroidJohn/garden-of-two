@@ -67,6 +67,9 @@ morals|node tests/morals-test.js seed=3 years=30 limit=30
 woes|node tests/woes-test.js
 passes|node tests/passes-test.js
 items|node tests/more-items-test.js
+herds|node tests/herds-test.js
+wheels|node tests/wheels-test.js part=items,made,pace,ground,band,fight,race
+wheels2|node tests/wheels-test.js part=town,line,save,lost,hint,old,years
 works|node tests/works-test.js from=$W/w5.txt years=3 limit=30
 page|node tests/real-page.js
 goals|node tests/goals-test.js

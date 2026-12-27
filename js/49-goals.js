@@ -411,7 +411,7 @@
     icon: 'ui_idea', w: 1.7, age: [13, 17, 60, 80], suit: { curious: 0.9 }, holds: { new: 0.6 }, need: 9,
     can: function (p) { return p.made.length || G.S.projects.some(function (q) { return q.first && q.by === p.id; }) ? null : { words: 'to invent something nobody has thought of' }; },
     n: function (p, g) { var id = p.made.length > (g.m.had || 0) ? p.made[p.made.length - 1] : null; if (id && G.item(id)) { g.x = lower(G.nameOf(id)).replace(/^the /, ''); g.y = G.an(id); return 1; } return p.idea ? 0.8 : Math.min(0.6, 0.1 + (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 84; },
-    act: function (p) { var id = G.pick(Object.keys(G.S.stock).filter(function (k) { var it = G.INV[k]; return it && (it.kind === 'tool' || it.kind === 'goods'); })) || 'stone'; return act('Turning something over in both hands', [go(byHome(p) || camp(), 1), ['hold', 56, id], end('tinker')]); },
+    act: function (p) { var id = G.pick(Object.keys(G.S.stock).filter(function (k) { var it = G.INV[k]; return it && !it.wheels && (it.kind === 'tool' || it.kind === 'goods'); })) || 'stone'; return act('Turning something over in both hands', [go(byHome(p) || camp(), 1), ['hold', 56, id], end('tinker')]); },
     did: function (p, g) { step(p, g); G.bother(p, 'craft', 16); G.bother(p, 'learn', 16); },
     how: ['Takes things apart that were working.', 'Stops in the middle of a meal and looks at the spoon.', 'Says \u201cwhat if\u201d so often that people have begun to leave the room.'],
     far: function (p, g) { return p.idea ? 'Is working on something, and holds a hand over it when somebody comes in.' : g.n > 0.4 ? 'Has thought of many things. Somebody else always had, too.' : 'Nothing yet. It is on the tip of the hand.'; },

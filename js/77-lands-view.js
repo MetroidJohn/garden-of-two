@@ -227,7 +227,7 @@
   function copy(c, k) { var o = paper(c.width, c.height); o.className = 'px'; o.getContext('2d').drawImage(c, 0, 0); o.style.width = c.width * k + 'px'; o.style.height = c.height * k + 'px'; return o; }
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function heads(l) { var n = 0, k = G.ui && G.ui.kit; if (k && k.folkOf) return l.towns.reduce(function (n, i) { return n + k.folkOf(map.towns[i].t).length; }, 0); G.S.people.forEach(function (p) { if (!p.guest && l.towns.some(function (i) { return map.towns[i].id === p.town; })) n++; }); return n; }
-  function flagOf(l) { var t = l.town || (l.towns.length && map.towns[l.towns[0]] || {}).t; return t && G.flagPicOf ? G.flagPicOf(t, -1) : null; }          // a country whose seat has just moved or gone still has a flag
+  function flagOf(l) { var t = l.town || (l.towns && l.towns.length && map.towns[l.towns[0]] || {}).t; return t && G.flagPicOf ? G.flagPicOf(t, -1) : null; }          // a country whose seat has just moved or gone still has a flag
   function year(tick) { return G.date(Math.max(0, tick || 0)).year; }
   function yearsOf(l) { return l.realm ? 'A country since year ' + year(l.since) : (l.town === G.S.towns[0] ? 'Lived in since the first day' : 'Here since year ' + year(l.since)); }
   /* What there is to say about a place: whose it is, how many live there, since when, who else says so, and who stands with them. */

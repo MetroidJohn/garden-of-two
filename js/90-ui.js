@@ -1641,7 +1641,8 @@
     });
     const acts = every(1000, () => {
       const d = doing(p), q = shipOf(p);
-      put(act, q ? onTheWay(q) : d + (p.in ? ', indoors' : '')); show(act, !!(d || q));
+      const w = q && G.carWords && G.carWords(p);                                  // in a carriage with whom: js/29-wheels.js
+      put(act, w ? w.replace(/\.$/, '') : q ? onTheWay(q) : d + (p.in ? ', indoors' : '')); show(act, !!(d || q));
       show(lookUp, !!(G.view && G.view.skyView && p.act && p.act.type === 'stars' && !q));
       v.follow = q ? q.id : p.id;
       if (panel.view === v && panel.follow && panel.follow !== v.follow) follow(v.follow);
@@ -1800,7 +1801,7 @@
   }
   function shipName(q) { return G.tripName ? G.tripName(q) : 'Travelers'; }
   function shipDoing(q) { return G.tripDoing ? G.tripDoing(q) : ''; }
-  function shipPicture(q) { return q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G.animalArt(q.k) : G.art.builds[q.k] ? G.buildArt(q.k) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
+  function shipPicture(q) { const car = G.wheelPic && G.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G.animalArt(q.k) : G.art.builds[q.k] ? G.buildArt(q.k) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
   function openShip(id) {
     const q = G.byId(ships(), id);
     if (!q) return;

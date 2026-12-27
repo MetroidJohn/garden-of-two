@@ -1,0 +1,94 @@
+/* Item pictures for things that animals pull: chariot, carriage, sleigh, stagecoach and omnibus (design/WHEELS.md, js/14-wheels-items.js). */
+(function () {
+  'use strict';
+  G.defIcon('chariot', [                                            // a thin wheel with four spokes, a rail that is high in front, and nothing behind
+    '................',
+    '..vvv...........',
+    '.vsrrvv.........',
+    '.vsrrrrvv.......',
+    '.vsrxvrrrvv.....',
+    '.vrrvvrrrrrvv...',
+    '.vrrrccccbrrqv..',
+    '.vqrcd.e.dbqqv..',
+    '.vqcd..e..dbqv..',
+    '.bbc...e...bbbb.',
+    '.dcceeeXeeecccb.',
+    '...c...e...b....',
+    '...cd..e..db....',
+    '....cd.e.db.....',
+    '.....bbbbb......',
+    '................'
+  ]);
+  G.defIcon('carriage', [                                           // a door with a window, and a belly that hangs between the wheels
+    '................',
+    '................',
+    '...5555555555...',
+    '..vvvvvvvvvvvv..',
+    '..srrvoOovrrrq..',
+    '.dsrrvoonvrrrq..',
+    '.ccrrvrrrvrrqq..',
+    '.bvrrvrxrvrrqv..',
+    '..vvqvrrrvccbv..',
+    '....vvvvvcd.db..',
+    '..ccb...cd.e.db.',
+    '.cd.dbccc.eXe.b.',
+    '.c.X.b..bd.e.db.',
+    '.bd.db...bd.db..',
+    '..bbb.....bbb...',
+    '................'
+  ]);
+  G.defIcon('sleigh', [                                             // turned up in front, on runners, with a fur inside
+    '................',
+    '................',
+    '..vvv.......vvv.',
+    '.v..v......vsrv.',
+    '.v.........vsrv.',
+    '.vv..wEwe..vrrv.',
+    '..FvEwEwEEvvrqv.',
+    '..FHvvvvvvvrrqv.',
+    '..DFHHHHHHHFFFv.',
+    '...DFFxFFFxFFD..',
+    '....vvvvvvvvv...',
+    '.2...5...5..5...',
+    '.1...5...5..5.2.',
+    '.21111111111112.',
+    '..333333333333..',
+    '................'
+  ]);
+  G.defIcon('stagecoach', [                                         // trunks and letters on the roof, a high seat in front
+    '................',
+    '....edc.wE.dc...',
+    '....dcbcEecbb...',
+    '...bbbbbbbbbbb..',
+    '..xvvvvvvvvvvu..',
+    '.dxoOvxoOxvoOu..',
+    '.cxoovxoovvoou..',
+    '.cvvvvxvvuvvvub.',
+    '.buvvvuvvuccbub.',
+    '...tuuuuucd.dbb.',
+    '..ccb...cd.e.db.',
+    '.cd.dbccc.eXe.b.',
+    '.c.X.b..bd.e.db.',
+    '.bd.db...bd.db..',
+    '..bbb.....bbb...',
+    '................'
+  ]);
+  G.defIcon('omnibus', [                                            // one window beside the other, somebody in each of them, and steps at the back
+    '................',
+    '................',
+    '..5555555555555.',
+    '..woooooooooow..',
+    '..mnnnnnnnnnnl..',
+    '.dnoOnoOnoOnml..',
+    '.cnoanotnoxnml..',
+    '.cnaSntSnxSnml..',
+    '.bnnnnnnnnnnmlv.',
+    '..xxxxxxxxxxxlv.',
+    '..mccbmmmmccbl5.',
+    '..cd.db..cd.db5.',
+    '..c.X.b..c.X.b..',
+    '..bd.db..bd.db..',
+    '...bbb....bbb...',
+    '................'
+  ]);
+})();

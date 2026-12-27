@@ -65,7 +65,7 @@
   /* What is worth it: what somebody has asked for, or whatever shines. */
   function pickFrom(t, p, want, most) {
     var S = t.stock, got = {}, n = 0, l; function val(id) { var it = G.item(id); return id === 'gold' || id === 'gem' ? 9 : id === 'coins' ? 8 : !it ? 0 : it.tool ? 4 + it.era : it.kind === 'goods' ? 4 : /_ore$|copper|bronze|iron|steel|silver/.test(id) ? 4 : it.food ? 1 + it.food / 20 : 0.6; }
-    l = want ? [want] : Object.keys(S).filter(function (k) { return S[k] >= 1 && k !== 'stick' && k !== 'leaf'; }).sort(function (a, b) { return val(b) * Math.min(S[b], 4) - val(a) * Math.min(S[a], 4); }).slice(0, 2);
+    l = want ? [want] : Object.keys(S).filter(function (k) { return S[k] >= 1 && k !== 'stick' && k !== 'leaf' && !(G.item(k) || {}).wheels; }).sort(function (a, b) { return val(b) * Math.min(S[b], 4) - val(a) * Math.min(S[a], 4); }).slice(0, 2);
     l.forEach(function (k) { var it = G.item(k), m = Math.min(Math.floor(S[k] || 0), it && it.tool ? 1 : Math.max(1, most - n)); if (m < 1 || n >= most) return; S[k] -= m; if (!(S[k] > 0)) delete S[k]; got[k] = m; n += m; }); return n ? got : null;
   }
   function seen(p, t, more) { return G.chance(G.clamp(0.34 + (G.law && G.law('watch', t) ? 0.2 : 0) + (G.barks ? G.barks(t) * 0.2 : 0) + (more || 0) - p.trait.careful * 0.2, 0.08, 0.75)); }
