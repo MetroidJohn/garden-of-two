@@ -1,12 +1,12 @@
 /* Centuries of politics in a minute. Only the mornings are lived: everything that is decided once a day happens as always, journeys are walked, but nobody gets up, eats or works in between. Stores and
    families are kept as they are, so this says nothing about births, food or inventions (tools/centuries.js and tools/history-run.js do that). It is for how towns stand with each other: warmth, treaties,
    pressure, wars, countries.
-     node tools/politics-fast.js from=world.txt [years=100] [secs=50] [js=js] [seed=1] [tell=20: so many lines of the chronicle] [kinds=pact|row|...] [save=file] */
+     node tools/politics-fast.js from=world.txt [years=100] [secs=50] [flow=45.6: how many days of the calendar one morning stands for] [js=js] [seed=1] [tell=20: so many lines of the chronicle] [kinds=pact|row|...] [save=file] */
 'use strict';
 const path = require('path'), fs = require('fs'), o = { years: 100, secs: 50, js: path.join(__dirname, '../js'), seed: 0, tell: 0, kinds: 'pact|row|peace|war|realm|bloc' }; process.argv.slice(2).forEach(a => { const i = a.indexOf('='), k = a.slice(0, i), v = a.slice(i + 1); o[k] = isNaN(v) || v === '' ? v : +v; });
 const J = path.resolve(o.js); for (const f of fs.readdirSync(J).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(J, f));
 { const t = fs.readFileSync(o.from, 'utf8'), q = JSON.parse(t); G.unpack(typeof q === 'string' ? q : t); }
-const S = G.S, C = G.C, no = () => {}, n = {}, add = (k, m) => { n[k] = (n[k] || 0) + (m || 1); }, rnd = G.rnd; S.flow = C.LEAP; for (let i = 0; i < o.seed * 7; i++) G.rnd();
+const S = G.S, C = G.C, no = () => {}, n = {}, add = (k, m) => { n[k] = (n[k] || 0) + (m || 1); }, rnd = G.rnd; S.flow = o.flow || C.LEAP; for (let i = 0; i < o.seed * 7; i++) G.rnd();
 ['live', 'animalsTick', 'maybeIdea', 'natureDaily', 'growNodes', 'growAnimals', 'fadePaths', 'minesTick', 'diggingDaily', 'worksDaily', 'brainDaily', 'goalsDaily', 'muster', 'bandTick', 'comeOver', 'siege', 'bandIn', 'skies', 'woesTick', 'thingsTick', 'skyTick'].forEach(k => { if (G[k]) G[k] = /muster|bandTick|comeOver|siege|bandIn/.test(k) ? null : no; });
 const want = {}; S.towns.forEach(t => { want[t.id] = S.people.filter(p => p.town === t.id && !p.guest).length; t.full = Object.assign({}, t.stock); });
 G.on('treaty', e => { add('treaty ' + e.what); if (e.what === 'signed') { const k = e.treaty.terms.map(q => q.k).sort().join('+'); combos[k] = (combos[k] || 0) + 1; } if (e.what === 'broken') { const k = e.treaty.over; broke[k] = (broke[k] || 0) + 1; } }); const combos = {}, broke = {};
@@ -18,7 +18,7 @@ function fight(t) {
   if (who !== 'none') [['a', f.a], ['d', f.d]].forEach(s => s[1].slice().forEach(id => { const p = by(id), home = s[0] === 'a' ? t.home : t.to; if (!p || rnd() > (who === s[0] ? 0.2 : 0.6)) return; f.hp[id] = 0; if (w) { if (rnd() < 0.22 && w.lost[home] !== undefined) { w.lost[home]++; f.dead.push({ id, name: p.name, side: s[0] }); G.die(p, 'the fighting'); } else if (w.hurt[home] !== undefined) w.hurt[home]++; } })); G.endFight(t, who);
 }
 function morning() {                                                          // nobody is hungry, and nobody is missing
-  const share = G.share(); S.people.forEach(p => { for (const k in p.need) p.need[k] = 80; p.sick = 0; p.health = 100; p.act = null; if (p.preg) p.preg = null; });
+  const share = Math.min(1, G.share()); S.people.forEach(p => { for (const k in p.need) p.need[k] = 80; p.sick = 0; p.health = 100; p.act = null; if (p.preg) p.preg = null; });
   S.towns.forEach(t => {
     const l = S.people.filter(p => p.town === t.id && !p.guest && !p.at), free = l.filter(p => !p.mate && !p.post && G.age(p) > 18 && G.age(p) < 45); if (want[t.id] === undefined) { want[t.id] = Math.max(12, l.length); t.full = Object.assign({}, t.stock, { grain: 200 }); }
     for (const k in t.full) { const it = G.item(k); if (it && (it.food || it.kind === 'raw') && (t.stock[k] || 0) < t.full[k]) t.stock[k] = (t.stock[k] || 0) + (t.full[k] - (t.stock[k] || 0)) * 0.12 * share; } if (rnd() < 0.3 * share) l.forEach(p => { const q = l[Math.floor(rnd() * l.length)]; if (q !== p) G.bond(p, q, 5); });
