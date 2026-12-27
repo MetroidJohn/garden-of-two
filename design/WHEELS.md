@@ -23,7 +23,7 @@ for ten years. One that nobody uses lies in the stores (`town.stock.carriage`) a
 
 ## Data (all plain, in G.S)
 - `S.herds.wheels` = {cars, lines, towns, told}. It is there in every world that has been opened (event `loaded`), so that several cores never make two of it.
-- `cars` = [{id, k, of, home, land, by, who, guests, ids, trip, why, x, y, since, tries, st}]: those that are in use. As soon as one is brought back it is one more in the stores and gone from here, so there is never one too few or one too many.
+- `cars` = [{id, k, of, home, land, by, who, guests, ids, trip, why, x, y, since, tries, say, st}]: those that are in use. As soon as one is brought back it is one more in the stores and gone from here, so there is never one too few or one too many.
   `by` drives, `who` sits in it, `guests` are to come along, `ids` are the animals. why: trip, race, parade, ride, sleigh, hay, bus, home. st:
   - `plan`: somebody is on the way to it, it is still in the stores
   - `wait`: the animals are in front of it, people get in

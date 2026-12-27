@@ -4,7 +4,7 @@
 
    S.herds.wheels  {cars, lines, towns, told}
      cars   [{id, k: chariot | carriage | sleigh | stagecoach | omnibus | hay, home: the town it belongs to, land: the town on whose ground it is, 0 on the road, by: who drives, who: [ids of those who sit in it],
-              guests: [ids of those who are to come along], ids: [animals], trip: the journey, or 0, why: 'trip' | 'race' | 'parade' | 'ride' | 'bus' | 'hay' | 'home', x, y, since: tick, tries,
+              guests: [ids of those who are to come along], ids: [animals], trip: the journey, or 0, why: 'trip' | 'race' | 'parade' | 'ride' | 'sleigh' | 'bus' | 'hay' | 'home', x, y, since: tick, tries, say: what the chronicle hears as soon as they are off,
               st: 'plan' (nobody has touched it yet: it is still in the stores) | 'wait' (the animals are in front of it, and people get in) | 'roll' | 'stand' (without animals, where somebody has left it) | 'road' | 'war'}]
      lines  [{id, a, b: towns, by: who drives, trip, next: on the calendar, n: how often, since}]                     the stagecoach. It belongs to a
      towns  {id: {race, raced: {t, by, name, n}, next: on the calendar, out: the day of the last ride, want: {k, by}, fete: a day on which something is celebrated}}
@@ -14,7 +14,7 @@
    G.carOf(p)                 the vehicle somebody drives or sits in, or null           G.carsOn(trip)      those that are out with a journey        G.cars(t)     all that belong to a town and are not in the stores
    G.chariotsOf(trip, place)  {n: how many, force: how many times stronger it makes that band in this place, pace: how many times faster than on foot}. place: {x, y} on the planet, {walls: 0 to 8}, or nothing: where they are
    G.wheelSpot(t, k)          where one stands in the town whose turn it is             G.raceIn(t)         the race of today, or null
-   Events: race {what: call | starts | won, race, town, p}, wheels {what: line | coach | parade | ride, town, car}. All words are in js/46-talk-wheels.js. */
+   Events: race {what: call | starts | won, race, town, p}, wheels {what: ride | sleigh | hay | parade | bus | coach | mail, town, car}. All words are in js/46-talk-wheels.js. */
 (function () {
   'use strict';
   var C = G.C, DAY = C.DAY, YEAR = C.YEAR, T = G.T, P = G.P, H = G._herds, NONE = [], version = 1, late = false; if (!H) return;

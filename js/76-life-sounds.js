@@ -421,7 +421,7 @@
   };
   /* Silent, and why. Kinds of acts, poses, steps, things done at the end of a step (do:), and what happens (on:). */
   G.QUIET = {
-    'type:drive': 'the hooves and the wheels are heard, and whoever sits inside looks out of the window', 'on:wheels:line': 'the coach itself is heard when it leaves', 'on:wheels:bus': 'the hooves and the wheels are heard',
+    'type:drive': 'the hooves and the wheels are heard, and whoever sits inside looks out of the window', 'on:wheels:bus': 'the hooves and the wheels are heard',
     'type:hide': 'they hold their breath', 'type:fight': 'blows are heard when they land: event clash', 'type:think': 'a thought makes no noise', 'type:stars': 'looking up is quiet, until one of them falls', 'type:look': 'they only look', 'pose:think': 'a thought makes no noise', 'pose:sleep': 'four in ten snore, the others do not', 'step:watch': 'they stand and look, and the others can be heard', 'step:hide': 'they hold their breath', 'step:stars': 'looking up is quiet', 'step:fight': 'blows are heard when they land: clash',
     'type:talk|stand': 'whoever listens is quiet, whoever speaks is not', 'type:talk|sit': 'whoever listens is quiet', 'type:learn|stand': 'they watch, and are quiet', 'type:learn|sit': 'they listen', 'type:teach|sit': 'they listen', 'type:war|stand': 'they catch their breath', 'type:war|sit': 'they catch their breath', 'type:together|sit': 'one tells, the others listen', 'type:rite|stand': 'they listen',
     'step:war': 'their feet and what they take from the rack can be heard', 'step:way': 'they stop, look around, and go on', 'step:herd': 'they sit still, or the animal itself can be heard', 'do:herd': 'the animal itself can be heard: event beast',
