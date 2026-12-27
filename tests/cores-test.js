@@ -1,7 +1,7 @@
-/* One world on several cores: js/50-together.js, js/helper.js, design/CORES.md.   node tests/cores-test.js [part=text,same,events,twice,broken,save] [world=w1] [from=file]
+/* One world on several cores: js/50-together.js, js/helper.js, design/CORES.md.   node tests/cores-test.js [part=text,same,events,field,twice,broken,save] [world=w1] [from=file]
    Helpers are worker threads here (tests/crew-node.js) and run the same js/helper.js as in the page. At the beginning of every span each copy counts its world into one number, and all have to agree. */
 'use strict';
-const assert = require('assert'), crew = require('./crew-node.js'), G = crew.logic(), o = { part: 'text,same,events,twice,broken,save', world: 'w1' }; process.argv.slice(2).forEach(a => { const i = a.indexOf('='); if (i > 0) o[a.slice(0, i)] = a.slice(i + 1); });
+const assert = require('assert'), crew = require('./crew-node.js'), G = crew.logic(), o = { part: 'text,same,events,field,twice,broken,save', world: 'w1' }; process.argv.slice(2).forEach(a => { const i = a.indexOf('='); if (i > 0) o[a.slice(0, i)] = a.slice(i + 1); });
 const PART = {}, only = o.part.split(','), T = G._together, start = (w, flow) => { G.unpack(crew.world(w)); G.S.flow = flow || 1; while (!G.canPart()) G.tick(); }, cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
 const copyOf = () => { const w = G.atOnce(G.written()); return JSON.parse(JSON.stringify(w.parts)).reduce((a, x) => (a.parts.push(x), a), { parts: [], rows: w.rows.map(r => r.slice()), focus: w.focus }); };
 
@@ -35,6 +35,16 @@ PART.events = async () => {
     S.people.forEach(p => { assert(G.byId(S.towns, p.town), p.name + ' lives nowhere'); if (p.at) assert(G.trip(p.at), p.name + ' is on a journey that does not exist'); ['food', 'joy', 'rest', 'water'].forEach(k => assert(p.need[k] >= 0 && p.need[k] <= 100, p.name + ': ' + k + ' ' + p.need[k])); }); const ids = new Set(); S.people.concat(S.gone, S.builds, S.trips).forEach(x => { assert(!ids.has(x.id), 'the number ' + x.id + ' was given twice'); ids.add(x.id); }); G.pack();
   }
   console.log('events: ' + Object.keys(seen).map(k => seen[k] + ' ' + k).join(', ') + ', in ' + days + ' days; ' + clashes + ' clashes, always the same world.');
+};
+/* A band that is seen from a tower and met on the road: js/49-meeting.js. Nobody may be in two places, whoever lives which town. */
+PART.field = async () => {
+  const seen = {}, on = e => { seen[e.what] = (seen[e.what] || 0) + 1; }; let odd = 0, days = 0; G.on('field', on);
+  for (const [w, from, to] of [['y91b', 'The Garden', 'Goldmead'], ['f7', 'Windhollow', 'Newhearth'], ['y91a', 'The Garden', 'Farlight']]) {
+    start(w, 1); const S = G.S, a = S.towns.find(t => t.name === from), b = S.towns.find(t => t.name === to), tie = G.tie(a, b); Object.keys(S.ties).forEach(k => { S.ties[k].war = null; }); if (!tie.row) G.politics.quarrel(tie, 'goat', { a: from, b: to }, 0.5); G.politics.war.declare(tie, a, b, 'x'); tie.war.next = S.tick; b.tactic = { k: 'road', by: 0, name: '', until: S.tick + 9999 };
+    [a, b].forEach(t => S.builds.push({ id: G.id(), k: 'watchtower', x: t.camp.x + 6, y: t.camp.y + 5, w: 2, h: 2, tick: S.tick, by: null, v: 0.5, state: 0, town: t.id })); G.buildsChanged(); const c = crew.start(2, { span: 120, check: true }); await crew.spans(c, 26); await crew.stop(c); assert(!c.crew.broken, c.crew.broken); assert(!c.crew.odd, w + ': ' + c.crew.odd); days += 6.5;
+    const at = {}; S.trips.forEach(t => { if (!t.inn) t.crew.forEach(id => { assert(!at[id], (G.person(id) || {}).name + ' is on two journeys'); at[id] = t.id; }); }); S.people.forEach(p => { if (p.at) assert(at[p.id] === p.at, p.name + ' is on a journey, and not among those who are'); }); G.pack();
+  }
+  const l = Object.keys(seen); assert(seen.news && seen.out && seen.over, 'nobody was met: ' + JSON.stringify(seen)); console.log('field: ' + l.map(k => k + ' ' + seen[k]).join(', ') + ', in ' + days + ' days, always the same world.');
 };
 /* The same towns in the same hands give the same world, however fast each core is. */
 PART.twice = async () => {

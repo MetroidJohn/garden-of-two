@@ -167,7 +167,7 @@
       if (gap(t, q) <= see * (q.word && q.word.k === 'scout' ? 2.7 : 1) && first(t, 't' + q.id)) spotted(q, t, a, b);
     }
     S.towns.forEach(function (c) {
-      var k = (t.st === 'back' ? 'b' : '') + c.id, d; if (c === a || (t.eyes && t.eyes[k])) return; d = gap(t, campOf(c)); if (d > 240 || d > sight(c, dark, c === b && t.st === 'out') * (dark ? (t.camp ? 0.8 : 0.3) : 1) * air) return;
+      var k = (t.st === 'back' ? 'b' : '') + c.id, d; if (c === a || (t.eyes && t.eyes[k]) || !G.owns(c)) return; d = gap(t, campOf(c)); if (d > 240 || d > sight(c, dark, c === b && t.st === 'out') * (dark ? (t.camp ? 0.8 : 0.3) : 1) * air) return;
       first(t, k); if (G.chance(0.9)) passing(c, t, a, b, dark);
     });
     /* From the telegraph on there is a wire along every road, and somebody beside it. */
@@ -386,6 +386,11 @@
     var S = G.S, l, i, t; if (!G.owns()) return; for (i = all().length - 1; i >= 0; i--) if (S.battles[i].st !== 'over') goOn(S.battles[i]);
     l = S.trips; for (i = l.length - 1; i >= 0; i--) { t = l[i]; if (!t || !t.word || t.battle) continue; if (main(t)) { if ((coming(t) || t.st === 'back') && !t.inn) marching(t); } else if (t.why === 'envoy' && t.st === 'stay' && !t.to) sits(t); }
   }
+  /* js/50-together.js: with several cores at work, the towns that may have to do with this band before the next few hours are over are lived by the one that also looks after the roads. */
+  G.fieldTowns = function (t) {
+    var out = [], k, S = G.S; if (!t.word || !/^(war|meet|parley|warn|scout)$/.test(t.word.k)) return out; if (t.why === 'war') out.push(t.home); if (t.warn) out.push(t.warn.to); if (!main(t)) return out;
+    (t.calls || NONE).forEach(function (q) { out.push(q.town); }); for (k in t.heard) out.push(+k); if (t.st === 'out' || t.st === 'back') S.towns.forEach(function (c) { if (c.id === t.to || gap(t, campOf(c)) < 330) out.push(c.id); }); return out;
+  };
   /* A rider on a hill, and those with the white cloth. */
   function sits(t) {
     var S = G.S, w = t.word, q; if (w.k === 'scout' && !t.sat) { t.sat = S.tick; t.until = S.tick + Math.round(DAY * 0.85); } if (w.k !== 'parley') return;
@@ -393,10 +398,10 @@
   }
   function marching(t) {
     var S = G.S, k, q, c, i; if (!warTie(t.word.war)) return; if (!slow()) { if (t.st !== 'gather') fate(t); return; }
-    if (t.st === 'back' && !t.after) { t.after = 1; if (!t.turned) pursue(t); }
+    if (t.st === 'back' && !t.after && G.owns(t.to)) { t.after = 1; if (!t.turned) pursue(t); }
     if (t.st !== 'gather' && G.beat() % 8 === t.id % 8) eyes(t);
     if (t.heard) for (k in t.heard) { q = t.heard[k]; c = town(+k); if (!q.did && S.tick >= q.at && c && G.owns(c)) { q.did = 'known'; learned(t, c, q); } }
-    if (t.calls) { for (i = t.calls.length - 1; i >= 0; i--) if (S.tick >= t.calls[i].at) called(t, t.calls.splice(i, 1)[0]); if (!t.calls.length) delete t.calls; }
+    if (t.calls) { for (i = t.calls.length - 1; i >= 0; i--) if (S.tick >= t.calls[i].at && G.owns(t.calls[i].town)) called(t, t.calls.splice(i, 1)[0]); if (!t.calls.length) delete t.calls; }
     if (t.st !== 'gather') contact(t);
   }
   /* Do they see each other now? In the fog and in the dark one can walk past somebody. */
@@ -613,7 +618,7 @@
   /* A town on their way that would not have let them pass. True if it came to that. */
   function onTheWay(t, a, b, l) {
     return G.S.towns.some(function (c) {
-      var side, why, i, z; if (c === a || c === b) return false; side = leans(c, b, a); why = side > 0 && bound(c, b) ? 'cross' : t.st === 'out' && !side && refuses(c, a) ? 'bars' : null; i = why ? nearBy(c, l) : -1; if (i < 0) return false;
+      var side, why, i, z; if (c === a || c === b || !G.owns(c)) return false; side = leans(c, b, a); why = side > 0 && bound(c, b) ? 'cross' : t.st === 'out' && !side && refuses(c, a) ? 'bars' : null; i = why ? nearBy(c, l) : -1; if (i < 0) return false;
       z = stands(c, t, b, why, l[i].at - G.S.tick, l); if (!z) return false; standing(c, t, a, b, why, z); if (why === 'cross') helped(warTie(t.word.war).war, b, c); atOnce(t, c, z.crew, z.q, why === 'bars' ? { bars: 1 } : {}); return true;
     });
   }
