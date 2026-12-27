@@ -167,7 +167,7 @@
     return R.open[id];
   }
   function seenSomewhere(id) {
-    return (G.anyNode ? G.anyNode(id, T.camp.x, T.camp.y) : !!G.nearestNode(id, T.camp.x, T.camp.y, {})) || !!(G.farAny && G.farAny(id));
+    return (G.anyNode ? G.anyNode(id, T.camp.x, T.camp.y) : !!G.nearestNode(id, T.camp.x, T.camp.y, {})) || !!(G.boats && G.boats.any(id));
   }
   function gettable(id) { return G.RAW[id] ? rawOpen(id) : known(id); }
   G.gettable = gettable;
@@ -584,7 +584,7 @@
     folk().forEach(function (q) {
       if (q === p || G.stage(q) === 'baby' || !freeToTalk(q)) return;
       var d = G.dist(p.x, p.y, q.x, q.y), s;
-      if (d > 26 || (G.apart && G.apart(p, q))) return;
+      if (d > 26 || (G.boats && G.boats.apart(p, q))) return;
       if (G.shuns && G.shuns(p, q)) return;                                 // a bad conscience, or somebody nobody talks to for a while
       s = 14 - d + (p.bond[q.id] || 0) * 0.12 + (100 - q.need.company) * 0.08 + (p.mate === q.id ? 8 : 0) + (G.couldPair(p, q) ? 12 : 0) + G.rnd() * 6;
       if (G.sour && (s += G.sour(p, q)) < -500) return;                          // those two are not talking to each other
@@ -741,7 +741,7 @@
       if (j.id === 'ash') return null;                                      // the fire leaves it by itself
       var node = G.nearestNode(j.id, p.x, p.y, { skip: j.id === 'log' && G.spareTrees ? G.spareTrees(R.busyNode) : R.busyNode });
       if (!node && j.id === 'log') node = G.nearestNode('log', p.x, p.y, { skip: R.busyNode });          // the last old ones are left standing as long as there are others
-      var far = G.farNode ? G.farNode(p, j.id, R.busyNode, node) : null; if (far) node = far;                                   // nothing within a sensible distance: is there some on the other side of the water, and a boat? js/42-boats.js
+      var far = G.boats ? G.boats.far(p, j.id, R.busyNode, node) : null; if (far) node = far;          // nothing within a sensible distance: is there some on the other side of the water, and a boat? js/42-boats.js
       if (!node) return null;
       var n = Math.min(G.carryCap(p), Math.max(1, Math.ceil(j.n))), g = gives(j.id, node), tool = g.role ? G.toolFor(g.role).id : G.RAW[j.id].food ? null : (j.id === 'reed' || j.id === 'grain' || j.id === 'fiber' || j.id === 'flax') ? (G.toolFor('reap').id || G.toolFor('cut').id) : j.id === 'clay' ? G.toolFor('dig').id : j.id === 'stone' ? G.toolFor('mine').id : null;
       if (g.role && !tool) return G.rackEmpty ? G.rackEmpty(p, g.role, j) : null;
@@ -810,8 +810,8 @@
     },
     explore: function (p, j) {
       if (p.need.food < 45 || p.need.water < 45) return null;
-      var over = G.across ? G.across(p.x, p.y) : 0, f = R.homeSeen && !over ? null : G.frontier(p.x, p.y), far = !f && G.farEdge ? G.farEdge(p) : null; f = f || far;          // over: somebody is on the other side of the water
-      if ((!f || far) && !over) R.homeSeen = true; if (!f) { if (!over) R.allSeen = !(G.farLeft && G.farLeft()); return null; }
+      var over = G.across ? G.across(p.x, p.y) : 0, f = R.homeSeen && !over ? null : G.frontier(p.x, p.y), far = !f && G.boats ? G.boats.edge(p) : null; f = f || far;          // over: somebody is on the other side of the water
+      if ((!f || far) && !over) R.homeSeen = true; if (!f) { if (!over) R.allSeen = !(G.boats && G.boats.left()); return null; }
       j.done = true;
       return A('explore', 'Exploring', [['go', f.x, f.y, 1, 1, 0], ['pose', 'think', 24], ['do', 'explored']], { skill: 'study', far: far ? 1 : undefined });
     }
@@ -845,15 +845,15 @@
      Each returns 0 while going on, 1 when done, -1 to give up. */
   var STEP = {
     go: function (p, a, s) { return walk(p, a, s[1], s[2], s[3], s[4], s[5]); },
-    row: function (p, a, s) { return G.rowStep ? G.rowStep(p, a, s) : 1; },                                            // beside a boat, until everybody is in it, and over the water: js/42-boats.js
-    ferry: function (p, a, s) { return G.ferryStep ? G.ferryStep(p, a, s) : 1; },                                      // fetching somebody from the other side
+    row: function (p, a, s) { return G.boats ? G.boats.row(p, a, s) : 1; },                                            // beside a boat, until everybody is in it, and over the water: js/42-boats.js
+    ferry: function (p, a, s) { return G.boats ? G.boats.ferry(p, a, s) : 1; },                                      // fetching somebody from the other side
     meet: function (p, a, s) {
       if (s.length > 2) return STEP.attend(p, a, s);                         // from a world saved while the two were one                          // walk up to somebody who may be moving
       var q = person(s[1]);
       if (!q || q.in || ++a.n > 160) return -1;
       if (near(p, q.x, q.y, 1.4)) { face(p, q.x, q.y); X.paths[p.id] = null; return 1; }
       if (a.n % 14 === 1) X.paths[p.id] = null;
-      var r = walk(p, a, Math.floor(q.x), Math.floor(q.y), 1, 1, 1); if (r < 0 && G.crossFor && G.crossFor(p, a, q)) return 0;
+      var r = walk(p, a, Math.floor(q.x), Math.floor(q.y), 1, 1, 1); if (r < 0 && G.boats && G.boats.cross(p, a, q)) return 0;
       return r === 1 ? 0 : r;
     },
     stalk: function (p, a, s) {
@@ -1011,9 +1011,9 @@
     if (!r || r.again || r.ki !== a.i || r.kx !== x || r.ky !== y) {
       var was = r && r.again && r.ki === a.i && r.kx === x && r.ky === y ? r : null;
       var route = G.wayFor ? G.wayFor(p, x, y, w || 1, h || 1, nearBy || 0) : G.path(cx, cy, { x: x, y: y, w: w || 1, h: h || 1, near: nearBy || 0 });
-      if (G.byBoat && a.steps[a.i][0] === 'go' && G.byBoat(p, a, a.steps[a.i], route)) return 0;          // over the water it is faster, or there is no other way: js/42-boats.js has put that in front of this step
+      if (G.boats && a.steps[a.i][0] === 'go' && G.boats.by(p, a, a.steps[a.i], route)) return 0;          // over the water it is faster, or there is no other way: js/42-boats.js has put that in front of this step
       if (!route) return -1;
-      r = X.paths[p.id] = { ki: a.i, kx: x, ky: y, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false };
+      r = X.paths[p.id] = { ki: a.i, kx: x, ky: y, r: route, i: 0, s: G.softWay ? G.softWay(p, route) : null, m: 1, wake: -1, n: 0, stop: -1, room: 0, kid: false, pace: 1, k: -1, again: false };
       if (was) { r.m = was.m; r.pace = was.pace; r.n = 1; r.kid = was.kid; if (was.stop > was.i) r.stop = Math.min(was.stop - was.i, Math.max(2, route.length - 4)); }          // the same errand, and whatever is going to come in between still does
     }
     m = r.m; if (G.S.tick >= r.wake && G.onTheWay && !((m = G.onTheWay(p, a, r)) > 0)) return 0;          // they have stopped, or something has come in between

@@ -2,7 +2,7 @@
    js/42-boats.js knows where all of them are. Here they are only drawn, and heard: nothing in here changes the world. */
 (function () {
   'use strict';
-  var V = G.view, K = V && V.kit, B = G._boats; if (!K || !V.more || !V.more.move || !B) return;                   // no display here
+  var V = G.view, K = V && V.kit, B = G.boats; if (!K || !V.more || !V.more.move || !B) return;                   // no display here
   var T = K.T, clock = K.clock, part = 1, recs = new Map(), pics = new Map(), stamp = 0, rowing = new Map(), draw = V.draw;
   V.draw = function (alpha, now) { part = alpha === undefined ? 1 : alpha; draw(alpha, now); };
   /* rim: the row of the picture at which people disappear behind the side of the boat. low: how far below the middle of the boat its picture ends, out on the water. at: where they sit, the one with the paddle first, bow to the left. */

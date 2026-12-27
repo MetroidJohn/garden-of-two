@@ -338,12 +338,12 @@
     if (p.posy && (now + p.id) % 8 === 0) hands(p);
     if (steps.has(id)) sideStep(p); else if (!astray(p) && !p.seek && !p.posy) odd.delete(id);
   };
-  /* Two who have come to stand in the very same spot: one of them takes half a step to the side. */
+  /* Two who have come to stand in the very same spot: one of them takes half a step to the side, and a whole one where half the town stands under the same tree. */
   function elbows(p) {
-    var l = G.folk(), i, q, k, x, y, u, v, s = p.act && p.act.steps && p.act.steps[p.act.i]; if (!s || s[0] === 'go' || s[0] === 'under') return;
+    var l = G.folk(), i, j, q, k, x, y, u, v, s = p.act && p.act.steps && p.act.steps[p.act.i]; if (!s || s[0] === 'go' || s[0] === 'under') return;
     for (i = 0; i < l.length; i++) {
       q = l[i]; if (q.y - p.y > 0.24 || p.y - q.y > 0.24 || q === p || q.in || q.pose === 'sleep' || p.id < q.id || Math.abs(G.dx(p.x, q.x)) > 0.3 || (q.lost && q.lost.on)) continue;
-      for (k = 0; k < 6; k++) { u = [0.62, -0.62, 0.45, -0.45, 0.1, -0.1][(k + p.id) % 6]; v = [0, 0, 0.4, 0.4, 0.6, -0.6][(k + p.id) % 6]; x = G.wrapX(p.x + u); y = p.y + v; if (G.canStand(x, y) && !l.some(function (o) { return o !== p && !o.in && Math.abs(o.y - y) < 0.3 && Math.abs(G.dx(o.x, x)) < 0.35; })) { steps.set(p.id, [u / 6, v / 6, 6]); odd.add(p.id); return; } } return;
+      for (k = 0; k < 12; k++) { j = k < 6 ? (k + p.id) % 6 : 6 + (k + p.id) % 6; u = [0.62, -0.62, 0.45, -0.45, 0.1, -0.1, 1.15, -1.15, 0.8, -0.8, 0.5, -0.5][j]; v = [0, 0, 0.4, 0.4, 0.6, -0.6, 0.1, 0.1, 0.8, 0.8, -0.8, 1.1][j]; x = G.wrapX(p.x + u); y = p.y + v; if (G.canStand(x, y) && !l.some(function (o) { return o !== p && !o.in && Math.abs(o.y - y) < 0.3 && Math.abs(G.dx(o.x, x)) < 0.35; })) { steps.set(p.id, [u / 6, v / 6, 6]); odd.add(p.id); return; } } return;
     }
   }
   function sideStep(p) { var s = steps.get(p.id); if (p.at || p.in || --s[2] < 0) { steps.delete(p.id); return; } if (p.x !== p.px || p.y !== p.py) { steps.delete(p.id); return; } p.x = G.wrapX(p.x + s[0]); p.y += s[1]; }

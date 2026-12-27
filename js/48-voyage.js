@@ -78,7 +78,7 @@
   }
   /* The best boat of a town that can go to sea now and has room for n people, or null. */
   function shipHere(town, n) { return inTown(town, function () { return G.built('ship').concat(bySea(G.built('sailboat')), bySea(G.built('canoe'))).filter(function (b) { return !(n > SEATS[b.k]) && !gone(b); })[0] || null; }); }
-  function gone(b) { return !!b.doomed || G.S.trips.some(function (t) { return t.ship === b.id; }) || !!(G.boatOut && G.boatOut(b)); }          // with others, or somebody has only gone over to the other bank in it: js/42-boats.js
+  function gone(b) { return !!b.doomed || G.S.trips.some(function (t) { return t.ship === b.id; }) || !!(G.boats && G.boats.out(b)); }          // with others, or somebody has only gone over to the other bank in it: js/42-boats.js
   function bySea(list) { return list.filter(function (b) { var q = planet(G.hereTown(), b.x + b.w / 2, b.y + b.h / 2), w = waterBy(q.x, q.y, 50); return !!w && !!G.coast() && G.dist(b.x, b.y, G.coast().x, G.coast().y) < 60; }); }
   var REACH = { canoe: 420, sailboat: 1500, ship: 9000 }, SEATS = { canoe: 3, sailboat: 6, ship: 60 };
   /* How fast somebody from a town gets on: on foot, or in a boat of this kind. And how many days a whole way takes: walkers sleep at night, sailors take turns; and it takes a while until everything is aboard, and off it again. */

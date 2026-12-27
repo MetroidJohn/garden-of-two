@@ -85,7 +85,7 @@
       if (t === C.DUSK - 14) feedFires();
       G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); } G.living = 0;
       if (S.tick % 60 === 30) pileUp();
-      if (G.boatsTick && S.tick % 20 === 10) G.boatsTick(town);                // is anybody on the other side of the water, and no boat? js/42-boats.js
+      if (G.boats && S.tick % 30 === 10) G.boats.tick(town);                // is anybody on the other side of the water, and no boat? js/42-boats.js
       if (M && M.end) M.end(town);
     }
     if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at && G.owns(p.town)) { G.enterTown(G.townOf(p)); G.maybeIdea(p); } }
@@ -298,7 +298,7 @@
     /* Paths, roads and pipes are laid once, by those who have heard of them somewhere else. */
     if (G.startKnowing && pop >= 8 && again.length < 2) for (var w in S.known) if (S.known[w].n === 0 && (G.item(w) || {}).kind === 'works' && can(w)) { go(w, town.name + ' does not have ' + G.an(w) + ' yet.'); return; }
     var below = G.digPlan && again.length < 2 ? G.digPlan(town) : null; if (below && can(below.k)) { town.dugAt = S.tick; go(below.k, below.why); return; }          // a new quarry or mine
-    var shore = G.boatPlan && pop >= 5 && again.length < 2 ? G.boatPlan(town, can) : null; if (shore) { go(shore.k, shore.why); return; }          // the river has another side: js/42-boats.js
+    var shore = G.boats && pop >= 5 && again.length < 2 ? G.boats.plan(town, can) : null; if (shore) { go(shore.k, shore.why); return; }          // the river has another side: js/42-boats.js
     var danger = S.towns.length > 1 && G.warPlan ? G.warPlan(town) : null; if (danger && can(danger.k) && again.length < 2) { go(danger.k, danger.why); return; }
     if (town.unmarked && town.unmarked.length && can('memorial')) {
       var g = G.person(town.unmarked.shift());
@@ -324,7 +324,7 @@
   /* Nobody takes apart what has only just been built, or what one of them is having built for them (js/49-trades.js). */
   function tooNew(b) { return G.since(b.tick || 0) < 1.5 || (G.S.deals || []).some(function (d) { return d.what && d.what.b === b.id && (d.state === 'asked' || d.state === 'agreed'); }); }
   function doom(b) {
-    if (b.doomed || !known('lever') || b.k === 'site' || (G.keepsBoat && G.keepsBoat(b)) || G.S.builds.some(function (q) { return q.doomed && q.town === b.town; })) return;
+    if (b.doomed || !known('lever') || b.k === 'site' || (G.boats && G.boats.keeps(b)) || G.S.builds.some(function (q) { return q.doomed && q.town === b.town; })) return;
     b.doomed = G.S.tick; b.wreck = 0;
     G.S.people.forEach(function (p) { if (p.home === b.id) p.home = null; if (p.in === b.id) p.in = null; });
     G.homesChanged = true;
@@ -632,7 +632,7 @@
     for (k in p.bother) if (p.bother[k] > 8) out.push({ want: k, text: BOTHER[k], level: Math.round(p.bother[k]) });
     return out.sort(function (a, b) { return b.level - a.level; });
   };
-  G.doing = function (p) { var w = (G.boatWords && G.boatWords(p)) || (G.wayWords && G.wayWords(p)); return w ? w : p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
+  G.doing = function (p) { var w = (G.boats && G.boats.words(p)) || (G.wayWords && G.wayWords(p)); return w ? w : p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
   G.feeling = function (p) {
     var n = p.need, S = G.S, a = G.age(p);
     if (p.sick) return p.wound && S.tick - p.wound < C.DAY * 6 ? 'Wounded' : 'Ill'; if (p.pose === 'sleep') return p.dream && p.dream.state === 'dreaming' ? 'Dreaming' : 'Asleep';

@@ -349,7 +349,7 @@
     was: ['Had walked to all four ends by {n}, and could tell which wind came from where by the smell.', 'Did it at {n}. After that nobody could get lost with {him}.', 'Walked all of it by {n}, and liked the way home best each time.'],
     no: ['Got to {c} of the four. The others are still there.', 'Never got around to the last one, and liked knowing that there was one left.'], dream: ['a path that bit its own tail', 'four corners, and a bird sitting on each of them'], say: ['What is behind the thing behind the hill?']
   };
-  function craft(ids) { var i, l; for (i = 0; i < ids.length; i++) { l = G.built(ids[i]).filter(function (b) { return !b.state && !(G.boatOut && G.boatOut(b)); }); if (l[0]) return l[0]; } return null; }
+  function craft(ids) { var i, l; for (i = 0; i < ids.length; i++) { l = G.built(ids[i]).filter(function (b) { return !b.state && !(G.boats && G.boats.out(b)); }); if (l[0]) return l[0]; } return null; }
   function hasOne(ids) { return ids.some(function (k) { return G.built(k).length > 0; }); }
   function ride(p, b, label) { return act(label, [go(b, 1), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], end('ride', b.k)], { busy: true }); }
   K.fly = {
