@@ -1,5 +1,5 @@
 /* A stand-in for the picture and the loudspeakers, so that js/76-life-sounds.js can be listened to in Node: everybody of the town in view, the clock of js/70-view.js, and a list of what was played.
-     const stage = require('./sound-stage.js')(G); stage.run(seconds, {before: fn}); stage.heard = [{id, t, g, pan, rate, len, bus, buf}] */
+     const stage = require('./sound-stage.js')(G); stage.run(seconds, {before: fn}); stage.heard = [{id, t, g, pan, rate, len, bus, buf}], stage.cost: milliseconds of work for stage.pictures pictures */
 'use strict';
 module.exports = function (G, o) {
   o = Object.assign({ W: 1280, H: 800, z: 3 }, o); const T = 16, by = new Map(), all = [], clock = { life: 0, now: 0, pace: 1, frame: 0, dt: 16 }, heard = [], loops = []; let sky = { wet: 0, dark: 0, snow: 0, season: 0 };
@@ -8,8 +8,8 @@ module.exports = function (G, o) {
   G.game = G.game || { speed: 1, flow: 1, state: 'playing', trip: null };
   G.view = G.view || {}; G.view.kit = { T, clock, all, works: [], sky, season: () => G.date().season, map: () => town().map, sheet: () => ({ W: o.W, H: o.H, Z: o.z, left: Math.round(eye.x * T * o.z - o.W / 2), top: Math.round(eye.y * T * o.z - o.H / 2), midX: o.W / 2, midY: o.H / 2 }) };
   const io = { play(b, q) { heard.push(Object.assign({ t: clock.now + (q.at || 0) * 1000, buf: b }, q)); return { stop() { } }; }, loop(b, bus) { const l = { b, bus, sets: [], from: clock.now }; loops.push(l); return { set(g, pan, rate) { l.sets.push([clock.now, g, pan, rate]); }, stop() { l.to = clock.now; } }; } };
-  G.sound.use(io); const stage = { heard, loops, eye, look, clock, io, sky, all, town, follow };
+  G.sound.use(io); const stage = { cost: 0, pictures: 0, heard, loops, eye, look, clock, io, sky, all, town, follow };
   /* So many seconds of life at 60 pictures a second. */
-  stage.run = function (sec, q) { q = q || {}; let owed = 0; for (let f = 0; f < sec * 60; f++) { const s = G.game.speed; owed += s / 6; while (owed >= 1) { if (q.before) q.before(); G.tick(); owed--; } clock.dt = 1000 / 60; clock.now += clock.dt; clock.pace = s ? 1 + Math.log(s) * 0.42 : 0; clock.life += clock.dt * clock.pace; clock.frame++; follow(); sky.dark = G.darkness(); G.sound.hear(clock.now); G.soundPump(q.pump || 1e9); } return stage; };
+  stage.run = function (sec, q) { q = q || {}; let owed = 0; for (let f = 0; f < sec * 60; f++) { const s = G.game.speed; owed += s / 6; while (owed >= 1) { if (q.before) q.before(); G.tick(); owed--; } clock.dt = 1000 / 60; clock.now += clock.dt; clock.pace = s ? 1 + Math.log(s) * 0.42 : 0; clock.life += clock.dt * clock.pace; clock.frame++; follow(); sky.dark = G.darkness(); const c0 = process.cpuUsage(); G.sound.hear(clock.now); const c1 = process.cpuUsage(c0); stage.cost += (c1.user + c1.system) / 1000; stage.pictures++; G.soundPump(q.pump || 1e9); } return stage; };
   return stage;
 };

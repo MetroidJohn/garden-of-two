@@ -209,12 +209,12 @@
 
   /* ---- the bank: what has been baked or decoded, and nothing that has not been asked for. When it grows too large, what has not been heard for the longest time goes first. ---- */
   var ROOM = 7.2e6, bank = {}, jobs = [], work = null, resting = false, io = null, now = 0, S0 = null;
-  var stats = G.soundStats = { turns: 0, over: 0, baked: 0, decoded: 0, worst: 0, spent: 0, bytes: 0, played: {}, dropped: {}, ms: 0, slow: 0, pictures: 0 };
-  function defOf(id) { return SOUNDS[id] || (G.RECORDED && G.RECORDED[id] ? (SOUNDS[id] = { group: 'act', len: 4, say: 'a recording', make: function (s) { s.add(0, 0.01, function () {}); } }) : null); }
+  var stats = G.soundStats = { turns: 0, over: 0, baked: 0, decoded: 0, worst: 0, spent: 0, bytes: 0, played: {}, dropped: {}, ms: 0, slow: 0, pictures: 0, last: new Float32Array(600), lastTurns: new Float32Array(300) };
+  function defOf(id) { return SOUNDS[id] || (G.RECORDED && G.RECORDED[id] ? (SOUNDS[id] = { group: 'act', len: 5, db: 3, foreign: true, say: 'a sound of another file', make: function (s) { s.add(0, 0.01, function () {}); } }) : null); }
   function entry(id, how) { var k = id + (how && how.seed ? ':' + how.seed : '') + (how && how.w ? '~' : ''); return bank[k] || (bank[k] = { k: k, id: id, how: how, takes: [], files: [], used: 0, bytes: 0, next: 0, asked: false, hunt: 0 }); }
   function ask(e, soon) {                                // one more take of it, or its recordings
-    var d = defOf(e.id), r = recorded(e.id); if (r && e.hunt < r.length && !e.loading) { e.loading = true; jobs.push({ e: e, url: r[e.hunt++] }); }
-    if (e.files.length || e.asked || e.takes.length >= (d.many || 1)) return; e.asked = true; jobs[soon ? 'unshift' : 'push']({ e: e, take: e.takes.length }); rest();
+    var d = defOf(e.id), r = recorded(e.id); if (r && e.hunt < r.length && !e.loading) { e.loading = true; jobs.unshift({ e: e, url: r[e.hunt++] }); rest(); }
+    if (d.foreign) { rest(); return; } if (e.files.length || e.asked || e.takes.length >= (d.many || 1)) return; e.asked = true; jobs[soon ? 'unshift' : 'push']({ e: e, take: e.takes.length }); rest();
   }
   function keep(e, list, samples) { var b = io && io.hold ? io.hold(samples, SR) : { data: samples, length: samples.length, duration: samples.length / SR }; list.push(b); e.bytes += samples.length * 4; stats.bytes += samples.length * 4; if (stats.bytes > ROOM) tidy(); }
   function tidy() {
@@ -226,13 +226,13 @@
       if (!work) { work = jobs.shift(); if (!work) break; if (work.url) { fetchOne(work); work = null; continue; } work.b = work.raw ? refine(work) : begin(work.e.id, Object.assign({ take: work.take }, work.e.how)); }
       if (!goOn(work.b, end)) break; keep(work.e, work.raw ? work.e.files : work.e.takes, work.b.done); if (work.raw) { work.e.loading = false; stats.decoded++; drop(work.e); if (work.e.hunt < (recorded(work.e.id) || []).length) ask(work.e); } else { work.e.asked = false; stats.baked++; } work = null;
     }
-    d = performance.now() - t; stats.spent += d; stats.turns++; if (d > 4) stats.over++; if (d > stats.worst) stats.worst = d;
+    d = performance.now() - t; stats.spent += d; stats.lastTurns[stats.turns++ % 300] = d; if (d > 4) stats.over++; if (d > stats.worst) stats.worst = d;
   }
   function drop(e) { e.takes.forEach(function (b) { e.bytes -= b.length * 4; stats.bytes -= b.length * 4; }); e.takes = []; }          // the calculated one is not needed any longer
   function rest() {                                       // when the page has nothing else to do
     if (resting || !(jobs.length || work)) return; resting = true;
-    function go(d) { resting = false; pump(d && d.timeRemaining ? clamp(d.didTimeout ? 1.5 : d.timeRemaining() - 0.8, 0.4, 2.4) : 2); rest(); }
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 60 }); else setTimeout(go, 8);
+    function go(d) { resting = false; pump(d && d.timeRemaining ? clamp(d.didTimeout ? 2.4 : d.timeRemaining() - 0.8, 0.4, 2.4) : 2); rest(); }
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 40 }); else setTimeout(go, 8);
   }
   G.soundPump = pump;
 
@@ -243,7 +243,7 @@
   function reachable() { var l = typeof location !== 'undefined' && location; return !!l && typeof fetch === 'function' && gaveUp < 3 && l.protocol !== 'file:' && (!/^(localhost|127\.|\[?::1)/.test(l.hostname) || /[?&]sounds/.test(l.search)); }
   function fetchOne(j) {
     function no() { j.e.loading = false; if (j.url.slice(0, 5) !== 'data:' && !found) gaveUp++; if (j.e.hunt < (recorded(j.e.id) || []).length) { ask(j.e); rest(); } }
-    function yes(data) { found++; io.decode(data, function (a) { jobs.push({ e: j.e, raw: a }); rest(); }, no); }
+    function yes(data) { found++; io.decode(data, function (a) { jobs.unshift({ e: j.e, raw: a }); rest(); }, no); }
     try {
       if (j.url.slice(0, 5) === 'data:') { var c = j.url.indexOf(','), t = atob(j.url.slice(c + 1)), n = t.length, u = new Uint8Array(n), i; for (i = 0; i < n; i++) u[i] = t.charCodeAt(i); yes(u.buffer); }
       else fetch(j.url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(yes).catch(no);
@@ -278,12 +278,12 @@
     return { g: g, pan: clamp((u - eye.x) / (eye.W / 2) * 0.85, -0.9, 0.9), r: r + out };
   }
   /* A town with thirty people is not louder than one with eight: how much has been going on in the last second or so decides how loud the next everyday sound may be. */
-  function crowd(d, g, len) { var e = Math.pow(10, ((LEVEL[d.group] || -26) + (d.db || 0)) / 10) * g * g * Math.min(len, 1), k; heat *= Math.exp((heatAt - now) / 1100); heatAt = now; k = Math.min(1, Math.sqrt(0.0019 / Math.max(1e-9, heat + e))); heat += e * k * k; return k; }
+  function crowd(d, g, len) { var e = Math.pow(10, ((LEVEL[d.group] || -26) + (d.db || 0)) / 10) * g * g * Math.min(len, 1), k; heat *= Math.exp((heatAt - now) / 1100); heatAt = now; k = Math.min(1, Math.sqrt(0.0014 / Math.max(1e-9, heat + e))); heat += e * k * k; return k; }
   /* Plays a sound. o: {g: how loud, pan: a side or [from, to], rate, at: in so many seconds, how: {seed}, who: one voice for each person, r: how far from the middle, wait: rather late than never} */
   function start(id, o) {
     var d = defOf(id), e, l, n = 0, i, v, b, len, far = null, k, rate; o = o || {}; if (!d || !may(d, o.news)) return null; e = entry(id, o.how); e.used = now; k = e.k + (o.who && !d.max ? '/' + o.who : '');
     if (!o.more && (now - (last[k] === undefined ? -1e9 : last[k]) < (d.gap || (o.who ? 0 : 60)) || now - (last['*' + id] === undefined ? -1e9 : last['*' + id]) < 28)) return null;
-    l = e.files.length ? e.files : e.takes; if (l.length < (d.many || 1)) ask(e, !l.length); if (!l.length) { if (o.wait) pending.push({ id: id, o: o, until: now + 2500 }); else count('dropped', id); return null; }
+    l = e.files.length ? e.files : e.takes; if (l.length < (d.many || 1) || (!e.files.length && !e.loading && G.RECORDED && G.RECORDED[id] && !e.hunt)) ask(e, !l.length); if (!l.length) { if (o.wait) pending.push({ id: id, o: o, until: now + 2500 }); else count('dropped', id); return null; }
     if (DAILY[d.group] && !o.more) {                      // twelve at once, three of a kind, the closest first
       for (i = live.length - 1; i >= 0; i--) { v = live[i]; if (v.until <= now) { live.splice(i, 1); continue; } if (o.who && v.who === o.who && v.id !== id) { v.h.stop(0.05); live.splice(i, 1); } }
       for (i = 0; i < live.length; i++) if (live[i].id === id) { n++; if (!far || live[i].r > far.r) far = live[i]; }
@@ -307,7 +307,8 @@
   /* A sound that goes on for as long as somebody asks for it. g: how loud it should be, 0 for not at all. */
   function hold(id, g, pan, rate) {
     var e = entry(id), l = loops[id], b, d = defOf(id); if (!io || !d) return; if (!l) { if (g < 0.02) return; e.used = now; b = (e.files.length ? e.files : e.takes)[0]; if (!b) { ask(e); return; } if (e.files.length === 0) ask(e); l = loops[id] = { h: io.loop(b, d.sky ? 'sky' : d.group), g: -1, pan: 9, at: now, real: !!e.files.length }; count('played', id); }
-    e.used = now; if (Math.abs(l.g - g) > 0.015 || Math.abs(l.pan - pan) > 0.04 || rate) { l.h.set(g, pan || 0, rate || 1); l.g = g; l.pan = pan || 0; } if (g >= 0.02) l.at = now; else if (now - l.at > 2600 || (!l.real && e.files.length)) { l.h.stop(0.3); delete loops[id]; }
+    if (!l.real && e.files.length && g >= 0.02) { l.h.stop(0.9); delete loops[id]; return; }          // its recording has arrived: next time round it is that one
+    e.used = now; if (Math.abs(l.g - g) > 0.015 || Math.abs(l.pan - pan) > 0.04 || rate) { l.h.set(g, pan || 0, rate || 1); l.g = g; l.pan = pan || 0; } if (g >= 0.02) l.at = now; else if (now - l.at > 2600) { l.h.stop(0.3); delete loops[id]; }
   }
   function hushLoops() { for (var id in loops) if (!defOf(id).sky) hold(id, 0, loops[id].pan); }
 
@@ -427,9 +428,11 @@
     drop: function (p, a) { return load(a); }, fetch: 'lid', serve: 'lid', takeSeed: 'lid', takeRemedy: 'lid', enter: function (p, a, s) { var b = buildOf(s[2]); return b && b.k === 'leaf_bed' ? 'rustle' : 'door'; }, leave: 'door', marketed: function (p) { return knows(townOf(p), 'coins') ? 'coins' : 'barter'; },
     dress: 'cloth', healed: 'hug', cared: 'babylaugh', made: said, finish: said, repaired: 'nail', mended: function (p, a) { return /sweep/i.test(a.label) ? null : 'nail'; }, mark: 'hammer', shoot: function (p, a) { var i, t = ''; for (i = 0; i < a.steps.length; i++) if (a.steps[i][0] === 'craft') t = a.steps[i][2]; return t === 'bow' ? 'arrow' : 'throw'; }, planted: 'dig', replanted: 'dig', reaped: 'setdown_soft', graze: 'pluck', driveOff: 'door', fireside: null
   };
+  /* The last blow at a tree, a fish on the hook, something black that comes up. */
+  function taken(p, s) { var n = G.nodeById && G.nodeById(s[1]), z, k = s[2] === 'fish' ? 'bite' : s[2] === 'oil' ? 'oil' : s[2] === 'log' && n && n.cut && G.S.tick - n.cut < 40 ? 'treefall' : null; if (!k || !(z = n ? place(n.x + 0.5, n.y + 0.5) : place(p.x, p.y))) return; if (k === 'treefall') tell(k, { g: z.g, pan: z.pan }); else start(k, { g: z.g * (k === 'oil' ? 0.4 : 1), pan: z.pan, r: z.r, news: k === 'oil', wait: k === 'oil' }); }
   function passed(p, q, a) {                              // what has been finished since the last picture
     var l = [], o = q.a, i, e, s, t, id, z; if (o && o.steps && o !== a) for (i = q.i; i < Math.min(o.i, o.steps.length); i++) l.push([o, o.steps[i]]); if (a && a.steps) for (i = o === a ? q.i : 0; i < a.i; i++) l.push([a, a.steps[i]]);
-    for (i = 0; i < l.length && i < 6; i++) { s = l[i][1]; if (!s || s[0] !== 'do') continue; t = THING[s[1]]; id = typeof t === 'function' ? t(p, l[i][0], s) : t; if (id && (z = place(p.x, p.y))) start(id, { g: z.g, pan: z.pan, r: z.r, who: p.id, how: ownOf(id, p) }); }
+    for (i = 0; i < l.length && i < 6; i++) { s = l[i][1]; if (s && s[0] === 'pick') { taken(p, s); continue; } if (!s || s[0] !== 'do') continue; t = THING[s[1]]; id = typeof t === 'function' ? t(p, l[i][0], s) : t; if (id && (z = place(p.x, p.y))) start(id, { g: z.g, pan: z.pan, r: z.r, who: p.id, how: ownOf(id, p) }); }
   }
 
   /* ---- the moment. js/70-view.js shows the pictures of a person by this clock: a foot comes down every 270 milliseconds, a tool lands 340 after it was lifted, a bite every 600, two feet after every jump ---- */
@@ -530,6 +533,7 @@
       if (Math.random() < 0.05 && !VOICE_OF[e.k] && (k = voiceOfThing(e.k)) && !LOOPS(k) && Math.abs(e.x - cx) < 12 && Math.abs(e.y - cy) < 8) c.push(e);
     }
     if (c.length && now - (struck.thing || -1e9) > 5000) { e = c[Math.floor(Math.random() * c.length)]; for (i = 0, w = false; i < folk.length && !w; i++) { k = folk[i].p; w = (k.in === e.id && k.pose !== 'sleep') || (Math.abs(k.x - e.x - e.w / 2) < 2.5 && Math.abs(k.y - e.y - e.h / 2) < 2.5 && k.pose !== 'walk' && k.pose !== 'carry' && k.pose !== 'sleep'); } if (w && (z = atBuild(e))) { struck.thing = now; start(voiceOfThing(e.k), { g: z.g * 0.55, pan: z.pan, r: z.r }); } }
+    if (t && t.stock && t.stock.bicycle && now - (struck.bike || 0) > 21000 && Math.random() < 0.05) for (i = 0; i < folk.length; i++) { k = folk[i].p; if (k.pose === 'walk' && ground(k) === 'paved' && (z = place(k.x, k.y))) { struck.bike = now; start('bicycle', { g: z.g * 0.6, pan: z.pan, r: z.r }); break; } }
     if (t && now - (struck.phone || 0) > 24000 && Math.random() < 0.05) for (i = 0; i < folk.length; i++) { k = folk[i].p; if (k.in && k.pose !== 'sleep' && (z = place(k.x, k.y)) && t.stock && (t.stock.telephone || t.stock.radio)) { struck.phone = now; start(t.stock.telephone && Math.random() < 0.5 ? 'telephone' : t.stock.radio ? 'radio' : 'telephone', { g: z.g * 0.4, pan: z.pan, r: z.r }); break; } }
   }
   function LOOPS(id) { return !!(SOUNDS[id] && SOUNDS[id].loop); }
@@ -555,7 +559,7 @@
     'war:begins': function (e) { var t = townBy(e.by) || townBy(e.tie && e.tie.a), o = e.tie && t && townBy(e.tie.a === t.id ? e.tie.b : e.tie.a), near = ours(e.tie) || (here(t)); tell(call(t), { g: near ? 1 : 0.5, pan: near && here(t) ? 0 : side(t) * 0.7, then: function (at) { if (!flying()) tell('answer', { at: at + 4.2, g: near ? 0.9 : 0.5, pan: here(o) ? side(t) : side(o) || 0.6 }); } }); },
     'war:march': function (e) { all('march', e.trip && e.trip.home); }, 'war:seen': function (e) { all('alarmbell', e.trip && e.trip.to); struck.bell = now; }, 'war:fight': function (e) { if (now - (struck.bell || -1e9) > 14000) all('alarmbell', e.trip && e.trip.to); else all('shout', e.trip && e.trip.to); },
     'war:friends': function (e) { tell('friends', { g: ours(e.tie) || here(e.by) ? 1 : 0.4, pan: side(e.by) }); }, 'war:fought': function (e) { var t = e.trip; if (!t || !(here(t.to) || here(t.home))) return; tell(e.won && here(e.won) ? 'cheer' : 'lowdrum', { g: 0.7 }); },
-    'war:peace': function (e) { if (e.how === 'free') return; tell(e.how === 'beaten' ? 'lowdrum' : 'peace', { g: ours(e.tie) ? 1 : 0.5 }); }, 'war:free': function (e) { tell('free', { g: ours(e.tie) || here(e.town) ? 1 : 0.5 }); },
+    'war:peace': function (e) { if (e.how === 'free') return; var w = e.how === 'beaten' && e.won && G.realmOf ? G.realmOf(townBy(e.won)) : null; tell(e.how === 'beaten' ? 'lowdrum' : 'peace', { g: ours(e.tie) ? 1 : 0.5 }); if (w && !flying()) tell('anthem', { how: { seed: w.id }, at: 2.4, g: ours(e.tie) ? 1 : 0.5 }); }, 'war:free': function (e) { tell('free', { g: ours(e.tie) || here(e.town) ? 1 : 0.5 }); },
     clash: function (e) {
       if (!here(e.town) || flying()) return; var z = place(e.x, e.y), t = townBy(e.town), k; if (!z) { if (e.gun) z = { g: 0.3, pan: 0 }; else return; } k = e.gun ? 'boom' : e.shot ? 'shot' : e.fist ? 'thud' : e.far ? 'arrow' : eraIn(t) >= 4 ? 'clash' : 'whack'; start(k, { g: z.g, pan: z.pan, news: true, more: true }); if (k !== 'boom' && Math.random() < 0.14) start('shout', { g: z.g * 0.8, pan: z.pan, news: true });
     },
@@ -573,11 +577,11 @@
     'gear:took': function (e) { tool(e); }, 'gear:put': function (e) { tool(e); }, 'gear:stole': function (e) { one('theft', e.p); },
     dream: function (e) { var p = e.p, d = p && p.dream, k, w; if (!d) return; k = d.st === 'now' || d.st === 'done' ? 'day' : d.st ? '' : d.state === 'dreaming' ? 'night' : ''; if (!k) return; w = p.id + '|' + d.sent + k; if (struck.dream === w) return; struck.dream = w; if (k === 'night') one('dream', p); else { one('dream_day', p); if (d.causeK === 'war' || (d.hint && /^(war|attack|raid)$/.test(d.hint.k))) one('horn_dream', p, { at: 1.4 }); } },
     idea: function (e) { one('idea', e.p); }, birth: function (e) { one('birth', e.p); }, love: function (e) { one('love', e.a); }, death: function (e) { var p = e.p; if (p && here(p.town) && !flying()) tell('farewell'); }, arrive: function (e) { one('arrive', e.p); }, learn: function (e) { all('learn', e.town, { g: 0.8 }); }, lost: function (e) { all('lost', e.town); }, era: function () { tell('era'); },
-    'new': function (e) { tell('new', { g: here(e.town) || !e.town ? 1 : 0.45 }); thingHeard(e); }, made: function (e) { var it = item(e.id), p = e.by; if (it && it.w && p && here(p.town)) one('finished', p); }, work: function (e) { var w = e.work || {}; if (/^(done|stands|finished|built)$/.test(e.what || '')) all('cheer', w.town, { g: 0.9 }); },
+    'new': function (e) { tell('new', { g: (here(e.town) || !e.town ? 1 : 0.45) * (e.again ? 0.6 : 1) }); thingHeard(e); }, made: function (e) { var it = item(e.id), p = e.by; if (it && it.w && p && here(p.town)) one('finished', p); }, work: function (e) { var w = e.work || {}; if (/^(done|stands|finished|built)$/.test(e.what || '')) all('cheer', w.town, { g: 0.9 }); },
     treefall: function (e) { if (here(e.town) && e.node) { var z = place(e.node.x + 0.5, e.node.y + 0.5); if (z && !flying()) tell('treefall', { g: z.g, pan: z.pan }); } }, swarm: function (e) { var w = e.swarm || {}, z = here(e.town) && place(w.x || 0, w.y || 0); if (z) tell('swarm', { g: z.g, pan: z.pan }); },
     fx: function (e) { var z, k = e.type === 'heart' ? (Math.random() < 0.6 ? 'kiss' : 'hug') : e.type === 'tear' ? 'cry' : e.type === 'shoot' ? 'find' : null; if (!k || !daily || game().speed !== 1 || above() || !(z = place(e.x, e.y))) return; start(k, { g: z.g * (k === 'find' ? 0.25 : 1), pan: z.pan, r: z.r, news: k === 'find' }); },
     town: function () { tell('town', { g: 0.9 }); }, discover: function () { tell('whistle', { g: 0.8 }); }, 'pass:first': function () { tell('whistle', { g: 0.7 }); }, 'pass:dug': function () { tell('breakthrough', { g: 0.8 }); }, 'pass:open': function () { tell('breakthrough', { g: 0.7 }); }, 'pass:free': function () { tell('breakthrough', { g: 0.7 }); }, 'pass:shut': function () { tell('stones_fall', { g: 0.8 }); }, 'under:up': function (e) { tell('breakthrough', { g: 0.7 }); },
-    'mine:opened': function (e) { all('stones_fall', e.town); }, 'mine:seen': function (e) { all('find', e.town, { g: 0.7 }); }, 'mine:find': function (e) { all('find', e.town); }, 'mine:water': function (e) { all('gush', e.town); }, 'mine:fall': function (e) { all('cavein', e.town); }, 'mine:stuck': function (e) { all('cavein', e.town); }, 'mine:dead': function (e) { all('lowdrum', e.town, { g: 0.6 }); }, 'mine:free': function (e) { all('cheer', e.town); }, 'mine:gear': function (e) { all('pump', e.town); }, 'mine:shut': function (e) { all('stones_fall', e.town); }, 'mine:air': function (e) { all('cough', e.town); },
+    'mine:opened': function (e) { all('stones_fall', e.town); }, 'mine:seen': function (e) { all(e.item === 'oil' ? 'oil' : 'find', e.town, { g: 0.7 }); }, 'mine:find': function (e) { all('find', e.town); }, 'mine:water': function (e) { all('gush', e.town); }, 'mine:fall': function (e) { all('cavein', e.town); }, 'mine:stuck': function (e) { all('cavein', e.town); }, 'mine:dead': function (e) { all('lowdrum', e.town, { g: 0.6 }); }, 'mine:free': function (e) { all('cheer', e.town); }, 'mine:gear': function (e) { all('pump', e.town); }, 'mine:shut': function (e) { all('stones_fall', e.town); }, 'mine:air': function (e) { all('cough', e.town); },
     'scarce:gone': function (e) { all('empty', e.town); }, 'scarce:empty': function (e) { all('empty', e.town); }, 'scarce:sold': function (e) { all('coins', e.town); }, 'scarce:trades': function (e) { all(pay(townBy(e.town)), e.town); }, 'scarce:right': function (e) { all('treaty', e.town, { g: 0.8 }); }, 'scarce:renewed': function (e) { all('treaty', e.town, { g: 0.6 }); }, 'scarce:broken': function (e) { all('tear', e.town); }, 'scarce:over': function (e) { all('tear', e.town, { g: 0.6 }); }, 'scarce:refused': function (e) { all('row', e.town, { g: 0.8 }); }, 'scarce:night': function (e) { all('theft', e.town); all('theft', e.from); }, 'scarce:melts': function (e) { all('bellows', e.town); },
     'heaven:begins': function (e) { if (!e.quiet) tell('wonder'); }, sign: function (e) { if (here(e.town)) tell('wonder', { g: 0.6 }); },
     'beast:tamed': function (e) { herd(e, 1); }, 'beast:born': function (e) { herd(e, 0.8); }, 'beast:sold': function (e) { all('coins', e.town); }, 'beast:stolen': function (e) { all('theft', e.town); }, 'beast:shorn': function (e) { one('shear', e.p); }, 'beast:ridden': function (e) { one('gallop', e.p); }, 'beast:died': function (e) { herd(e, 0.4); }
@@ -612,12 +616,14 @@
   function hear(time) {
     var g = game(), K = G.view && G.view.kit, t0 = performance.now(), run, d; now = time === undefined ? t0 : time; if (!io) return; run = on && g.speed > 0 && (!g.state || g.state === 'playing');
     if (io.open) io.open(run ? 1 : 0, on ? 1 : 0); if (!on || !G.S) return; if (G.S !== S0) { S0 = G.S; bigUntil = 0; bigs = []; heat = 0; tripWas.clear(); roads.clear(); live = []; pending = []; }
+    if (above() || flying()) for (d in loops) if (defOf(d).sky) hold(d, 0, 0);
     if (!run) { hushLoops(); return; } flush(); if (G.S.trips && G.S.trips.length) arrivals(); if (!K || flying() || above() || !daily) { hushLoops(); } else { if (g.speed === 1 && G.S.towns) people(K); around(K); }
-    d = performance.now() - t0; stats.pictures++; stats.ms += d; if (d > stats.slow) stats.slow = d; if (jobs.length || work) rest();
+    d = performance.now() - t0; stats.last[stats.pictures++ % 600] = d; stats.ms += d; if (d > stats.slow) stats.slow = d; if (jobs.length || work) rest();
   }
   var old = G.sound || (G.sound = {}), oldPlay = old.play, oldNear = old.near, oldThunder = old.thunder;
-  G.sound.play = function (id, o) { if (!defOf(id)) { if (oldPlay) oldPlay.call(old, id); return; } tell(id, Object.assign({ wait: false }, o)); };
-  G.sound.near = function (id, x, y, o) { var z; if (!defOf(id)) { if (oldNear) oldNear.call(old, id, x, y); return; } if (game().speed > 3 || above() || !(z = place(x, y))) return; start(id, Object.assign({ g: z.g, pan: z.pan, r: z.r, news: true, more: true }, o)); };
+  function theirs(id) { var d = defOf(id), e; if (!d) return true; if (!d.foreign) return false; e = entry(id); if (e.files.length) return false; if (io) ask(e); return true; }          // it belongs to another file, and there is no recording of it (yet)
+  G.sound.play = function (id, o) { if (theirs(id)) { if (oldPlay) oldPlay.call(old, id); return; } tell(id, Object.assign({ wait: false }, o)); };
+  G.sound.near = function (id, x, y, o) { var z; if (theirs(id)) { if (oldNear) oldNear.call(old, id, x, y); return; } if (game().speed > 3 || above() || !(z = place(x, y))) return; start(id, Object.assign({ g: z.g, pan: z.pan, r: z.r, news: id === 'thud' || !!defOf(id).foreign, more: true }, o)); };
   G.sound.air = function (rain, wind) { var q = on && !above() && !flying() && (!game().state || game().state === 'playing' || game().state === 'title') ? 1 : 0; air.rain = rain; air.wind = wind; if (!io) return; hold('rain', Math.min(1.3, rain * 1.6) * q, 0); hold('wind', Math.min(1.3, wind * 1.5) * q, 0); };
   G.sound.thunder = function (s, l) { if (!io || !on || above() || flying() || !game().speed) return; if (l > 0.8) tell('thunder_near', { at: s, g: Math.min(1, l) }); else start('thunder', { at: s, g: clamp(l * 1.6, 0.3, 1), news: true, pan: luck(-0.5, 0.5), wait: true }); };
   Object.defineProperty(G.sound, 'loud', { get: function () { return loud; }, configurable: true }); Object.defineProperty(G.sound, 'everyday', { get: function () { return daily; }, configurable: true });
@@ -628,6 +634,7 @@
   G.sound.use = function (other) { io = other; on = true; loops = {}; live = []; bigs = []; last = {}; bigUntil = 0; };          // a test listens here instead of loudspeakers
   G.sound.hear = hear; G.sound.start = start; G.sound.tell = tell; G.sound.place = place; G.sound.loops = function () { return loops; }; G.sound.live = function () { return live; };
   if (G.view && G.view.draw) { var draw = G.view.draw; G.view.draw = function (alpha, time) { draw.apply(this, arguments); hear(time); }; }
+  if (typeof window !== 'undefined' && window.addEventListener) ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (e) { window.addEventListener(e, function () { if (io && io.ctx && io.ctx.state === 'suspended' && !document.hidden) io.ctx.resume(); }, { capture: true, passive: true }); });          // a touch screen lets sound begin only when the finger lifts
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', function () { if (!io || !io.ctx) return; try { if (document.hidden) io.ctx.suspend(); else io.ctx.resume(); } catch (e) { } });
 
 })();

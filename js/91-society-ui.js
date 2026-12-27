@@ -650,6 +650,7 @@
   function began(x) { const s = (x.story || [])[0]; return s && s.t <= x.since + 5 ? s.text : ''; }
   function openRealm(id) {
     const r = one('realms', id); if (!r) return;
+    if (G.sound && G.sound.tell) G.sound.tell(over(r) ? 'anthem_end' : 'anthem', { how: { seed: id }, g: 0.6 });          // its own eight notes: js/76-life-sounds.js
     const v = { id: 'realm:' + id, name: r.name, title: cardTitle(G.cap(r.name)) }, flag = realmFlag(r), art = fitted(flag, 200, 130, 6, 'thing'), have = el('p', 'have'), seat = el('div'), ts = el('ul', 'folk-rows'), lawsBox = el('ul', 'got'), laws = part('Laws for all of them', lawsBox), what = el('div', 'scales'), matters = part('What matters to people there', what), blocs = el('ul', 'folk-rows'), friends = part('Who stands with them', blocs), tale = r.story ? ownTale('How it went', r) : taleList('How it went', ['realm', 'bloc'], r.name);
     v.node = scroller('card realm-card', stage([art, stamp(['Since ' + when(r.since)], 2)], 'night'), v.title, have, part('How it came about', el('p', '', began(r) || HOW[r.how] || 'Nobody can say exactly when it began. One day it was there.')), seat, part('Its towns', ts), laws, matters, friends, tale.node);
     if (G.lands && G.lands.card && !over(r)) have.after(G.lands.card(r.id));                  // a small map of it: js/77-lands-view.js
