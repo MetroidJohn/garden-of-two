@@ -64,10 +64,10 @@
   G.built = function (k) { return byKind()[k] || []; };
   /* Whoever puts up, takes down or turns a building into another one says so with G.buildsChanged(): then what is kept about them is worked out again. */
   G.buildsChanged = function () { for (var k in RT) { RT[k].byKind = RT[k].houses = null; RT[k].boardAt = -99; RT[k].openAt = -999; } X.upright = null; if (G.refreshGrid) G.refreshGrid(); };
-  /* All buildings of this town, in the order in which they were put up. */
-  G.houses = function () {
-    var l = G.S.builds, i, n = l.length; if (R.houses && R.housesOf === l && R.housesN === n) return R.houses;
-    R.houses = []; R.housesOf = l; R.housesN = n; for (i = 0; i < n; i++) if (l[i].town === T.id) R.houses.push(l[i]); return R.houses;
+  /* All buildings of a town, or of this one, in the order in which they were put up. */
+  G.houses = function (t) {
+    var r = !t || t === T ? R : RT[t.id] || (RT[t.id] = freshTown()), id = (t || T).id, l = G.S.builds, i, n = l.length; if (r.houses && r.housesOf === l && r.housesN === n) return r.houses;
+    r.houses = []; r.housesOf = l; r.housesN = n; for (i = 0; i < n; i++) if (l[i].town === id) r.houses.push(l[i]); return r.houses;
   };
   /* And those, of all towns, that somebody could sweep out or patch up. */
   function upright() {

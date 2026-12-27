@@ -73,7 +73,13 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   G.refreshGrid = function () { stale = true; };
   G.on('loaded', G.refreshGrid);
   function ready() {
-    if (stale || S !== G.S || map !== G.S.map || S.nodes.length !== nodeCount || S.builds.length !== buildCount) rebuild();
+    if (stale || S !== G.S || map !== G.S.map || S.nodes.length !== nodeCount || S.builds.length !== buildCount && !elsewhere()) rebuild();
+  }
+  /* Something has been built or taken down, but nothing of it on this land, and nothing else has changed here since it was last looked over: then all of it is still right. */
+  var fresh = false, ours = [];
+  function elsewhere() {
+    var l, i; if (!fresh) return false; l = mine(); if (l.length !== ours.length) return false; for (i = 0; i < l.length; i++) if (l[i] !== ours[i]) return false;
+    buildCount = S.builds.length; shore = undefined; return true;
   }
   /* The buildings and the people of this land. */
   function mine() { var t = G.hereTown && G.hereTown(); return t ? S.builds.filter(function (b) { return b.town === undefined || b.town === t.id; }) : S.builds; }
@@ -85,7 +91,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (map.w !== W || map.h !== H) allocate(map.w, map.h);
     foot.fill(0); nodeAt.fill(0); fastest = 1;
     for (k = 0; k < N; k++) { cost[k] = crossing(k); if (cost[k] && cost[k] < fastest) fastest = cost[k]; }
-    mine().forEach(stand);
+    ours = mine().slice(); fresh = true; ours.forEach(stand);
     if (G.tunnelGrid) G.tunnelGrid(function (x, y) { k = at(x, y); if (k < N) { cost[k] = 0.95; foot[k] = 4; } });          // ways inside the mountain: js/25-passes.js
     clearBuiltOver();
     for (byItem = {}, n = 0; n < S.nodes.length; n++) grow(S.nodes[n], n + 1);
@@ -477,7 +483,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var e = w(0), l = w(1), s = w(2), n = w(3);
     return (s && ((e && w(4)) || (l && w(5)))) || (n && ((e && w(6)) || (l && w(7))));
   }
-  function retread(k) {
+  function retread(k) { fresh = false;
     if (cost[k] > 0 && !foot[k]) cost[k] = crossing(k) + (nodeAt[k] ? PLANT : 0);
     if (cost[k] > 0 && cost[k] < fastest) fastest = cost[k];
     showsNew(colOf[k], rowOf[k]);
@@ -617,19 +623,26 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var close = pass < 2 ? total(blockedSum, x - 1, y - 1, ask.w + 2, ask.h + 2) : 0;
     return pass === 0 ? close === 0 : close <= 2;
   }
+  /* The sixteen best, best first; of two that are just as good the one farther up. Asking how the neighbors are takes the longest, so it is only asked where a place could still be among the best with the best of neighbors. */
+  var spotK = null, spotS = null;
   function bestSpot(ask, pass) {
-    var top = [], x, y, s, i, q;
+    var top = [], n = 0, x, y, s, i, q, k, cap = (ask.role === 'farm' || ask.role === 'rest' ? 6 : 4) + 0.81, first = [], done;
+    if (!spotK || spotK.length !== N + 1) { spotK = new Int32Array(N + 1); spotS = new Float64Array(N + 1); }
     for (y = 1; y < H - ask.h; y++) for (x = 0; x <= W - ask.w; x++) {
-      if (!holds(x, y, ask, pass)) continue;
-      s = marks(x, y, ask, top.length >= 16 ? top[15][0] : -1e6) - (pass ? total(blockedSum, x - 1, y - 1, ask.w + 2, ask.h + 2) * 1.5 : 0);
-      if (s < -1e6 || (top.length >= 16 && s <= top[15][0])) continue;
-      for (i = top.length; i > 0 && top[i - 1][0] < s; ) i--;
-      top.splice(i, 0, [s, x, y]); if (top.length > 16) top.pop();
+      if (!holds(x, y, ask, pass)) continue; s = marks(x, y, ask); if (s < -1e6) continue;
+      spotK[n] = y * W + x; spotS[n] = s; if (first.length < 16 || s > spotS[first[15]]) { for (i = first.length; i > 0 && spotS[first[i - 1]] < s; ) i--; first.splice(i, 0, n); if (first.length > 16) first.pop(); } n++;
     }
+    function look(i) {
+      var k = spotK[i], x = k % W, y = (k - x) / W, s = spotS[i] + company(x, y, ask) + (G.hash(x, y, (S.seed | 0) + 13) - 0.5) * 1.6 - (pass ? total(blockedSum, x - 1, y - 1, ask.w + 2, ask.h + 2) * 1.5 : 0), j = top.length;
+      if (s < -1e6) return; while (j > 0 && (top[j - 1][0] < s || top[j - 1][0] === s && top[j - 1][3] > k)) j--; if (j < 16) { top.splice(j, 0, [s, x, y, k]); if (top.length > 16) top.pop(); }
+    }
+    for (i = 0; i < first.length; i++) look(first[i]); done = new Set(first);
+    for (i = 0; i < n; i++) if ((top.length < 16 || spotS[i] + cap >= top[15][0]) && !done.has(i)) look(i);
     for (i = 0; i < top.length; i++) { q = top[i]; if ((pass < 3 && q[0] < -28) || !keepsWay(q[1], q[2], ask.w, ask.h, ask.id)) continue; return { x: q[1], y: q[2] }; }
     return null;
   }
-  function marks(x, y, ask, least) {
+  /* What a place is worth without its neighbors. */
+  function marks(x, y, ask) {
     var w = ask.w, h = ask.h, role = ask.role, mx = x + w / 2, my = y + h / 2, front = at(x + (w >> 1), y + h), way = ask.walk[front], rule = WAY[role], s = 0, i, j, k, n, d, home = inGarden(mx - 0.5, my - 0.5);
     if (way > 1e8) way = Math.min(ask.walk[at(x + (w >> 1), y - 1)], ask.walk[at(x - 1, y)], ask.walk[at(x + w, y)]);
     if (way > 1e8) return -1e9;                                              // nobody could walk there
@@ -643,8 +656,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       n = nodeAt[k]; if (n) s -= ask.thin[S.nodes[n - 1].k] ? 8 : home ? 1.6 : 0.5;
     }
     s -= total(blockedSum, x, y + h, w, 2) * 0.7 + total(blockedSum, x - 2, y - 2, w + 4, h + 4) * 0.25;
-    if (s + (role === 'farm' || role === 'rest' ? 6 : 4) + 0.81 < least) return -1e9;                    // even with the best of neighbors it would not be among the best
-    return s + company(x, y, ask) + (G.hash(x, y, (S.seed | 0) + 13) - 0.5) * 1.6;
+    return s;
   }
   /* Neighbors: which are welcome, and how close. */
   function company(x, y, ask) {

@@ -14,6 +14,7 @@
   function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function names(t) { return G.list(t.crew.map(person).filter(Boolean).map(function (p) { return p.name; })); }
   function crewOf(t) { return t.crew.map(person).filter(Boolean); }
+  function anybody(t) { for (var i = 0; i < t.crew.length; i++) if (person(t.crew[i])) return true; return false; }
   function planet(town, x, y) { return { x: P.wrap((town.cx || 0) * P.CW + x), y: (town.cy || 0) * P.CH + y }; }
   function campOf(town) { return planet(town, town.camp.x, town.camp.y); }
   function inTown(town, fn) { var back = G.hereTown(), r; G.enterTown(town); r = fn(); G.enterTown(back); return r; }
@@ -244,7 +245,7 @@
     if (!list || !list.length) return;
     for (i = list.length - 1; i >= 0; i--) {
       t = list[i]; if (t.fight && !t.fight.over) G.fightTick(t);
-      if (!crewOf(t).length) { list.splice(i, 1); continue; }
+      if (!anybody(t)) { list.splice(i, 1); continue; }
       if (t.why === 'war' && G.bandTick && G.bandTick(t)) continue;              // step by step, as long as days are lived one after the other: js/49-warpath.js
       if (t.wait) { t.camp = G.darkness() > 0.5; if (G.darkness() < 0.3) reach(t); continue; }                // outside a town they came to fight, until it is light
       if (t.st === 'out' || t.st === 'back') move(t);

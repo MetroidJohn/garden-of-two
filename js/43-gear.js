@@ -533,7 +533,7 @@
     });
   };
   /* js/48-voyage.js: how much faster they get there with a compass, a map or an astrolabe along, and with water on the belt. */
-  G.wayPace = function (t) { var f = 1, way = 0, wet = 0; if (t.sea && !t.crew) return 1; t.crew.forEach(function (id) { var p = person(id), g = p && p.gear; if (!g) return; if (useOf(g.belt) === 'way' || useOf(g.hand) === 'way') way = 1; if (useOf(g.belt) === 'thirst') wet++; }); if (way) f *= 1.08; if (!t.sea && wet) f *= 1 + 0.05 * wet / t.crew.length; return f; };
+  G.wayPace = function (t) { var f = 1, way = 0, wet = 0, i, p, g; if (t.sea && !t.crew) return 1; for (i = 0; i < t.crew.length; i++) { p = person(t.crew[i]); g = p && p.gear; if (!g) continue; if (useOf(g.belt) === 'way' || useOf(g.hand) === 'way') way = 1; if (useOf(g.belt) === 'thirst') wet++; } if (way) f *= 1.08; if (!t.sea && wet) f *= 1 + 0.05 * wet / t.crew.length; return f; };
   /* ================================================================ worlds from before */
   /* Until now one axe was enough for all of them. So that nothing breaks off in the middle, enough pieces for the people there are lie in the stores one morning. */
   function stockUp(t) {

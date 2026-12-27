@@ -30,10 +30,10 @@
   /* What of all this a town has: {id: how many}. Asked all the time, so it is looked up again only every few seconds. */
   var shelf = new WeakMap();
   function things(t) {
-    var h = shelf.get(t), S = G.S, i, b; if (h && h.S === S && S.tick >= h.at && S.tick - h.at < 24) return h.n;
+    var h = shelf.get(t), S = G.S, i, b, l; if (h && h.S === S && S.tick >= h.at && S.tick - h.at < 24) return h.n;
     h = { S: S, at: S.tick, n: {} }; shelf.set(t, h);
     for (i = 0; i < NEW.length; i++) if (!G.INV[NEW[i]].w && t.stock[NEW[i]] >= 1) h.n[NEW[i]] = t.stock[NEW[i]];
-    for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.town === t.id && !b.doomed && !(b.hurt > 2) && G.INV[b.k] && G.INV[b.k].more) h.n[b.k] = (h.n[b.k] || 0) + 1; }
+    for (l = G.houses(t), i = 0; i < l.length; i++) { b = l[i]; if (!b.doomed && !(b.hurt > 2) && G.INV[b.k] && G.INV[b.k].more) h.n[b.k] = (h.n[b.k] || 0) + 1; }
     return h.n;
   }
   function has(t, id) { return (t && things(t)[id]) || 0; }
@@ -126,7 +126,9 @@
     if (h[ore] === undefined) { l = G.leftFor && G.leftFor(t, ore); h[ore] = l ? (l.open || 0) + (l.below || 0) : t.nodes.reduce(function (n, o) { return n + (o.have && o.have[ore] && G.dist(o.x, o.y, t.camp.x, t.camp.y) < 60 ? o.have[ore] : 0); }, 0); }
     return h[ore] + (t.stock[ore] || 0);
   }
-  function spare(t, it, least) { return it.id === 'recycling_yard' || Object.keys(it.uses).every(function (k) { return G.either(k).some(function (x) { return !ORE[x] || left(t, ORE[x]) >= least; }); }); }
+  function spare(t, it, least) {
+    var k, l, i; if (it.id === 'recycling_yard') return true; for (k in it.uses) { for (l = G.either(k), i = 0; i < l.length; i++) if (!ORE[l[i]] || left(t, ORE[l[i]]) >= least) break; if (i === l.length) return false; } return true;
+  }
   /* What somebody could think of now: [{it, id, far, w, toward}], as js/35-brain.js likes it. */
   function wishes(p) {
     var t = G.hereTown(), out = [];
@@ -318,13 +320,13 @@
   /* What they had to drink. js/40-mind.js, after every meal. */
   G.tasted = function (p, meal) { if (meal.indexOf('coffee') < 0) return; up(p, 'rest', 14); up(p, 'company', 8); p.cup = G.S.tick; };
   /* Cooking something that nobody has the spice for would only keep a pot from something better. */
-  G.canCook = function (q) { return !q.more || Object.keys(q.uses).every(function (k) { return G.either(k).some(function (x) { return (G.S.stock[x] || 0) > 0 || G.gettable(x); }); }); };
+  G.canCook = function (q) { var k, l, i; if (!q.more) return true; for (k in q.uses) { for (l = G.either(k), i = 0; i < l.length; i++) if ((G.S.stock[l[i]] || 0) > 0 || G.gettable(l[i])) break; if (i === l.length) return false; } return true; };
   /* js/40-mind.js, when they look at what has to be done. One or two of everything are enough, and none of it is as urgent as supper or a roof. Coffee is cooked while there are beans, a little mortar is
      kept where people build in stone, and what grows only here is laid in for those who have none. ONE: a town does not need two calendars. */
   var WARES = ['cotton', 'coffee_bean', 'spice', 'silver_ore', 'cinnabar'], ONE = { scales: 1, seal: 1, calendar: 1, gold_pan: 1, level: 1, quake_jar: 1, astrolabe: 1, thermometer: 1, barometer: 1 };
   var SMALL = NEW.filter(function (k) { var i = G.INV[k]; return i.kind === 'goods' || i.kind === 'tool'; });
   G.thingJobs = function (t, keep, need) {
-    var S = G.S, n = G.ownFolk().length; roofsFirst(); if (n > 5) SMALL.forEach(function (k) { if (known(k) && G.canCook(G.INV[k]) && spare(t, G.INV[k], 45)) keep(k, ONE[k] ? 1 : k === 'encyclopedia' ? (S.towns.length > 1 ? 2 : 1) : 1 + Math.floor(n / 16), 17); }); if (known('coffee') && (S.stock.coffee_bean >= 2 || G.gettable('coffee_bean'))) keep('coffee', Math.ceil(n * 0.3), 27);
+    var S = G.S, n = G.ownFolk().length; roofsFirst(); if (n > 5) for (var i = 0, k; i < SMALL.length; i++) { k = SMALL[i]; if (known(k) && G.canCook(G.INV[k]) && spare(t, G.INV[k], 45)) keep(k, ONE[k] ? 1 : k === 'encyclopedia' ? (S.towns.length > 1 ? 2 : 1) : 1 + Math.floor(n / 16), 17); } if (known('coffee') && (S.stock.coffee_bean >= 2 || G.gettable('coffee_bean'))) keep('coffee', Math.ceil(n * 0.3), 27);
     if (known('mortar') && G.gettable('limestone')) keep('mortar', 3, 19);
     if (S.towns.length > 1 && n > 7 && G.eraOf(t).id > 2) WARES.forEach(function (k) { if (G.gettable(k) && S.towns.some(function (o) { return o !== t && !(o.stock[k] > 4) && G.tie && G.tie(t, o).met > 0; })) need(k, 15, 15, 0, null); });
   };
