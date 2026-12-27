@@ -430,8 +430,9 @@
   /* ================================================================ the stagecoach
      Between two towns with a post house that are good friends. It leaves every few weeks, takes along whoever has somebody over there, and the letters. */
   function has(t, id) { return !!t && (G.hasThing ? G.hasThing(t, id) : t.stock[id]) >= 1; }
+  var FAR = 2600;
   function lines() {
-    var S = G.S, W, k, q, a, b, i, l, old; if (!S.herds || !S.herds.wheels || S.towns.length < 2) return; W = S.herds.wheels;
+    var S = G.S, W, k, q, a, b, i, l, old, way; if (!S.herds || !S.herds.wheels || S.towns.length < 2) return; W = S.herds.wheels;
     for (i = W.lines.length - 1; i >= 0; i--) {
       l = W.lines[i]; a = town(l.a); b = town(l.b); q = a && b && (S.ties || {})[Math.min(a.id, b.id) + '|' + Math.max(a.id, b.id)]; if (G.trip(l.trip)) continue; l.trip = 0; old = a && b && G.knows(a, 'car') && G.knows(b, 'car');
       if (!q || q.war || q.closed || old || !has(a, 'post_house') || !has(b, 'post_house') || !(a.stock.stagecoach >= 1) && !cars().some(function (c) { return c.home === a.id && c.k === 'stagecoach'; })) { if (a && b && l.n) tell(old ? 'line_old' : 'line_end', a, { a: low(a), b: low(b) }, 3, { what: 'stagecoach' }); W.lines.splice(i, 1); continue; } if (G.cal() >= l.next) depart(l, a, b, q);
@@ -440,13 +441,14 @@
     for (k in S.ties || {}) {
       q = S.ties[k]; a = town(q.a); b = town(q.b); if (!a || !b || q.war || q.row || q.closed || !(q.met > 0) || q.warmth < 55 || !has(a, 'post_house') || !has(b, 'post_house') || W.lines.some(function (l) { return l.a === a.id && l.b === b.id || l.a === b.id && l.b === a.id; })) continue;
       if (!(a.stock.stagecoach >= 1 && !W.lines.some(function (l) { return l.a === a.id; }))) { old = a; a = b; b = old; } if (!(a.stock.stagecoach >= 1) || W.lines.some(function (l) { return l.a === a.id; }) || G.knows(a, 'car') && G.knows(b, 'car') || inTown(a, function () { return teamOf(a, 'stagecoach', 2).length < 2; })) continue;
+      if (W.told['way' + k] !== undefined && G.since(W.told['way' + k]) < 3) continue; way = G.roadTo(a, b); if (!way || way.k !== 'walk' || way.len > FAR) { W.told['way' + k] = S.tick; continue; }          // over the water, or too far for anybody to sit still: they look again in three years
       W.lines.push({ id: G.id(), a: a.id, b: b.id, by: 0, trip: 0, next: Math.round(G.cal() + DAY * 2), n: 0, since: S.tick }); return;
     }
   }
   function depart(l, a, b, q) {
     var S = G.S, way, crew, by, t, days; l.next = Math.round(G.cal() + DAY * G.range(5, 9)); if (S.trips.length > 8 + S.towns.length || G.snowHere(a) > 0.6 || S.trips.some(function (x) { return x.home === a.id && x.why === 'coach'; })) return;
     crew = inTown(a, function () { var f = G.ownFolk().filter(function (p) { return !p.at && !p.leaving && !p.sick && !p.preg && !p.post && p.need.food > 30 && !(p.act && p.act.busy) && !(p.lost && p.lost.why); }); if (f.length < 7 || teamOf(a, 'stagecoach', 2).length < 2) return null; by = f.filter(function (p) { return p.id === l.by && G.age(p) < 66; })[0] || best(f.filter(function (p) { var y = G.age(p); return y > 19 && y < 60 && !(a.rule && a.rule.head === p.id); }), function (p) { return (p.job && /herder|trader/.test(p.job.k) ? 30 : 0) + (p.skill.farm || 0) * 0.3 + (p.bother.travel || 0) * 0.3 + p.trait.curious * 12; }); return by ? [by].concat(visitors(a, b, f.filter(function (p) { return p !== by; }), flies() ? 1 : Math.min(3, Math.floor(f.length / 6)))) : null; });
-    if (!crew) return; way = G.roadTo(a, b); if (!way || way.k !== 'walk' || way.len > 2600) { l.next = Math.round(G.inYears(0.5)); return; } t = G._voyage.start({ why: 'coach', town: a, to: b.id, crew: crew, road: way, word: { k: 'coach', line: l.id } }); t.title = 'The stagecoach from ' + low(a) + ' to ' + low(b);
+    if (!crew) return; way = G.roadTo(a, b); if (!way || way.k !== 'walk' || way.len > FAR) { l.next = Math.round(G.inYears(0.5)); if (!l.n) book().lines.splice(book().lines.indexOf(l), 1); return; } t = G._voyage.start({ why: 'coach', town: a, to: b.id, crew: crew, road: way, word: { k: 'coach', line: l.id } }); t.title = 'The stagecoach from ' + low(a) + ' to ' + low(b);
     days = 14 + way.len / P.STEP * 1.6; l.by = crew[0].id; l.trip = t.id; l.next = flies() ? Math.round(G.inYears(G.range(0.4, 0.6))) : Math.round(G.cal() + DAY * days * G.range(0.9, 1.2)); l.last = l.at;          // while years fly by a lived day stands for six weeks, and nobody sits in a coach for that long
     l.at = Math.round(G.cal()); if (!l.n) tell('line', a, slots(a, crew[0], { a: low(a), b: low(b) }), 0, { who: [crew[0].id], what: 'stagecoach', big: !book().told.line }); book().told.line = 1; l.n++; G.emit('wheels', { what: 'coach', town: a, car: null, line: l });
   }
