@@ -43,6 +43,7 @@
     var n; if (names[id]) return names[id]; if (!id || !(G.item(id) || (G.RAW && G.RAW[id]))) return null;
     n = low(G.nameOf(id)).replace(/^the /, ''); return (names[id] = { thing: n, athing: G.an(id), many: G.an(id) === n || /^the /.test(G.an(id)) });
   }
+  function heaps(id) { return id && thing(id) ? { thing: low(G.nameOf(id, 2)).replace(/^the /, ''), many: true } : null; }          // "logs"
   function food(id) { var k = 'f' + id; return names[k] || (names[k] = id && G.item(id) ? { food: low(G.nameOf(id, 2)), many: true } : null); }
 
   /* ================================================================ what there is to know about a town today
@@ -131,6 +132,7 @@
       id = p.carry.id; if (HEAVY[id] ? p.carry.n > 1 : p.carry.n > 4) put(8, 'carry'); if (y === 'bring' && (o = thing(id))) put(13, 'deliver', o);
     }
     if ((o = p.gear && p.gear.hand) && p.pose !== 'work' && !p.in && (o === 'cart' || (G.item(o) || EMPTY).form === 'wheelbarrow')) put(4, 'drive', thing(o));
+    if (y !== 'woe' && y !== 'water' && /\b(carry|fetch|bring)ing (the |some )?water\b/i.test(l)) return put(12, 'fetch_water');
     if (!at && s) { if (y === 'eat' && p.need.food < 80) put(2, 'hungry'); else if (y === 'drink' && p.need.water < 72) put(2, 'thirsty'); else if (y === 'sleep') put(2, 'tired'); }          // on their way to supper, to the river or to bed
     if (y === 'gather' || y === 'dig') {
       id = s && s[0] === 'pick' ? s[2] : act.gain && act.gain.id; if (!id || !at) return;
@@ -142,7 +144,7 @@
     if (y === 'farm') {
       b = act.at && G.byId(f.builds, act.at);
       if (/bee|swarm|honey/i.test(l) || (b && b.k === 'skep')) return at && put(12, 'bees'); if (/^Sow/.test(l)) return at && put(12, 'sow'); if (/harvest/.test(l)) return at && put(12, 'harvest'); if (!at) return;
-      if (b && b.k === 'field') return; put(12, 'tend', { animal: b && b.k !== 'pen' && !/goat/.test(l) ? 'fish' : 'goat' }); return;
+      if (b && b.k === 'field') return; if ((b && b.k === 'pen') || /goat|animals/.test(l)) put(12, 'tend', { animal: 'goat' }); else put(12, 'fish'); return;
     }
     if (y === 'swarm') return put(12, 'bees');
     if (y === 'plant') return at && put(12, /tree/i.test(l) ? 'plant_tree' : 'flowers');
@@ -193,37 +195,48 @@
     if (n.joy > 80 && !p.sick && !(p.grief > tick)) put(1.8, 'happy'); if (p.grief > tick) put(6, 'sad'); else if (n.joy < 24) put(4, 'sad'); if (n.joy < 40 && !works && a < 60) put(3.6, 'bored'); if (n.company < 32) put((38 - n.company) / 4, 'lonely');
     if (p.guilt > 20 || p.loot) put(3 + Math.min(5, (p.guilt || 0) / 12), 'guilty'); if (a > 61) put(p.sick ? 1 : 2 + (f.warm < 45 ? 1.5 : 0) + (/rain|storm|snow/.test((t.sky || EMPTY).kind) ? 1.5 : 0), 'old_bones');
     if (a >= 14 && a < 19.99) put(3, 'young'); if (a >= 48) put(1.5, 'remember'); if (p.goal && p.goal.done === undefined && a >= 12) put(2.2, 'wish');
-    d = p.dream; if (d && d.state === 'dreamt' && tick - (d.woke || 0) < 1.2 * DAY) put(7, 'dream'); else if (h > 14 && h < 90) put(1.6, 'dream');
+    d = p.dream; if (h > 14 && h < 90 && !(d && d.state === 'dreamt' && tick - (d.woke || 0) < 2 * DAY)) put(2.4, 'dream');          // one that was sent has become something, and they talk about that: js/45-talk.js
     d = p.goals && p.goals[p.goals.length - 1]; if (d && d.how === 'reached' && tick - d.until < 3 * DAY) put(8, 'proud_day');
-    if (y === 'idle' || y === 'stroll') put(4, 'idle'); if (p.pose === 'think' || y === 'think') put(4, 'think'); if (p.pose === 'dance' && (y === 'feast' || y === 'rite' || y === 'together')) put(8, 'dance');
+    if (y === 'idle' || y === 'stroll') put(1.4, 'idle'); if (p.pose === 'think' || y === 'think') put(4, 'think'); if (p.pose === 'dance' && (y === 'feast' || y === 'rite' || y === 'together')) put(8, 'dance');
     if (f.war) put(5, 'afraid'); if (f.woe && f.woe.st !== 'after') put(f.woe.st === 'on' ? 24 : 9, 'afraid'); if (y === 'hide') put(30, 'afraid');
   }
 
   /* ================================================================ what they see */
   var TREES = set('oak pine hazel appletree figtree oldtree rubbertree'), PORT = set('ship harbor sailboat canoe'), PIT = set('mine quarry'), TOWER = set('watchtower palisade cannon'), CLEVER = set('computer robot'), WET = set('rain storm snow blizzard'), PLAIN = set('site stock lamp pole campfire');
   function seeing(p, t, f, put, a, h, near) {
-    var S = G.S, tick = S.tick, T = G.T, y = p.act ? p.act.type : '', walks = p.pose === 'walk', sky = (t.sky || S.sky || EMPTY).kind, air = t.air || EMPTY, inside = !!p.in, m = t.map, w = m && m.w, px = Math.floor(p.x), py = Math.floor(p.y), i, j, k, b, d, l, n, best, water = 9, sea = 0, tile, dark = h >= C.NIGHT - 14 || h < 10, up;
+    var S = G.S, tick = S.tick, y = p.act ? p.act.type : '', sky = (t.sky || S.sky || EMPTY).kind, air = t.air || EMPTY, inside = !!p.in, i, k, dark = h >= C.NIGHT - 14 || h < 10, up;
     /* ---- the hour ---- */
-    if (h >= 14 && h < 112) put(h < 70 ? 3 : 2, 'morning'); else if (h >= 146 && h < 210) put(2, 'noon'); else if (h >= C.DUSK - 14 && h < C.NIGHT) put(2.6, 'evening'); else if (h >= C.NIGHT || h < 10) put(3, 'night');
+    if (h >= 14 && h < 112) put(h < 60 ? 1.6 : 1, 'morning'); else if (h >= 146 && h < 210) put(1, 'noon'); else if (h >= C.DUSK - 14 && h < C.NIGHT) put(1.2, 'evening'); else if (h >= C.NIGHT || h < 10) put(1.4, 'night');
     /* ---- the weather ---- */
     if (sky === 'storm') put(inside ? 6 : 10, 'storm'); if (!inside) {
       if (sky === 'rain') put(6, 'rain'); else if (sky === 'snow' || sky === 'blizzard') put(7, 'snow'); else if (sky === 'fog' || sky === 'wind') put(5, sky); else if (sky === 'heat') put(6, 'heat'); if (air.white && sky !== 'snow') put(2.2, 'snow');
       if (dried[t.id] !== undefined && tick - dried[t.id] < 110 && tick >= dried[t.id] && !WET[sky]) put(6, 'after_rain'); if (f.warm < 34 || p.need.warm < 32) put(p.need.warm < 32 ? 7 : 2.6, 'cold');
-      if (dark && sky === 'clear') { put(2.6, 'stars'); if (f.moonAt === undefined || tick - f.moonAt > 25) { f.moonAt = tick; up = G.skyOver ? G.skyOver(t, tick) : null; f.moon = !!up && !!up.moon && up.moon[2] > 0.12 && up.phase > 0.14 && up.phase < 0.86 ? { phase: Math.abs(up.phase - 0.5) < 0.09 ? 1 : Math.abs(Math.abs(up.phase - 0.5) - 0.25) < 0.08 ? 2 : 3 } : null; } if (f.moon) put(3, 'moon', f.moon); }
+      if (dark && sky === 'clear') { put(2.6, 'stars'); if (f.moonAt === undefined || tick - f.moonAt > 25) { f.moonAt = tick; up = G.skyOver ? G.skyOver(t, tick) : null; f.moon = !!up && !!up.moon && up.moon[2] > 0.12 && up.phase > 0.14 && up.phase < 0.86 ? { phase: Math.abs(up.phase - 0.5) < 0.09 ? 1 : Math.abs(Math.abs(up.phase - 0.5) - 0.25) < 0.08 ? 2 : Math.abs(up.phase - 0.5) > 0.32 ? 4 : 3 } : null; } /* full, half, thin, neither */ if (f.moon) put(3, 'moon', f.moon); }
     } else if (sky === 'rain') put(2, 'rain');
-    if (f.zone !== 'equator') put(1.3, ['spring', 'summer', 'fall', 'winter'][f.season]);
-    if (inside || !m) return;
-    /* ---- the ground, two steps in every direction ---- */
-    for (j = -2; j <= 2; j++) for (i = -2; i <= 2; i++) { k = (py + j) * w + px + i; tile = px + i < 0 || px + i >= w ? -1 : m.t[k]; if (tile === T.SHALLOW || tile === T.DEEP || tile === T.SEA) { n = Math.abs(i) > Math.abs(j) ? Math.abs(i) : Math.abs(j); if (n < water) water = n; if (tile === T.SEA) sea = 1; } }
-    if (water < 3) put(3, sea ? 'sea' : 'river'); tile = m.t[py * w + px]; if (tile === T.GRAVEL || tile === T.CLIFF) put(3, 'hills'); else if (tile === T.WOODS || tile === T.JUNGLE) put(3, 'woods'); else if (tile === T.MEADOW) put(3, 'meadow'); if (walks && m.wear && m.wear[py * w + px] > 110) put(4, 'path');
-    /* ---- what grows, and what does not anymore ---- */
-    l = around(t, p.x, p.y, 2.6); n = 0; best = null; for (i = 0; i < l.length; i++) { k = l[i]; if (TREES[k.k] && !k.cut) n++; if (k.cut && G.NODE[k.k] && G.NODE[k.k].fells && !best) best = k; if (k.k === 'flowers' && !k.cut && f.season !== 3 && !d) { d = 1; put(3, 'flowers'); } }
-    if (best) { if (tick - best.cut < 70) put(20, 'tree_down'); else put(2.6, 'stump'); } if (n && f.season === 1 && h > 120 && h < 230 && !walks) put(sky === 'heat' ? 6 : 2, 'shade');
-    /* ---- who runs, swims and flies there ---- */
-    best = null; d = 5.2; for (l = t.animals || NONE, i = 0; i < l.length; i++) { k = l[i]; if (Math.abs(k.x - p.x) > 5 || Math.abs(k.y - p.y) > 5) continue; n = far(p, k); if (k.pet) { if (n < 4) put(5, 'dog_goat'); continue; } if (k.k === 'bird') { if (n < 5) put(3, 'birds'); continue; } if (n < d) { d = n; best = k; } }
+    if (f.zone !== 'equator') put(0.8, ['spring', 'summer', 'fall', 'winter'][f.season]);
+    if (inside || !t.map) return; ground(p, t, put); green(p, t, f, put, h, sky); beasts(p, t, f, put, h, sky, y); houses(p, f, put, a, h, dark); if (f.lv === 2 && a > 11) things(p, t, f, put, h, near, y);
+    for (i = 0; i < near.length; i++) { k = near[i]; if (k.act && k.act.type === 'make' && k.pose === 'work' && k.act.skill === 'cook' && y !== 'make') { put(5, 'smell_food'); break; } }
+    for (i = 0; i < near.length; i++) { k = near[i]; if (k.tool && TUNES[k.tool] && k.pose === 'dance') { put(8, 'music'); break; } }
+    if (f.after) put(16 - (tick - f.after.until) / DAY * 2.8, 'after_disaster'); else if (f.woe && f.woe.st === 'after') put(8, 'after_disaster');
+  }
+  /* The ground, two steps in every direction. */
+  function ground(p, t, put) {
+    var T = G.T, m = t.map, w = m.w, px = Math.floor(p.x), py = Math.floor(p.y), i, j, n, water = 9, sea = 0, tile;
+    for (j = -2; j <= 2; j++) for (i = -2; i <= 2; i++) { tile = px + i < 0 || px + i >= w ? -1 : m.t[(py + j) * w + px + i]; if (tile === T.SHALLOW || tile === T.DEEP || tile === T.SEA) { n = Math.abs(i) > Math.abs(j) ? Math.abs(i) : Math.abs(j); if (n < water) water = n; if (tile === T.SEA) sea = 1; } }
+    if (water < 3) put(3, sea ? 'sea' : 'river'); tile = m.t[py * w + px]; if (tile === T.GRAVEL || tile === T.CLIFF) put(3, 'hills'); else if (tile === T.WOODS || tile === T.JUNGLE) put(3, 'woods'); else if (tile === T.MEADOW) put(3, 'meadow'); if (p.pose === 'walk' && m.wear && m.wear[py * w + px] > 110) put(1.2, 'path');
+  }
+  /* What grows, and what does not anymore. */
+  function green(p, t, f, put, h, sky) {
+    var l = around(t, p.x, p.y, 2.6), n = 0, best = null, d = 0, i, k; for (i = 0; i < l.length; i++) { k = l[i]; if (TREES[k.k] && !k.cut) n++; if (k.cut && G.NODE[k.k] && G.NODE[k.k].fells && !best) best = k; if (k.k === 'flowers' && !k.cut && f.season !== 3 && !d) { d = 1; put(3, 'flowers'); } }
+    if (best) { if (G.S.tick - best.cut < 70) put(20, 'tree_down'); else put(2.6, 'stump'); } if (n && f.season === 1 && h > 120 && h < 230 && p.pose !== 'walk') put(sky === 'heat' ? 6 : 2, 'shade');
+  }
+  /* Who runs, swims and flies there. */
+  function beasts(p, t, f, put, h, sky, y) {
+    var best = null, d = 5.2, l = t.animals || NONE, i, k, n; for (i = 0; i < l.length; i++) { k = l[i]; if (Math.abs(k.x - p.x) > 5 || Math.abs(k.y - p.y) > 5) continue; n = far(p, k); if (k.pet) { if (n < 4) put(5, 'dog_goat'); continue; } if (k.k === 'bird') { if (n < 5) put(3, 'birds'); continue; } if (n < d) { d = n; best = k; } }
     if (best && y !== 'hunt') put(best.k === 'butterfly' ? 2 : 4, 'see_animal', { animal: best.k }); if (f.season === 0 && h > 10 && h < 80 && sky === 'clear') put(2, 'birds');
-    /* ---- the houses ---- */
-    best = null; for (l = f.plan[(py >> 3) * 4096 + (px >> 3)] || NONE, i = 0; i < l.length; i++) {
+  }
+  function houses(p, f, put, a, h, dark) {
+    var tick = G.S.tick, l = f.plan[(Math.floor(p.y) >> 3) * 4096 + (Math.floor(p.x) >> 3)] || NONE, best = null, i, b, d, k; for (i = 0; i < l.length; i++) {
       b = l[i]; if (b.x - p.x > 5 || p.x - b.x - (b.w || 1) > 5 || b.y - p.y > 5 || p.y - b.y - (b.h || 1) > 5) continue; d = gap(p, b); if (d > 5) continue; k = b.k;
       if (tick - b.tick < 90 && b.tick > 60 && !(PLAIN[k] && k !== 'campfire') && a >= 10 && thing(k)) put(b.by === p.id ? 26 : 12, 'build_done', thing(k));
       if (k === 'campfire' && !b.state && d < 3.6) { if (p.pose === 'sit' || h > C.DUSK - 20) put(p.pose === 'sit' ? 8 : 3.5, 'fireside'); }
@@ -231,10 +244,6 @@
       else if (CLEVER[k]) put(2, 'computer'); if (f.idols.length && f.idols.indexOf(b.id) >= 0) put(6, 'idol'); if (d < 2.6 && !best && !PLAIN[k] && G.INV[k] && (G.INV[k].kind === 'home' || G.INV[k].kind === 'place') && (b.hurt || G.since(b.tick || 0) > 28)) best = b;
     }
     if (best) put(2.4, 'old_house');
-    if (f.lv === 2 && a > 11) things(p, t, f, put, h, near, y);
-    for (i = 0; i < near.length; i++) { k = near[i]; if (k.act && k.act.type === 'make' && k.pose === 'work' && k.act.skill === 'cook' && !(y === 'make')) { put(5, 'smell_food'); break; } }
-    for (i = 0; i < near.length; i++) { k = near[i]; if (k.tool && TUNES[k.tool] && k.pose === 'dance') { put(8, 'music'); break; } }
-    if (f.after) put(16 - (tick - f.after.until) / DAY * 2.8, 'after_disaster'); else if (f.woe && f.woe.st === 'after') put(8, 'after_disaster');
   }
 
   /* Telephones, cameras and the like have no place on the land. Whoever could be using one just now is somebody with their hands free, close to home, or with something in front of them worth a picture. */
@@ -249,16 +258,16 @@
   function hearts(p, t, f, put, a) {
     var S = G.S, tick = S.tick, m = p.mate && G.person(p.mate), i, q, g, l, r, d, miss = [], late = null, own;
     function gone(q) { return q && q.died === undefined && (q.at ? q.at !== p.at : q.town !== p.town); }
-    if (m && m.died === undefined) { if (gone(m)) put(8, 'miss', { x: m.name }); else { put(2.4, 'couple', { x: m.name }); if (bond(p, m) > 72 && a < 60) put(1.6, 'love', { x: m.name }); } }
+    if (m && m.died === undefined) { if (gone(m)) put(8, 'miss', { x: m.name }); else put(2.8, 'couple', { x: m.name }); }
     for (i = 0; i < (p.kids || NONE).length; i++) { q = G.person(p.kids[i]); if (!q || q.died !== undefined) continue; if (gone(q)) miss.push(q); else if (G.age(q) < 1.3) put(tick - q.born < 3 * DAY ? 24 : 9, 'new_parent', { x: q.name }); }
     [p.mom, p.dad].forEach(function (id) { q = id && G.person(id); if (gone(q)) miss.push(q); }); if (!miss.length && f.away.length) for (i = 0; i < f.away.length; i++) if (bond(p, f.away[i]) > 58) miss.push(f.away[i]);
     if (miss.length) { q = one(miss, p, 31); put(q.at ? 4.5 : 2, 'miss', { x: q.name }); }
     /* Those who are not there anymore. Nobody mourns somebody they never knew. */
-    for (i = S.gone.length - 1; i >= 0 && i > S.gone.length - 40 && !late; i--) { q = S.gone[i]; if (G.since(q.died) > 6 && tick - q.died > 6 * DAY) break; if (q.id === p.mom || q.id === p.dad || q.mate === p.id || q.mom === p.id || q.dad === p.id || (p.mom && q.mom === p.mom)) late = q; }
+    for (i = S.gone.length - 1; i >= 0 && i > S.gone.length - 40 && !late; i--) { q = S.gone[i]; if (G.since(q.died) > 6 && tick - q.died > 6 * DAY) break; if (q.id === p.mom || q.id === p.dad || q.mate === p.id || q.mom === p.id || q.dad === p.id || (p.mom && q.mom === p.mom)) if (G.age(q) >= 5) late = q; }
     if (late) put(tick - late.died < 5 * DAY ? 30 : 3.4, 'mourn', { x: late.name });
-    for (l = f.dead, i = 0; i < l.length; i++) if (tick - l[i].died < 2.6 * DAY && l[i] !== late && !p.guest) { put(17, 'funeral', { x: l[i].name }); break; }
+    for (l = f.dead, i = 0; i < l.length; i++) if (tick - l[i].died < 2.6 * DAY && l[i] !== late && !p.guest && G.age(l[i]) >= 16) { put(17, 'funeral', { x: l[i].name }); break; }
     if (p.preg) put(5 + (p.preg.due - G.cal() < 40 * DAY ? 4 : 0), 'expecting');
-    if (a > 38 && G.kin && p.kids && p.kids.length) { l = G.kin(p).grandchildren.filter(function (q) { return q.died === undefined && q.town === p.town && !q.at; }); if (l.length) put(2.4, 'grandparent', { x: one(l, p, 32).name }); }
+    if (a > 38 && G.kin && p.kids && p.kids.length) { l = G.kin(p).grandchildren.filter(function (q) { return q.died === undefined && q.town === p.town && !q.at && G.age(q) < 12 && G.age(q) > 0.7; }); if (l.length) put(2.4, 'grandparent', { x: one(l, p, 32).name }); }
     q = p.thank && G.byId(f.folk, p.thank); if (q && q !== p) put(3, 'thankful', { x: q.name });
     for (l = f.sore[p.id] || NONE, i = 0; i < l.length; i++) { g = l[i]; q = G.byId(f.folk, g.a === p.id ? g.b : g.a); if (!q) continue; put(3 + g.heat / 13, 'angry', { x: q.name }); if (g.why === 'love') put(5, 'jealous', { x: q.name }); break; }
     if (!p.mate && a >= 17 && a < 60 && !p.guest) for (i = 0; i < f.folk.length; i++) {                    // somebody they think of more often than they would say
@@ -293,7 +302,7 @@
     for (l = f.news, i = 0; i < l.length; i++) { o = f.known[l[i][1]]; if (o.by === p.id) { k = thing(l[i][1]); if (k) { put(14 - (tick - o.tick) / DAY * 3, 'proud', k); break; } } }
     for (i = 0; i < l.length; i++) { o = f.known[l[i][1]]; if (o.by !== p.id && !G.RAW[l[i][1]] && (k = thing(l[i][1]))) { put(10 - (tick - o.tick) / DAY * 2.8, 'news_thing', k); break; } }
     if (p.made && p.made.length && f.known[p.made[p.made.length - 1]] && (k = thing(p.made[p.made.length - 1]))) put(1, 'proud', k);
-    if (a > 26 && f.old.length && (k = thing(one(f.old, p, 33)))) put(1.5, 'old_thing', k); if (f.lack.length && (k = thing(one(f.lack, p, 34)))) put(1.8, 'scarce', k);
+    if (a > 26 && f.old.length && (k = thing(one(f.old, p, 33)))) put(1.5, 'old_thing', k); if (f.lack.length && (k = heaps(one(f.lack, p, 34)))) put(1.8, 'scarce', k);
     if ((S.asks || NONE).some(function (q) { return q.who === p.id && !q.answer; })) put(6, 'stuck');
     /* ---- who decides ---- */
     if (a >= 15) {
@@ -349,7 +358,7 @@
     if (g) { put(8, 'x_rivals'); return out; }
     if (p.mate === q.id) put(6, 'x_couple');
     if (y === 'eat' && z === 'eat' && p.pose === 'eat') put(9, 'x_food'); if (p.pose === 'work' && q.pose === 'work') put(8, 'x_work');
-    if ((/^(care|heal|teach|bring)$/.test(y) && (p.act.with === q.id || p.act.at === q.id)) || (p.act && q.act && p.act.project && p.act.project === q.act.project && ((k = G.byId(t.projects || NONE, p.act.project)) ? k.by !== p.id : true))) put(9, 'x_help');
+    if ((/^(teach|bring)$/.test(y) && p.act.with === q.id) || (p.act && q.act && p.act.project && p.act.project === q.act.project && ((k = G.byId(t.projects || NONE, p.act.project)) ? k.by !== p.id : true))) put(9, 'x_help');
     if (r > 44 && p.mate !== q.id) put(4, 'x_friends'); if (r > 6 && (p.pose === 'walk' || q.pose === 'walk')) put(4, 'x_greet'); if (r > 14 && a > 15 && b > 15 && f.folk.length > 5) put(3, 'x_gossip');
     if (r < 5 && (q.guest || p.guest || f.fresh.indexOf(p) >= 0 || f.fresh.indexOf(q) >= 0)) put(8, 'x_strangers'); else if (r < 2.5 && f.folk.length > 20) put(2, 'x_strangers');
     k = f.deals[p.id]; if ((k && k === f.deals[q.id]) || y === 'market' || z === 'market') put(7, 'x_trade'); else if ((p.job && p.job.k === 'trader') || (q.job && q.job.k === 'trader')) put(3, 'x_trade');
@@ -361,13 +370,25 @@
      Every line is remembered by a number. What was among the last 500 is not said again as long as there is something else to say. */
   var heard = new Map(), count = 0, used = {}, lastOf = {}, kept = new Map(), MEMORY = 500;
   function dice(a, b) { return G.seeded(Math.floor(G.hash(a, b === undefined ? G.S.tick : b, 77) * 2147483647)); }
-  /* What has to be there for a line: its number, and the words it leaves open. */
+  /* A line may speak of something that only comes later: the plan has three ages, and history has a day for everything. So nobody mentions the mailbox before there is mail. Words, and the inventions of which
+     one has to be known in this town. */
+  var SPEAKS = [
+    ['\\bfire', 'campfire'], ['\\bspears?\\b', 'wooden_spear'], ['\\baxes?\\b', 'hand_axe stone_axe'], ['\\bbaskets?\\b', 'basket'], ['\\bdrums?\\b', 'drum'], ['\\bflute', 'bone_flute'], ['\\bdoors?\\b|\\broof', 'hut lean_to'], ['\\bshoes?\\b|\\bboots?\\b|sandal', 'shoes sandals'], ['\\bpots?\\b|\\bjars?\\b|\\bjugs?\\b|\\bbowls?\\b|\\bcups?\\b', 'pot'],
+    ['\\bbread|\\bloaf|\\bcrusts?\\b', 'bread flatbread'], ['cheese', 'cheese'], ['\\bpies?\\b|\\bcakes?\\b|dumpling', 'pie bread'], ['\\bsoups?\\b|\\bstews?\\b', 'stew'], ['\\bovens?\\b|baker', 'oven'], ['\\b(the|a|our|new) well\\b', 'well'], ['\\bbridge', 'bridge'], ['\\bmill\\b|miller', 'windmill quern'], ['candle', 'candle'], ['\\bcarts?\\b|\\bwagon', 'cart wheel'], ['\\bwheels?\\b', 'wheel'],
+    ['\\bboats?\\b', 'canoe sailboat ship'], ['\\bships?\\b|\\bharbor', 'sailboat ship harbor'], ['\\bbells?\\b', 'bell'], ['\\bcoins?\\b|payday|\\bwallet', 'coins'], ['\\biron\\b', 'iron'], ['copper', 'copper'], ['bronze', 'bronze'], ['\\bnails?\\b', 'nails bone_needle'], ['sweater|\\bwool|\\bknit', 'yarn'], ['\\bwindow', 'glass_window hut'], ['mirror', 'glass'], ['\\bschool|homework', 'school'], ['\\btemple', 'temple'],
+    ['\\bcalendar', 'calendar'], ['\\bbarrel', 'barrel'], ['\\bplow', 'plow'], ['\\bforge|\\bsmith', 'forge smelter'], ['\\blamps?\\b|lantern', 'lantern mine_lamp light_bulb candle torch'], ['light bulb|switched (it )?(on|off)', 'light_bulb'], ['\\bbooks?\\b|library|bookshelf', 'book writing'], ['\\bpencil', 'paper'], ['\\bglasses\\b', 'spectacles'], ['\\bclocks?\\b|\\balarm\\b', 'clock_tower'],
+    ['coffee', 'coffee'], ['umbrella', 'umbrella'], ['museum', 'library town_hall'], ['\\bpolice|\\bin court\\b', 'courthouse town_hall'], ['newspaper|headline|\\bthe paper (called|had|said)|\\bin (the paper|print)\\b', 'newspaper'], ['mailbox|mailman|postcard|envelope|\\bstamps?\\b|post office|parcel|\\bthe mail\\b', 'post_house telegraph'], ['\\bengines?\\b|\\bmotor\\b', 'steam_engine engine'], ['factory', 'steam_engine generator'],
+    ['\\bthe train\\b|railway|\\bstation\\b', 'steam_train'], ['\\bmachines?\\b', 'steam_engine gears'], ['\\bwires?\\b', 'wire'], ['\\blights on\\b', 'light_bulb lantern'], ['\\bpump', 'mine_pump fire_pump plumbing'], ['photo|camera|snapshot', 'camera'], ['\\bphones?\\b|telephone|hung up\\b|\\bit rang\\b', 'telephone smartphone'], ['\\bbikes?\\b|bicycle', 'bicycle'], ['\\btaps?\\b|faucet|\\bshower\\b|\\bsink\\b|toilet|radiator|\\bheating\\b', 'plumbing'], ['\\bcars?\\b|\\bbus\\b|taxi|\\btruck|parking|garage|traffic|\\btram\\b', 'car'], ['airplane|airport|\\bplanes?\\b', 'airplane'],
+    ['\\bradio\\b', 'radio'], ['movie|cinema', 'cinema'], ['fridge|freezer|ice cream', 'refrigerator'], ['elevator|escalator|vacuum|toaster|dishwasher|washing machine', 'generator'], ['television|\\bTV\\b', 'television'], ['computer|password|internet|website|\\be-?mails?\\b|\\bonline\\b|keyboard', 'computer'], ['plastic', 'plastic'], ['batter(y|ies)', 'battery'], ['\\brobot', 'robot']
+  ].map(function (q) { return [new RegExp(q[0], 'i'), q[1].split(' ')]; });
+  /* What has to be there for a line: its number, the words it leaves open, and what one has to know to say it. */
   function read(raw) {
     var m = kept.get(raw), s, h, i; if (m) return m; s = typeof raw === 'string' ? raw : raw.join(' / '); h = 2166136261; for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-    m = { h: h >>> 0, slots: (s.match(/\{\w+\}/g) || NONE).map(function (x) { return x.slice(1, -1); }), one: /\b(an?|one|this|that|another|every|each|it is a?|is) \{(thing|food)\}/i.test(s) || /\{(thing|food)\} (is|was|has|does|goes|wants|knows|looks|makes|smells|tastes|needs|holds|works)\b/.test(s), moon: /\bfull\b/i.test(s) ? 1 : /\bhalf\b/i.test(s) ? 2 : 0, hour: /^(good )?morning\b/i.test(s) ? 1 : /^good night\b/i.test(s) ? 3 : /^(good )?evening\b/i.test(s) ? 2 : 0 };
+    m = { h: h >>> 0, needs: SPEAKS.filter(function (q) { return q[0].test(s); }).map(function (q) { return q[1]; }), slots: (s.match(/\{\w+\}/g) || NONE).map(function (x) { return x.slice(1, -1); }), one: /\b(an?|one|this|that|another|every|each|it is a?|is) \{(thing|food)\}/i.test(s) || /\{(thing|food)\} (is|was|has|does|goes|wants|knows|looks|makes|smells|tastes|needs|holds|works)\b/.test(s), moon: /\bfull\b|\bround\b/i.test(s) ? 1 : /\bhalf\b/i.test(s) ? 2 : /\bthin\b|sickle/i.test(s) ? 4 : 0, hour: /^(good )?morning\b/i.test(s) ? 1 : /^good night\b/i.test(s) ? 3 : /^(good )?evening\b/i.test(s) ? 2 : 0 };
     kept.set(raw, m); return m;
   }
-  function fits(m, o, h) {
+  function fits(m, o, h, K) {
+    for (var j = 0, n; j < m.needs.length; j++) { for (n = m.needs[j].length - 1; n >= 0 && !K[m.needs[j][n]]; n--); if (n < 0) return false; }
     for (var i = 0; i < m.slots.length; i++) if (!o[m.slots[i]]) return false; if (m.one && o.many && m.slots.length) return false; if (o.phase && m.moon && m.moon !== o.phase) return false;
     return !m.hour || (m.hour === 1 ? h < 150 : m.hour === 2 ? h > 270 : h > 300 || h < 10);
   }
@@ -375,25 +396,25 @@
     s = s.replace(/(^|[.?] |^[\u201c"\u2018'])\{(\w+)\}/g, function (m, a, k) { return a + G.cap(String(o[k])); }).replace(/\{(\w+)\}/g, function (m, k) { return o[k]; }); return s.charAt(0).toUpperCase() + s.slice(1);
   }
   /* From everything that is true, one thing by its weight, and for it the line that has been waiting for the longest time. */
-  function choose(l, lv, r, who, like, h, here) {
-    var i, j, q, c, w, order = [], pool, o, m, n, best = null, oldest, free, at;
+  function choose(l, f, r, who, like) {
+    var i, j, q, c, w, order = [], pool, o, m, n, best = null, oldest, free, at, lv = f.lv, h = G.S.tick % DAY, here = f.here;
     for (i = 0; i < l.length; i++) {
       q = l[i]; c = G.CHATTER[q[1]]; if (!c || !c[LEVELS[lv]].length) continue; w = q[0]; n = used[q[1]] === undefined ? 99 : count - used[q[1]]; if (n < 24) w *= 0.1 + 0.9 * n / 24; if (lastOf[who] === q[1]) w *= 0.12; if (like && like.indexOf(q[1]) >= 0) w *= 30; order.push([-Math.log(1 - r()) / w, q, c[LEVELS[lv]]]);
     }
     order.sort(function (a, b) { return a[0] - b[0]; });
     for (i = 0; i < order.length; i++) {
       q = order[i][1]; pool = order[i][2]; o = q[2].here ? q[2] : Object.assign({ here: here }, q[2]); free = []; oldest = null;
-      for (j = 0; j < pool.length; j++) { m = read(pool[j]); if (!fits(m, o, h)) continue; at = heard.get(m.h); if (at === undefined) free.push(pool[j]); else if (!oldest || at < oldest[0]) oldest = [at, pool[j]]; }
+      for (j = 0; j < pool.length; j++) { m = read(pool[j]); if (!fits(m, o, h, f.known)) continue; at = heard.get(m.h); if (at === undefined) free.push(pool[j]); else if (!oldest || at < oldest[0]) oldest = [at, pool[j]]; }
       c = free.length ? { raw: free[Math.floor(r() * free.length)], again: 0 } : oldest ? { raw: oldest[1], again: count - oldest[0] + 1 } : null; if (!c) continue; if (c.again > MEMORY) c.again = 0;
       c.context = q[1]; c.o = o; c.who = who; if (!c.again) { best = c; break; } if (!best || c.again > best.again) best = c;
     }
     return best;
   }
   function find(p, seed, like) {
-    var l = G.moments(p), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f.lv, dice(p.id, seed), p.id, like, G.S.tick % DAY, f.here); if (c) c.text = fill(c.raw, c.o); return c;
+    var l = G.moments(p), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f, dice(p.id, seed), p.id, like); if (c) c.text = fill(c.raw, c.o); return c;
   }
   function meet(p, q, seed) {
-    var l = pairs(p, q), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f.lv, dice(p.id * 31 + q.id, seed), p.id, null, G.S.tick % DAY, f.here); if (c) c.text = c.raw.map(function (s) { return fill(s, c.o); }); return c;
+    var l = pairs(p, q), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f, dice(p.id * 31 + q.id, seed), p.id, null); if (c) c.text = c.raw.map(function (s) { return fill(s, c.o); }); return c;
   }
   function say(c) { var h = read(c.raw).h; heard.delete(h); heard.set(h, ++count); used[c.context] = count; lastOf[c.who] = c.context; return c; }
 

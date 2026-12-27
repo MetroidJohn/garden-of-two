@@ -1616,6 +1616,8 @@
     return o;
   }
   function overlap(a, x, y, w, h) { return Math.max(0, Math.min(a.x + a.w, x + w) - Math.max(a.x, x)) * Math.max(0, Math.min(a.y + a.h, y + h) - Math.max(a.y, y)); }
+  /* How much of it lies behind the plates and panels of the page: V.kit.walls, in CSS pixels, kept by js/78-chatter-view.js. */
+  function behind(o) { var l = V.kit.walls, n = 0, i; if (l) for (i = 0; i < l.length; i++) n += overlap(o, l[i].x * dpr, l[i].y * dpr, l[i].w * dpr, l[i].h * dpr); return n; }
   var LEANS = [0.5, 0.2, 0.8, 0, 1], laid = [];
   /* Hang each bubble where it covers neither an earlier one nor a face, keeping what it had when that is still good. */
   function arrange() {
@@ -1624,21 +1626,21 @@
       r = talkers[i]; best = 1e12; lift = r.sayKind === 'think' ? 26 : 20;
       for (l = 0; l < 6; l++) for (k = 0; k < LEANS.length; k++) {
         o = wordSpot(r, LEANS[k], l * lift * dpr);
-        cost = o.out * 60 * dpr + Math.abs(LEANS[k] - (r.way === undefined ? 0.5 : r.way)) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
-        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * 14 + (l ? overlap(laid[j], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 30 : 0);          // and its tail does not go through somebody else's words
+        cost = o.out * 60 * dpr + behind(o) * (r.soft ? 200 : 6) + Math.abs(LEANS[k] - (r.way === undefined ? 0.5 : r.way)) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
+        for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * (r.soft ? 200 : 14) + (l ? overlap(laid[j], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 30 : 0);          // and its tail does not go through somebody else's words
         for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z) * 5; }
         if (cost < best) { best = cost; r.leanTo = LEANS[k]; r.riseTo = l * lift * dpr; }
       }
       if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
       o = wordSpot(r, r.leanTo, r.riseTo); l = laid[i] || (laid[i] = { x: 0, y: 0, w: 0, h: 0 }); l.x = o.x; l.y = o.y; l.w = o.w; l.h = o.h;
-      r.over = 0; if (r.soft) for (j = 0; j < i; j++) r.over += overlap(o, laid[j].x, laid[j].y, laid[j].w, laid[j].h);
+      r.over = 0; if (r.soft) r.over = behind(o); if (r.soft) for (j = 0; j < i; j++) r.over += overlap(o, laid[j].x, laid[j].y, laid[j].w, laid[j].h);
     }
   }
   /* Would there be room for a few words over somebody? How much of other bubbles, of faces and of the edge it would cover at best, in CSS pixels, or 1e9 where there is no view of them. */
   function room(r, text) {
     var was = [r.sayText, r.sayKind], best = 1e9, i, k, l, o, n, q, gap = 4 * dpr; r.sayText = text; r.sayKind = 'say';
     for (l = 0; l < 4 && best > 0; l++) for (k = 0; k < LEANS.length; k++) {
-      o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4 + (l ? overlap(laid[i], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 4 : 0);
+      o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h + behind(o) * 4; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4 + (l ? overlap(laid[i], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 4 : 0);
       for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
     }
     r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;

@@ -43,6 +43,17 @@
   function seen(r) {
     var m = K.margin, d = at.dpr, x = (r.x * at.Z - at.left) / d, y = (r.y * at.Z - at.top) / d; return x > m.left + 26 && x < at.W / d - m.right - 26 && y > m.top + 96 && y < at.H / d - m.bottom - 6;
   }
+  /* The plates and panels that lie over the land, looked up twice a second. What lets the pointer through is only a frame around them. */
+  var walls = K.walls = [], looked = -1e9;
+  function plates(ms) {
+    var root = document.getElementById('ui'); if (ms - looked < 500 && ms >= looked) return; looked = ms; walls.length = 0; if (root) down(root, 0);
+    function down(e, n) {
+      for (var c = e.firstElementChild, s, r; c; c = c.nextElementSibling) {
+        s = getComputedStyle(c); if (s.display === 'none' || s.visibility === 'hidden') continue; if (s.pointerEvents === 'none' || s.display === 'contents') { if (n < 7) down(c, n + 1); continue; }
+        r = c.getBoundingClientRect(); if (r.width > 3 && r.height > 3) walls.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+      }
+    }
+  }
   V.aside = function (r) {
     var c = on.size ? on.get(r.id) : null; if (!c) return null; if (r.p.say && r.p.say.text && G.S.tick <= r.p.say.until) { on.delete(r.id); return null; } return c;          // somebody really talks with them: that comes first
   };
@@ -59,13 +70,15 @@
   function mood(r) {
     var s = r.p.say, k, c, m; if (!s || s.text || !LIKE[s.icon] || G.S.tick > s.until) return; k = s.icon + s.until; m = moods.get(r.id); if (m && m.k === k) { if (m.gone && !on.has(r.id)) on.set(r.id, { text: '', to: 1e15, k: k }); return; }
     m = { k: k, gone: false }; moods.set(r.id, m); if (K.dice() > 0.75 || count() >= most() || on.has(r.id)) return;
-    c = B.find(r.p, seed++, LIKE[s.icon]); if (!c || LIKE[s.icon].indexOf(c.context) < 0 || c.again || K.room(r, c.text) > 60) return; said(c); m.gone = true; show(r, c.text, c.context); next = Math.max(next, time + 2500);
+    for (k = 0; k < 3; k++) { c = B.find(r.p, seed++, LIKE[s.icon]); if (c && LIKE[s.icon].indexOf(c.context) >= 0 && !c.again && K.room(r, c.text) <= 60) break; c = null; } if (!c) return; said(c); m.gone = true; show(r, c.text, c.context); next = Math.max(next, time + 2500);
   }
 
   /* ---- who is next ---- */
   function most() { var d = at.dpr, big = at.W / d * at.H / d > 1.1e6; return big && crowd > 11 ? level.more : level.most; }
   var crowd = 0;
-  function free(r) { return wake(r) && seen(r) && !on.has(r.id) && !talks(r.p); }
+  /* Whoever is about to go through a door would take the words along. */
+  function leaving(p) { var a = p.act, s = a && a.steps && a.steps[a.i], n = s && a.steps[a.i + 1]; return !!n && s[0] === 'go' && n[0] === 'do' && n[1] === 'enter' && Math.abs(s[1] - p.x) + Math.abs(s[2] - p.y) < 11 * (G.game.speed || 1); }
+  function free(r) { return wake(r) && seen(r) && !on.has(r.id) && !talks(r.p) && !leaving(r.p); }
   /* Those who have been quiet for the longest time first, whoever one is following a little more often, and rather somebody at work or on a bench than somebody walking past: words that stand still are easier to read. */
   var STILL = { work: 3, sit: 2, eat: 2, think: 2, dance: 1.4, stand: 1.4, walk: 0.8, carry: 1.2 };
   function turns(l) {
@@ -91,7 +104,7 @@
   function tend(ms) {
     var dt = last ? G.clamp(ms - last, 0, 200) : 0, i, a, r; last = ms; if (!G.S || !G.game) return; K.at(at);
     if (!fits()) { if (on.size || later.length) clear(); next = Math.max(next, time + 900); return; } if (!G.game.speed) return;          // everybody stands still, and so do the words
-    time += dt;
+    time += dt; plates(ms);
     on.forEach(function (c, id) { var r = K.folk.get(id); if (!r || !wake(r)) return on.delete(id); if (!c.text) { if (!r.p.say || r.p.say.text || r.p.say.icon + r.p.say.until !== c.k) on.delete(id); return; } if (time > c.to || r.over > 0 || (r.p.act && r.p.act.type === 'fight')) on.delete(id); });
     for (i = 0; i < later.length; i++) { a = later[i]; if (time < a.t) continue; later.splice(i--, 1); r = a.r; if (free(r) && on.has(a.p.id) && Math.abs(r.x - a.p.x) < 90 && Math.abs(r.y - a.p.y) < 70 && K.room(r, a.text) < 260) show(r, a.text, a.c, 0, r.x < a.p.x ? 1 : 0); }
     for (crowd = 0, i = 0; i < K.all.length; i++) { r = K.all[i]; if (!wake(r) || !seen(r)) continue; crowd++; if (r.p.say && !talks(r.p)) mood(r); }
