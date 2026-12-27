@@ -183,8 +183,8 @@
   }
   /* A flower is for somebody. */
   function hands(p) {
-    var f = p.posy, q = person(f.who); if (!q || q.at || p.at || q.town !== p.town || G.S.tick - f.t > 340) { delete p.posy; return; } if (q.in || p.in || q.pose === 'sleep' || p.pose === 'sleep' || G.dist(p.x, p.y, q.x, q.y) > 1.9) return;
-    delete p.posy; face(p, q.x, q.y); face(q, p.x, p.y); say(p, 'flower', 26); say(q, 'ui_heart', 30); G.fx('heart', q.x, q.y - 1.2); up(p, 'joy', 8); up(q, 'joy', 14); G.bond(p, q, 3);
+    var f = p.posy, q = person(f.who); if (!q || q.at || p.at || q.town !== p.town || G.S.tick - f.t > 340) { p.posy = undefined; return; } if (q.in || p.in || q.pose === 'sleep' || p.pose === 'sleep' || G.dist(p.x, p.y, q.x, q.y) > 1.9) return;
+    p.posy = undefined; face(p, q.x, q.y); face(q, p.x, p.y); say(p, 'flower', 26); say(q, 'ui_heart', 30); G.fx('heart', q.x, q.y - 1.2); up(p, 'joy', 8); up(q, 'joy', 14); G.bond(p, q, 3);
     G.noteFeeling(q, 'posy', 'flower', G.pick([p.name + ' came back with a flower, and pretended that it was nothing.', 'Got a flower from ' + p.name + '. It is in a cup now.', p.name + ' had picked a flower on the way. It had only four leaves left.']));
   }
 
@@ -265,7 +265,7 @@
   function torch() { return ['lantern', 'oil_lamp', 'torch'].filter(known)[0] || (known('campfire') ? 'torch' : null); }
   function seekAct(q) {
     var k = q.seek, p = person(k.who), l = p && p.lost, c = G.hereTown().camp, n, e, i, x, y, far = G.dist(q.x, q.y, c.x, c.y) > 13;
-    if (!l || !l.why || p.at || p.town !== q.town || k.home || l.st === 'back' || l.st === 'with' || G.S.tick - k.t > 320 || q.need.food < 9 || q.need.water < 9 || danger(G.hereTown())) { if (far && !(k.back > 2)) { k.back = (k.back || 0) + 1; return act('seek', 'On the way home', [go(c.x, c.y, 7)], { light: G.darkness() > 0.5 ? torch() : null }); } delete q.seek; return null; }
+    if (!l || !l.why || p.at || p.town !== q.town || k.home || l.st === 'back' || l.st === 'with' || G.S.tick - k.t > 320 || q.need.food < 9 || q.need.water < 9 || danger(G.hereTown())) { if (far && !(k.back > 2)) { k.back = (k.back || 0) + 1; return act('seek', 'On the way home', [go(c.x, c.y, 7)], { light: G.darkness() > 0.5 ? torch() : null }); } q.seek = undefined; return null; }
     n = k.n++; e = Math.max(2, 12 - n * 3.4); for (i = 0; i < 14; i++) { x = Math.floor(p.x + G.range(-e, e)); y = Math.floor(p.y + G.range(-e, e) * 0.8); if (G.canStand(x, y)) break; }
     return act('seek', 'Looking for ' + p.name, [go(x, y, 2), ['way', 'call', 16, p.id]], { light: G.darkness() > 0.4 ? torch() : null });
   }
@@ -279,7 +279,7 @@
   }
   /* Home again. What it brings: something to tell, mushrooms, and somebody who has been waiting. */
   function arrive(p) {
-    var S = G.S, l = p.lost, T = G.hereTown(), q, a = null; if (l.thing) p.lost = l.thing; else delete p.lost; up(p, 'joy', -4); G.bother(p, 'travel', 12); p.tale = { tick: S.tick, text: G.pick(TALE[l.why] || TALE.far) };
+    var S = G.S, l = p.lost, T = G.hereTown(), q, a = null; if (l.thing) p.lost = l.thing; else p.lost = undefined; up(p, 'joy', -4); G.bother(p, 'travel', 12); p.tale = { tick: S.tick, text: G.pick(TALE[l.why] || TALE.far) };
     if (!l.by) { G.log('note', fill(G.pick(ALONE), p, { where: WHERE[l.why], since: since(l.since, 1), how: fill(HOW[l.how || 'luck'], p) }), { who: [p.id] }); G.emit('lost', { p: p, what: 'found', by: null, town: T }); }
     if (!p.carry && G.age(p) >= 7 && G.RAW.mushroom && G.date().season !== 3 && l.why !== 'snow' && G.chance(0.4)) { p.carry = { id: 'mushroom', n: G.int(2, 4) }; G.note(p, 'feeling', 'mushroom', fill('Came home with {n} mushrooms, and says that this was the plan all along.', p, { n: ['two', 'three', 'four'][p.carry.n - 2] }), '', null); }
     if (l.land) { G.note(p, 'feeling', 'ui_star', G.pick(LAND), '', null); p.skill.explore = Math.min(100, (p.skill.explore || 0) + 2); }
@@ -287,7 +287,7 @@
     if (q) a = act('talk', 'Home again', [['meet', q.id], ['way', 'where', 52, q.id]], { with: q.id }); return a;
   }
   /* The end of it without a word: when years begin to fly by, or somebody has to leave. */
-  function end(p) { var l = p.lost; if (l.on) down(p); if (l.thing) p.lost = l.thing; else delete p.lost; if (p.act && p.act.type === 'lost') { G.release(p); p.pose = 'stand'; } }
+  function end(p) { var l = p.lost; if (l.on) down(p); if (l.thing) p.lost = l.thing; else p.lost = undefined; if (p.act && p.act.type === 'lost') { G.release(p); p.pose = 'stand'; } }
   function down(p) { var q = person(p.lost.on); delete p.lost.on; if (q) { if (q.seek) delete q.seek.on; if (!q.at) { p.x = p.px = q.x; p.y = p.py = q.y; } } p.pose = 'stand'; }
 
   /* ---- the moments of it, one tick each. js/40-mind.js calls this for the steps ['way', what, how long, ...]: 1 done, 0 goes on, -1 gives up ---- */
@@ -322,7 +322,7 @@
   /* ---- living and choosing ---- */
   var choose = G.choose, live = G.live;
   G.choose = function (p) {
-    var a; if (astray(p)) { if (!lived() || p.leaving) end(p); else if (!danger(G.hereTown()) && (a = lostAct(p))) return a; } else if (p.seek) { if (!lived() || p.leaving) delete p.seek; else if ((a = seekAct(p))) return a; }
+    var a; if (astray(p)) { if (!lived() || p.leaving) end(p); else if (!danger(G.hereTown()) && (a = lostAct(p))) return a; } else if (p.seek) { if (!lived() || p.leaving) p.seek = undefined; else if ((a = seekAct(p))) return a; }
     return choose(p);
   };
   /* Asked for every person at every tick, so most of them have to be done with after one look: only those who are lost, look for somebody or carry a flower are in `odd`. */
@@ -349,7 +349,7 @@
   function keep(n) { if (n.food < 9) n.food = 9; if (n.water < 12) n.water = 12; if (n.warm < 16) n.warm = 16; if (n.rest < 6) n.rest = 6; }          // a brook, a handful of nuts, a heap of leaves: nobody dies of it
   /* Once a day. How much is due grows with the number of people: about one of them in fifteen days in a town of twenty, more often where everything is new. */
   G.on('day', function () {
-    var S = G.S, now = S.tick; S.people.forEach(function (p) { if (astray(p) && (!lived() || p.at || now - p.lost.since > 1.45 * DAY)) end(p); if (p.seek && (!lived() || p.at || now - p.seek.t > DAY)) delete p.seek; if (p.posy && !lived()) delete p.posy; if (p.round && p.round < now) delete p.round; });
+    var S = G.S, now = S.tick; S.people.forEach(function (p) { if (astray(p) && (!lived() || p.at || now - p.lost.since > 1.45 * DAY)) end(p); if (p.seek && (!lived() || p.at || now - p.seek.t > DAY)) p.seek = undefined; if (p.posy && !lived()) p.posy = undefined; if (p.round && p.round < now) p.round = undefined; });
     if (!lived()) return;
     S.towns.forEach(function (t) {
       var n = 0; if (t.stray === undefined) t.stray = Math.round((0.15 + 0.5 * G.hash(t.id, S.seed || 1, 29)) * 100) / 100; S.people.forEach(function (p) { var a; if (p.town !== t.id || p.at) return; a = G.age(p); if (a >= 4) n += a < 13 || p.guest ? 2 : 1; });

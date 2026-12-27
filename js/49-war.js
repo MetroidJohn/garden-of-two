@@ -248,7 +248,7 @@
     for (r = 0; r < 9; r++) for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; x = Math.floor(c.x + dx / d * far) + i; y = Math.floor(c.y + dy / d * far) + j; if (G.canStand(x, y)) return { x: x, y: y }; }
     return { x: c.x, y: c.y };
   }
-  function disarm(p) { delete p.armed; }
+  function disarm(p) { p.armed = undefined; }
   function here(townId) { var l = G.S.trips, i; for (i = 0; i < l.length; i++) if (l[i].why === 'war' && l[i].to === townId && l[i].st === 'stay' && l[i].fight) return l[i]; return null; }
   G.fightIn = function (t) { return here(t.id); };
   /* What somebody does in a town that is being fought over: js/40-mind.js asks before anything else. */
@@ -401,7 +401,7 @@
   /* A band is home again. */
   G.bandHome = function (t) {
     var home = G.town(t.home), crew = crewOf(t), f = t.fight, gone = f ? f.dead.filter(function (d) { return d.side === 'a'; }) : [];
-    crew.forEach(function (p) { disarm(p); delete p.took; });          // whatever they still had in their hands hangs on the wall by now
+    crew.forEach(function (p) { disarm(p); p.took = undefined; });          // whatever they still had in their hands hangs on the wall by now
     if (G.friendsBack && G.friendsBack(t)) return;
     if (!crew.length || !f) return;
     G.log('war', namesOf(crew) + ' came home to ' + low(home.name) + (gone.length ? ', without ' + G.list(gone.map(function (d) { return d.name; })) + '.' : f.won === 'none' ? '. When people asked how it had gone, they said the weather had been good.' : f.won === 'a' ? G.pick(['. There was a feast, and not everybody came to it.', '. They were cheered, and did not know where to look.', '. The little ones wanted to hear everything, and were told very little.']) : G.pick(['. All of them, and that was the only good thing anybody could say.', '. Nobody asked how it had been.', '. They hung everything back on the wall and went to bed.'])), { who: t.crew });

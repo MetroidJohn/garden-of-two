@@ -1224,7 +1224,7 @@
       if (p.faith && !f) p.faith = null;
       if (a < 5) return;
       p.wonder = Math.round((p.wonder || 0) * (f ? 0.94 : 0.975) * 10) / 10;
-      if (p.sick) p.ill = 1; else if (p.ill) { delete p.ill; G.wonder(p, 'healed', p.health < 60 ? 15 : 8); }
+      if (p.sick) p.ill = 1; else if (p.ill) { p.ill = undefined; G.wonder(p, 'healed', p.health < 60 ? 15 : 8); }
       if (!p.at && G.chance(0.035)) G.wonder(p, G.chance(0.5) ? 'river' : 'tree', 7);                    // a quiet hour, for no reason
       if (!f && a < 14) {                                                     // children go along with what is believed at home
         parent = [p.mom, p.dad].map(function (id) { var o = G.person(id); return o && o.died === undefined && o.faith ? o : null; }).filter(Boolean);

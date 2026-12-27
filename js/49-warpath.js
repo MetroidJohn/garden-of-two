@@ -54,7 +54,7 @@
   function rack(p) {
     var a = p.armed, g = p.gear; if (p.carry) { if (p.carry.id && !p.carry.parts) G.addStock(p.carry.id, p.carry.n); p.carry = null; }
     if (g && G.putGear) { if (a && g.hand === a.w || g.hand && ARMS.indexOf(g.hand) >= 0) G.putGear(p, 'hand'); if (p.gear && p.gear.back === 'shield') G.putGear(p, 'back'); }
-    delete p.armed; delete p.took; p.tool = null;
+    p.armed = undefined; p.took = undefined; p.tool = null;
   }
   /* What somebody does with it when all is over. A stick is simply put down. */
   function back(p, town, id) {
@@ -223,7 +223,7 @@
   /* js/49-war.js: a fight is over. Whoever has a weapon out of the stores of this town brings it back there. */
   G.keepsArms = function (t, p) { return slow() && !p.at && !!p.armed && t.why === 'war'; };
   /* The wounded go to bed with it. What they hold comes back to the stores when they are up again. */
-  function asleep(f) { var i, p; for (i = 0; i < f.d.length; i++) if (f.hp[f.d[i]] === 0 && (p = person(f.d[i])) && p.armed && !p.guest && (p.in || p.pose === 'sleep' || (f.over && G.S.tick - f.over > 160))) delete p.armed; }
+  function asleep(f) { var i, p; for (i = 0; i < f.d.length; i++) if (f.hp[f.d[i]] === 0 && (p = person(f.d[i])) && p.armed && !p.guest && (p.in || p.pose === 'sleep' || (f.over && G.S.tick - f.over > 160))) p.armed = undefined; }
   /* Nobody stands inside somebody else: whoever is too close to one of their own takes half a step to the side. */
   function elbow(p, ids) {
     var i, q, dx, dy, d, x, y; for (i = 0; i < ids.length; i++) {

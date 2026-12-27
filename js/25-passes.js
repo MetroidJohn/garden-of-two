@@ -286,7 +286,7 @@
   /* The steps of such an act that change something. */
   G.digDo = function (p, a, s, w) {
     var q = G.byId(all(), w.pass), t = town(), out, k, n = 0, id; if (!q) return 1;
-    if (s[2] === 'digout') { p.beyond = [s[4], s[5]]; return 1; } if (s[2] === 'digin') { delete p.beyond; return 1; }
+    if (s[2] === 'digout') { p.beyond = [s[4], s[5]]; return 1; } if (s[2] === 'digin') { p.beyond = undefined; return 1; }
     n = G.date().days; p.dug = p.dug && p.dug[0] === n ? [n, p.dug[1] + 1] : [n, 1]; p.need.rest = Math.max(8, p.need.rest - 5); p.need.joy = Math.min(100, p.need.joy + 3); p.skill.gather = Math.min(100, (p.skill.gather || 0) + 0.6);
     G.fx('chip', p.x, p.y - 0.4); out = dig(q, s[4], 150 * (0.8 + (p.skill.gather || 0) * 0.006 + p.trait.hardy * 0.2), t, p); if (!out) return 1;
     n = 0; for (k in out) if (!n || k !== 'stone') { n = out[k]; id = k; } p.carry = { id: 'stone', n: out.stone, also: {} }; for (k in out) if (k !== 'stone') p.carry.also[k] = out[k]; return 1;

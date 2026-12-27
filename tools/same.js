@@ -1,5 +1,5 @@
 /* Does a changed program leave the world the same? Runs two js folders from the same beginning, the same number of ticks, and compares the whole of G.S to the letter:
-   every number to its last bit, the order of the keys, which things are one and the same thing, and besides everything that was told to the page (G.emit).
+   every number to its last bit, the order of whatever lies in a store, which things are one and the same thing, and besides everything that was told to the page (G.emit).
 
      node tools/same.js <js before> <js after> <save | seed:7> ... [ticks=2000] [every=100] [flow=as|leap|1] [years=0] [reload=0] [look=0]
 
@@ -26,7 +26,7 @@ if (process.argv[2] === '--run') {
       const was = seen.get(v); if (was !== undefined) { mix(9); mix(was); return; } seen.set(v, seen.size);
       if (Array.isArray(v)) { mix(10); mix(v.length); for (let i = 0; i < v.length; i++) walk(v[i]); }
       else if (ArrayBuffer.isView(v)) { mix(11); mix(v.length); for (let i = 0; i < v.length; i++) number(v[i]); }
-      else { mix(12); for (const k in v) { word(k); walk(v[k]); } mix(13); }
+      else { mix(12); const l = Object.keys(v); if (v.id !== undefined || v === G.S) l.sort(); for (const k of l) { if (v[k] === undefined) continue; word(k); walk(v[k]); } mix(13); }          // a field that holds nothing is as good as none; and only in books like the stores does it matter what came first
     }
   };
   const world = () => { a = 1; b = 2; seen = new Map(); walk(G.S); return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
@@ -62,7 +62,7 @@ const same = (x, y) => x && y && x[1] === y[1] && x[2] === y[2] && x[3] === y[3]
 function apart(x, y, at, out) {
   if (out.length > 11 || x === y) return;
   if (!x || !y || typeof x !== 'object' || typeof y !== 'object') { out.push(at + ': ' + String(JSON.stringify(x)).slice(0, 90) + ' | ' + String(JSON.stringify(y)).slice(0, 90)); return; }
-  const a = Object.keys(x), b = Object.keys(y); if (a.join() !== b.join()) { const m = a.filter(k => !(k in y)), n = b.filter(k => !(k in x)); out.push(at + ': ' + (m.length + n.length ? 'only before: ' + m.slice(0, 5) + ', only after: ' + n.slice(0, 5) : 'the order of the keys: ' + a.slice(0, 8) + ' | ' + b.slice(0, 8))); }
+  const a = Object.keys(x), b = Object.keys(y); if (a.join() !== b.join() && !(x.id !== undefined && a.slice().sort().join() === b.slice().sort().join())) { const m = a.filter(k => !(k in y)), n = b.filter(k => !(k in x)); out.push(at + ': ' + (m.length + n.length ? 'only before: ' + m.slice(0, 5) + ', only after: ' + n.slice(0, 5) : 'the order of the keys: ' + a.slice(0, 8) + ' | ' + b.slice(0, 8))); }
   for (const k of a) if (k in y) apart(x[k], y[k], at + (Array.isArray(x) ? '[' + k + (x[k] && x[k].name ? ' ' + x[k].name : '') + ']' : '.' + k), out);
 }
 (async () => {

@@ -302,7 +302,7 @@
   var DRIPS = { rain: 10, snow: 6, storm: 8 };
   if (airOn) G.airOn = function (p, b, w) {
     var v = airOn(p, b, w), t = G.hereTown(), d = !b && DRIPS[G.S.sky.kind]; if (d && (G.holds ? G.holds(p, 'umbrella') : has(t, 'umbrella')) && G.age(p) >= 4 && p.pose !== 'sleep') { p.umbrella = 1; return v + d; }
-    if (p.umbrella) delete p.umbrella; return v;
+    if (p.umbrella) p.umbrella = undefined; return v;
   };
   if (weatherAct) G.weatherAct = function (p) { var a = weatherAct(p); return a && a.type === 'shade' && has(G.hereTown(), 'air_conditioner') ? null : a; };          // it is cool inside
   G.onIce = function (t) { return has(t, 'ice_skates') > 0; };                 // js/21-climate.js: how well one walks in the snow

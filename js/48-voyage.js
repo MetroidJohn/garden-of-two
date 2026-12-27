@@ -216,9 +216,9 @@
     p.at = null; p.town = town.id; p.home = null; p.act = null; p.in = null; p.x = p.px = G.clamp(spot.x + 0.5 + (i % 3) * 0.5 - 0.5, 0.5, P.CW - 0.5); p.y = p.py = G.clamp(spot.y + 0.5 + (i > 2 ? 0.4 : 0), 0.5, P.CH - 0.5);
     p.need.food = Math.min(p.need.food, 52); p.need.water = Math.min(p.need.water, 50); p.need.company = Math.min(p.need.company, 45);
     if (t.why === 'war') p.guest = home ? null : t.id;
-    if (!home) { if (t.why === 'move') delete p.bed; if (t.why !== 'war' || (t.word && t.word.k === 'guard')) G.homesChanged = true; return; }
+    if (!home) { if (t.why === 'move') p.bed = undefined; if (t.why !== 'war' || (t.word && t.word.k === 'guard')) G.homesChanged = true; return; }
     if (it && it.beds && G.S.people.filter(function (q) { return q.home === b.id; }).length < it.beds) p.home = b.id; else G.homesChanged = true;          // the bed they left in the morning they set out
-    delete p.bed;
+    p.bed = undefined;
   }
   G.setFoot = function (t, p, i) { setFoot(t, G.town(t.st === 'back' ? t.home : t.to), p, i || 0); G.folkChanged(); };
   function cameFrom(t) { var l = t.legs[t.legs.length - 1].pts, n = Math.max(0, l.length - 8); return { x: l[n], y: l[n + 1] }; }

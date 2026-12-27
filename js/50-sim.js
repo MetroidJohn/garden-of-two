@@ -11,11 +11,11 @@
   G.newWorld = function (o) {
     o = o || {};
     var seed = (o.seed === undefined ? 1 : o.seed) | 0, S, c, her, him, spot, home;
-    S = G.S = {
+    S = G.S = G.cast('world', {
       v: 1, cal: [[0, 0, 1]], flow: 1, pace: o.pace === undefined ? 1 : o.pace, seed: seed, rng: seed ^ 0x5f3759df, tick: 20, next: 1, map: null, sky: { kind: 'clear', until: C.DAY + 60 },
       nodes: [], animals: [], builds: [], people: [], gone: [], stock: {}, known: {}, projects: [], custom: {}, pool: [], asks: [], trials: [], log: [], talks: [], thoughts: [], faiths: [], sides: [], meets: [], grudges: [], feuds: [], frays: [], idols: [], causes: [], rite: null, towns: [], ships: [], lands: [], trips: [], ties: {}, wars: [], trod: {},
       found: {}, shelved: {}, worn: {}, seasons: {}, nextIdea: 130, nextOwn: C.DAY * 3, nextAsk: C.DAY * 6
-    };
+    });
     G.makeMap(seed); if (G.P) { G.P.home(S.map, S.seed); G.refreshGrid(); }
     c = S.map.camp;
     home = newTown('The Garden', c, S.stock, S.projects); home.map = S.map; home.nodes = S.nodes; home.animals = S.animals; home.cx = home.cy = 0;
@@ -36,7 +36,7 @@
     return S;
   };
   function newTown(name, camp, stock, projects) {
-    var t = { id: G.id(), name: name, x: camp.x, y: camp.y, camp: { x: camp.x, y: camp.y }, founded: G.S.tick, founders: [], stock: stock || {}, projects: projects || [] };
+    var t = G.cast('town', { id: G.id(), name: name, x: camp.x, y: camp.y, camp: { x: camp.x, y: camp.y }, founded: G.S.tick, founders: [], stock: stock || {}, projects: projects || [] });
     G.S.towns.push(t);
     if (G.focus === undefined || G.S.towns.length === 1) G.focus = t.id;
     return t;
@@ -224,7 +224,7 @@
     var folk = G.ownFolk(), list = homeList().sort(function (a, b) { return restOf(b) - restOf(a); }), done = {}, kept = {};
     var room = {}; list.forEach(function (b) { room[b.id] = bedsOf(b); });
     folk.forEach(function (p) { if (p.home && !room[p.home] && room[p.home] !== 0) p.home = null; });
-    folk.forEach(function (p) { if (p.bed) delete p.bed; });
+    folk.forEach(function (p) { if (p.bed) p.bed = undefined; });
     G.S.people.forEach(function (p) { if (p.bed && room[p.bed] > 0 && (p.at || p.guest)) { room[p.bed]--; kept[p.id] = p.bed; } });          // whoever is on a journey finds their own bed when they come back
     var heads = folk.filter(function (p) { return G.age(p) >= 18; }).sort(function (a, b) { return (b.mate ? 1 : 0) - (a.mate ? 1 : 0) || a.born - b.born; });
     heads.forEach(function (p) {
@@ -749,15 +749,16 @@
     if (!Array.isArray(o.works)) o.works = [];
     if (G.unpackHerds && Array.isArray(o.beasts)) o.beasts = G.unpackHerds(o.beasts);
     ['woes', 'woe', 'peaks'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
+    o = G.cast('world', o); o.towns = o.towns.map(function (t) { return G.cast('town', t); }); o.people = o.people.map(function (p) { return G.cast('person', p); });          // js/00-core.js: everybody with the same fields in the same order
     G.S = o; if (!Array.isArray(o.cal) || !o.cal.length) adopt(o);
     try {
       o.towns.forEach(function (t, n) {
         G.useLand(n); o.map = t.map; o.nodes = []; o.animals = t.animals = t.animals || []; o.stock = t.stock; o.projects = t.projects; G.focus = t.id;
-        G.unpackLand(t.land); delete t.land; t.map = o.map; t.nodes = o.nodes;
+        G.unpackLand(t.land); t.land = undefined; t.map = o.map; t.nodes = o.nodes;
         if (n === 0 && G.P) G.P.home(t.map, o.seed);
       });
       o.map = o.towns[0].map; o.nodes = o.towns[0].nodes; o.animals = o.towns[0].animals; o.stock = o.towns[0].stock; o.projects = o.towns[0].projects;
-      G.focus = G.byId(o.towns, o.focus) ? o.focus : o.towns[0].id; delete o.focus; G.useLand(0);
+      G.focus = G.byId(o.towns, o.focus) ? o.focus : o.towns[0].id; o.focus = undefined; G.useLand(0);
       o.people.forEach(fit); if (G.adoptKnowing) G.adoptKnowing(o);
     } catch (e) { G.S = before; G.emit('loaded'); throw new Error('This file is damaged and could not be opened.'); }
     G.emit('loaded'); G.enterTown(G.town(G.focus));
