@@ -395,7 +395,7 @@
   function making(p, d) {
     var w = d.what, who = person(d.who), x = person(w.x), a = null, m, b, o = { a: who.name, w: d.words, x: x ? x.name : '' };
     if (w.k === 'thing') {
-      m = ready(w.item); if (m === true) return mark(G.actOf(p, { k: 'make', id: w.item, u: 0 }), d, 'make', fill('Making {w}' + (x ? '' : ' for {a}'), p, o));
+      m = ready(w.item); if (m === true && G.figuredOut) G.figuredOut(p, w.item); if (m === true) return mark(G.actOf(p, { k: 'make', id: w.item, u: 0 }), d, 'make', fill('Making {w}' + (x ? '' : ' for {a}'), p, o));
       if (has(w.item) && d.tries > 3) return act('make', fill('Finishing {w}' + (x ? '' : ' for {a}'), p, o), [toBuild(pile()), ['craft', 46, null]], { skill: 'craft', deal: d.id, part: 'make' }); if (!m) return null;         // the parts are used up, but there is one in the stores that only needs a good hand
       a = G.RAW[m] ? G.actOf(p, { k: 'gather', id: m, n: 2, u: 0 }) : ready(m) === true && (!G.canMake || G.canMake(p, m)) ? G.actOf(p, { k: 'make', id: m, u: 0 }) : null; return mark(a, d, 'parts', fill('Getting {m} for {a}', p, { a: who.name, m: lower(G.nameOf(m, 2)) }));
     }
@@ -426,7 +426,7 @@
     if (p === to && p === by && d.slack === 1 && !d.told && G.cal() > d.half && talks(who)) return { u: 62, act: function () { return visit(p, who, 'Asking ' + who.name + ' about something', d, 'late'); } };
     return null;
   }
-  function getting(p, d, to) { var id = d.for.item, a = G.RAW[id] ? G.actOf(p, { k: 'gather', id: id, n: G.carryCap(p), u: 0 }) : G.actOf(p, { k: 'make', id: id, u: 0 }); return mark(a || (d.tries > 5 ? labor(p, d, 'wood', to, 'day') : null), d, a ? 'got' : 'day', a ? 'Getting ' + goods(id) + ' for ' + to.name : ''); }
+  function getting(p, d, to) { var id = d.for.item, a = G.RAW[id] ? G.actOf(p, { k: 'gather', id: id, n: G.carryCap(p), u: 0 }) : !G.canMake || G.canMake(p, id) ? G.actOf(p, { k: 'make', id: id, u: 0 }) : null; return mark(a || (d.tries > 5 ? labor(p, d, 'wood', to, 'day') : null), d, a ? 'got' : 'day', a ? 'Getting ' + goods(id) + ' for ' + to.name : ''); }
   G.tradeAct = function (p) {
     var l = dealsOn(p), n = p.need, j = p.job, t, i, o, top = null, day; if ((!l.length && !j) || p.sick || p.guest || p.leaving) return null;
     t = G.date().t; if (t < 34 || t > C.NIGHT - 22 || n.food < 41 || n.water < 36 || n.rest < 28 || n.warm < 32 || (law('day') && t > 60 && G.date().days % 7 === 6)) return null;
