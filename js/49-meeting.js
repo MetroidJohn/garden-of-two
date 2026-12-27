@@ -581,7 +581,8 @@
     d = won ? b.sides[won === 'a' ? 'd' : 'a'].drop : {}; if (Object.keys(d).length) { b.left = Object.assign({}, d); out.push(fill(one('kleft', W.kept.left), { x: goods(d), a: won === 'a' ? D : A, c: won === 'a' ? A : D, at: W.place[b.place.k].at })); } return out.map(G.cap).join(' ');
   }
   function christen(b) {
-    var x = b.sides, kind = !b.round ? 'words' : x.a.dead.length + x.d.dead.length || x.a.hurt.length + x.d.hurt.length > 2 ? 'battle' : 'small', near = town(b.place.near) || town(b.b) || town(b.a), q = G.passAt && G.passAt(b.x, b.y), n = 1; b.base = q && q.name && kind === 'battle' ? 'the Battle of ' + q.name.replace(/^The /, 'the ') : W.names[kind][b.place.k].replace('{A}', near ? near.name.replace(/^The /, '') : 'Lost');
+    var x = b.sides, kind = !b.round ? 'words' : x.a.dead.length + x.d.dead.length || x.a.hurt.length + x.d.hurt.length > 2 ? 'battle' : 'small', near = town(b.place.near) || town(b.b) || town(b.a), q = G.passAt && G.passAt(b.x, b.y), n = 1, a = near ? near.name.replace(/^the /i, '') : 'Lost';
+    b.base = q && q.name && kind === 'battle' ? 'the Battle of ' + q.name.replace(/^The /, 'the ') : /(ford|bridge|hills?|woods?|pass|road|path)$/i.test(a) ? W.named[kind] + a : W.names[kind][b.place.k].replace('{A}', a);          // a town that is called after a ford already
     all().forEach(function (z) { if (z !== b && z.base === b.base) n++; }); return n > 1 ? b.base.replace(/^the /, 'the ' + (W.nth[Math.min(n, 6)] || 'Last ')) : b.base;
   }
 
@@ -708,5 +709,5 @@
     G.hintSaw = function (p, d) { return d.hint && d.hint.k === 'tactic' ? W.hint.saw[d.hint.how] : hintSaw(p, d); };
     G.hintIdeas = function (p) { var l = hintIdeas(p), t = G.homeTown(p); return G.S.noWar || G.age(p) < 16 || !(G.warOf(t) || (G.warFor && G.warFor(t))) ? l : [W.hint.ideas[Math.floor(G.hash(p.id, G.date().days, 41) * 4)]].concat(l).slice(0, 3); };
   })();
-  G._field = { track: track, after: after, places: places, options: options, council: council, learned: learned, hear: hear, meet: meet, step: step, round: round, talk: talk, end: end, send: send, pursue: pursue, block: block, eyes: eyes, foresee: foresee, wayBack: wayBack, goHome: goHome, might: might, reads: reads, speed: speed, stride: stride, cut: cut, booty: booty, ready: ready, leans: leans, bound: bound, refuses: refuses, lieAt: lieAt, main: main, horses: horses };      // for tests
+  G._field = { track: track, after: after, places: places, options: options, council: council, learned: learned, hear: hear, meet: meet, step: step, round: round, talk: talk, end: end, send: send, pursue: pursue, block: block, eyes: eyes, foresee: foresee, wayBack: wayBack, goHome: goHome, might: might, reads: reads, speed: speed, stride: stride, cut: cut, booty: booty, christen: christen, ready: ready, leans: leans, bound: bound, refuses: refuses, lieAt: lieAt, main: main, horses: horses };      // for tests
 })();

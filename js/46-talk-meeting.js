@@ -20,6 +20,7 @@
     small: { pass: 'the Skirmish at {A} Pass', bridge: 'the Skirmish at {A} Bridge', ford: 'the Skirmish at {A} Ford', hill: 'the Skirmish on {A} Hill', wood: 'the Skirmish at {A} Wood', field: 'the Skirmish on the {A} Road' },
     words: { pass: 'the Standoff at {A} Pass', bridge: 'the Standoff at {A} Bridge', ford: 'the Standoff at {A} Ford', hill: 'the Standoff on {A} Hill', wood: 'the Standoff at {A} Wood', field: 'the Standoff on the {A} Road' }
   };
+  W.named = { battle: 'the Battle of ', small: 'the Skirmish at ', words: 'the Standoff at ' };          // near a town that is called Hospitable Ford
   W.nth = ['', '', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth '];
 
   /* ================================================================ the news */
