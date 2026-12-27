@@ -44,7 +44,7 @@
   function titleOf(b) { return b.st === 'over' && b.name ? G.cap(b.name) : (b.st === 'blows' ? 'Fighting ' : 'Face to face ') + G.battlePlace(b).at; }
   UI.battle = function (id) {
     const b0 = G.battleOf(id); if (!b0) return; const v = { id: 'battle:' + id, name: titleOf(b0), title: K.cardTitle(titleOf(b0)) }, art = pic(G.icon('ui_war'), 4, 'thing'), how = el('p', 'doing'), where = el('p', 'dim'), a = sideOf(b0, 'a'), d = sideOf(b0, 'd'), told = el('ol', 'field-told'), left = K.tiles([], 'small'), leftPart = part('Left in the grass', left), gave = el('p', '');
-    const at = () => ({ x: b0.x, y: b0.y });
+    const at = () => G.battleAt(G.battleOf(id) || b0);
     v.node = K.scroller('card field-card', K.stage([art], 'night'), v.title, how, where, el('p', 'keys', button('key', () => goTo(at().x, at().y), icon('ui_war', 1), 'Go there'), button('quiet-key', () => onMap(at().x, at().y), 'Show it on the map')), a.node, d.node, gave, leftPart, part('How it went', told));
     v.tell = every(600, () => {
       const b = G.battleOf(id) || b0, near = town(b.place.near), w = G.meetingArt && b.st === 'over' ? G.meetingArt.sign(b, 0) : null; if (w && art._w !== w) { art._w = w; paint(art, w, 4); } put(v.title, titleOf(b)); v.name = titleOf(b); put(how, G.battleLine(b));
@@ -72,8 +72,8 @@
     else if (e.what === 'out') note(e.text || K.told('war', 'Somebody goes out to meet them.'), { pic: pin, ms: 11000, go: 'Show me where', act: () => { const t = trip(e.trip && e.trip.id), s = t && spotOf(t); if (s) onMap(s.x, s.y); else K.openTown(e.town.id); } });
     else if (e.what === 'talk') note(K.told('war', 'Somebody goes out to talk to them.'), { pic: 'ui_peace', ms: 10000, go: 'Show me where', act: () => { const t = trip(e.trip.id), s = t && spotOf(t); if (s) onMap(s.x, s.y); else K.openTown(e.town.id); } });
     else if (e.what === 'wall') note(K.told('war', G.cap(low(e.town)) + ' waits behind its doors.'), { pic: pin, ms: 7000, act: () => K.openTown(e.town.id) });
-    else if (e.what === 'met') { last = performance.now(); note(K.told('war', 'Two bands have met on the road.'), { pic: pin, ms: 12000, go, act: () => goTo(b.x, b.y) }); }
-    else if (e.what === 'blows' && performance.now() - last > 9000) note('They are fighting ' + G.battlePlace(b).at + '.', { pic: pin, ms: 9000, go, act: () => goTo(b.x, b.y) });          // not in one breath with the last one
+    else if (e.what === 'met') { last = performance.now(); note(K.told('war', 'Two bands have met on the road.'), { pic: pin, ms: 12000, go, act: () => { const q = G.battleAt(b); goTo(q.x, q.y); } }); }
+    else if (e.what === 'blows' && performance.now() - last > 9000) note('They are fighting ' + G.battlePlace(b).at + '.', { pic: pin, ms: 9000, go, act: () => { const q = G.battleAt(b); goTo(q.x, q.y); } });          // not in one breath with the last one
     else if (e.what === 'over' && b.how !== 'peace') note(b.text || K.told('war', 'It is over.'), { pic: b.how === 'truce' ? 'ui_peace' : pin, gold: !!b.round, ms: 13000, go: 'Who was there', act: () => UI.battle(b.id) });
   });
 })();

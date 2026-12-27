@@ -407,10 +407,11 @@
   /* Do they see each other now? In the fog and in the dark one can walk past somebody. */
   function meant(q, t) { var w = q.word; return !!w && w.trip === t.id && !w.done && !q.battle && !q.inn && /^(meet|parley)$/.test(w.k) && (q.st === 'out' || q.st === 'stay'); }
   function contact(t) {
-    var S = G.S, l = S.trips, v = speed(t, false) / G.steps(), i, q, why; for (i = 0; i < l.length; i++) {
-      q = l[i]; if (!meant(q, t) || gap(t, q) > Math.max(7, (v + speed(q, false) / G.steps()) * 1.3)) continue; why = t.over === 'fog' ? 'fog' : t.over === 'blizzard' ? 'snow' : G.darkness() > 0.6 ? 'dark' : null;
+    var S = G.S, l = S.trips, v = speed(t, false) / G.steps(), wet = !t.sea && river(t.x, t.y), i, q, why; for (i = 0; i < l.length; i++) {
+      q = l[i]; if (!meant(q, t) || gap(t, q) > (wet && q.st === 'stay' && q.spot && /^(ford|bridge)$/.test(q.spot.k) ? 24 : Math.max(7, (v + speed(q, false) / G.steps()) * 1.3))) continue;          // they wait on the other side of the water, and see them as soon as they step into it
+      why = t.over === 'fog' ? 'fog' : t.over === 'blizzard' ? 'snow' : G.darkness() > 0.6 ? 'dark' : null;
       if (why && !q.dice) { q.dice = 1; if (G.chance(q.st === 'stay' ? 0.12 : 0.3)) { q.word.done = 1; q.vain = 'missed'; q.how = why; if (q.st === 'out') goHome(q); else q.until = S.tick + 40; continue; } }
-      meet(t, l.filter(function (z) { return meant(z, t) && gap(t, z) < 18; })); return;
+      meet(t, l.filter(function (z) { return meant(z, t) && gap(t, z) < (wet ? 27 : 18); })); return;
     }
   }
 
@@ -425,11 +426,21 @@
     (S.battles = S.battles || []).push(x); for (i = 0; S.battles.length > 30 && i < S.battles.length; i++) if (S.battles[i].st === 'over') S.battles.splice(i--, 1); return x;
   }
   function arm(b, p, w, t) { w = b.arms[p.id] = Object.assign({}, w || p.armed || { w: 'stick', s: 0, h: 0, p: 0.5 }); b.hp[p.id] = Math.round((70 + p.trait.hardy * 24 + (w.h ? 10 : 0) + (G.law('arms', town(p.town)) ? 6 : 0)) * (p.sick || (t && (t.hurt || NONE).indexOf(p.id) >= 0) ? 0.45 : 1)); }
+  /* Nobody stands in a river to talk, or lies down in it. They go back to the bank they have come from. */
+  function river(x, y) { var k = P.tile(x, y); return (k === T.SHALLOW || k === T.DEEP) && !P.sea(x, y); }
+  function ashore(t) {
+    var l = t.legs[t.leg], p = l && l.pts, x = t.x, y = t.y, left = 18, i, k, d, dx, dy; if (!l || l.sea) return;
+    for (i = Math.min(t.i, p.length / 2 - 1); i >= 0; i--) {
+      dx = P.dx(x, p[i * 2]); dy = p[i * 2 + 1] - y; d = Math.sqrt(dx * dx + dy * dy); for (k = 1; k <= d; k++) { if (!river(x + dx * k / d, y + dy * k / d)) { k = Math.min(d, k + 1) / d; t.x = P.wrap(x + dx * k); t.y = y + dy * k; t.i = i; return; } if (--left < 0) return; } x = p[i * 2]; y = p[i * 2 + 1];
+    }
+  }
   function meet(t, ms) {
-    var S = G.S, b = town(t.to), l = crewOf(t), armed = ms.filter(function (q) { return q.why === 'war'; }), lead, c, there, d, f, x, k; if (armed.length) ms = armed; if (!ms.length || !b || !l.length) return null; d = ms.reduce(function (n, q) { return n.concat(crewOf(q)); }, []); if (!d.length) return null;
+    var S = G.S, wet = river(t.x, t.y), b = town(t.to), l = crewOf(t), armed = ms.filter(function (q) { return q.why === 'war'; }), lead, c, there, d, f, x, k, u, v; if (armed.length) ms = armed; if (!ms.length || !b || !l.length) return null; d = ms.reduce(function (n, q) { return n.concat(crewOf(q)); }, []); if (!d.length) return null;
     lead = ms.filter(function (q) { return q.home === b.id; })[0] || ms[0]; c = town(lead.home); there = ms.filter(function (q) { return q.st === 'stay' && q.sat !== undefined && S.tick - q.sat > 5 && !q.word.home; })[0];
-    x = make(t, c, there ? there.spot.k : lieAt(t.x, t.y), there ? there.spot.v : 0, side(l, [t.id]), side(d, ids(ms))); if (there && armed.length) x.chose = 'd'; if (!armed.length) x.talk = 1; if (lead.word.bars) x.bars = 1;
-    f = P.dx(t.x, lead.x); f = Math.abs(f) > 0.5 ? (f < 0 ? -1 : 1) : t.face || 1; t.face = f; t.up = 0; t.battle = x.id; ms.forEach(function (q, i) { q.battle = x.id; q.face = -f; q.up = 0; q.st = 'stay'; q.until = S.tick + DAY * 30; q.x = P.wrap(t.x + f * 5); q.y = t.y + (i % 2 ? -3 : 3) * Math.ceil(i / 2); }); camp(x, false);
+    k = there ? there.spot.k : lieAt(t.x, t.y); if (wet) ashore(t); x = make(t, c, k, there ? there.spot.v : 0, side(l, [t.id]), side(d, ids(ms))); if (there && armed.length) x.chose = 'd'; if (!armed.length) x.talk = 1; if (lead.word.bars) x.bars = 1;
+    if (river(lead.x, lead.y)) ashore(lead); if (gap(t, lead) < 4 || gap(t, lead) > 26) { lead.x = P.wrap(t.x + 5 * (P.dx(t.x, lead.x) < 0 || (t.face < 0 && gap(t, lead) < 1) ? -1 : 1)); lead.y = t.y; }          // a few steps apart, or on both banks with the water between them
+    f = P.dx(t.x, lead.x); u = lead.y - t.y; v = Math.abs(u) > Math.abs(f) ? (u < 0 ? -1 : 1) : 0; f = Math.abs(f) > 0.5 ? (f < 0 ? -1 : 1) : t.face || 1; t.face = f; t.up = v; t.battle = x.id;
+    ms.forEach(function (q, i) { var z = (i % 2 ? -3 : 3) * Math.ceil(i / 2); q.battle = x.id; q.face = -f; q.up = -v; q.st = 'stay'; q.until = S.tick + DAY * 30; if (q !== lead) { q.x = P.wrap(lead.x + (v ? z * 1.4 : 0)); q.y = lead.y + (v ? 0 : z); } }); camp(x, false);
     k = x.way === 'home' ? 'home' : there ? 'first' : 'road'; say(x, one('met' + k, W.met[k])); emit('met', { battle: x }); return x;
   }
   function sidesOf(b) { return b.sides.a.trips.concat(b.sides.d.trips).map(trip).filter(Boolean); }
@@ -490,7 +501,7 @@
     }); });
     hits.forEach(function (h) { var q = h[0]; if (!(b.hp[q.id] > 0)) return; b.hp[q.id] = Math.max(0, Math.round(b.hp[q.id] - h[1])); if (!b.hp[q.id]) fall(b, q, h[2]); }); emit('round', { battle: b, hits: hits.length });
     a = up(b, 'a'); d = up(b, 'd'); na = a.length / b.sides.a.n; nd = d.length / b.sides.d.n; ha = total(b, 'a') / b.hp0[0]; hd = total(b, 'd') / b.hp0[1];
-    ra = na < 0.5 || (ha < 0.54 && G.chance(0.42 + shaken(a))); rd = nd < 0.45 || (hd < 0.5 && G.chance(0.38 + shaken(d))); if (ra && rd) { if (ha > hd) ra = false; else rd = false; }
+    ra = na < 0.5 || (ha < 0.44 && G.chance(0.4 + shaken(a))); rd = nd < 0.45 || (hd < 0.4 && G.chance(0.36 + shaken(d))); if (ra && rd) { if (ha > hd) ra = false; else rd = false; }
     if (ra) end(b, na < 0.5 || G.chance(0.3) ? 'rout' : 'back'); else if (rd) end(b, a.length > 1 && na >= 0.4 ? 'through' : 'broken'); else if (b.round > 8) end(b, 'apart');
   }
   /* Somebody cannot go on. Most of them lie in bed for some days. Not everybody: the measure is that of js/49-war.js. */
@@ -611,7 +622,7 @@
     function at(n) { for (i = 0; i < l.length; i++) if (l[i].n >= n) return l[i].at; return end.at; }
     function offer(at, how, by, from) { if (at < end.at && (!best || at < best.at)) { best = { at: Math.round(at), how: how, by: by || null, n: Math.max(2, t.crew.length + G.pick([0, 0, 0, 1, -1])) }; if (from) best.from = from.id; } }
     fromWindow(t).forEach(function (q) { if (q.c === b) offer(S.tick + q.lag, 'post', q.p.name); }); if (wired(t) && G.chance(KIN)) offer(S.tick + 14, 'kin'); if (knows(b, 'telegraph')) { for (n = 20; n < l.length && !G.chance(WIRE); n += 20); if (n < l.length) offer(l[n].at + 16, 'wire'); }
-    if (horses(b) > 1 && G.chance(0.4)) offer(at(end.n - far) + far / (stride(b) * 2.4), 'scout', p.name); if (tower(b) && G.chance(0.8)) offer(at(end.n - 190), 'tower', p.name); if (G.chance(0.08)) offer(at(end.n * G.range(0.2, 0.7)) + 60, 'eye', p.name);
+    if (horses(b) > 1 && G.chance(0.4)) offer(at(end.n - far) + far / (stride(b) * 2.4), 'scout', p.name); if (tower(b) && G.chance(0.85)) offer(at(end.n - 220), 'tower', p.name); if (G.chance(0.08)) offer(at(end.n * G.range(0.2, 0.7)) + 60, 'eye', p.name);
     S.towns.forEach(function (c) { var i, q; if (c === a || c === b || leans(c, b, a) <= 0) return; i = nearBy(c, l); q = i >= 0 && G.chance(0.8) && anybody(c); if (q) offer(knows(c, 'telegraph') && knows(b, 'telegraph') ? l[i].at + 20 : after(l[i].at + 20, gap(campOf(c), campOf(b)) * 1.15 / (stride(c) * RUN)), 'town', q.name, c); }); return best;
   }
   function nearBy(c, l) { var o = campOf(c), r = sight(c), i; for (i = 0; i < l.length; i += 4) if (gap(l[i], o) < r) return i; return -1; }          // where along the track a town first sees them
@@ -654,6 +665,8 @@
   G.battlesNow = function () { var S = G.S; return all().filter(function (b) { return b.st !== 'over' || (S.tick - b.over < DAY * 9 && G.cal() - G.cal(b.over) < DAY * 60); }); };
   G.battleLine = function (b) { return b.st === 'over' ? (b.way === 'home' && (b.won === 'd' || b.how === 'turned') ? W.how.returned : W.how[b.how] || '') : W.how[b.st]; };
   G.battlePlace = function (b) { return W.place[b.place.k]; };
+  /* Where to look: in the middle between both, and later where it was. */
+  G.battleAt = function (b) { var t = b.st !== 'over' && trip(b.sides.a.trips[0]), o = t && b.sides.d.trips.map(trip).filter(Boolean)[0]; return o ? { x: P.wrap(t.x + P.dx(t.x, o.x) / 2), y: (t.y + o.y) / 2 } : { x: b.x, y: b.y }; };
   /* Those who go out to meet somebody: where, and whether they are there. Where they have met, the sign between them says it. For js/72-far.js. */
   G.meetWords = function (t) { var w = t.word, b = battle(t.battle), p; if (b) return ''; if (!w) return null; if (w.hurt) return ', on the way home, hurt'; if (w.k !== 'meet') return null; p = where(t.spot ? t.spot.k : 'field'); return t.st === 'back' ? ', on the way home' : t.st === 'stay' ? ', waiting ' + p.at : t.chase || w.home ? ', going after them' : ', going out to meet them'; };
   var doing = G.tripDoing; G.tripDoing = function (t) {

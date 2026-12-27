@@ -569,7 +569,7 @@
     return { g: clamp((far ? 0.85 : 1.15) - G.P.dist(w.x, w.y, x, y) / (r * 1.5), 0, 1), pan: clamp(G.P.dx(w.x, x) / r * 0.8, -0.85, 0.85) };
   }
   /* What is heard of a meeting on the road (js/49-meeting.js): where it is, and less of it in the towns whose people stand there. */
-  function afield(id, e, least, o) { var b = e.battle, z = b && outside(b.x, b.y), l = b ? [b.a, b.b].concat(b.towns) : [], i = l.indexOf(G.focus); if (!z || !id) return; if (z.g > 0.08) tell(id, Object.assign({ g: z.g, pan: z.pan }, o)); else if (least && i >= 0) tell(id, Object.assign({ g: least, pan: clamp(z.pan, -0.85, 0.85) }, o)); }
+  function afield(id, e, least, o) { var b = e.battle, q = b && G.battleAt(b), z = b && outside(q.x, q.y), l = b ? [b.a, b.b].concat(b.towns) : [], i = l.indexOf(G.focus); if (!z || !id) return; if (z.g > 0.08) tell(id, Object.assign({ g: z.g, pan: z.pan }, o)); else if (least && i >= 0) tell(id, Object.assign({ g: least, pan: clamp(z.pan, -0.85, 0.85) }, o)); }
   var NEWS = G.EVENT_SOUNDS = {
     'field:news': function (e) { all('alarmbell', e.town, { g: 0.7 }); }, 'field:wall': function (e) { all('door', e.town, { g: 0.8 }); }, 'field:out': function (e) { all(call(townBy(e.town)), e.town, { g: 0.8 }); }, 'field:left': function (e) { all('march', e.town, { g: 0.8 }); }, 'field:talk': function (e) { all('envoy', e.town); }, 'field:scout': function (e) { all('gallop', e.town); },
     'field:met': function (e) { afield(call(townBy(e.battle && e.battle.by)), e, 0.4); }, 'field:blows': function (e) { afield('shout', e); }, 'field:round': function (e) { afield(e.battle && e.battle.round & 1 ? 'shout' : 'clash', e); },

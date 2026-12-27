@@ -410,7 +410,7 @@
       cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
       if (p.trip && G.riderPic && (c = G.riderPic(p.trip, clock))) { w = c.width * 1.5; h = c.height * 1.5; cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - 2) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // they ride: js/79-herds-view.js
       if (p.town !== undefined && G.flagPicOf && (c = G.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
-      if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x + (p.push && p.push[0] > 0 ? 3 : -19)) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
+      if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x + (p.side > 0 ? 3 : -19)) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
       if (p.war && !p.push) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? 5 : 7)) * dpr), Math.round((q.y - (p.small ? 32 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
       if (((F.names !== false && !p.quiet && (!p.small || p.band || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
     }
@@ -420,7 +420,7 @@
   function writeNames(list) {
     var many = pins.length > few, taken = pins.filter(function (p) { return p.seen; }).map(function (p) { return p.quiet ? { x: p.sx - 6, y: p.sy - 14, w: 12, h: 14, p: p } : { x: p.sx - 9, y: p.sy - 22, w: 18, h: 22, p: p }; }), right = Math.min(W, midX * 2); if (many) taken = taken.concat(behind());
     list.sort(function (a, b) { return (pins[over] === b ? 1 : 0) - (pins[over] === a ? 1 : 0) || (a.small ? 1 : 0) - (b.small ? 1 : 0) || (b.v || 0) - (a.v || 0); }).forEach(function (p) {
-      var c = plate(p.name, p.small), w = c.width / dpr, h = c.height / dpr, x = p.sx - w / 2, at = [5, -h - 32, h + 8, -h * 2 - 35, h * 2 + 11], i, y;
+      var c = plate(p.name, p.small), w = c.width / dpr, h = c.height / dpr, x = p.sx - w / 2, at = [5, -h - 32, h + 8, -h * 2 - 35, h * 2 + 11], i, y; if (p.side) { x = p.side > 0 ? p.sx + 21 : p.sx - w - 21; at = [-27, 5, -h - 32, h + 8]; }          // side: two who stand across from each other have their names on the outside
       if (p.sx < right) x = Math.max(6, Math.min(right - w - 6, x));
       for (i = 0; i < at.length; i++) { y = p.sy + at[i]; if (y > 4 && y + h < H - 4 && !taken.some(function (q) { return q.p !== p && x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h; })) break; }
       if (i === at.length) { if (many && pins[over] !== p && !p.band && p.town !== G.focus) return; y = p.sy + 5; }          // no room for it: it is there as soon as somebody points at it

@@ -23,7 +23,7 @@ const [keep, prefix, ...rest] = process.argv.slice(2), o = { w: 1280, h: 800, dp
   }
   if (only.includes('notice')) { await open('wait', 1); await p.evaluate(() => { G.ui.close(); const t = G.S.trips.find(q => q.why === 'war' && q.word.k === 'war'), m = G.S.trips.find(q => q.word && q.word.k === 'meet'); for (let i = 0; i < 4000 && G.P.dist(t.x, t.y, m.x, m.y) > 14; i++) G.tick(); G.game.setSpeed(3); }); const seen = await p.waitForFunction(() => document.querySelector('.note-go'), null, { timeout: 45000 }).then(() => true, () => false); await p.waitForTimeout(400); await shot('notice'); assert(seen, 'no notice with a button'); const was = await p.evaluate(() => G.view.where()); await p.evaluate(() => document.querySelector('.note-go').click()); await p.waitForTimeout(2600); const now = await p.evaluate(() => G.view.where()); console.log('went from', was, 'to', now); await shot('notice-went'); }
   if (only.includes('close')) for (const what of ['words', 'blows', 'over']) {
-    await open(what, what === 'over' ? 0 : 1); const w = await where(); await p.evaluate(([x, y]) => { if (G.focusTown) G.focusTown(G.S.battles.slice(-1)[0].b); G.view.flyTo(x, y); }, [w.b.x + 2.5, w.b.y]); await p.waitForTimeout(what === 'blows' ? 5200 : 4200); await shot('close-' + what);
+    await open(what, what === 'over' ? 0 : 1); const w = await where(); await p.evaluate(() => { const b = G.S.battles.slice(-1)[0], q = G.battleAt(b); if (G.focusTown) G.focusTown(b.b); G.view.flyTo(q.x, q.y); }); await p.waitForTimeout(what === 'blows' ? 5200 : 4200); await shot('close-' + what);
   }
   console.log([...errors].join('\n') || 'no errors'); await b.close(); if (errors.size) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(1); });
