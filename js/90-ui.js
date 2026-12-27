@@ -1905,6 +1905,13 @@
     on() { const s = G.sound; return s.enabled ? s.enabled() : s.on !== undefined && typeof s.on !== 'function' ? !!s.on : true; },
     set(v) { const s = G.sound; if (s.setEnabled) s.setEnabled(v); else if (s.set) s.set(v); else s.on = v; }
   };
+  /* On or off, how loud, and whether everyday life can be heard as well: js/76-life-sounds.js */
+  function soundPart() {
+    const s = G.sound, more = [], tell = () => more.forEach(n => show(n, sound.on())), main = toggle('Sound', '', sound.on, v => { sound.set(v); tell(); }).node; if (!s.setLoud) return main;
+    const bar = attr(attr(attr(named(el('input', 'slide'), 'Loudness'), 'type', 'range'), 'min', 0), 'max', 100), num = el('span', 'state'), paintBar = () => { bar.style.setProperty('--v', bar.value / 100); put(num, bar.value); };
+    bar.value = Math.round(s.loud * 100); paintBar(); bar.addEventListener('input', () => { s.setLoud(bar.value / 100); paintBar(); }); bar.addEventListener('change', () => s.start('knock_wood', { news: true, more: true, wait: true }));
+    more.push(el('label', 'slider', el('span', 'words', el('b', '', 'Loudness')), bar, num), toggle('Everyday sounds', 'Steps, work and talk, and the fire, the water and the birds around them. Without them you hear only what happens.', () => s.everyday, s.setEveryday).node); tell(); return [main].concat(more);
+  }
   const KEYS = [['Space', 'pause and go on'], ['1 to 5', 'speed, up to weeks flying by'], ['6', 'go to a year of your choice'], ['Arrows or W A S D', 'look around'], ['+ and \u2212', 'closer and farther, out to the stars'], ['B', 'borders and countries on the map, on or off'], ['U', 'look up at the sky, and down again'], ['I P T F G L', 'inventions, people, town, factions, stores, story'], ['Esc', 'close']];
 
   function openMenu() {
@@ -1921,7 +1928,7 @@
           button('plain', () => saveCopy(out), icon('ui_save', 1), 'Save a copy'),
           button('plain', () => ask('Open a copy?', 'The copy takes the place of the world you are in now.', [{ word: 'Choose a file', main: true, act: () => openCopy(out) }, { word: 'Save this one first', stay: true, act: () => saveCopy(out) }]), icon('ui_box', 1), 'Open a copy'),
           button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
-        el('section', 'part', G.sound ? toggle('Sound', '', sound.on, sound.set).node : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
+        el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
         G.PACES && G.S ? pacePart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
