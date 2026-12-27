@@ -279,7 +279,7 @@
   /* ================================================================ what is told
      Panels, notices and pictures listen to events, and a helper has none of them. So it writes down what it has heard, with numbers in place of people and things, and the page tells it to its panels once
      the world is put together. Whatever listens in the logic has done its part in the helper and does not hear it a second time. */
-  var LISTS = ['people', 'towns', 'gone', 'trips', 'builds', 'lands', 'faiths', 'sides', 'idols', 'causes', 'grudges', 'feuds', 'works', 'beasts', 'deals', 'realms', 'blocs', 'mines', 'woe', 'woes', 'cases', 'galleries', 'passes', 'wars', 'frays', 'meets'],
+  var LISTS = ['people', 'towns', 'gone', 'trips', 'builds', 'lands', 'faiths', 'sides', 'idols', 'causes', 'grudges', 'feuds', 'works', 'beasts', 'deals', 'realms', 'blocs', 'mines', 'woe', 'woes', 'cases', 'galleries', 'passes', 'wars', 'battles', 'frays', 'meets'],
     DEAF = { loaded: 1, patched: 1, focus: 1, fx: 1, day: 1, season: 1, sky: 1, sense: 1, made: 1, ground: 1, crash: 1, flash: 1, scar: 1, dug: 1, drained: 1, game: 1, saved: 1, trod: 1 }, mineEars = {}, heard = null;
   function named(v, deep) {
     var S = G.S, i, k, o; if (!thing(v)) return typeof v === 'function' ? null : v; if (v.a !== undefined && v.b !== undefined && S.ties) for (k in S.ties) if (S.ties[k] === v) return { '@': 'ties', id: k };
@@ -300,9 +300,9 @@
       var j; for (j = 0; j < copies; j++) if (j !== copy && got[j] === undefined) return false; for (j = 0; j < copies; j++) G.atOnce(G.adding(j === copy ? parts : JSON.parse(got[j]), j === copy)); G.agreed(); parts = null; got = {}; return true;
     }
     function live(m) {
-      var t0 = now(), n = m.ticks, t1, t2, e, q, same; if (m.between) { G.atOnce(G.adding(JSON.parse(m.between))); G.agreed(); } G.focus = m.focus; G.S.tick = m.tick; G.S.flow = m.flow; same = m.check ? G.sameness() : 0; G.refreshed(); t1 = now();
-      copy = m.copy; copies = m.copies; heard = []; G.partBegin(m); while (n-- > 0) G.tick(); e = G.partEnd(); t2 = now(); q = G.atOnce(G.changes(false)); parts = q.parts;
-      send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;
+      var t0 = now(), n = m.ticks, t1, t2, e, q, same, which = m.check === 2 ? {} : null; if (m.between) { G.atOnce(G.adding(JSON.parse(m.between))); G.agreed(); } G.focus = m.focus; G.S.tick = m.tick; G.S.flow = m.flow; same = m.check ? G.sameness(which) : 0; G.refreshed(); t1 = now();
+      if (m.steps) G.C.STEPS = m.steps; copy = m.copy; copies = m.copies; heard = []; G.partBegin(m); n += m.tick; while (G.S.tick < n - 1e-6) G.tick(); e = G.partEnd(); /* a tick may have several steps: js/00-core.js */ t2 = now(); q = G.atOnce(G.changes(false)); parts = q.parts;
+      send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, which: which, ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;
     }
     return function (m) {
       var q; if (m.do === 'world') { parts = next = null; got = {}; G.readWritten(m); G.emit('loaded'); G.enterTown(G.town(G.focus)); G.atOnce(G.remember()); send({ is: 'ready', same: m.check ? G.sameness() : 0 }); return; }
@@ -313,27 +313,27 @@
   /* ================================================================ the page's side
      ports: [post(message), ...], one for every helper. o: {long(): ticks of a span; shares(copies, cost, busy): who lives what; page: how much slower the page is because it has to draw as well;
      before(): the world is whole, and whatever has to be decided for the next span is decided now; hold(): true as long as the world has to stay as it is, because it is being saved; told(list); check()}.
-     step(until, now) goes on with whatever there is to do until that moment. It gives 'alone' (live ticks as if there were no helpers), 'live' (one tick of this span may be lived: left is how many there are, and
+     step(until, now) goes on with whatever there is to do until that moment. It gives 'alone' (live ticks as if there were no helpers), 'live' (one step of this span may be lived: left is how many there are, and
      lived(ms) has to be called for each), 'wait' (a helper has not told yet), 'whole' (being saved), 'work' (there is more to do) or 'end' (somebody has broken, and the page goes on alone). */
   G.crew = function (ports, o) {
     var copies = ports.length + 1, parts = {}, cost = null, took = 0, busy = 0, ready = 0, alone = true, work, crew = { copies: copies, left: 0, round: 0, state: 'new', rest: false, whole: true, out: false, broken: null, back: false, ms: [], share: null };
     function all(m) { ports.forEach(function (p) { p(m); }); }
     crew.hear = function (i, m) {                                              // i: from which helper, 1 is the first
-      if (m.is === 'ready') { ready++; if (o.check && m.same !== crew.same) crew.odd = 'a helper has read another world'; } else if (m.is === 'broken') crew.broken = m.why || 'broken';
-      else if (m.is === 'part' && m.round === crew.round) { parts[i] = m; crew.ms[i] = m.ms; ports.forEach(function (p, j) { if (j + 1 !== i) p({ do: 'part', copy: i, text: m.text }); }); if (o.check && m.same !== crew.same) crew.odd = 'span ' + m.round + ': helper ' + i + ' began in another world'; }
+      if (m.is === 'ready') { ready++; if (crew.same && m.same !== crew.same) crew.odd = 'a helper has read another world'; } else if (m.is === 'broken') crew.broken = m.why || 'broken';
+      else if (m.is === 'part' && m.round === crew.round) { parts[i] = m; crew.ms[i] = m.ms; ports.forEach(function (p, j) { if (j + 1 !== i) p({ do: 'part', copy: i, text: m.text }); }); if (crew.same && m.same !== crew.same) { crew.odd = 'span ' + m.round + ': helper ' + i + ' began in another world'; if (o.odd) o.odd(i, m); } }
     };
-    crew.lived = function (ms) { crew.left--; took += ms || 0; };
+    crew.lived = function (ms) { took += ms || 0; };
     crew.step = function (until, now) { var r; do { r = work.next(); if (r.done) return (crew.state = 'end'); if (r.value) return (crew.state = r.value); } while (!until || now() < until); return (crew.state = 'work'); };
     function* life() {
-      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G.remember(); w = yield* G.written(); w.do = 'world'; w.check = !!o.check; if (o.check) crew.same = o.check(); all(w); w = null;
+      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G.remember(); w = yield* G.written(); w.do = 'world'; crew.same = o.check ? o.check() : 0; w.check = crew.same ? 1 : 0; all(w); w = null;
       while (ready < ports.length && !crew.broken) yield 'alone';
       while (!crew.broken) {
         /* the world is whole, and only the page touches it */
         if (G.owesChores()) { crew.whole = false; yield* G.lateChores(); } crew.whole = true; if (o.before) o.before(); while (o.hold && o.hold()) yield 'whole'; if (crew.rest || !G.canPart()) { alone = true; yield 'alone'; continue; }
         crew.whole = false; if (S.tick % C.DAY === C.DAY - 1) { G.firstChores(); yield; } if ((S.trips || []).some(function (t) { return t.knock; })) G.letIn(); G.enterTown(G.town(G.focus)); q = yield* G.changes(true); G.agreed(); text = q.text === '[]' ? '' : q.text; G.refreshed(alone); alone = false;
-        crew.round++; parts = {}; share = crew.share = (o.shares || G.shareOut)(copies, cost, busy, o.page); streams = G.streams(null); crew.left = n = G.spanEnd(o.long()) - S.tick; if (o.check) crew.same = o.check();
-        ports.forEach(function (p, j) { p({ do: 'span', round: crew.round, copy: j + 1, copies: copies, towns: share[j + 1], tick: S.tick, ticks: n, flow: S.flow, focus: G.focus, streams: streams, between: text, check: !!o.check }); });
-        crew.out = true; crew.from = S.tick; took = 0; G.partBegin({ towns: share[0], copy: 0, copies: copies, streams: streams }); while (crew.left > 0) yield 'live'; ends = G.partEnd(); cost = ends.spent; busy = took; for (j in cost) { busy -= cost[j]; cost[j] /= n; } busy = Math.max(0, busy / n);
+        crew.round++; parts = {}; share = crew.share = (o.shares || G.shareOut)(copies, cost, busy, o.page); streams = G.streams(null); n = G.spanEnd(o.long()) - S.tick; crew.same = o.check ? o.check() : 0;
+        ports.forEach(function (p, j) { p({ do: 'span', round: crew.round, copy: j + 1, copies: copies, towns: share[j + 1], tick: S.tick, ticks: n, steps: G.C.STEPS, flow: S.flow, focus: G.focus, streams: streams, between: text, check: crew.same ? (o.odd ? 2 : 1) : 0 }); });
+        crew.out = true; crew.from = S.tick; took = 0; G.partBegin({ towns: share[0], copy: 0, copies: copies, streams: streams }); while ((crew.left = Math.ceil((crew.from + n - S.tick) * G.steps() - 1e-6)) > 0) yield 'live'; /* by the clock: how many steps a tick has may change on the way */ ends = G.partEnd(); cost = ends.spent; busy = took; for (j in cost) { busy -= cost[j]; cost[j] /= n; } busy = Math.max(0, busy / n);
         /* everybody tells, the page first */
         q = yield* G.changes(true); all({ do: 'part', copy: 0, text: q.text }); q = null; while (!crew.broken) { for (j = 1; j < copies && parts[j]; j++); if (j === copies) break; yield 'wait'; } if (crew.broken) break;
         for (most = [ends.next, ends.beasts], j = 1; j < copies; j++) { q = parts[j]; yield* G.adding(JSON.parse(q.text)); for (w in q.spent) cost[w] = q.spent[w] / n; most[0] = Math.max(most[0], q.next); if (q.beasts) most[1] = Math.max(most[1], q.beasts); }

@@ -153,8 +153,7 @@
     n = l.filter(function (x) { return used.indexOf(x) < 0; }); if (n.length) return G.pick(n); n = G.pick(l); for (i = 1; i < 5; i++) if (used.indexOf(n.replace(/^the /, 'the ' + NTH[i])) < 0) return n.replace(/^the /, 'the ' + NTH[i]); return n;
   };
   function C(s) { return G.C.SEASONS[s]; }
-  var PEAKS = ['the Old Kettle', 'Grandmother Smoke', 'the Grumbler', 'the Black Loaf', 'the Sleeping Cook', 'Mount Mutter', 'the Red Door', 'the Long Chimney', 'Old Ember', 'the Angry Oven', 'the Smoking Boot', 'the Hollow Hill', 'the Stone Pot', 'Father Soot', 'the Night Lamp', 'the Cracked Bowl'];
-  W.mountain = function (q) { var used = G.S.peaks.map(function (o) { return o.name; }), l = PEAKS.filter(function (n) { return used.indexOf(n) < 0; }); return l.length ? l[Math.floor(G.hash(q.x, q.y, 9) * l.length)] : 'the Other Mountain'; };
+  W.mountain = function (q) { return G.naming.peak(G.hash(q.x, q.y, 9)); };          // js/28-names.js
 
   /* ================================================================ what one person thinks */
   W.SEES = {

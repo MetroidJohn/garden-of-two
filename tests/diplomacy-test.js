@@ -9,6 +9,7 @@ const raw = {}, load = f => { const t = raw[f] || (raw[f] = fs.readFileSync(f, '
 const log = G.log; G.log = function (k, t) { if (/undefined|NaN|\[object|\{\w*\}|\u2014|!| ,| \.(?!\.)|  /.test(t)) fail('a sentence with a hole: ' + t.slice(0, 200)); seen.push(t); return log.apply(this, arguments); };
 const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((m, k) => { m[k] = sorted(v[k]); return m; }, {}) : v, flat = p => JSON.stringify(sorted(JSON.parse(p)));      // in whatever order things are written down
 const said = re => seen.some(t => re.test(t)), quietly = { live: G.live, animalsTick: G.animalsTick };
+G.MOST_TOWNS = 6; /* nobody leaves to found a town while two towns are watched for a generation */
 /* Mornings only, so that years take seconds. Nobody is hungry. */
 function pass(years, until) {
   const S = G.S, end = G.cal() + years * YEAR * DAY; G.live = G.animalsTick = () => {}; let r = false;
@@ -39,7 +40,7 @@ part('terms', () => {
   if (c) { tr = on([{ k: 'only', by: 'a', item: 'copper_ore' }]); ok(G.promisedAway(a, c, 'copper_ore') && !G.promisedAway(a, b, 'copper_ore'), 'only: others can still buy it'); broken(tr, 'a', 'only'); ok(!G.promisedAway(a, c, 'copper_ore'), 'only: still promised'); fresh(); }
   tr = on([{ k: 'dig', by: 'a', item: 'stone' }]); ok(q.dig && q.dig.by === b.id && q.dig.item === 'stone', 'dig: no right to dig'); broken(tr, 'a', 'dig'); ok(!q.dig, 'dig: they still dig'); fresh();
   tr = on([{ k: 'market', by: null }]); ok(G.nearer(a, b) < 0.8 && q.pacts.some(p => p.id === 'trade'), 'market: trade is no faster'); broken(tr, 'b', 'market'); fresh();
-  x = Object.keys(a.known).find(k => { const it = G.INV[k]; if (!it || it.war || it.kind === 'food' || it.era < 2) return false; const e = b.known[k]; if (!e) return true; delete b.known[k]; const r = !Object.keys(b.known).some(z => G.INV[z] && (G.INV[z].needs || []).indexOf(k) >= 0) && !G._knowing.lacks(k); if (!r) b.known[k] = e; return r; }); if (x) { tr = on([{ k: 'teach', by: 'a', item: x }], 8); pass(5, () => b.known[x] && !S.abroad.length); ok(!!b.known[x], 'teach: nobody came home knowing ' + x); ok(said(/bed in|come to .* for a year/), 'teach: nobody told of it'); ok(!S.abroad.some(z => z.k === 'pupil'), 'teach: the pupil never came home'); } fresh();
+  x = Object.keys(a.known).find(k => { const it = G.INV[k]; if (!it || it.war || it.kind === 'food' || it.era < 2) return false; const e = b.known[k]; if (!e) return true; delete b.known[k]; const r = !Object.keys(b.known).some(z => G.INV[z] && (G.INV[z].needs || []).indexOf(k) >= 0) && !G._knowing.lacks(k); if (!r) b.known[k] = e; return r; }); if (x) { tr = on([{ k: 'teach', by: 'a', item: x }], 8); let went = 0; pass(5, () => { if (S.abroad.some(z => z.k === 'pupil')) went = 1; return b.known[x] && !S.abroad.length; }); ok(!!b.known[x], 'teach: nobody came home knowing ' + x); ok(!went || said(/bed in|come to .* for a year/), 'teach: nobody told of it'); /* now and then traders bring it over before the pupil has packed */ ok(!S.abroad.some(z => z.k === 'pupil'), 'teach: the pupil never came home'); } fresh();
   tr = on([{ k: 'guests', by: null }], 9); pass(3, () => S.posts.length); ok(S.posts.length > 0, 'guests: nobody came'); if (S.posts[0]) { const z = S.posts[0], p = G.byId(S.people, z.p); ok(p.guest === z.id && p.post === z.id && p.town === z.at && G.trip(z.id).home === z.from && G.homeTown(p).id === z.from, 'guests: the ambassador is nowhere'); } fresh();
   if (c) {
     tr = on([{ k: 'stand', by: null }]); ok(G.standsBy(a, b, c, 'help', false) > 0.2 && q.pacts.some(p => p.id === 'help'), 'stand: they do not come sooner'); broken(tr, 'b', 'stand'); fresh();
@@ -75,11 +76,11 @@ part('war', () => {                                                            /
 
 part('word', () => {                                                           // a last word that is taken seriously, one that is not, and one that was never meant
   const S = load(o.world), n = {}; G.on('press', e => { n[e.what] = (n[e.what] || 0) + 1; }); let wars = 0, over = 0;
-  for (let i = 0; i < 46; i++) {
+  let i = 0; for (; i < 46 || (!n.offers && i < 140); i++) {          /* the rarest of the four comes about once in twenty times */
     const [a, b, q] = pair(S); S.noWar = false; S.warEnd = undefined; K.quarrel(q, i % 3 ? 'border' : 'broken', { a: a.name, b: b.name, x: 'the ridge', by: a.id, of: b.id }, 0.6); if (!q.line) D.newLine(q); D.press(q, a, b, 'embargo'); ok(q.closed, 'nothing sold, and the gate is open'); D.press(q, a, b, 'word'); q.press.wants = { k: i % 2 ? 'pay' : 'sorry', item: 'grain', n: 8 }; q.press.meant = i % 3 !== 0; D.spoken(q, null); ok(q.press.until > G.cal() / DAY, 'a last word without a day');
     pass(2.4, () => !q.press || q.war); if (q.war) { wars++; K.war.peace(q, 'hush', null); } else if (!q.press) over++; else fail('the day has passed, and nothing has happened: ' + JSON.stringify(q.press)); ok(q.war || !q.row || !q.press, 'pressure without a quarrel'); S.trips.length = 0; S.people.forEach(p => { p.at = p.leaving = null; if (p.guest && !G.trip(p.guest)) p.guest = null; });
   }
-  ok(wars > 1, 'nobody ever means it'); ok(n.yields > 1, 'nobody ever gives in'); ok(n.bluff > 1, 'nobody is ever found out'); ok(n.offers > 0, 'nobody offers something else'); done.push(`  46 last words: ${wars} wars, ${n.yields || 0} gave in, ${n.offers || 0} offered something else, ${n.bluff || 0} were not meant`);
+  ok(wars > 1, 'nobody ever means it'); ok(n.yields > 1, 'nobody ever gives in'); ok(n.bluff > 1, 'nobody is ever found out'); ok(n.offers > 0, 'nobody offers something else'); done.push(`  ${i} last words: ${wars} wars, ${n.yields || 0} gave in, ${n.offers || 0} offered something else, ${n.bluff || 0} were not meant`);
 });
 
 part('post', () => {                                                           // from the first day to the way home, and when war comes

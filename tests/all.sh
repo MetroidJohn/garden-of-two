@@ -11,12 +11,17 @@ lands|node tests/lands-test.js
 settle|node tests/settle-test.js part=reasons,walk,fail
 settle2|node tests/settle-test.js part=again,names,limits,save
 settle3|node tests/settle-test.js part=words,many,old
+names|node tests/names-test.js
 diplomacy|node tests/diplomacy-test.js part=terms,talks,war,word,post
 diplomacy2|node tests/diplomacy-test.js part=border,house
 diplomacy3|node tests/diplomacy-test.js part=later,old
 diplomacy4|node tests/diplomacy-test.js part=save,peaceful,whisper,words
 speeds|node tests/speeds-page.js secs=14
 lands-old|node tests/lands-test.js from=$W/y91a.txt
+cores|node tests/cores-test.js part=same
+cores2|node tests/cores-test.js part=text,events,twice,broken,save
+cores-page|node tests/cores-page.js secs=6
+long-day|node tests/longday-test.js
 attack|node tests/attack-test.js saves=1
 attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
 attack-page|node tests/attack-page.js $E/attack only=watch speed=3

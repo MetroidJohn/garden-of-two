@@ -1957,7 +1957,7 @@
       const n = X.choice(), s = X.state(), most = X.most(); words.forEach((q, i) => { const on = q[0] === n; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); });
       put(say, s.trouble ? 'One of the helpers stopped working, so everybody lives on one core until you open the game again. Nothing was lost.'
         : s.refused ? 'Helpers cannot be started here, so everybody lives on one core.'
-          : 'From 10x on, other cores live some of the towns, so that a full world keeps up with the clock. This computer has ' + (X.has() === 1 ? 'one' : X.has()) + '. ' + (s.busy ? 'Right now ' + count(s.helpers + 1) + ' are at work.' : most > 1 ? 'This world would use ' + count(most) + '.' : G.S && (G.S.towns.length < 3 || G.S.people.length < 60) ? 'This world is still small enough for one.' : 'This world uses one.'));
+          : 'From 10x on, other cores live some of the towns, so that a full world keeps up with the clock. This computer has ' + (X.has() === 1 ? 'one' : X.has()) + '. ' + (s.busy ? 'Right now ' + count(s.helpers + 1) + ' are at work.' : most > 1 ? 'One is enough for now. When it gets too much for one, ' + count(most) + ' share this world.' : G.S && (G.S.towns.length < 3 || G.S.people.length < 60) ? 'This world is still small enough for one.' : 'This world uses one.'));
     };
     words.forEach(q => row.append(button('plain', () => { X.choose(q[0]); tell(); }, q[1]))); tell(); const p = part('Cores', row, say), t = setInterval(() => { if (p.isConnected) tell(); else clearInterval(t); }, 1000); return p;
   }
