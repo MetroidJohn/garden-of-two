@@ -260,7 +260,7 @@
   var shelf = { t: null, day: -1, forms: {}, wear: {}, goods: [], n: -1 };              // what there is to be had in a town, looked at once a day
   function look(t) {
     var id, it, s, day = G.date().days; if (shelf.t === t && shelf.day === day && shelf.S === G.S) return shelf; shelf = { S: G.S, t: t, day: day, forms: {}, wear: {}, goods: [] };
-    for (id in G.S.known) { it = G.item(id); if (!it) continue; if (it.form) (shelf.forms[it.form] = shelf.forms[it.form] || []).push(id); if (it.kind === 'wear') { s = it.slot || 'body'; (shelf.wear[s] = shelf.wear[s] || []).push(id); } else if (it.kind === 'goods' && !it.war && !/coins|vaccine|penicillin|herb_remedy|medicine_chest|soap|calendar|seal|scales/.test(id)) shelf.goods.push(id); }
+    for (id in G.S.known) { it = G.item(id); if (!it) continue; if (it.form) (shelf.forms[it.form] = shelf.forms[it.form] || []).push(id); if (it.kind === 'wear') { s = it.slot || 'body'; (shelf.wear[s] = shelf.wear[s] || []).push(id); } else if (it.kind === 'goods' && !it.war && !it.wheels && !/coins|vaccine|penicillin|herb_remedy|medicine_chest|soap|calendar|seal|scales/.test(id)) shelf.goods.push(id); }
     return shelf;
   }
   var TOOLS = { hunter: ['bow', 'stone_spear', 'wooden_spear'], fisher: ['net', 'fish_hook'], farmer: ['sickle', 'hoe', 'plow'], cook: ['pot', 'bronze_knife'], baker: ['quern', 'pot'], weaver: ['spindle'], tailor: ['bone_needle', 'sewing_machine'], scribe: ['writing', 'ink', 'book'], singer: ['lyre', 'drum', 'bone_flute'], builder: ['saw', 'copper_axe', 'stone_axe'], mason: ['lever', 'stone_pick'], miner: ['stone_pick'], toolmaker: ['bronze_knife', 'rock_knife'], potter: ['basket'], forager: ['basket'], healer: ['storage_jar', 'pot'], trader: ['basket', 'compass'], shipwright: ['saw', 'stone_axe'], tanner: ['rock_knife'], teacher: ['tally_stick', 'book'], herder: ['cord', 'bell'], sculptor: ['bronze_knife', 'rock_knife'], smith: ['bellows'], engineer: ['book', 'compass'] };
@@ -323,7 +323,7 @@
   }
   /* What somebody could bring: something of their own trade, or what they can find. */
   function brings(p, v) {
-    var l = [], k = p.job && p.job.level > 0 ? p.job.k : null, id, it, rich = has('grain') > 40; if (k) for (id in G.S.known) { if (jobFor(id) !== k) continue; it = G.item(id); if ((it.kind === 'goods' || it.kind === 'tool' || it.kind === 'food') && !it.war && !it.w && (!G.canMake || G.canMake(p, id)) && ready(id) === true && Math.abs(worth({ k: 'thing', item: id }) - v) < 1.8) l.push(id); }
+    var l = [], k = p.job && p.job.level > 0 ? p.job.k : null, id, it, rich = has('grain') > 40; if (k) for (id in G.S.known) { if (jobFor(id) !== k) continue; it = G.item(id); if ((it.kind === 'goods' || it.kind === 'tool' || it.kind === 'food') && !it.war && !it.w && !it.wheels && (!G.canMake || G.canMake(p, id)) && ready(id) === true && Math.abs(worth({ k: 'thing', item: id }) - v) < 1.8) l.push(id); }
     if (l.length && G.chance(0.6)) return G.pick(l); l = ['berry', 'nut', 'egg', 'fish', 'honey', 'mushroom', 'fruit', 'root'].filter(function (id) { return G.gettable(id) && (id !== 'fish' || G.toolFor('fish').id); }).concat(rich ? ['bread', 'pie', 'flatbread'].filter(function (id) { return known(id) && ready(id) === true; }) : []); return l.length ? G.pick(l) : null;
   }
   function short(w) { var l = G.lackOf ? G.lackOf(G.hereTown()) : NONE, it = w.item && G.item(w.item), top = 0; if (it && l.length) Object.keys(it.uses).forEach(function (k) { G.either(k).forEach(function (id) { l.forEach(function (q) { if (q.item === id && q.n > top) top = q.n; }); }); }); return top; }
@@ -639,7 +639,7 @@
   }
   G.on('voyage', function (e) {
     var trip = e && e.ship, c = trip && trip.call, q, t, home, o, ids, l; if (trip && e.what === 'home' && trip.why === 'trade' && !c) { (trip.crew || NONE).forEach(function (id) { var p = person(id); if (p) train(p, town(trip.home), 'trader', 4 / Math.max(0.05, Math.sqrt(G.share()))); }); return; } if (!c || e.what !== 'home') return;
-    q = person(c.who); t = town(trip.to); home = town(trip.home); if (!q || !t || !home || !c.on) return; o = { a: q.name, t: low(home), o: low(t), b: c.pupil ? name(c.pupil) : 'somebody' }; ids = Object.keys(t.stock || {}).filter(function (id) { var it = G.item(id); return it && it.kind === 'goods' && !(home.known || {})[id] && !(home.stock || {})[id]; });
+    q = person(c.who); t = town(trip.to); home = town(trip.home); if (!q || !t || !home || !c.on) return; o = { a: q.name, t: low(home), o: low(t), b: c.pupil ? name(c.pupil) : 'somebody' }; ids = Object.keys(t.stock || {}).filter(function (id) { var it = G.item(id); return it && it.kind === 'goods' && !it.wheels && !(home.known || {})[id] && !(home.stock || {})[id]; });
     if (ids.length) { l = G.pick(ids); inTown(home, function () { mine(q, l); }); o.w = thing(l); } G.log('deal', say(q, ids.length ? 'homeWith' : 'home', o), { who: [q.id].concat(c.pupil ? [c.pupil] : []), what: l || null }); famous(q, 8);
   });
 
