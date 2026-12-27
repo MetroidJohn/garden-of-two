@@ -437,7 +437,11 @@
   }
 
   /* ---- the moment. js/70-view.js shows the pictures of a person by this clock: a foot comes down every 270 milliseconds, a tool lands 340 after it was lifted, a bite every 600, two feet after every jump ---- */
-  function moment(p, pose, t, r) { return pose === 'walk' || pose === 'carry' ? (G.rides && G.rides(p) ? Math.floor(t / 450) : r && r.leg !== undefined && !(G.game && G.game.speed > 3) ? Math.floor(r.leg / 2) : Math.floor(t / 270)) : pose === 'work' ? Math.floor((t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600); }
+  /* In time with the picture (js/70-view.js: beat, r.leg) as long as an ear can follow. */
+  function moment(p, pose, t, r) {
+    var K = r && !(G.game && G.game.speed > 3) && G.view && G.view.kit, beat = K && K.beat;
+    return pose === 'walk' || pose === 'carry' ? (G.rides && G.rides(p) ? Math.floor(t / 450) : r && r.leg !== undefined && !(G.game && G.game.speed > 3) ? Math.floor(r.leg / 2) : Math.floor(t / 270)) : pose === 'work' ? Math.floor(beat ? beat(560, 54) + r.off / 560 - 0.607 : (t - 340) / 560) : pose === 'dance' ? Math.floor(t / 380) : pose === 'eat' ? Math.floor((t - 300) / 600) : Math.floor((t + p.id * 977) / 2600);
+  }
   var AT_ONCE = { walk: 1, carry: 1, work: 1, dance: 1, eat: 1 };
   /* Talk without words: a syllable every time the mouth opens. A question goes up at the end, a quarrel gets louder, a secret is whispered. */
   function mouthOpen(id, w) { return G.hash(w, id, 4) >= 0.5; }

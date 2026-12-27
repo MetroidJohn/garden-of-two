@@ -151,10 +151,10 @@
   }
   /* The slow part of it, 0..1: a wet week, a dry month; and when time flies, a dry year. */
   function spell(x, y, tick) { var r = P.W / TAU / 3000, b = P.lon(x); return P.soft(Math.cos(b) * r + 20, Math.sin(b) * r + 20, y / 3000 + tick / C.DAY / 5 + 80, ((G.S ? G.S.seed : 1) & 0xffff) * 31 + 702); }
-  /* What share of all weather is better than this, 0..1. Learned once from a few hundred places and days, so that a climate can simply say how often it wants rain. */
-  var ranks = null;
+  /* What share of all weather is better than this, 0..1. Learned from a few hundred places and days of this very world, so that a climate can simply say how often it wants rain. */
+  var ranks = null, ranksOf = -1;
   function rank(p) {
-    var i, a, b, m; if (!ranks) { ranks = []; for (i = 0; i < 1600; i++) ranks.push(press(G.hash(i, 1, 5) * P.W, P.TOP + (0.1 + 0.8 * G.hash(i, 2, 5)) * P.H, G.hash(i, 3, 5) * 400000)); ranks.sort(function (q, r) { return q - r; }); }
+    var i, a, b, m; if (!ranks || ranksOf !== G.S.seed) { ranks = []; ranksOf = G.S.seed; for (i = 0; i < 1600; i++) ranks.push(press(G.hash(i, 1, 5) * P.W, P.TOP + (0.1 + 0.8 * G.hash(i, 2, 5)) * P.H, G.hash(i, 3, 5) * 400000)); ranks.sort(function (q, r) { return q - r; }); }
     for (a = 0, b = ranks.length; a < b; ) { m = (a + b) >> 1; if (ranks[m] < p) a = m + 1; else b = m; }
     return a / ranks.length;
   }
