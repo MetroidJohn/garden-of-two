@@ -11,6 +11,10 @@
   function has() { return navigator.hardwareConcurrency || 1; }
   /* Four tenths of the cores there are, at most five and the page: a computer has other things to do as well. */
   function most() { var n = has(); return want ? Math.min(want - 1, Math.max(0, n - 1)) : n < 4 ? 0 : Math.min(5, Math.max(1, Math.floor(n * 0.4))); }
+  /* A computer that can share the work out carries a fuller planet. */
+  var FEW = [G.MOST_TOWNS, G.CROWD];
+  function room() { var much = typeof Worker === 'function' && /^http/.test(location.protocol) && !refused && !trouble && has() >= 8 && want !== 1; G.MOST_TOWNS = much ? 40 : FEW[0]; G.CROWD = much ? 640 : FEW[1]; }
+  room();
   function helpers() { var S = G.S; return !S || refused || trouble || typeof Worker !== 'function' || S.towns.length < 3 || S.people.length < 60 ? 0 : Math.min(most(), S.towns.length - 1); }
   function fast() { var g = G.game; return !!g && g.state === 'playing' && (g.speed >= 10 || !!g.trip); }
 
@@ -44,7 +48,7 @@
     /* One tick more, if there may be one now; false if the page has to wait for the others or has to put the world together, until the next picture. */
     tick: function (until) {
       var st, t; if (!crew) { G.tick(); return true; } st = crew.step(until, now); if (st === 'live') { t = now(); G.tick(); crew.lived(now() - t); return true; } if (st === 'alone') { if (!fast()) return false; G.tick(); return true; }
-      if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Garden of Two goes on with one core: ' + trouble); } end(); G.emit('cores'); } return false;
+      if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Garden of Two goes on with one core: ' + trouble); } end(); room(); G.emit('cores'); } return false;
     },
     whole: function () { return !crew || crew.whole; },
     /* As soon as the world is whole: at once, if it is. */
@@ -55,7 +59,7 @@
     hidden: function () { return !!crew && crew.back; },
     /* For the menu. */
     has: has, most: function () { return helpers() + 1; }, choice: function () { return want; },
-    choose: function (n) { want = n; try { if (n) localStorage.setItem(KEY, n); else localStorage.removeItem(KEY); } catch (e) { /* no storage: fine */ } if (crew) { crew.more = true; } G.emit('cores'); },
+    choose: function (n) { want = n; try { if (n) localStorage.setItem(KEY, n); else localStorage.removeItem(KEY); } catch (e) { /* no storage: fine */ } if (crew) { crew.more = true; } room(); G.emit('cores'); },
     state: function () { return { helpers: crew ? workers.length : 0, busy: !!crew && crew.round > 0 && !crew.rest, trouble: trouble, refused: refused, crew: crew }; }
   };
   G.on('focus', function () { if (crew && !crew.whole && crew.share && !crew.share[0][G.focus]) rushed = true; });

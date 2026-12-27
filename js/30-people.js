@@ -22,8 +22,8 @@
   var CLOSE = 1 / 16;                      // relatives from here on never pair up: half cousins, or a cousin's child
   var LAST_CHILD = 43 - 0.75;              // a baby is born by 43, so it has to be on its way nine months earlier
   /* What a computer can carry, not what the planet could: this many towns and people at the most. Long before that births thin and fewer people leave to found something (js/49-yonder.js), so a world does
-     not run into a wall, it fills up slowly. They are only read while the game runs, so whoever measures may set them to something else. */
-  G.MOST_TOWNS = 14; G.CROWD = 260;
+     not run into a wall, it fills up slowly. They are only read while the game runs, so whoever measures may set them to something else, and a computer with many cores gets a fuller planet: js/97-crew.js. */
+  G.MOST_TOWNS = 26; G.CROWD = 420;
   /* How fast the village grows. tests/people-life.js shows what these lead to over hundreds of years. */
   var PACE = {
     first: 0.3, child: 0.07,               // the chance per day that a couple who wish for a child will have one when everything is right: the very first child in the garden, and any other
