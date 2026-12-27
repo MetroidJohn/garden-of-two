@@ -879,7 +879,7 @@
      them a pose without touching the person. */
   var roving = new Map();
   function moveTravelers(dt) {
-    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110 * G.clamp(clock.n, 1, 5)), crew, kids, key, x0, y0;
+    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, post, k = 1 - Math.exp(-dt / 110 * G.clamp(clock.n, 1, 5)), crew, kids, key, x0, y0;
     rovers.length = fires.length = 0;
     for (i = 0; i < list.length; i++) {
       t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to && !t.tail) || (t.inn && !t.tail)) continue;          // tail: those who have not stepped over the edge yet
@@ -897,15 +897,17 @@
         r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); if ((t.st === 'out' ? t.home : t.to) === G.focus && Math.abs(p.x * T - x) < 90 && Math.abs(p.y * T - y) < 90) { r.x = p.x * T; r.y = p.y * T; } }          // whoever has just walked out of the town goes on from there
         r.p.pose = t.camp ? 'sleep' : t.st === 'stay' && !t.tail || t.wait ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' && !t.tail || t.wait ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : t.load && t.load[p.id] && !t.camp ? t.load[p.id] : null; r.p.in = null;
         if (t.why === 'dig' && t.st === 'stay' && !t.camp) { r.p.pose = 'work'; r.p.tool = G.digIcon ? G.digIcon(t) : 'stone_pick'; r.p.dir = t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; }
+        post = t.battle && V.fieldPose ? V.fieldPose(t, j, p) : null; if (post) { r.p.pose = post.pose; r.p.dir = post.dir; if (post.idle) r.p.tool = null; }          // they stand across from somebody: js/77-meeting-view.js
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        x0 = r.x; y0 = r.y; r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0);
+        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
       if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
       if (t.camp) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
     }
     if (roving.size > 80) roving.clear();
+    if (V.field) V.field(dt, amongWhom, roving);
     rovers.sort(function (a, b) { return a.foot - b.foot; });
   }
   /* In the village's own land they stand among the villagers; elsewhere among the trees of that land. */
@@ -1830,7 +1832,7 @@
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
     cx.imageSmoothingEnabled = false;
     if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;
-    if (G.S.trips && G.S.trips.length) { moveTravelers(dt); sortMovers(); } else rovers.length = fires.length = 0;
+    if ((G.S.trips && G.S.trips.length) || (G.S.battles && G.S.battles.length)) { moveTravelers(dt); sortMovers(); } else rovers.length = fires.length = 0;
     if (!atHome() && (coming >= 0 || sky.season !== shown)) { coming = -1; shown = sky.season; }          // far from any town it is the season of that place, at once: nothing here has to fade
     if (around.length) { drawWildGround(dt); drawWildThings(false); }
     if (atHome()) drawLand(dt);

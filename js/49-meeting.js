@@ -649,8 +649,8 @@
   G.battlesNow = function () { var S = G.S; return all().filter(function (b) { return b.st !== 'over' || (S.tick - b.over < DAY * 9 && G.cal() - G.cal(b.over) < DAY * 60); }); };
   G.battleLine = function (b) { return b.st === 'over' ? (b.way === 'home' && (b.won === 'd' || b.how === 'turned') ? W.how.returned : W.how[b.how] || '') : W.how[b.st]; };
   G.battlePlace = function (b) { return W.place[b.place.k]; };
-  /* Those who go out to meet somebody: where, and whether they are there. For js/72-far.js. */
-  G.meetWords = function (t) { var w = t.word, b = battle(t.battle), p; if (b) { p = where(b.place.k); return b.st === 'blows' ? ', fighting ' + p.at : ', ' + p.at; } if (!w) return null; if (w.hurt) return ', on the way home, hurt'; if (w.k !== 'meet') return null; p = where(t.spot ? t.spot.k : 'field'); return t.st === 'back' ? ', on the way home' : t.st === 'stay' ? ', waiting ' + p.at : t.chase || w.home ? ', going after them' : ', going out to meet them'; };
+  /* Those who go out to meet somebody: where, and whether they are there. Where they have met, the sign between them says it. For js/72-far.js. */
+  G.meetWords = function (t) { var w = t.word, b = battle(t.battle), p; if (b) return ''; if (!w) return null; if (w.hurt) return ', on the way home, hurt'; if (w.k !== 'meet') return null; p = where(t.spot ? t.spot.k : 'field'); return t.st === 'back' ? ', on the way home' : t.st === 'stay' ? ', waiting ' + p.at : t.chase || w.home ? ', going after them' : ', going out to meet them'; };
   var doing = G.tripDoing; G.tripDoing = function (t) {
     var w = t.word, b = battle(t.battle), h = town(t.home), foe = town(t.foe) || (w && w.foe ? town(w.foe) : null), o, k = null; if (!w || !h || t.inn || t.tail) return doing(t);
     o = Object.assign(where(b ? b.place.k : t.spot ? t.spot.k : 'field'), { foe: foe ? 'the people of ' + low(foe) : 'the others', home: low(h) });

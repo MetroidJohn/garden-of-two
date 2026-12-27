@@ -451,7 +451,8 @@
   function othersPage(t) {
     const S0 = K.towns, lands = el('ul', 'folk-rows'), feel = el('ul', 'deeds'), friends = el('p', 'dim'), league = el('p', 'league'), belong = part('Where they belong', lands, feel, league, friends);
     const fight = el('p', 'war-now'), tired = el('ul', 'votes tired'), fights = el('p', ''), past = el('ul', 'laws'), under = el('p', 'league'), look = button('key', () => K.lookAt(frayIn(t)), icon('ui_war', 1), 'Go to the fight'), warPart = part('War and peace', under, fight, fights, tired, look, past);
-    const ties = el('ul', 'ties'), tiesPart = part('Neighbors', ties), diplo = UI.diploPart ? UI.diploPart(t) : null, alone = el('p', 'dim', 'They know of nobody else. There is only the horizon.');
+    const ties = el('ul', 'ties'), tiesPart = part('Neighbors', ties), diplo = UI.diploPart ? UI.diploPart(t) : null, field = UI.fieldPart ? UI.fieldPart(t) : null, alone = el('p', 'dim', 'They know of nobody else. There is only the horizon.');
+    if (field) past.before(field.node);          // whom they have met on the way: js/92-meeting-ui.js
     const goal = el('p', 'dim'); fight.after(goal);                                        // what a war is about: js/49-scarce.js
     const tell = every(900, () => {
       const S = G.S, r = realmOf(t), l = [], help = (G.allies ? ask(() => G.allies(t), []) : []).map(q => (typeof q === 'object' ? q : town(q))).filter(q => q && q !== t);
@@ -472,7 +473,7 @@
     /* At war with whom, how it stands, how tired both sides are; and the wars that are over. */
     function tellWar() {
       const S = G.S, tie = G.warOf ? ask(() => G.warOf(t)) : null, w = tie && tie.war, foe = tie && town(tie.a === t.id ? tie.b : tie.a), old = (S.wars || []).filter(q => q.a === t.id || q.b === t.id).reverse().slice(0, 12), mine = S0().filter(q => q.under && q.under.to === t.id), above = t.under && town(t.under.to);
-      show(warPart, !!(w || old.length || mine.length || above)); show(fight, !!w); show(fights, !!w); show(tired, !!w); show(past, old.length > 0); show(under, !!(above || mine.length)); show(look, !!w && !!frayIn(t));
+      if (field) field.tell(); show(warPart, !!(w || old.length || mine.length || above || (field && !field.node.hidden))); show(fight, !!w); show(fights, !!w); show(tired, !!w); show(past, old.length > 0); show(under, !!(above || mine.length)); show(look, !!w && !!frayIn(t));
       put(under, above ? G.cap(inText(above.name)) + ' decides for this town since ' + when(t.under.since) + ', and gets a cart of food every autumn.' : mine.length ? 'Decides for ' + G.list(mine.map(q => inText(q.name))) + ' as well.' : '');
       const about = w && G.aboutStuff ? ask(() => G.aboutStuff(tie), '') : ''; put(goal, about); show(goal, !!about);
       if (w && foe) {

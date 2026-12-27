@@ -15,7 +15,8 @@
   }
   function bandOf(t, o, defends) {
     var key = t.id + '|' + (o ? o.id : 0) + (defends ? 'd' : 'a'), h = inks[key], c, foe; if (h && K.clock.now - h.at < 4000) return h.ink;
-    c = cloth(t, o); c = c.filter(bright).concat(c.filter(function (x) { return !bright(x); }), ['w', 'k']);          // the strongest color of the flag: gray on a gray sleeve tells nobody anything if (defends && o) { foe = cloth(o, t)[0]; c = c.filter(function (x) { return gap(x, foe) > 70; }).concat(c); }
+    c = cloth(t, o); c = c.filter(bright).concat(c.filter(function (x) { return !bright(x); }), ['w', 'k']);          // the strongest color of the flag: gray on a gray sleeve tells nobody anything
+    if (defends && o) { foe = cloth(o, t)[0]; c = c.filter(function (x) { return gap(x, foe) > 70; }).concat(c); }
     h = inks[key] = { at: K.clock.now, ink: shades(c[0]) }; return h.ink;
   }
   /* Whose side somebody is on. Looked up once in a while: nobody changes sides that quickly. */
@@ -23,7 +24,7 @@
     var h = mine.get(p.id), t, f, l, i, home; if (h && h.S === G.S && K.clock.now - h.at < 1200) return h.ink;
     t = G.trip(p.at || p.leaving || p.guest); home = G.homeTown ? G.homeTown(p) : G.town(p.town); l = G.S.trips || [];
     if (!t) for (i = 0; i < l.length; i++) if (l[i].inn && l[i].crew.indexOf(p.id) >= 0) t = l[i];
-    f = !t && G.fightIn && G.fightIn(home); h = { S: G.S, at: K.clock.now, ink: t ? bandOf(home, G.town(t.word && t.word.k === 'guard' ? home.id : t.to || home.id), t.word && t.word.k === 'guard') : f ? bandOf(home, G.town(f.home), true) : bandOf(home, null, false) };
+    f = !t && G.fightIn && G.fightIn(home); h = { S: G.S, at: K.clock.now, ink: t ? bandOf(home, G.town(t.word && t.word.k === 'guard' ? home.id : t.to || t.foe || home.id), t.word && /^(guard|meet)$/.test(t.word.k)) : f ? bandOf(home, G.town(f.home), true) : bandOf(home, null, false) };
     if (mine.size > 90) mine.clear(); mine.set(p.id, h); return h.ink;
   }
   function row(x, y, w, c) { K.ctx().fillStyle = G.PAL[c]; K.dot(x, y, w, 1); }

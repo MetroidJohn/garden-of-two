@@ -39,6 +39,7 @@
   /* A band that has come to fight shouts, and a new leader who was voted for gets a hand. */
   function also(k, f) { var old = NEWS[k]; NEWS[k] = function (e) { if (old) old(e); f(e); }; }
   also('war:fight', function (e) { if (e.trip && e.trip.to === G.focus && G.sound.ready('battle')) G.sound.tell('battle', { g: 0.9 }); });
+  ['field:blows', 'field:round'].forEach(function (k) { var old = NEWS[k]; NEWS[k] = function (e) { var b = e.battle, near = b && G.view && G.view.where && !(G.far && G.far.on) && G.P.dist(G.view.where().x, G.view.where().y, b.x, b.y) < 30; if (near && G.sound.ready('battle')) G.sound.tell('battle', { g: 0.9 }); else if (old) old(e); }; });          // out on the road, if one stands beside it
   var rule = NEWS.rule; NEWS.rule = function (e) { if (e.how === 'vote' && e.town && (e.town.id || e.town) === G.focus && Math.random() < 0.5 && G.sound.ready('applause')) G.sound.tell('applause'); else if (rule) rule(e); };
   /* So that nobody has to wait for the first horn: what is loud and rare is sent for early. */
   G.sound.early = ['cowhorn', 'trumpets', 'horses_off', 'horses_in', 'alarmbell', 'peace', 'battle', 'quake'];

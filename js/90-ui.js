@@ -712,13 +712,13 @@
     opt = opt || {}; if (G.game && G.game.trip) return;                                     // on the way to another year nobody could read them: the report at the end does
     if (notes.wait.length > 5) notes.wait.shift();                                         // the story keeps them all; nobody can read ten at once
     const kind = opt.kind || (/^ui_(scroll|idea|question)$/.test(opt.pic) ? opt.pic : ''), now = performance.now(); if (kind && now - (notes.last[kind] || -1e9) < 7000) return; notes.last[kind] = now;
-    notes.wait.push({ text, who: opt.who, pic: opt.pic, art: opt.art, gold: opt.gold, ms: opt.ms, act: opt.act });
+    notes.wait.push({ text, who: opt.who, pic: opt.pic, art: opt.art, gold: opt.gold, ms: opt.ms, act: opt.act, go: opt.go });
     showNotes();
   }
   function showNotes() {
     while (notes.up < 3 && notes.wait.length) {
       const q = notes.wait.shift(), fast = G.game && G.game.speed >= 10, p = q.who ? G.person(q.who) : null;
-      const n = el(q.act || p ? 'button' : 'div', 'note plate' + (q.gold ? ' gold' : ''), q.art ? pic(q.art, 2) : p ? face(p, 2) : q.pic ? icon(q.pic, 2) : null, el('span', 'text', q.text));
+      const n = el(q.act || p ? 'button' : 'div', 'note plate' + (q.gold ? ' gold' : ''), q.art ? pic(q.art, 2) : p ? face(p, 2) : q.pic ? icon(q.pic, 2) : null, el('span', 'text', q.text), q.go ? el('span', 'note-go', q.go) : null);          // go: what a click on it does, for places one can go to
       if (q.act || p) { n.type = 'button'; n.addEventListener('click', q.act || (() => openPerson(p.id, { goTo: true }))); }
       notes.up++;
       notes.node.append(n);

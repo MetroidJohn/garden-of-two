@@ -1,10 +1,10 @@
 /* A band that is met on the way: js/49-meeting.js. Every part is one war between two towns of a grown world, watched step by step from the morning on which the weapons are taken down.
-   node tests/meeting-test.js [part=beaten,through,talked,parley,missed,friends,land,home,off,saved,rush,years,news,whisper,words] [steps=1] [world=path/y91a.txt] [from="The Garden"] [to=Farlight] [rng=0] [show=1]
+   node tests/meeting-test.js [part=beaten,through,talked,parley,missed,friends,land,home,off,saved,rush,years,news,whisper,words] [steps=1] [world=path/y91a.txt] [from="The Garden"] [to=Farlight] [rng=0] [show=1] [keep=path/prefix: writes the world at each turn of it, for tests/meeting-page.js]
    What must happen in a part is made to happen (the news is early, one side is weak); everything else is left to the world. All the time nobody may be lost, doubled or left outside, belong to a town they do not come
    from, or have a weapon that did not come from somewhere; and no sentence may have a hole in it. */
 'use strict';
 const path = require('path'), fs = require('fs'), assert = require('assert'), J = path.join(__dirname, '../js'), o = { world: path.join(__dirname, 'worlds/y91a.txt'), from: 'The Garden', to: 'Farlight', friend: 'Longshore', rng: 0, steps: 1, show: 0, part: '' };
-process.argv.slice(2).forEach(a => { const i = a.indexOf('='), k = a.slice(0, i), v = a.slice(i + 1); o[k] = /^(world|from|to|part|friend)$/.test(k) ? v : +v; });
+process.argv.slice(2).forEach(a => { const i = a.indexOf('='), k = a.slice(0, i), v = a.slice(i + 1); o[k] = /^(world|from|to|part|friend|keep)$/.test(k) ? v : +v; });
 for (const f of fs.readdirSync(J).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(J, f));
 G.C.STEPS = o.steps;
 const DAY = G.C.DAY, F = G._field, K = G.politics, open = f => { const raw = fs.readFileSync(f, 'utf8'), q = JSON.parse(raw); return typeof q === 'string' ? q : raw; }, text = open(o.world), wrong = new Map(), fail = (k, s) => { if (!wrong.has(k)) wrong.set(k, []); wrong.get(k).push(s); };
@@ -22,7 +22,9 @@ function weapons() {
 }
 const differ = (a, b) => ARMS.filter(k => (a[k] || 0) !== (b[k] || 0)).map(k => `${k} ${a[k] || 0} > ${b[k] || 0}`), making = () => G.S.people.some(p => p.act && p.act.type === 'make'), worn = () => JSON.stringify([G.S.worn || {}, G.S.people.map(p => p.own || 0)]);
 let last = null;
+let mark = null; const marked = {}; G.on('field', e => { if (o.keep && !marked[part + e.what]) mark = e.what; });
 function watch() {
+  if (mark) { marked[part + mark] = 1; fs.writeFileSync(`${o.keep}-${part}-${mark}.txt`, JSON.stringify(G.pack())); mark = null; }
   const S = G.S, now = { arms: weapons(), worn: worn(), making: making(), band: S.trips.some(t => t.why === 'war'), home: new Map(S.people.map(p => [p.id, G.homeTown(p).id])) }, d = last ? differ(last.arms, now.arms) : [];
   if (d.length && last.band && now.band && !last.making && !now.making && last.worn === now.worn) fail('weapons', `${part} ${here()}: ${d.join(', ')}`);
   if (last) now.home.forEach((h, id) => { const w = last.home.get(id); if (w !== undefined && w !== h && !S.log.slice(-8).some(e => (e.who || []).indexOf(id) >= 0)) fail('home', `${part} ${here()}: ${G.person(id).name} belongs to ${G.town(h).name} all of a sudden`); });
