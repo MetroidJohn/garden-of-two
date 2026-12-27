@@ -497,7 +497,7 @@
     var t = trip(b.sides.a.trips[0]), sky = t && t.over, rough = sky === 'storm' || sky === 'blizzard' ? 0.7 : 1, e = edge(b, 'a') / edge(b, 'd'), hits = [], a, d, na, nd, ha, hd, ra, rd;
     if (sky === 'rain' || sky === 'storm') b.wet = 1; else delete b.wet; b.round++; b.next = G.S.tick + G.int(13, 19); if (!b.hp0) b.hp0 = [total(b, 'a'), total(b, 'd')];
     ['a', 'd'].forEach(function (s) { var foes = up(b, s === 'a' ? 'd' : 'a'); if (foes.length) up(b, s).forEach(function (p) {
-      var q = G.pick(foes), o = b.arms[q.id], k = power(b, p); if (G.chance(clamp((0.24 + k * 0.045 + p.trait.hardy * 0.1 + (p.skill.hunt || 0) * 0.0015 - (o.s ? 0.12 : 0)) * (s === 'a' ? e : 1 / e) * rough, 0.05, 0.8))) hits.push([q, 11 + G.rnd() * 13 + k * 3 - (o.h ? 5 : 0), s === 'a' ? 'd' : 'a']);
+      var q = G.pick(foes), o = b.arms[q.id], k = power(b, p); if (G.chance(clamp((0.24 + k * 0.045 + p.trait.hardy * 0.1 + (p.skill.hunt || 0) * 0.0015 - (o.s ? 0.12 : 0)) * (s === 'a' ? e : 1 / e) * rough, 0.05, 0.8))) hits.push([q, 15 + G.rnd() * 15 + k * 3.5 - (o.h ? 5 : 0), s === 'a' ? 'd' : 'a']);
     }); });
     hits.forEach(function (h) { var q = h[0]; if (!(b.hp[q.id] > 0)) return; b.hp[q.id] = Math.max(0, Math.round(b.hp[q.id] - h[1])); if (!b.hp[q.id]) fall(b, q, h[2]); }); emit('round', { battle: b, hits: hits.length });
     a = up(b, 'a'); d = up(b, 'd'); na = a.length / b.sides.a.n; nd = d.length / b.sides.d.n; ha = total(b, 'a') / b.hp0[0]; hd = total(b, 'd') / b.hp0[1];
