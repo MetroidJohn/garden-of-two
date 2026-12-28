@@ -604,23 +604,27 @@ owl: [rows(`.Z...4.
       .WtcbVcbVbba.
       WtcVcbcVcbbba
       Wt.Vcb.Vc.bba`) };
+  /* The tiers of one tree standing at x, y; lean(row) is the wind. */
+  function boughs(px, x, y, tiers, k, se, w, lean) {
+    tiers.forEach(([up, reach, drop], n) => {
+      const by = y - up - drop + 1, cx = x + lean(by), m = Math.max(3, Math.round(reach * 0.62) | 1), inner = n < tiers.length - 1 ? 0.5 : 0; px.dim = null;
+      if (n) for (let i = Math.ceil(-reach); i <= reach; i++) { const u = i / reach, hem = Math.round(by + drop * (1.02 - 0.4 * u * u)); px.shade(Math.round(cx) + i, hem - 1, 1, 3 + (hash(i, n, k) < 0.5 ? 1 : 0)); }
+      for (let q = 0; q < m; q++) { const i = q & 1 ? m - 1 - (q >> 1) : q >> 1, u = (i / (m - 1) * 2 - 1), j = (hash(i, n, k + 3) - 0.5), dx = u * reach * (0.94 + 0.12 * j), dy = drop * (1.08 - 0.42 * u * u) + j * 1.6, sun = u + j * 0.5 < -0.12 ? 0 : u + j * 0.4 < 0.55 ? 1 : 2, tx = cx + dx + (w && Math.abs(u) > 0.3 ? w * 0.25 : 0), sx = cx + dx * 0.12, sy = by + Math.abs(u) * 0.6; leaf(px, sx, sy, Math.atan2(by + dy - sy, tx - sx), Math.hypot(tx - sx, by + dy - sy) * 1.02, clamp(3 + reach * 0.22, 3.2, 5.6), PINE.sun[sun][se], inner || 0.2); }
+      leaf(px, cx - 0.5, by - 1, Math.PI / 2 + 0.16, drop * 0.96, 4, PINE.sun[1][se], inner);
+    });
+    const [up, , drop] = tiers[tiers.length - 1], ty = y - up - drop, tx = Math.round(x + lean(ty)), c = se === 3 ? 'www' : 'jih'; px.set(tx, ty - 2, c[0]).set(tx, ty - 1, c[1]).set(tx, ty, c[2]).set(tx - 1, ty, c[2]).contour();
+  }
   G.defNode('pine', plant(36, 62, (px, k, se, o, w) => {
     const x = 17, y = 59, lean = leaning(w, y, 54, 2.6);
     if (o.cut) { stump(px, x - 6, y - 9, PINE.stump, se, k); return; }
-    const roots = () => { wood(px, [[2.2, 1, [x - 1, y - 3], [x - 4, y - 0.5], [x - 6, y]], [2.2, 1, [x + 1, y - 3], [x + 4, y - 0.5], [x + 6, y]], [2, 1.2, [x, y - 3], [x + 0.5, y + 0.4]]], 'aVWtJ', k); };
+    wood(px, [[2.2, 1, [x - 1, y - 3], [x - 4, y - 0.5], [x - 6, y]], [2.2, 1, [x + 1, y - 3], [x + 4, y - 0.5], [x + 6, y]], [2, 1.2, [x, y - 3], [x + 0.5, y + 0.4]]], 'aVWtJ', k);
     if (k === 2) {
-      roots(); wood(px, [[5, 2.4, [x, y - 1], [x - 1, 46], [x + 1.5, 34], [x - 0.5, 22], [x + lean(12), 12]], [1.8, 1.2, [x, 34], [x + 5, 28], [x + 7, 20]], [1.6, 1.2, [x, 38], [x - 5, 33], [x - 10, 29]], [1.6, 1.2, [x, 26], [x - 6, 20]]], 'aVWtJ', 7);
-      const c = swayed(PINE.cushions.map(b => [b[0] + 2, b[1] + 3, b[2], b[3], b[4]]), lean); foliage(px, c, 5, ['fghij', 'fgghi', 'fgghi', 'fghOw'][se], PINE.needles, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour();
+      wood(px, [[5, 2.4, [x, y - 1], [x - 1, 46], [x + 1.5, 34], [x - 0.5, 22], [x + lean(12), 12]], [1.8, 1.2, [x, 34], [x + 5, 28], [x + 7, 20]], [1.6, 1.2, [x, 38], [x - 5, 33], [x - 10, 29]], [1.6, 1.2, [x, 26], [x - 6, 20]]], 'aVWtJ', 7);
+      foliage(px, swayed(PINE.cushions.map(b => [b[0] + 2, b[1] + 3, b[2], b[3], b[4]]), lean), 5, ['fghij', 'fgghi', 'fgghi', 'fghOw'][se], PINE.needles, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour();
     } else {
-      roots(); wood(px, [[4.6, 3, [x, y - 1], [x, y - 12]]], 'aVWtJ', k); for (let j = 0; j < 4; j++) for (let i = -3; i < 4; i++) if (px.get(x + i, y - 9 + j) !== '.') px.shadeAt(x + i, y - 9 + j);
-      PINE.tiers[k].forEach(([up, reach, drop], n) => {
-        const by = y - up - drop + 1, cx = x + lean(by), m = Math.max(3, Math.round(reach * 0.62) | 1); px.dim = null;
-        if (n) for (let i = Math.ceil(-reach); i <= reach; i++) { const u = i / reach, hem = Math.round(by + drop * (1.02 - 0.4 * u * u)); px.shade(Math.round(cx) + i, hem - 1, 1, 3 + (hash(i, n, k) < 0.5 ? 1 : 0)); }
-        for (let q = 0; q < m; q++) { const i = q & 1 ? m - 1 - (q >> 1) : q >> 1, u = (i / (m - 1) * 2 - 1), j = (hash(i, n, k + 3) - 0.5), dx = u * reach * (0.94 + 0.12 * j), dy = drop * (1.08 - 0.42 * u * u) + j * 1.6, sun = u + j * 0.5 < -0.12 ? 0 : u + j * 0.4 < 0.55 ? 1 : 2, tx = cx + dx + (w && Math.abs(u) > 0.3 ? w * 0.25 : 0), sx = cx + dx * 0.12, sy = by + Math.abs(u) * 0.6; leaf(px, sx, sy, Math.atan2(by + dy - sy, tx - sx), Math.hypot(tx - sx, by + dy - sy) * 1.02, clamp(3 + reach * 0.22, 3.2, 5.6), PINE.sun[sun][se], n < PINE.tiers[k].length - 1 ? 0.5 : 0.2); }
-        leaf(px, cx - 0.5, by - 1, Math.PI / 2 + 0.16, drop * 0.96, 4, PINE.sun[1][se], n < PINE.tiers[k].length - 1 ? 0.5 : 0);
-      });
-      const [up, , drop] = PINE.tiers[k][PINE.tiers[k].length - 1], ty = y - up - drop, tx = Math.round(x + lean(ty)); px.set(tx, ty - 1, se === 3 ? 'w' : 'i').set(tx, ty, se === 3 ? 'w' : 'h').set(tx, ty - 2, se === 3 ? 'w' : 'j').set(tx - 1, ty, se === 3 ? 'w' : 'h'); px.contour();
-      if (se === 1 || se === 2) PINE.tiers[k].slice(1, 6).forEach(([a, r, d], n) => { const s = n % 2 ? 1 : -1, u = Math.round(x + s * r * 0.55 + lean(y - a)), v = Math.round(y - a - 1); px.stamp(u, v, ['dc', 'cb', 'cb', '.a']); });
+      wood(px, [[4.6, 3, [x, y - 1], [x, y - 12]]], 'aVWtJ', k); for (let j = 0; j < 4; j++) for (let i = -3; i < 4; i++) if (px.get(x + i, y - 9 + j) !== '.') px.shadeAt(x + i, y - 9 + j);
+      boughs(px, x, y, PINE.tiers[k], k, se, w, lean);
+      if (se === 1 || se === 2) PINE.tiers[k].slice(1, 6).forEach(([a, r], n) => { const s = n % 2 ? 1 : -1, u = Math.round(x + s * r * 0.55 + lean(y - a)), v = Math.round(y - a - 1); px.stamp(u, v, ['dc', 'cb', 'cb', '.a']); });
     }
     if (o.full > 0.3) px.set(x - 1, y - 6, 'x').set(x - 1, y - 5, 'v').set(x - 1, y - 4, 'u');      /* a bead of resin */
     if (se === 3) heap(px, x - 9, x + 9, y + 1, 1.8); else { sticks(px, some([[x - 13, y - 3], [x + 8, y - 2, 1], [x + 3, y - 1]], o.full)); if (se < 2) turf(px, [[x - 5, y + 1, 1], [x + 6, y + 1]], se); }
@@ -632,7 +636,7 @@ owl: [rows(`.Z...4.
     const lean = leaning(w, T.base, T.high, 2), flip = k & 1 ? -1 : 1, at = p => [T.mid + (p[0] - T.mid) * flip * T.flat[k], T.base + (p[1] - T.base) * T.tall[k]], limbs = l => l.map(q => q.map((p, i) => i < 2 ? p : at(p))), crown = shaped(T.crown, T.mid, T.base, k & 1, T.flat[k], T.tall[k]);
     if (se === 3 && !T.evergreen) {
       const [X, Y, R, S] = T.round, [mx, my] = at([X, Y]), got = bare(px, limbs(T.trunk.concat(T.boughs)), T.tones, T.twig, 20 + k * 5 + T.seed, Object.assign({ long: 8, each: 8, up: 0.02, waver: 0.34, snow: 0.55, floor: T.base - 5, deep: 2, forks: [0.4, 0.72], less: 0.66, within: (x, y) => Math.pow((x - mx) / R / T.flat[k], 2) + Math.pow((y - my) / S / T.tall[k], 2) < 1, lean }, T.bare));
-      heap(px, T.mid - 10, T.mid + 10, T.base + 2, 2.2); return { lean, spots: (n, gap, edge, seed) => spread(got.filter(p => p[1] > 5 && p[0] > 4 && p[0] < px.w - 5), n, gap, seed || k) };
+      heap(px, T.mid - (T.heap || 10), T.mid + (T.heap || 10), T.base + 2, 2.2); return { lean, spots: (n, gap, edge, seed) => spread(got.filter(p => p[1] > 5 && p[0] > 4 && p[0] < px.w - 5), n, gap, seed || k) };
     }
     wood(px, limbs(T.trunk), T.tones, 3 + k); if (T.nook) px.oval(at(T.nook)[0], at(T.nook)[1], T.nook[2] * T.flat[k], T.nook[3], se === 2 ? 'a' : 'f');
     for (let y = T.eaves[0]; y < T.base; y++) for (let x = 1; x < px.w - 1; x++) if (px.get(x, y) === '.' && (px.get(x - 1, y) !== '.') + (px.get(x + 1, y) !== '.') + (px.get(x, y - 1) !== '.') + (px.get(x, y + 1) !== '.') > 2) px.set(x, y, 'k');      /* no single pixels of daylight between the stems */
@@ -808,281 +812,7 @@ owl: [rows(`.Z...4.
     some(VINE.strands, o.full).forEach(([u, v], i) => { const c = VINE.colors[(i + k) % 4], X = Math.round((k & 1 ? 25 - u : u) + x + lean(v)) + (w > 1 ? 1 : 0), q = new G.Px(28, 46).set(X, v, 'h').stamp(X - 1, v + 1, ['.' + c[0] + '.', c[0] + c[1] + c[2], c[1] + c[0] + c[1], c[0] + c[1] + c[2], c[1] + c[2] + c[2], '.' + c[1] + c[2], '.' + c[2] + '.']); px.blit(q.contour(), 0, 0); });
     if (se === 0) [[10, 7], [19, 21], [6, 34]].forEach(([u, v]) => px.stamp(u + x, v, ['X', 'w', 'X', 'x'])); if (se === 3) heap(px, 5, 23, 45, 2); else turf(px, [[8, 44, 1], [19, 44]], se);
   }));
-})();
-/* What is still drawn the old way. */
-(function () {
-  'use strict';
-  var H = G.hash;
 
-  /* A definition for G.defNode. draw gets the look (0 to 3) and the season (0 spring to 3 winter) as plain numbers. */
-  function plant(sw, sh, draw, flat) {
-    return {
-      sw: sw, sh: sh, line: false, snow: false, flat: !!flat,
-      draw: function (px, o) { draw(px, Math.max(0, Math.min(3, Math.floor(o.v * 4))), o.season, o); }
-    };
-  }
-  /* The first part of a list: how much is left to take. */
-  function some(list, full) { return list.slice(0, Math.round(list.length * full)); }
-  /* Mirrors clumps or spots, [x, y, ...], around mid. Light always comes from the left, so finished pictures are never flipped. */
-  function mirror(list, mid) { return list.map(function (c) { return [2 * mid - c[0]].concat(c.slice(1)); }); }
-  /* Rows drawn with 1, 2, 3... take their colours from key. */
-  function paint(rows, key) { return rows.map(function (r) { return r.replace(/[1-9]/g, function (d) { return key[d - 1]; }); }); }
-
-  /* ================================================================== leaves */
-  /* Five letters from deep shade to sparkle. */
-  var SPRING = 'fghij', SUMMER = 'fgghi', ORANGE = 'btuvx', RED = 'pqruv', GOLD = 'tuvxX', RUSSET = 'abtuv', TURNING = 'ghvxX';
-  /* One step into the shade, for wood that stands under leaves. */
-  var DARKER = { w: '2', 1: '3', 2: '4', 3: '4', 4: '5', 5: 'K', E: 'd', e: 'c', d: 'b', c: 'b', b: 'a' };
-
-  /* Light from the upper left on a round thing; u and v run from -1 to 1 across it. */
-  function light(u, v) { return -0.46 * u - 0.66 * v + 0.6 * Math.sqrt(1 - Math.min(1, u * u + v * v)); }
-
-  /* How the leaf at this pixel bends the light. Leaves, w by h, are little discs on a jittered grid, upper ones lying over
-     lower ones; the lower right rim of each is in shade. */
-  function leaf(x, y, seed, w, h) {
-    var row = Math.floor(y / h), best = 1e9, out = 0, r, c, n, X, Y, u, v, d;
-    for (r = row - 1; r <= row + 1; r++) for (n = -1; n < 2; n++) {
-      c = Math.floor((x - (r & 1 ? w / 2 : 0)) / w) + n;
-      X = (c + 0.5) * w + (r & 1 ? w / 2 : 0) + (H(c, r, seed) - 0.5) * w * 0.55;
-      Y = (r + 0.5) * h + (H(r, c, seed + 1) - 0.5) * h * 0.6;
-      u = (x - X) / (w * 0.66); v = (y - Y) / (h * 0.78); d = u * u + v * v;
-      if (d < 1.15 && Y < best) { best = Y; out = (d > 0.62 && u + v > 0.2 ? -0.4 : 0.06) + (H(c, r, seed + 2) - 0.5) * 0.28; }
-    }
-    return out;
-  }
-
-  /* A crown is a pile of round clumps, the ones at the back first: [[x, y, rx, ry, ramp], ...]. Each pixel gets a tone from
-     1 to 5: partly from its place on the clump, partly from its place in the whole crown, and partly from the leaf it falls on,
-     so that the edges between tones are leaf shaped.
-     o: {ramps: [five letters each], seed, leaf: [w, h] size of one leaf, under: depth of the shade along the bottom} */
-  function crown(px, clumps, o) {
-    var W = px.w, N = W * px.h, next = [1, -1, W, -W], size = o.leaf || [5, 4], under = o.under === undefined ? 2 : o.under;
-    var tone = new Uint8Array(N), ramp = new Uint8Array(N), q, x, y, i, n, d;
-    function reach(pick, at, by) { return pick.apply(null, clumps.map(function (c) { return c[at] + by * c[at + 2]; })); }
-    var x0 = reach(Math.min, 0, -1), x1 = reach(Math.max, 0, 1), y0 = reach(Math.min, 1, -1), y1 = reach(Math.max, 1, 1);
-
-    /* One clump: a round body with tufts of leaves all along its edge. */
-    function clump(c, seed) {
-      var cx = c[0], cy = c[1], rx = c[2], ry = c[3], shape = new G.Px(W, px.h).oval(cx, cy, rx - 2.2, ry - 2.2, 'x'), own = new Uint8Array(N);
-      var n = Math.max(5, Math.round(Math.PI * (rx + ry) / 6.4)), a, s, pass, same;
-      for (i = 0; i < n; i++) {
-        a = H(seed, 1, 2) * 6.28 + (i + (H(i, seed, 4) - 0.5) * 0.3) * 6.2832 / n;
-        shape.disc(Math.round(cx + Math.cos(a) * (rx - 2.3)), Math.round(cy + Math.sin(a) * (ry - 2.3)), 2.3, 'x');
-      }
-      for (q = W + 1; q < N; q++) if (shape.d[q] === 'x' && q % W > 0 && q % W < W - 1) {
-        x = q % W; y = (q - x) / W;
-        s = 0.65 * light((x - cx) / rx * 0.95, (y - cy) / ry * 0.95) + 0.35 * light((2 * x - x0 - x1) / (x1 - x0), (2 * y - y0 - y1) / (y1 - y0)) +
-          leaf(x, y, seed, size[0], size[1]);
-        own[q] = s > 0.88 ? 5 : s > 0.55 ? 4 : s > 0.1 ? 3 : s > -0.3 ? 2 : 1;
-      }
-      for (pass = 0; pass < 2; pass++) for (q = W; q < N - W; q++) if (own[q]) {                    // no lonely pixels: one unlike all its neighbours joins them
-        same = next.map(function (d) { return own[q + d]; });
-        if (same.indexOf(own[q]) < 0) { same = same.filter(Boolean).sort(); if (same.length) own[q] = same[same.length >> 1]; }
-      }
-      return own;
-    }
-
-    clumps.forEach(function (c, i) {
-      var own = clump(c, (o.seed || 0) + i * 17), shaded = {};
-      for (q = 0; q < N; q++) if (own[q]) next.forEach(function (d) {                                // what lies right behind it falls into its shade
-        d += q; if (tone[d] && !own[d] && !shaded[d]) { shaded[d] = 1; tone[d] = Math.max(1, tone[d] - 2); }
-      });
-      for (q = 0; q < N; q++) if (own[q]) { tone[q] = own[q]; ramp[q] = c[4] || 0; }
-    });
-    for (x = 0; x < W; x++) for (y = px.h - 1; y > (y0 + y1) / 2; y--) if (tone[y * W + x]) {        // the lowest leaves of all are in shade
-      n = under + (H(x >> 1, 3, o.seed) < 0.5 ? 1 : 0);
-      for (i = 0; i < n; i++) { q = (y - i) * W + x; if (tone[q]) tone[q] = Math.max(1, tone[q] - 1); }
-      break;
-    }
-    for (q = N - W - 1; q >= 0; q--) if (tone[q] && !tone[q + W] && DARKER[px.d[q + W]]) {           // and so is the wood just beneath them
-      n = H(q % W, 4, o.seed) < 0.5 ? 3 : 2;
-      for (i = 1; i <= n; i++) { d = q + i * W; if (d < N && !tone[d] && DARKER[px.d[d]]) px.d[d] = DARKER[px.d[d]]; }
-    }
-    for (q = 0; q < N; q++) if (tone[q]) px.d[q] = o.ramps[ramp[q]][tone[q] - 1];
-  }
-
-  /* ================================================================== wood */
-  /* A limb is [width at its start, at its end, [x, y], [x, y], ...]: it tapers and is lit from the upper left. wood is four letters,
-     dark to light. Returns the points along its middle. */
-  var THICK = [[0, 0], [0.4, 0.8], [0.5, 1.2], [0.9, 2.4]], THIN = [null, [0, 0], [0.3, 1], [0.6, 2]];    // for each letter: [shift to the light, thinner by]
-  function limb(px, l, wood) {
-    var pts = l.slice(2), steps = [], i, k, n, a, b;
-    for (i = 1; i < pts.length; i++) {
-      a = pts[i - 1]; b = pts[i]; n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2));
-      for (k = i > 1 ? 1 : 0; k <= n; k++) steps.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
-    }
-    [0, 1, 2, 3].forEach(function (c) {
-      steps.forEach(function (s, i) {
-        var w = l[0] + (l[1] - l[0]) * i / (steps.length - 1 || 1), how = (w >= 3.4 ? THICK : THIN)[c], z;
-        if (!how || w < [0, 0, 1.6, 2.6][c]) return;
-        w = Math.max(1, w - how[1]); z = Math.max(1, Math.round(w));
-        px.rect(Math.round(s[0] - w / 2 - how[0] + 0.01), Math.round(s[1] - w / 2 - how[0] + 0.01), z, z, wood[c]);
-      });
-    });
-    return steps;
-  }
-  function limbs(px, list, wood) { list.forEach(function (l) { limb(px, l, wood); }); }
-  /* Applies move to every point of a list of limbs. */
-  function moved(list, move) { return list.map(function (l, n) { return l.slice(0, 2).concat(l.slice(2).map(function (p, i) { return move(p[0], p[1], i, n); })); }); }
-  /* One hand-drawn set of limbs gives several trees: mirrored around mid, and nudged a little. */
-  function vary(list, mid, flip, seed, much) {
-    return moved(list, function (x, y, i, n) {
-      if (i) { x += Math.round((H(i, seed + n, 1) - 0.5) * much); y += Math.round((H(i, seed + n, 2) - 0.5) * much * 0.7); }
-      return [flip ? 2 * mid - x : x, y];
-    });
-  }
-
-  /* A tree without leaves, in the snow. The limbs are drawn by hand; the fine twigs grow from them on their own and stop before
-     they touch each other. o: {wood, twig: length, up: how strongly twigs turn to the sky, floor: rows at the foot without snow,
-     over(): draws what covers the foot of the limbs}. Returns places along the limbs where fruit can hang. */
-  function bare(px, list, o, seed) {
-    var r = G.seeded(seed), W = px.w, starts = [], places = [], busy, x, y;
-    list.forEach(function (l) {
-      var steps = limb(px, l, o.wood), n = steps.length - 1, side = r() < 0.5 ? 1 : -1, end = steps[n], a, t, i;
-      function heading(i) { var p = steps[i], q = steps[Math.max(0, i - 4)]; return Math.atan2(p[0] - q[0], q[1] - p[1]); }
-      a = heading(n);                                                                               // three twigs at the end, more to the left and right on the way
-      starts.unshift([end[0], end[1], a + 0.1, 1], [end[0], end[1], a - 0.7, 0.8], [end[0], end[1], a + 0.8, 0.8]);
-      for (t = 0.4; t < 1; t += 5 / n * (0.8 + r() * 0.4)) {
-        i = Math.round(t * n); starts.push([steps[i][0], steps[i][1], heading(i) + side * (0.8 + r() * 0.35), 0.8 + r() * 0.5]); side = -side;
-      }
-      [0.95, 0.7, 0.5].forEach(function (t) { var p = steps[Math.round(t * n)]; places.push([Math.round(p[0]), Math.round(p[1])]); });
-    });
-    if (o.over) o.over();
-    drift(px, seed, px.h - (o.floor || 6));
-    px.outline(); busy = px.clone();
-    function twig(x, y, a, len, forks) {
-      var trail = [], X, Y, i, p, q, m;
-      function mine(X, Y) { return trail.some(function (t) { return t[0] === X && t[1] === Y; }); }
-      for (i = 0; i < len + 3 && trail.length < len; i++) {
-        a = (a + (r() - 0.5) * 0.3) * (1 - (o.up || 0.02)); x += Math.sin(a); y -= Math.cos(a); X = Math.round(x); Y = Math.round(y);
-        if (X < 1 || Y < 2 || X >= W - 1) break;
-        if (busy.get(X, Y) !== '.') { if (trail.length) break; continue; }                          // still on the limb it springs from
-        for (m = 0, q = -1; q < 2; q++) for (p = -1; p < 2; p++) if (busy.get(X + p, Y + q) === 'T' && !mine(X + p, Y + q)) m = 1;
-        if (m) break;
-        trail.push([X, Y]);
-      }
-      if (trail.length < 2) return;
-      trail.forEach(function (t) { px.set(t[0], t[1], o.wood[0]); busy.set(t[0], t[1], 'P'); });     // P: a parent, which its own side twigs may touch
-      if (forks && trail.length > 3) { m = trail[trail.length >> 1]; twig(m[0], m[1], a + 0.95, len * 0.7, 0); twig(m[0], m[1], a - 0.95, len * 0.6, 0); }
-      trail.forEach(function (t) { busy.set(t[0], t[1], 'T'); });
-    }
-    starts.forEach(function (s) { twig(s[0], s[1], s[2], s[3] * (o.twig || 5), 1); });
-    for (y = 1; y < px.h; y++) for (x = 0; x < W; x++) {
-      if (busy.get(x, y) === 'T' && px.get(x, y - 1) === '.' && H(x >> 2, y >> 1, seed) < 0.4) px.set(x, y - 1, 'w');
-    }
-    return places;
-  }
-
-  /* ================================================================== snow */
-  /* On limbs and stumps, wherever they are flat enough to hold it: on top of thin ones, and white along the upper side of
-     thick ones. Call before the outline. */
-  function drift(px, seed, floor) {
-    var old = px.clone(), x, y, thick, hold;
-    function top(x, y) { return old.get(x, y) !== '.' && old.get(x, y - 1) === '.'; }
-    function near(d) { return top(x + d, y) || top(x + d, y - 1) || top(x + d, y + 1); }
-    for (y = 3; y < floor; y++) for (x = 1; x < px.w - 1; x++) if (top(x, y)) {
-      for (thick = 1; thick < 7 && old.get(x, y + thick) !== '.'; thick++);
-      hold = top(x - 1, y) || top(x + 1, y) ? 0.92 : near(1) && near(-1) ? 0.72 : near(1) || near(-1) ? 0.3 : 0;
-      if (H(x >> 2, y >> 2, seed) >= hold) continue;
-      if (thick < 4) { px.set(x, y - 1, 'w'); continue; }
-      px.set(x, y, 'w');
-      if (thick > 5) px.set(x, y + 1, H(x, y, seed) < 0.75 ? 'O' : 'w');
-      if (hold > 0.9 && H(x >> 1, y, seed + 2) < 0.7) px.set(x, y - 1, 'w');
-    }
-  }
-  /* A little heap of it over the foot of a plant, from x0 to x1 on row y. */
-  function snowfoot(px, x0, x1, y) {
-    for (var x = x0, i, h; x <= x1; x++) {
-      h = Math.round(1.5 * Math.sin((x - x0 + 0.5) / (x1 - x0 + 1) * Math.PI) + (H(x >> 1, y, 3) - 0.4) * 1.4);
-      for (i = 0; i <= h; i++) px.set(x, y - i, i === 0 && x > x0 + 2 ? 'O' : 'w');
-    }
-  }
-
-  /* ================================================================== fruit, and things on the ground */
-  /* Stamps fruits at [x, y], each with a little shade on the leaves beneath it, or with a dark ring all round. */
-  function hang(px, spots, rows, shade, ring) {
-    var around = ring ? [[1, 1], [1, 0], [0, 1], [-1, 0], [0, -1]] : [[1, 1]];
-    spots.forEach(function (s) {
-      if (shade) rows.forEach(function (r, j) {
-        r.split('').forEach(function (c, i) {
-          if (c !== '.') around.forEach(function (d) { var x = s[0] + i + d[0], y = s[1] + j + d[1]; if (!/[.k]/.test(px.get(x, y))) px.set(x, y, shade); });
-        });
-      });
-      px.stamp(s[0], s[1], rows);
-    });
-  }
-  /* The same on a bare tree: up to n fruits, each under a bough with room beneath it, and with an outline of its own. */
-  function hangBare(px, places, n, rows) {
-    var free = px.clone();
-    places.forEach(function (p) {
-      var x = p[0], y = p[1], room = 0, i, f; if (n < 1 || x < 4 || x > px.w - 5) return;
-      while (free.get(x, y) !== '.' && y < p[1] + 5) y++;
-      for (i = 0; i < 20; i++) if (free.get(x - 1 + i % 4, y + 1 + (i >> 2)) === '.') room++;
-      if (room < 17) return;
-      f = new G.Px(px.w, px.h).stamp(x - 1, y, rows).outline(); n--;
-      f.d.forEach(function (c, i) { if (c !== '.') { if (c !== 'k' || px.d[i] === '.' || px.d[i] === 'w') px.d[i] = c; free.d[i] = 'x'; } });
-    });
-  }
-  /* Loose leaves on the ground, drawn after the outline so that they lie flat. */
-  function litter(px, spots, cols, seed) {
-    spots.forEach(function (s, i) {
-      var c = cols[Math.floor(H(i, seed, 8) * cols.length)]; if (px.get(s[0], s[1]) !== '.') return;
-      px.set(s[0], s[1], c); if (H(i, seed, 9) < 0.6 && px.get(s[0] + 1, s[1]) === '.') px.set(s[0] + 1, s[1], c);
-    });
-  }
-  /* Dead sticks on the ground, free to pick up: [x, y, 1 when it leans the other way] */
-  function sticks(px, list) { list.forEach(function (s) { px.stamp(s[0], s[1], s[2] ? ['.d...', 'adcb.', '.aacc', '...aa'] : ['...d.', '.bcda', 'ccaa.', 'aa...']); }); }
-
-  /* ================================================================== small plants
-     These can be walked through, and most are thinner than their outline would be. So they get a soft line of dark green or dark
-     straw in place of ink, and none at the tips. Only what stands in the way, trees and bushes, is drawn in black. */
-  var LINE = 'ggbb', BLADES = ['ghij', 'ghij', 'cvxXh', 'bcde'];                                      // by season
-  function soften(px, c) {
-    var old = px.clone(), x, y, n, i;
-    for (y = 0; y < px.h; y++) for (x = 0; x < px.w; x++) if (old.get(x, y) === '.') {
-      for (n = 0, i = 0; i < 9; i++) if (i !== 4 && old.get(x - 1 + i % 3, y - 1 + (i / 3 | 0)) !== '.') n++;
-      if (n > 2) px.set(x, y, c);
-    }
-  }
-  /* Blades of grass, each arched from its foot over a bend to its tip: [foot x, y, bend x, y, tip x, y]. Two pixels wide, lit on the
-     left, thin at the tip. cols: dark edge, base, light, tip, and, if given, base near the foot (autumn grass is still green there).
-     share draws them shorter. */
-  function tuft(px, list, cols, share) {
-    list.forEach(function (b) {
-      var len = share === undefined ? 1 : share, last = '', i, t, X, Y;
-      function curve(c) { return Math.round((1 - t) * (1 - t) * b[c] + 2 * t * (1 - t) * (b[c] + (b[c + 2] - b[c]) * len) + t * t * (b[c] + (b[c + 4] - b[c]) * len)); }
-      for (i = 0; i <= 40; i++) {
-        t = i / 40; X = curve(0); Y = curve(1);
-        if (X + ',' + Y === last) continue; last = X + ',' + Y;
-        if (t < 0.72) px.set(X + 1, Y, cols[0]);
-        px.set(X, Y, t > 0.8 ? cols[3] : t < 0.35 ? cols[4] || cols[1] : cols[2]);
-      }
-    });
-  }
-  /* The same blades leaning the other way, in a picture w wide. */
-  function turned(list, w) { return list.map(function (b) { return b.map(function (n, i) { return i & 1 ? n : w - n; }); }); }
-
-  /* A stack of skirts of needles. Each is dark where it comes out from under the skirt above and bright at its left tips.
-     With snow, the flat of each skirt is white and only the hem stays green. */
-  function needles(px, skirts, ramp, snow, seed) {
-    skirts.forEach(function (a, n) {
-      var cx = a[0], top = a[1], bot = a[2], hw = a[3], above = skirts[n + 1], from = above ? above[2] : top, x, y, u, bough, hem, t, v, s, q, c;
-      for (x = -hw; x <= hw; x++) {
-        u = x / hw; bough = (Math.abs(x) + (x < 0 ? 1 : 2) + n) & 3;                                  // each tooth of the hem is one bough, four pixels wide
-        hem = bot + [0, 1, 1, 0][bough] - Math.round((1 - Math.abs(u)) * 1.5);
-        if (Math.abs(x) >= hw - 1) hem = bot + (Math.abs(x) === hw ? 0 : 1);
-        for (y = top; y <= hem; y++) {
-          t = (y - top) / (bot - top); if (Math.abs(x) > (hw + 0.4) * Math.pow(t, above ? 0.8 : 0.95) + 0.3) continue;
-          q = H(x < 0 ? x + y : x - y + 90, seed + n, 3) - 0.5;                                      // needles run down and outwards
-          v = above ? (y - from) / (hem - from + 0.01) : 0.35 + t * 0.6;                            // 0 where it comes into sight, 1 at the hem
-          s = -0.4 * u + 1.05 * v - 0.5 + q * 0.18 + (x < 0 ? [-0.5, 0, 0.18, 0.05] : [0.05, 0.18, 0, -0.5])[bough] * v - (y === hem ? (u < -0.3 ? 0.1 : 0.4) : 0);
-          c = ramp[s > 0.62 ? 4 : s > 0.28 ? 3 : s > 0 ? 2 : s > -0.42 ? 1 : 0];
-          if (snow && y < hem - (H(x, n, seed) < 0.5 ? 1 : 0) && v > 0.3 + q * 0.3) c = u > 0.5 + q * 0.5 ? 'o' : u > 0.1 + q * 0.5 ? 'O' : 'w';
-          px.set(cx + x, y, c);
-        }
-      }
-    });
-  }
   /* The tools of this file, for js/63-young-art.js. */
-  G._.plantKit = { plant: plant, crown: crown, limb: limb, limbs: limbs, bare: bare, drift: drift, snowfoot: snowfoot, needles: needles, tuft: tuft, soften: soften, mirror: mirror, litter: litter, SPRING: SPRING, SUMMER: SUMMER, ORANGE: ORANGE, RED: RED, GOLD: GOLD, RUSSET: RUSSET };
+  G._.plantKit = { plant, some, blade, leaf, foot, turf, heap, wood, leaning, foliage, LEAF, tree, boughs, whiten, litter, hangs, sprig, DRIFT, APPLE, FIG, HAZEL, RUBBER, OAK, BERRY, HERB };
 })();
