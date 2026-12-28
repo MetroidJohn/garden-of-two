@@ -1854,8 +1854,9 @@
     for (; i < stand.length; i++) {
       e = stand[i];
       if (e.foot > see.y1 + TALL) break;
-      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || away(e)) continue;
+      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || (away(e) && e.k !== 'rocket')) continue;
       while (j < moving && movers[j].foot <= e.foot) oneMover(movers[j++]);
+      if (away(e)) put(G._.buildArt('rocket', { frame: Math.floor(clock.life / 500) % 4, season: e.season, night: e.lit, state: 2, v: e.o.v || 0 }), e.px, e.py); else          // it is gone, but its tower and the pad are not
       oneThing(e);
     }
     while (j < moving) oneMover(movers[j++]);
