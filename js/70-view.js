@@ -872,7 +872,7 @@
   function newFolk(p) {
     return { type: 'person', p: p, id: p.id, x: p.x * T, y: p.y * T, foot: 0, out: true, bed: false, arts: [], look: '', off: G.hash(p.id, 5, 12) * 4000, tall: 17, sayId: null, sayText: '', sayAt: 0, sayPic: null, sayKind: 'say', lean: 0.5, rise: 0, leanTo: 0.5, riseTo: 0, fresh: true, place: null };
   }
-  function newBeast(a) { return { type: 'animal', p: a, id: a.id, x: a.x * T, y: a.y * T, foot: 0, up: 0, arts: [], off: G.hash(a.id, 6, 12) * 4000, tone: a.id % 4, w: 12, h: 10 }; }
+  function newBeast(a) { return { type: 'animal', p: a, id: a.id, x: a.x * T, y: a.y * T, foot: 0, up: 0, arts: {}, leg: 0, off: G.hash(a.id, 6, 12) * 4000, w: 12, h: 10 }; }
 
   /* Keep one record per living person or animal, in the same order as the world's own list. */
   function follow(list, recs, by, make) {
@@ -910,6 +910,8 @@
     for (i = 0; i < P.length; i++) if (!P[i].at && (P[i].town === undefined || P[i].town === G.focus)) homeFolk.push(P[i]);
     return homeFolk;
   }
+  /* The fire of a camp on the road, the same as at home, stands among those who lie around it. */
+  function drawCampfire(r) { var f = calm ? 0 : Math.floor(beat(110) + r.id) & 7, img = safely('campfire ' + f, 28, 42, function () { return G._.buildArt('campfire', { frame: f, season: 1, night: true, state: 0, v: 0.5 }); }); put(img, Math.round(r.x - img.width / 2), Math.round(r.y - img.height + 5)); }
   /* Everybody on a journey who passes through the view: walkers in a loose row, boats with their crew inside. The stand-in lets the view give
      them a pose without touching the person. */
   var roving = new Map();
@@ -935,11 +937,10 @@
         post = t.battle && V.fieldPose ? V.fieldPose(t, j, p) : null; if (post) { r.p.pose = post.pose; r.p.dir = post.dir; if (post.idle) r.p.tool = null; }          // they stand across from somebody: js/77-meeting-view.js
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x + (t.camp ? (j % 2 ? 26 : -26) + (j >> 1 & 1) * 5 : t.up ? 8 - (j % 2) * 17 : -t.face * j * 19) - r.x) * k; r.y += (y + (t.camp ? (j >> 1) * 13 - 3 : (t.up ? -t.up * j * 13 : 0) + (j % 2) * 6) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
+        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x + (t.camp ? (j % 2 ? 34 : -34) + (j >> 1 & 1) * 5 : t.up ? 8 - (j % 2) * 17 : -t.face * j * 19) - r.x) * k; r.y += (y + (t.camp ? (j >> 1) * 13 - 3 : (t.up ? -t.up * j * 13 : 0) + (j % 2) * 6) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
-      if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G._.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
-      if (t.camp) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
+      if (t.camp) { key = 'c' + t.id; r = roving.get(key); if (!r) { r = { type: 'prop', draw: drawCampfire, id: t.id }; roving.set(key, r); } r.x = x; r.y = r.foot = y; amongWhom(r); fires.push({ x: x, y: y - 5, id: t.id }); }
     }
     if (roving.size > 80) roving.clear();
     if (V.field) V.field(dt, amongWhom, roving);
@@ -949,13 +950,6 @@
   var rovers = [];
   function amongWhom(r) { if (r.x >= 0 && r.y >= 0 && r.x < M.w * T && r.y < M.h * T) movers[moving++] = r; else rovers.push(r); }
   var fires = [];                                   // travelers' fires this frame, for the night light
-  function drawBoat(r) {
-    if (V.boats && V.boats.voyage(r)) return;                                // with everybody in it: js/77-boats-view.js
-    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(210)) % 4 : 0, season: 1, night: sky.dark > 0.5, state: 2, v: G.hash(t.home || 0, 3, 5) }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
-    cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
-    for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
-    cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
-  }
 
   function moveFolk(alpha) {
     var i, r, p, e, n, x0, y0;
@@ -991,15 +985,27 @@
     r.sayId = s.icon || 'ui_talk'; r.sayKind = s.kind; r.sayText = s.text || ''; r.sayPic = iconOf(r.sayId); r.sayAt = clock.now; r.fresh = true;
   }
 
+  /* The wild ones that nobody knows by name. js/67-beast-art.js has all their pictures, from both sides and in every movement; here is only decided which of them is shown. */
+  var MOOD = { deer: ['graze', 0.5, 'stand', 0.86, 'lie'], boar: ['graze', 0.6, 'stand', 0.86, 'lie'], goat: ['graze', 0.5, 'stand', 0.9, 'lie'], rabbit: ['graze', 0.42, 'stand', 0.76, 'sit'], hen: ['graze', 0.62, 'stand', 0.92, 'lie'], duck: ['stand', 0.5, 'graze', 0.7, 'lie'] };
+  /* On which side there is water right before the nose of whoever stands here: 2 left, 3 right, 0 nowhere. reach: how close the water has to be, a little less than its mouth is away. Asked again only when it has moved. */
+  function shore(r, reach) { var k = Math.round(r.x) + Math.round(r.y) * 16384; if (r.spot !== k) { r.spot = k; r.shore = deep(r.x, r.y) ? 0 : deep(r.x - reach, r.y) ? 2 : deep(r.x + reach, r.y) ? 3 : 0; } return r.shore; }
+  /* Rings on the water around a mouth that drinks. */
+  function sip(x, y, off) { var i, t, w; for (i = 0; i < 2; i++) { t = calm ? 0.3 + i * 0.4 : ((clock.life + off) / 1300 + i * 0.5) % 1; w = 2 + Math.round(t * 6); cx.globalAlpha = 1 - t * 0.8; cx.fillStyle = G.PAL[i ? 'O' : 'o']; dot(x - w, y, 2, 1); dot(x + w - 1, y, 2, 1); dot(x - (w >> 1), y + Math.round(w * 0.34), w, 1); dot(x - (w >> 1), y - Math.round(w * 0.34), w, 1); } cx.globalAlpha = 1; }
+  var DRINKS = { deer: 11, boar: 11, goat: 9, rabbit: 4 };
+  function moodOf(r) {
+    var k = r.p.k, n = Math.floor((clock.life + r.off * 3) / 8000), q = G.hash(r.id, n, 71), l = MOOD[k] || MOOD.deer, late = sky.dark > 0.62; if (k === 'duck' && r.swims) return late ? 'sleep' : q < 0.7 ? 'swim' : 'dive';
+    if (!late && q < 0.55 && DRINKS[k] && (r.turn = shore(r, DRINKS[k]))) return 'drink';
+    return late ? (q < 0.8 ? 'sleep' : 'stand') : q < l[1] ? l[0] : q < l[3] ? l[2] : l[4];
+  }
   function moveBeasts(alpha) {
-    var i, r, a, goes, high;
+    var i, r, a, k, d, g, high, x0, y0;
     follow(G.S.animals, beasts, beastBy, newBeast);
     for (i = 0; i < beasts.length; i++) {
-      r = beasts[i]; a = r.p; slide(r, alpha); r.foot = r.y;
-      goes = Math.abs(a.x - a.px) + Math.abs(a.y - a.py) > 0.004; r.goes = goes;
-      high = a.k === 'butterfly' ? 9 + 3 * Math.sin((clock.life + r.off) / 420) : a.k === 'bird' && goes ? 16 : 0;
-      r.up += (high - r.up) * Math.min(1, clock.dt / 160);
-      join(r, 14, 26, 6);
+      r = beasts[i]; a = r.p; k = a.k; x0 = r.x; y0 = r.y; slide(r, alpha); r.foot = r.y; r.goes = Math.abs(a.x - a.px) + Math.abs(a.y - a.py) > 0.004; if ((i + clock.frame) % 20 === 0 || r.swims === undefined) r.swims = k === 'duck' && ((g = G.tileAt(a.x, a.y)) === G.T.SHALLOW || g === G.T.DEEP);
+      d = Math.sqrt((r.x - x0) * (r.x - x0) + (r.y - y0) * (r.y - y0));
+      if (r.goes && speed() !== 0) { if (d < 40 && clock.dt) r.v = r.v ? r.v + (d / clock.dt * 1000 - r.v) * 0.1 : d / clock.dt * 1000; else d = 0; g = G._.beastGait(k, 0, r.v || 0, a.st === 'flee' || !!a.run); r.how = r.swims ? 'swim' : g[0]; r.leg = (r.leg + Math.min(d / g[1], clock.dt / 134)) % 1; } else { r.v = 0; r.how = moodOf(r); }          // their feet go by the way they come, as with people
+      high = k === 'butterfly' ? (r.goes ? 9 + 3 * Math.sin((clock.life + r.off) / 420) : 4) : k === 'bird' && r.goes ? 16 : 0; r.up += (high - r.up) * Math.min(1, clock.dt / 160);
+      join(r, 24, 40, 6);
     }
   }
 
@@ -1058,22 +1064,18 @@
     return c;
   }
 
-  function beastPic(r, frame, right) {
-    var swims = r.p.k === 'duck' && G.tileAt(r.p.x, r.p.y) === G.T.SHALLOW, i = frame * 2 + (right ? 1 : 0) + (swims ? 8 : 0);
-    if (r.season !== shown) { r.season = shown; r.arts.length = 0; }
-    return r.arts[i] || (r.arts[i] = safely(r.p.k, 12, 10, function () { return G._.animalArt(r.p.k, { frame: frame, season: shown, state: r.p.k === 'butterfly' ? r.tone : swims ? 1 : 0 }, right); }));
+  function beastArt(r, how, frame, dir) {
+    var key = how + frame + dir, img; if (r.season !== shown) { r.season = shown; r.arts = {}; r.look = null; } img = r.arts[key]; if (img) return img;
+    r.look = r.look || G._.wildLook(r.p, shown); img = safely(r.p.k, 12, 10, function () { var a = G._.beastArt(r.p.k, Object.assign({}, r.look, { pose: how, frame: frame, dir: dir })), c = a.img; c.ax = a.ax; c.ay = a.ay; c.tx = a.tx; return c; }); return (r.arts[key] = img);
   }
   function drawBeast(r) {
-    var a = r.p, def = G.art.animals[a.k], t = clock.life + r.off, frame = 0, img, rx;
-    if (a.k === 'butterfly') frame = Math.floor(beat(130) + r.off / 130) % 2;
-    else if (a.k === 'bird') frame = r.up > 3 ? Math.floor(beat(110) + r.off / 110) % 2 : 1;
-    else if (r.goes && speed() !== 0) { t = a.st === 'flee' ? 90 : 170; frame = 1 + Math.floor(beat(t) + r.off / t) % 2; }
-    if (def && frame >= def.frames) frame = def.frames - 1; else if (!def) frame = 0;
-    img = beastPic(r, frame, a.face === 1);
-    r.w = img.width; r.h = img.height;
-    rx = Math.max(2, Math.round(img.width * 0.36) - (r.up > 6 ? 1 : 0));
-    put(shade(rx, rx > 5 ? 2 : 1), r.x - rx, r.y - (rx > 5 ? 3 : 2));
-    put(img, r.x - Math.round(img.width / 2), r.y - img.height + 1 - r.up);
+    var a = r.p, k = a.k, how = r.how || 'stand', t = clock.life + r.off, dir = a.face === 1 ? 3 : 2, flies = k === 'bird' || k === 'butterfly', frame, img, w, x = r.x, y = r.y;
+    if (k === 'butterfly') { how = 'fly'; frame = calm ? 0 : r.goes ? [0, 1, 2, 1][Math.floor(beat(80) + r.off / 80) % 4] : [0, 0, 0, 1, 2, 2, 2, 1][Math.floor(t / 260) % 8]; }          // on a flower it opens and shuts its wings slowly
+    else if (k === 'bird') { how = r.up > 3 ? 'fly' : 'sit'; frame = how === 'fly' ? Math.floor(beat(70) + r.off / 70) % 6 : calm ? 0 : G._.beastNow(k, 'sit', t); }
+    else if (r.goes && !r.swims) frame = Math.floor(r.leg * 8) & 7; else frame = calm ? 0 : G._.beastNow(k, how, t);
+    if (r.swims && how === 'sleep') { how = 'swim'; frame = calm ? 4 : [4, 4, 4, 4, 9, 9, 9, 9][Math.floor(t / 420) & 7]; } if (r.swims && r.goes) frame = Math.floor(t / 200) & 1;
+    if (how === 'drink') dir = r.turn; img = beastArt(r, how, frame, dir); r.w = img.width; r.h = img.height; if (how === 'drink' && frame < 4) sip(Math.round(x) + (dir === 3 ? 2 : -2) + img.tx - img.ax, Math.round(y), r.off); w = flies ? (r.up > 6 ? 2 : 3) : Math.max(3, Math.round(img.width * (k === 'deer' || k === 'goat' ? 0.3 : 0.36)));
+    if (!r.swims) put(shade(w, w > 5 ? 2 : 1), x - w + (flies ? 0 : 1), y - (w > 5 ? 3 : 2)); put(img, x - (img.ax === undefined ? img.width >> 1 : img.ax), y - (img.ay === undefined ? img.height - 1 : img.ay) - r.up);
   }
 
   /* ================================================ things that drive and fly ================================================
@@ -1800,7 +1802,7 @@
     for (i = 0; i < works.length; i++) if (away(works[i])) vehicleShade(works[i]);
     if (V.woe) V.woe.ground();                                                // cracks, ash, water in the street
   }
-  function drawMover(r) { V.stats.drawn++; if (r.type === 'boat') drawBoat(r); else if (r.type === 'person') drawPerson(r); else if (r.type === 'animal') drawBeast(r); else if (r.type === 'prop') r.draw(r); else drawVehicle(r.e); }
+  function drawMover(r) { V.stats.drawn++; if (r.type === 'boat') V.boats.voyage(r); /* with everybody in it: js/77-boats-view.js */ else if (r.type === 'person') drawPerson(r); else if (r.type === 'animal') drawBeast(r); else if (r.type === 'prop') r.draw(r); else drawVehicle(r.e); }
   function drawStanding() {
     var i = firstFoot(stand, see.y0 - 4), j = 0, e;
     for (; i < stand.length; i++) {
@@ -1997,7 +1999,7 @@
       d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - headAt(r) - y, y - r.y);
       if (d <= pad && d + Math.abs(x - r.x) * 0.1 < near) { near = d + Math.abs(x - r.x) * 0.1; best = r; }
     }
-    if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }
+    if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (r.type !== 'prop' && Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }
     if (best) return { type: 'person', id: best.id };
     if (V.herds && (e = V.herds.at(x, y, pad))) return e;                      // an animal in its pen lies in front of the pen
     for (i = 0; i < works.length; i++) {
@@ -2123,6 +2125,6 @@
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
   V.kit.dice = dice; V.kit.held = heldPic; V.kit.beat = beat; V.kit.probe = function () { return { beats: beats, beasts: beasts, cars: works.filter(function (e) { return e.trip; }).map(function (e) { return { id: e.id, on: e.trip.on, t: e.trip.t }; }) }; };          // for tests/speeds-page.js
-  V.kit.room = room; V.kit.margin = margin;
+  V.kit.room = room; V.kit.margin = margin; V.kit.wading = wading; V.kit.shore = shore; V.kit.sip = sip;
   V.kit.words = function () { return talkers.slice(0, talking).map(function (r, i) { var l = laid[i]; return { id: r.id, soft: !!r.soft, text: r.sayText, x: l.x, y: l.y, w: l.w, h: l.h, over: r.over || 0 }; }); };          // the bubbles in view, in device pixels, for tests
 })();

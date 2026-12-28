@@ -44,6 +44,8 @@ harbor (place, era 4), ship (place, era 5), lighthouse (place, era 5).
 ## The display and the panels
 
 - Ships are drawn on the water with their wake; the view can follow one (G.view.follow also takes a ship's id). On the map and planet views every town has its pin with its name, ships are small sails, discovered shores carry their names.
+- Whoever is in a boat is seen in it (js/77-boats-view.js, for all four: raft, canoe, sailboat, ship): in a canoe the first one rows, on a raft they push it with a pole, in a sailboat and on a ship somebody holds the helm. The others sit, look around and talk. `LOOK` in that file says where the seats are in
+  the pictures of js/65-builds-3.js and js/65-builds-6.js; whoever draws a boat anew changes them there. A boat has its bow to the left; one that goes to the right is turned around and lit anew, only its sails stay as they are. Behind it the water foams, and at night its lantern shines.
 - The view tells which town it is near: when the middle of the view comes within 60 tiles of a town, it calls G.focusTown(id).
 - Panels: the clock counts everybody and names the town in view; the People tab groups people by town once there is more than one, with those at sea in a group of their own; Stores are those of the town in view, with its name; "Find them" goes through the towns and ships one after another; a list "Places" in the Story tab or the menu: towns and discovered
   lands with who found them and when, each clickable to fly there. Notices for 'voyage', 'discover' and 'town'.

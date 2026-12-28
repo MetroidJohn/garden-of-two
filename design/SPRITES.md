@@ -77,7 +77,7 @@ is deep green, autumn turns oak, hazel and fruit trees orange, red and gold whil
   reeds (16x20), tallgrass (16x14), flaxpatch (16x14, blue flowers), wildgrain (16x16), rootpatch (16x12), mushrooms (16x12), herbs (16x12), flowers (16x12, mixed colours by o.v)
 - 66: nest (16x12), rocks (18x16), flintbed (16x12, dark glassy chips), claybank (16x12), sandbar (16x10), shells (16x10), copperrock, tinrock, coalrock, ironrock, goldrock (each
   18x18, a boulder with its ore clearly showing and glinting), oilseep (16x10, a dark shiny puddle), fishing (16x14 in water: rings on the surface and a fish shape beneath, 1 picture)
-- 66: animals, drawn facing left, `G.defAnimal(id, {sw, sh, frames, draw(px, o)})`, frame 0 standing, 1 and 2 walking: deer (22x22, antlers), rabbit (12x11), boar (20x14), goat (18x16),
+- 66: animals (since the new style of December 28, 2026 the page for them is `design/HERDS.md`; what follows is what was asked for in the beginning), drawn facing left, `G.defAnimal(id, {sw, sh, frames, draw(px, o)})`, frame 0 standing, 1 and 2 walking: deer (22x22, antlers), rabbit (12x11), boar (20x14), goat (18x16),
   duck (12x11), hen (11x11), bird (10x8, wings up and down), butterfly (7x7, wings open and closed, o.state 0..3 for colour)
 
 ## The ground: js/64-ground.js

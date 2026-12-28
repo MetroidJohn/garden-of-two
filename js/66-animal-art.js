@@ -296,193 +296,130 @@
     const f = w > 1 ? 1 : 0; px.stamp(20 + f, 4 - f, ['..w', '.w1', 'w2.', '3..']);      /* a feather that caught on it */ if (se < 3) turf(px, [[5, 19], [15, 20, 1], [23, 18, 1]], se); else heap(px, 5, 22, 19, 1.4);
   });
 
-  /* ================================================================ animals, all facing left */
-
-  /* An animal is a body and, for each frame, the legs under it: 0 standing, 1 and 2 walking. A frame with one more row of legs
-     than the first lifts the body by a pixel, which gives birds their waddle. With no body every frame is a whole picture.
-     `extra` paints last. */
-  function animal(id, sw, sh, body, legs, extra) {
-    G.defAnimal(id, {
-      sw: sw, sh: sh, frames: legs.length,
-      draw: function (px, o) {
-        var rows = legs[o.frame % legs.length], up = rows.length - legs[0].length;
-        px.stamp(0, body.length ? -up : 0, body).stamp(0, body.length ? body.length - up : 0, rows);
-        if (extra) extra(px, o);
-      }
-    });
-  }
-
-  animal('deer', 22, 22, [
-    '......................',
-    '....E...E..E...E......',
-    '..E.E...E..E..EE......',
-    '..E.dE.dE..dE.dE......',
-    '..dEddEd....dEdd......',
-    '....ddd......dd.......',
-    '.....cdddcccdcc.......',
-    '....cddddccbceb.......',
-    '...cdkdddcc.bbb.......',
-    '..cddkddccc...........',
-    '.aadddddccdddddd......',
-    '.aeeeddccdeddeddedw...',
-    '...EEEeccddddddddcwE..',
-    '.....eecccecceccccwE..',
-    '......ecccccccccccc...',
-    '......ccbeeeeebbccc...'
-  ], [
-    ['......cc.b...b..ccc...', '......cc.b...b...cc...', '......cc.b...b...cc...', '......cc.b...b...cc...', '......aa.a...a...aa...'],
-    ['.....ccc.b...b..cccc..', '.....cc...b.b....ccc..', '....cc....b.b.....cc..', '....cc....b.b.....cc..', '....aa....a.a.....aa..'],
-    ['.....bbcc....ccbbb....', '....bb.cc....cc.bb....', '....b..cc....cc..bb...', '....b..cc....cc...b...', '....a..aa....aa...a...']
-  ], function (px, o) {                                  // the spots fade in the winter coat
-    if (o.season === 3) for (var y = 11; y < 14; y++) for (var x = 9; x < 17; x++) if (px.get(x, y) === 'e') px.set(x, y, y < 13 ? 'd' : 'c');
-  });
-
-  animal('rabbit', 12, 13, [], [
-    [
-      '............',
-      '............',
-      '............',
-      '..de.cb.....',
-      '..dS.cb.....',
-      '..dS.cb.....',
-      '..dddcc.....',
-      '.ddddddcdd..',
-      '.dkdddddddc.',
-      '.Sdddcddddw.',
-      '..EEddccdcw.',
-      '..EEecccbb..'
-    ], [                                                 // in the air, stretched out
-      '............',
-      '...de.cb....',
-      '...dS.cb....',
-      '..dS.cb.....',
-      '..dddcc.....',
-      '.ddddddddd..',
-      '.dkddddddcw.',
-      '.Sdddddddcw.',
-      '.EEEdddcccc.',
-      '.EE..E..bcc.',
-      '..........b.'
-    ], [                                                 // landing, all paws together
-      '............',
-      '............',
-      '............',
-      '............',
-      '..de.cb.....',
-      '..dS.cb.....',
-      '..dS.cbdd...',
-      '..dddcdddd..',
-      '.ddddddddcw.',
-      '.dkdddcddcw.',
-      '.SEEEdccbb..',
-      '..EE..bbb...'
-    ]
-  ], function (px, o) { if (o.season === 3) px.swap({ d: '1', c: '2', b: '3', e: '2', E: 'w' }); });       // and the rabbits turn white
-
-  animal('boar', 20, 14, [
-    '....................',
-    '.......a.a.a........',
-    '......aabaabaa......',
-    '....caabccbccbaaa...',
-    '....dcabcbccbcbbbaa.',
-    '...ddccabbbbbbbbbba.',
-    '..dckcccabbbbbbbbbb.',
-    '.ddccccccabbbbbbbbb.',
-    '.Sswccccbabbbbbbbbb.',
-    '.sscwcbbabbaaaabbb..'
-  ], [
-    ['....bbb.bbb.aa.bbb..', '........bcb.aa.bcb..', '........aaa.aa.aaa..'],
-    ['....bbbbbb..aa..bbb.', '.......bcb.aa...bcb.', '.......aaa.aa...aaa.'],
-    ['....bbbabbb.abbba...', '.......a.bcb.bcb.a..', '.......a.aaa.aaa.a..']
-  ]);
-
-  animal('goat', 18, 16, [
-    '..................',
-    '.....ccc..........',
-    '...ccbdbcc........',
-    '..cdb...bcc.......',
-    '..wwwb...cb.......',
-    '..wwwwwEe.b.......',
-    '.wwkwwEee......w..',
-    '.wwwwwE.......ww..',
-    '.SEwwwwdddddwwww..',
-    '..aeEEwdddccwwwE..',
-    '...e.Ewwdccwwwwe..',
-    '...e.EEwwwwwwwEe..',
-    '.....EeEEEEEEEee..'
-  ], [
-    ['.....EE.ee.ee.EE..', '.....bb.aa.aa.bb..'],
-    ['....EE..ee.ee..EE.', '....bb..aa.aa..bb.'],
-    ['....ee.EE...EE.ee.', '....aa.bb...bb.aa.']
-  ]);
-
-  /* o.state 1: afloat, one pixel lower, with a ripple round it in place of feet. */
-  var DUCK = [
-    '............',
-    '............',
-    '....hhh.....',
-    '...ihhhg....',
-    '...hkhhg..5.',
-    '.vvvhhgg.25.',
-    '..uuwww2225.',
-    '...cc122223.',
-    '...ccb2nn23.',
-    '....bb3333..'
-  ];
-  animal('duck', 12, 12, DUCK, [['....uu.uu...'], ['...uu...uu..'], ['......u.....', '.....uuu....']], function (px, o) {
-    if (o.state === 1) px.rect(0, 0, 12, 12, '.').stamp(0, 1, DUCK.slice(0, 9)).stamp(0, 10, [o.frame === 1 ? '..oOooOOooO.' : '..OooOOooOo.']);
-  });
-
-  animal('hen', 11, 12, [
-    '...........',
-    '...........',
-    '..rr.......',
-    '..rxv...tb.',
-    '.exkv..utb.',
-    '..rvv.uutb.',
-    '..vvvvuuub.',
-    '..vxvuuvut.',
-    '..uvvvvuub.',
-    '...uuuutb..'
-  ], [['....e.e....'], ['...e...e...'], ['.....e.....', '....ee.....']]);
-
-  /* Wings up, wings down; the second is also how it sits on the ground. */
-  animal('bird', 10, 8, [], [
-    [
-      '..........',
-      '......m...',
-      '..nnnom...',
-      '.vnknomm..',
-      '..rrnonmm.',
-      '..srrnnm..',
-      '...sss....'
-    ], [
-      '..........',
-      '..........',
-      '..nnn.....',
-      '.vnknn....',
-      '..rrnonnm.',
-      '..srronnm.',
-      '...ss.nm..'
-    ]
-  ]);
-
-  /* Wings open, wings shut. o.state 0 to 3: orange, blue, yellow, pink. */
-  var WINGS = [{}, { v: 'o', u: 'n', x: 'O', b: 'l' }, { v: 'x', u: 'v', x: 'X' }, { v: 'B', u: 'C', x: 'w' }];
-  animal('butterfly', 7, 7, [], [
-    [
-      '.......',
-      '.vu.uv.',
-      '.vxuxv.',
-      '..vkv..',
-      '.uu.uu.'
-    ], [
-      '.......',
-      '...vv..',
-      '..vxu..',
-      '..kvu..',
-      '..kuu..'
-    ]
-  ], function (px, o) { px.swap(WINGS[o.state & 3] || {}); });
-
+  /* ================================================================ what flies: a small bird and a butterfly. Every other animal is modeled in js/67-beast-art.js, which lends the light as well (G._.beastLay).
+     Rows of signs, as in there: 0 to 4 the back from light to deep, a the breast, w the wing, W its long feathers, t the tail, y the belly, b the beak, e the eye. x, y: how far the picture lies from the spot on the ground. */
+  const BIRD = {
+    sit: [[3, 7, `
+      ..222....
+      .1e222...
+      .baa222..
+      ..aa2ww..
+      ..aaawwWt
+      ...yywWtt
+      ....y...t
+      ...l.l...`], [3, 7, `
+      .........
+      ..222....
+      .1e222...
+      .baa2ww..
+      ..aaawwWt
+      ..ayywWtt
+      ...yy...t
+      ...l.l...`], [3, 7, `
+      ..222....
+      .1e222...
+      .baa222.t
+      ..aa2wwWt
+      ..aaawwWt
+      ...yywW..
+      ....y....
+      ...l.l...`], [3, 7, `
+      .222.....
+      be222....
+      .aaa22...
+      ..aa2ww..
+      ..aaawwWt
+      ...yywWtt
+      ....y...t
+      ...l.l...`], [3, 7, `
+      ..222....
+      .1222....
+      .baa222..
+      ..aa2ww..
+      ..aaawwWt
+      ...yywWtt
+      ....y...t
+      ...l.l...`], [3, 6, `
+      ......tt.
+      ...22wWt.
+      ..222wwW.
+      .1e2wwy..
+      .baaayy..
+      ..aa.y...
+      ....ll...`]],
+    fly: [[4, 5, `
+      .....WW..
+      ....wWW..
+      ....wwW..
+      .222ww...
+      1e2222...
+      baaaa22tt
+      ..yyyy.t.`], [4, 4, `
+      ......WWW
+      ....wwWW.
+      .222www..
+      1e222w...
+      baaaa22tt
+      ..yyyy.t.`], [4, 3, `
+      .........
+      .222.....
+      1e22wwwWW
+      baaawwWW.
+      ..yyyy2tt`], [4, 3, `
+      .222.....
+      1e222....
+      baaww22tt
+      ..ywww.t.
+      ...wwWW..
+      ....WW...`], [4, 3, `
+      .222.....
+      1e222....
+      baaaw22tt
+      ..yyww.t.
+      ....WWW..`], [4, 4, `
+      .........
+      .222..WW.
+      1e22wwWW.
+      baaawww..
+      ..yyyy2tt
+      .......t.`]]
+  };
+  /* Robin, blue tit, sparrow, siskin: back, breast, wing, long feathers, belly. */
+  const PLUMAGE = [['edcba', 'xut', 'cba', 'baK', 'wUY'], ['OonmI', 'Xxv', 'onm', 'mlI', 'XXx'], ['Eedcb', 'UYd', 'cba', 'baK', 'wUY'], ['jihgf', 'Xxv', 'ihg', '5Ik', 'wXx']];
+  /* Wings wide open, half open, shut, half open again; a dark body. A the wing, B its rim, C the spot on it. So small a thing has no line around it. */
+  const WINGS = [`
+      AB...BA
+      AAB.BAA
+      .ACkCA.
+      ..BkB..
+      .AAkAA.
+      .B...B.`, `
+      .......
+      .AB.BA.
+      .AACAA.
+      ..BkB..
+      ..AkA..
+      ..B.B..`, `
+      ...AB..
+      ..AAB..
+      ..CAA..
+      ..kB...
+      ..kAB..
+      ...B...`, `
+      .......
+      .A...A.
+      .BACAB.
+      ..AkA..
+      ..BkB..
+      .......`].map(rows), SPOTS = ['urx', 'nlw', 'xvX', 'BAw'];
+  G._.WINGED = {
+    /* o: pose 'sit' or 'fly', frame, dir 2 or 3, v 0 to 3 which kind it is */
+    bird(o) { const l = BIRD[o.pose] || BIRD.sit, q = l[(o.frame | 0) % l.length], c = PLUMAGE[(o.v | 0) & 3], P = new G.Px(20, 16), p = q.part || (q.part = B.part(q[0], q[1], q[2])), t = c[0]; G._.beastLay(P, p, 9, 10, { ramp: t, flip: o.dir === 3, map: { a: c[1], w: c[2], W: c[3], t: c[3], y: c[4], b: 'v', e: 'k', l: 'b' } }); return { P, x: 9, y: 11 }; },
+    butterfly(o) { const c = SPOTS[(o.v | 0) & 3], P = new G.Px(9, 9); WINGS[(o.frame | 0) & 3].forEach((r, j) => { for (let i = 0; i < 7; i++) { const s = 'ABCk'.indexOf(r[i]); if (s >= 0) P.set(1 + i, 1 + j, s === 0 && i + j < 4 && c === 'urx' ? 'v' : (c + 'k')[s]); } }); return { P, x: 4, y: 8, bare: 1 }; }
+  };
+  /* The wild ones as pictures of their own, for cards and lists; the display asks G._.beastArt (js/67-beast-art.js) and gets them in every movement and from both sides. */
+  const still = (id, w, h, o, frames) => G.defAnimal(id, { sw: w, sh: h, frames: frames ? frames.length : 1, line: false, draw(px, q) { const a = G._.beastPic(id, Object.assign({ season: q.season }, typeof o === 'function' ? o(q) : o, frames && frames[q.frame % frames.length])); px.blit(a.px, Math.round(w / 2 - a.px.w / 2), h - a.px.h); } });
+  const steps = (l => (...a) => a.flatMap(([pose, n]) => Array.from({ length: n }, (_, frame) => ({ pose, frame }))))();
+  still('deer', 44, 42, { sex: 'm' }, steps(['stand', 1], ['walk', 8])); still('rabbit', 22, 18, {}, steps(['stand', 1], ['walk', 8])); still('boar', 40, 24, { sex: 'm' }, steps(['stand', 1], ['walk', 8])); still('goat', 34, 32, { sex: 'm', bred: 0 }, steps(['stand', 1], ['walk', 8]));
+  still('duck', 20, 16, q => ({ sex: 'm', pose: q.state === 1 ? 'swim' : 'stand' }), steps(['stand', 1], ['walk', 8]).map((q, i) => i ? q : { frame: 0 })); still('hen', 18, 18, { coat: { base: 'brown', spots: 'speckle', mane: 'dark' } }, steps(['stand', 1], ['walk', 8])); still('bird', 14, 13, q => ({ v: q.state }), steps(['sit', 1], ['fly', 6])); still('butterfly', 9, 9, q => ({ v: q.state }), steps(['fly', 4]));
 })();
