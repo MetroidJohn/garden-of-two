@@ -28,7 +28,7 @@
     /* the high stern: a rail, a cabin with three windows, the lantern */
     lay(px, p => { p.rect(68, 54, 22, 26, 'c'); for (let y = 58; y < 80; y++) for (let x = 68; x < 90; x++) p.set(x, y, (y - 58) % 4 === 3 ? 'b' : (x + ((y - 58) >> 2) * 7) % 13 === 0 ? 'b' : x > 85 ? 'b' : (y - 58) % 4 === 0 ? 'd' : 'c'); p.rect(68, 54, 22, 4, D[3]).rect(68, 54, 22, 1, D[5]).rect(68, 57, 22, 1, D[1]).rect(85, 55, 5, 2, D[2]); [72, 78, 84].forEach(x => p.rect(x, 62, 4, 7, gold === 'q' ? 'q' : 'v').rect(x + 1, 63, 2, 5, o.night ? 'x' : 'm').set(x + 1, 63, o.night ? 'w' : 'O')); p.rect(68, 71, 22, 1, gold).rect(68, 72, 22, 1, 't'); });
     lay(px, p => { p.rect(67, 48, 24, 1, winter ? 'w' : 'E').rect(67, 49, 24, 1, 'c'); for (let x = 68; x < 90; x += 4) p.rect(x, 50, 2, 4, 'd').rect(x + 1, 50, 1, 4, 'b'); }); lay(px, p => p.rect(87, 41, 2, 13, 'c').rect(88, 41, 1, 13, 'a')); px.lantern(86, 36, o.night);
-    if (going) { put(px, guest(90, { move: 'work', dir: 2, frame: f * 2, sex: 'm', beard: 1 }), 78, 66, 60, 30, 92, 47); lay(px, p => p.wheel(70, 45, 4.4, f / 32, { spokes: 6 })); put(px, guest(93, { move: 'pull', dir: 2, frame: f * 2 }), 48, 95, 36, 60, 60, 74); }
+    if (going) { put(px, guest(90, { move: 'work', dir: 2, frame: f * 2, sex: 'm', beard: 1 }), 78, 66, 60, 30, 92, 47); lay(px, p => p.wheel(70, 45, 4.4, f / 32, { spokes: 6 })); put(px, guest(93, { move: 'pull', dir: 2, frame: f * 2 }), 48, 94, 34, 58, 60, 86); }
     /* the hull: a rail, a painted band, five planks, round windows */
     lay(px, p => each(p, 3, 60, 91, 105, (x, y) => {
       const u = (x - cx - 1.5) / 43.4; if (Math.abs(u) > 1) return null; const b = Math.round(rail(u)), c = Math.round(keel(u)), d = y - b; if (d < 0 || y > c) return null; if (d === 0) return winter ? 'w' : u < 0.5 ? 'E' : 'e'; if (d === 1) return 'd'; if (d === 2) return 'a'; if (d < 8) return D[clamp(4 - Math.floor((d - 3) / 2) - (u > 0.5 ? 1 : 0) + (u < -0.6 ? 1 : 0), 1, 5)]; if (d === 8) return gold; if (d === 9) return 't';
@@ -37,13 +37,13 @@
     [20, 32, 44, 56].forEach(x => lay(px, p => { const y = Math.round(rail((x - cx) / 43.4)) + 13; p.rect(x, y, 4, 4, 'a').rect(x + 1, y + 1, 2, 2, o.night ? 'x' : 'k').rect(x - 1, y - 2, 6, 1, 'e').rect(x - 1, y - 1, 6, 1, 'c'); }));
     /* the figure at the bow: a golden bird */
     lay(px, p => p.stamp(1, 68, ['..xv...', '.Xxvv..', 'uvkvvv.', '..vvvxv', '...vxvu', '....vuu', '.....tt'])); if (!going) lay(px, p => { p.rect(18, 84, 3, 5, '4').rect(16, 88, 7, 2, '3').rect(18, 82, 3, 2, '3'); });
-    waterline(px, 11, 80, 102, f, 4, going);
+    waterline(px, 11, 80, 102, f, 4, going); if (going) px.flag(35, 4, 13, 5, f, 4, D[1] + D[2] + D[3] + D[4] + D[5]).flag(64, 3, 16, 5, f, 4, D[1] + D[2] + D[3] + D[4] + D[5]);
   }, parts: [
     /* long flags at both masts, as long as it lies here */
     { x: 33, y: -4, w: 34, h: 16, n: 8, ms: 150, when: () => true, draw(px, f, o) { if (o.state === 1) return; const D = SHIP[kind(o)][0]; px.flag(1, 9, 13, 5, f, 8, D[1] + D[2] + D[3] + D[4] + D[5]); } },
     { x: 62, y: -8, w: 34, h: 16, n: 10, ms: 140, draw(px, f, o) { if (o.state === 1) return; const D = SHIP[kind(o)][0]; for (let i = 0; i < 28; i++) { const y = 9 + Math.round(2.2 * Math.min(1, i / 7) * Math.sin((f / 10 - i / 15) * TAU) + i * 0.1), h = i < 9 ? 4 : i < 19 ? 3 : 1; for (let j = 0; j < h; j++) px.set(1 + i, y + j, D[j ? 2 : Math.cos((f / 10 - i / 15) * TAU) > 0 ? 4 : 3]); } } },
     /* somebody scrubs the deck; two gulls quarrel over the rail */
-    { x: 34, y: 44, w: 28, h: 34, n: 16, ms: 170, when: q => !q.night, draw(px, f, o) { if (o.state === 1) return; const x = 14 + Math.round(4 * Math.sin(f / 16 * TAU)); put(px, guest(94 + kind(o), { move: 'sweep', dir: Math.cos(f / 16 * TAU) > 0 ? 3 : 2, frame: f % 8 }), x, 48, 0, 0, 27, 30); } },
+    { x: 34, y: 44, w: 28, h: 34, n: 16, ms: 170, when: q => !q.night, draw(px, f, o) { if (o.state === 1) return; const x = 14 + Math.round(4 * Math.sin(f / 16 * TAU)); put(px, guest(94 + kind(o), { move: 'sweep', dir: Math.cos(f / 16 * TAU) > 0 ? 3 : 2, frame: f % 8 }), x, 49, 0, 0, 27, 33); } },
     { x: -14, y: 20, w: 120, h: 44, n: 32, ms: 115, when: q => !q.night, draw(px, f) { for (let i = 0; i < 2; i++) { const a = (f / 32 + i * 0.47) * TAU, x = 60 + (46 - i * 9) * Math.cos(a), y = 18 + 12 * Math.sin(a * 2 + i) * (i ? 1 : -1); flying(px, x, y, f + i * 2, Math.sin(a) > 0, { 1: 'w', 2: '1', 3: 'v' }); } } }
   ] });
 

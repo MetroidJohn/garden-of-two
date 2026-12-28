@@ -466,7 +466,7 @@
     lay(px, p => each(p, 1, 1, 50, 27, (x, y) => {
       const u = (x - cx) / 24.4; if (Math.abs(u) > 1) return null; const a = Math.round(far(u)), b = Math.round(near(u)), c = Math.round(low(u)); if (y < a || y > c) return null;
       if (y === a && a < b) return u > 0.7 ? 'd' : 'e'; if (y < b) return y === a + 1 ? 'c' : y > b - 2 ? 'b' : 'a'; if (y === b) return u < 0.5 ? 'E' : 'e'; if (y === b + 1) return u < 0.5 ? 'e' : 'd';
-      const d = (y - b) / (c - b), i = 3.7 - d * 2.5 - u * 0.9, s = Math.abs(u); if (s > 0.46 && s < 0.98) { const q = Math.round((s - 0.46) * 24.4), v = y - b - 2, c2 = T[u < 0 ? 1 : 3], c3 = T[u < 0 ? 2 : 4]; if (kindOf === 'eye' ? Math.hypot((q - 6) / 3.6, (v - 3) / 2.8) <= 1 : q > 1 && v >= 0 && v < 5) { if (kindOf === 'eye') return Math.hypot(q - 6, v - 3) < 1.4 ? 'k' : u < 0 ? 'w' : '2'; if (kindOf === 'zig') return Math.abs((q + 60) % 6 - 3) >= v ? c2 : c3; if (kindOf === 'wave') return v < 2 + Math.round(1.4 * Math.sin(q * 1.05)) ? c2 : v < 3 + Math.round(1.4 * Math.sin(q * 1.05)) ? 'E' : c3; return v === 0 || v === 4 ? c2 : (q >> 1) % 2 ? c3 : 'E'; } }
+      const d = (y - b) / (c - b), i = 3.7 - d * 2.5 - u * 0.9, s = Math.abs(u); if (s > 0.46 && s < 0.98) { const q = Math.round((s - 0.46) * 24.4), v = y - b - 2, c2 = T[u < 0 ? 1 : 3], c3 = T[u < 0 ? 2 : 4]; if (kindOf === 'eye' ? Math.hypot((q - 6) / 3.6, (v - 3) / 2.8) <= 1 : q > 1 && v >= 0 && v < 5) { if (kindOf === 'eye') return Math.hypot(q - 6, v - 3) < 1.5 ? 'k' : u < 0 ? 'w' : '2'; if (kindOf === 'zig') return Math.abs((q + 60) % 6 - 3) >= v ? c2 : c3; if (kindOf === 'wave') return v < 2 + Math.round(1.4 * Math.sin(q * 1.05)) ? c2 : v < 3 + Math.round(1.4 * Math.sin(q * 1.05)) ? 'E' : c3; return v === 0 || v === 4 ? c2 : (q >> 1) % 2 ? c3 : 'E'; } }
       return 'abcde'[clamp(Math.floor(i + (hash(x >> 2, y >> 1, 5) > 0.8 ? -0.9 : 0) + (hash(x + 3 >> 2, y >> 1, 6) > 0.88 ? 0.9 : 0)), 0, 4)];
     }));
     [[13, 10], [35, 10]].forEach(([x, y]) => lay(px, p => p.rect(x, y, 3, 4, 'd').rect(x, y, 1, 4, 'e').rect(x + 2, y, 1, 4, 'b')));
@@ -482,6 +482,8 @@
 
   /* ---- sailboat: planks lapped over each other, a striped sail that is furled while it lies at its rope and stands full of wind when it is under way (state 2), a chest and a net on board ---- */
   const SAIL = [['kpqrsS', '3321ww'], ['kfDFHO', '3321ww'], ['aVtuvx', 'bcdeEX'], ['kklmno', '3321ww']];
+  /* A long narrow flag that begins at (x, y). turn: 0 to 1, where in its loop it is. */
+  function pennant(px, x, y, turn, t) { for (let i = 0; i < 22; i++) { const w = (turn - i / 13) * TAU, v = y + Math.round(1.8 * Math.min(1, i / 6) * Math.sin(w) + i * 0.12), h = i < 7 ? 3 : i < 15 ? 2 : 1; for (let j = 0; j < h; j++) px.set(x + i, v + j, t[j ? 2 : Math.cos(w) > 0 ? 4 : 3]); } return px; }
   build('sailboat', { sw: 70, sh: 84, frames: 4, ms: 330, lights: [[60, 40, 1.4]], draw(px, o) {
     const n = kind(o), D = SAIL[n], f = o.frame, winter = o.season === 3 && !o.state, going = o.state === 2, cx = 34.5, near = u => 63 - 11 * Math.pow(Math.abs(u), 3.2), far = u => 58.6 - 11 * Math.pow(Math.abs(u), 3), low = u => 79 - 19 * Math.pow(Math.abs(u), 5.4), puff = [0, 0.6, 1, 0.6][f];
     /* ropes from the top of the mast */
@@ -500,10 +502,10 @@
     /* the hull: a pale rim, five planks, a painted one */
     lay(px, p => each(p, 1, 48, 68, 81, (x, y) => { const u = (x - cx) / 33; if (Math.abs(u) > 1) return null; const b = Math.round(near(u)), c = Math.round(low(u)), d = y - b; if (d < 0 || y > c) return null; if (d === 0) return winter ? 'w' : u < 0.5 ? 'E' : 'e'; if (d === 1) return 'd'; if (d === 2) return 'a'; const k = Math.floor((d - 3) / 4), e = (d - 3) % 4, i = 3.4 - k * 0.45 - u * 1 + (e === 0 ? 0.8 : e === 3 ? -2 : 0) + (hash(Math.floor((x + k * 7) / 11), k, 4) > 0.7 ? -0.5 : 0); if (k === 0) return D[0][clamp(Math.round(i), 1, 5)]; return (x + k * 13) % 29 === 0 && e < 3 ? 'c' : 'abcde'[clamp(Math.round(i), 0, 4)]; }));
     lay(px, p => { p.stamp(0, 43, ['.ee...', 'eEEd..', 'Ed.dc.', 'eEEdc.', '.eedcb', '..dccb', '..dccb']); p.stamp(64, 44, ['...ee', '..eEd', '.dcdc', '.dccb', 'dccb.', 'dccb.']); });
-    waterline(px, 9, 59, 78, f, 4, going);
+    waterline(px, 9, 59, 78, f, 4, going); if (going) pennant(px, 37, 3, f / 4, D[0]);
   }, parts: [
     /* the long pennant at the top of the mast */
-    { x: 36, y: -4, w: 28, h: 14, n: 8, ms: 150, draw(px, f, o) { const t = SAIL[kind(o)][0]; for (let i = 0; i < 22; i++) { const y = 6 + Math.round(1.8 * Math.min(1, i / 6) * Math.sin((f / 8 - i / 13) * TAU) + i * 0.12), h = i < 7 ? 3 : i < 15 ? 2 : 1; for (let j = 0; j < h; j++) px.set(i, y + j, t[j ? 2 : Math.cos((f / 8 - i / 13) * TAU) > 0 ? 4 : 3]); } } },
+    { x: 36, y: -4, w: 28, h: 14, n: 8, ms: 150, draw(px, f, o) { pennant(px, 0, 6, f / 8, SAIL[kind(o)][0]); } },
     /* a gull on the yard, as long as the boat is at rest */
     { x: 14, y: 3, w: 16, h: 14, n: 26, ms: 210, when: q => !q.night, draw(px, f) { const down = f > 9 && f < 13, cry = f > 18 && f < 22; lay(px, p => p.stamp(2, 4, down ? ['...........', '....ww.....', '.wwww22....', '.kw22222kk.', 'v...r.r....'] : cry ? ['v.ww.......', '.vkw.......', '..www22....', '...ww2222kk', '....r.r....'] : ['...ww......', 'vvkww......', '..www22....', '...ww2222kk', '....r.r....'])); } }
   ] });
