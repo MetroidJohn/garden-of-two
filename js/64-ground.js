@@ -816,11 +816,11 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
     }
   }
   function mountains(x0, y0, x1, y1) {
-    var x, y, i, j, o, n, t, k, s, line, foot, edge, wall, h, z, c, side, pil, w, second, fall, last, u, v, top, hangs, TALLEST = WALL + STEP + 14;
+    var x, y, i, j, o, n, t, k, s, line, foot, edge, wall, h, z, c, side, pil, w, second, fall, last, u, v, top, hangs, seenEnd, TALLEST = WALL + STEP + 14;
     if (!anyTile(x0 - 8, y0 - 16, x1, y1 + 130 + TALLEST, function (x, y) { return rocky[idx(x, y)]; })) return;
     for (y = y0; y < y1; y++) deep.fill(-1, (y - by) * SPAN + x0 - bx, (y - by) * SPAN + x1 - bx);
     for (x = x0; x < x1; x++) {
-      line = 1e9; foot = 0; y = y1 + TALLEST; second = false;
+      line = 1e9; foot = 0; y = y1 + TALLEST; second = seenEnd = false;
       if (rockAt(x, y)) { foot = y + 999; edge = y & ~3; wall = WALL; fall = false; second = high[idx(x >> 4, y >> 4)] > 2.6 && depthAt(x, y) - INNER > 1.1 * corners(x, y + 40) ? foot : false; line = y - WALL - STEP; }          // it goes on below what is painted here
       for (; y >= y0 - 1; y--) {
         t = idx(x >> 4, y >> 4); if (!rocky[t]) { y &= ~15; if (y < line) line = y; foot = 0; continue; }
@@ -830,10 +830,10 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
           continue;
         }
         if (!foot) {                                       // the foot of a wall: thin rocks are low, wide ones high
-          foot = y; edge = y & ~3; s = depthAt(x + 2, y) - depthAt(x - 2, y); corners(x, y); side = s / 4 - lean; w = zig(N.pillar, x + y * 0.45); pil = near2.id; u = near2.t;
+          foot = y; edge = y & ~3; seenEnd = false; s = depthAt(x + 2, y) - depthAt(x - 2, y); corners(x, y); side = s / 4 - lean; w = zig(N.pillar, x + y * 0.45); pil = near2.id; u = near2.t;
           for (n = y & ~3; n > y - 48 && rockAt(x, n); n -= 4); wall = Math.min(WALL + (hash(pil, 1, 88) * 5 | 0), 8 + (y - n) * 0.5 | 0); fall = isWet(under(x, y)) && isWet(under(x - 7, y)) && isWet(under(x + 7, y)); second = false;
         }
-        while (edge > y - 60 && rockAt(x, edge)) edge -= 4;
+        while (!seenEnd && edge > y - 60) if (rockAt(x, edge)) edge -= 4; else { seenEnd = true; while (edge < y && !rockAt(x, edge + 1)) edge++; }
         h = Math.min(foot - y > 24 ? Math.min(wall, WALL) : wall, y - edge + 2); if (high[t] > 2.6 && depthAt(x, y) - INNER > 1.1 * corners(x, y + 40)) { if (!second) { second = y; line = Math.min(line, y - h + 1); s = depthAt(x + 2, y) - depthAt(x - 2, y); side = s / 4 - lean * 1.1; zig(N.pillar, x + y * 0.45); pil = near2.id; u = near2.t; } h = Math.min(WALL + STEP, y - edge + 2); } else second = false;
         top = y - h; if (line > y + 1) line = y + 1; if (top >= line) continue;
         k = line - top > 3; if (k) { n = spot(x, y); hangs = drift[n] + (bendX[n] >> 2) > 4; }          // a wall, not the top of the rock
@@ -841,7 +841,7 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
           z = y - s; o = s * PW + x; i = (s - by) * SPAN + x - bx; bits[o] = 0; flow[i] = 0; deep[i] = k ? (second ? second : foot) : y;
           if (fall && !second && y > foot - 10) { c = (z + die(x, 9)) & 15; flow[i] = 225 + (c & 15); land[o] = z < 3 ? SEA.foam : FALLS[c >> 2]; }
           else if (k) { c = h - z - 1; n = REACH[(x + 9) & 63]; land[o] = c <= n && c < 3 && hangs ? TONES[ALP][c === n ? 4 : 6 - c] : cliff(z - (second ? WALL : 0), h - (second ? WALL : 0), side, u, pil, x, s); }
-          else land[o] = high[t] < 1.3 && !rockAt(x + 2, y) ? ROCK[rockAt(x + 1, y) ? 3 : 2][1] : high[t] < 1.3 && !rockAt(x - 2, y) ? ROCK[rockAt(x - 1, y) ? 5 : 6][1] : alp(x, y, s, second ? y > second - 5 : y > foot - 5);
+          else land[o] = seenEnd && y - edge <= (second ? WALL + STEP : Math.min(wall, WALL)) ? ROCK[y - edge < (second ? WALL + STEP : Math.min(wall, WALL)) ? 5 : 3][1] : high[t] < 1.3 && !rockAt(x + 2, y) ? ROCK[rockAt(x + 1, y) ? 3 : 2][1] : high[t] < 1.3 && !rockAt(x - 2, y) ? ROCK[rockAt(x - 1, y) ? 5 : 6][1] : alp(x, y, s, second ? y > second - 5 : y > foot - 5);
         }
         line = top;
       }
