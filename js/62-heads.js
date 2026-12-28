@@ -8,7 +8,11 @@
             swing: where loose hair, beards and the ends of ribbons and scarves hang, -1 to the left of the picture, 0 straight down, 1 to the right
    Layers from back to front: what falls behind, face, beard, hair, eyes, spectacles, hat, ribbon, scarf.
 
-   Every layer is rows of letters, three views side by side: toward us, away, to the left. The view to the right is the one to the left turned around and lit anew, because the light stays where it is.
+   The portraits: G._.portraitArt(p), 48 x 48 for somebody's card, G._.faceArt(p), 20 x 20 for lists; both carry a film (js/60-art.js) and blink, breathe, look aside and smile. G._.portraitPx(p, s) and
+   G._.facePx(p, s) are single pictures as G.Px. Besides what can be seen of them everywhere a portrait shows what they are like (G._.moodOf) and how they are right now: asleep, ill, wounded, in mourning, dancing, talking.
+   Sheets to look at: node tools/sheet.js heads out.png, node tools/sheet.js faces out.png scale=3 seed=2.
+
+   The heads first. Every layer is rows of letters, three views side by side: toward us, away, to the left. The view to the right is the one to the left turned around and lit anew, because the light stays where it is.
      hair   h plain · i in the light, H in the shade · j and G the same, but only when they look to the right · X in the shade both ways · D deep · T what ties it together, t the same where it only shows in the colors of a group
      skin   l light · s plain · d in the shade · b the cheek · m the mouth
    All of them are 15 wide with the joint in column 7. The rows count from the top of a head without hair. */
@@ -28,7 +32,7 @@
       ....ssssssd.... ....lsssssd.... ....ssssssd....
       ....sssssdd.... ....sssssdd.... ....lsssssd....
       ....dbsssbd.... .....ssssd..... ....sbsssd.....
-      .....dsmsd..... .....ddddd..... .....msdd......
+      .....dsmsd..... .....ddddd..... .....smdd......
       ......sdd...... ......ddd...... ......ddd......`),
     young: layer(1, `
       .....ssss...... .....ssss...... .....ssss......
@@ -38,7 +42,7 @@
       ....sssssd..... ....lssssd..... ....sssssd.....
       ....sssssd..... ....sssssd..... ....lssssd.....
       ....sbssbd..... ....sssssd..... ....sbssbd.....
-      .....smsd...... .....dddd...... .....msdd......
+      .....smsd...... .....dddd...... .....smdd......
       ......dd....... ......dd....... ......dd.......`)
   };
   /* Where the eyes are, upper row: [columns toward us], [columns to the left], row. */
@@ -540,7 +544,7 @@
   };
 
   /* ================================================================ putting a head together */
-  var SKINS = G._.SKINS, HAIRS = G._.HAIRS, CHEEK = ['S', 'S', 't', 't', 'W', 'V'], LIPS = ['q', 'q', 'W', 'V', 'V', 'p'], X0 = 4, Y0 = 6, WIDE = W + 2 * X0, TALL = 26;
+  var SKINS = G._.SKINS, HAIRS = G._.HAIRS, CHEEK = ['S', 'S', 't', 't', 'W', 'V'], LIPS = ['s', 's', 'W', 'W', 'W', 'W'], X0 = 4, Y0 = 6, WIDE = W + 2 * X0, TALL = 26;
   function sizeOf(v) { return v.stage === 'baby' ? 'baby' : v.stage === 'child' ? 'young' : 'grown'; }
   function neckOf(size) { return size === 'grown' ? 8 : size === 'young' ? 9 : 7; }                    // the row of the joint
   function styleOf(v) { return v.stage === 'elder' && v.sex === 'm' && v.style === 5 ? BARE : HAIR[v.stage === 'child' ? (v.sex === 'f' ? 'girl' : 'boy') : v.sex][v.style]; }
@@ -560,7 +564,7 @@
   };
   /* The darkest skin catches a little more light in the face, or the eyes would be lost in it. */
   Head.prototype.tones = function () { var s = SKINS[this.v.skin]; return this.v.skin === 5 ? s[0] + s[0] + s[1] : s; };
-  Head.prototype.skin = function () { var s = this.tones(), b = CHEEK[this.v.skin], right = this.right; return function (c) { return c === 's' ? s[1] : c === 'l' ? s[right ? 1 : 0] : c === 'd' ? s[2] : c === 'b' ? b : c === 'm' ? s[2] : s[1]; }; };
+  Head.prototype.skin = function () { var s = this.tones(), b = CHEEK[this.v.skin], right = this.right, m = this.v.sex === 'f' || this.size !== 'grown' ? LIPS[this.v.skin] : s[2]; return function (c) { return c === 's' ? s[1] : c === 'l' ? s[right ? 1 : 0] : c === 'd' ? s[2] : c === 'b' ? b : c === 'm' ? m : s[1]; }; };
   /* Hair: the light patch and the shade are written in the rows, for the view to the right the shade is found: whatever has no hair to its right or below it. */
   Head.prototype.hair = function () {
     var h = HAIRS[this.v.hair], bare = this.skin(), inks = inksOf(this.o.ribbon), tie = inks ? inks[1] : tieOf(this.v), right = this.right;
@@ -591,12 +595,12 @@
     else P.set(x, y, t[1]).set(x, y + 1, t[2]).set(x + d, y + (sw * d > 0 ? 0 : 1), t[1]).set(x + d + (sw * d > 0 ? d : 0), y + (sw * d > 0 ? 1 : 2), t[2]).set(x + (sw * d < 0 ? 0 : d), y + 2 + (sw * d < 0 ? 0 : 1), t[1]);
   };
   Head.prototype.wrap = function (two) {
-    var t = { pq: 'rqp', Az: 'BAz', ed: 'Eed', vx: 'xvu' }[two] || two[0] + two[0] + two[1], y = this.neck, sw = this.o.swing || 0, kid = this.size !== 'grown', a = kid ? 5 : 5, b = kid ? 8 : 9, x, e = this.view === 1 ? a : this.right ? a : b, P = this.P;
+    var t = { pq: 'rqp', Az: 'BAz', ed: 'Eed', vx: 'xvu' }[two] || two[0] + two[0] + two[1], y = this.neck, sw = this.o.swing || 0, kid = this.size !== 'grown', a = 5, b = kid ? 8 : 9, x, e = this.view === 1 ? a : this.right ? a : b, P = this.P;
     for (x = a - 1; x <= b + 1; x++) P.set(X0 + x, Y0 + y + 1, x < a + 1 ? t[1] : t[2]); for (x = a; x <= b; x++) P.set(X0 + x, Y0 + y, x < b ? t[0] : t[1]); if (this.view === 1) return;
     for (x = 0; x < (kid ? 3 : 4); x++) P.set(X0 + e - 1 + (x > 1 ? sw : 0), Y0 + y + 2 + x, x % 2 ? t[0] : t[1]).set(X0 + e + (x > 1 ? sw : 0), Y0 + y + 2 + x, x % 2 ? t[1] : t[2]);
   };
   G._.head = function (v, view, o) {
-    var h = new Head(v, view, o), P = h.P, E = EYE[h.size], row = E[2], at = E[h.col ? 1 : 0], st = styleOf(v), hair = h.hair(), hat = v.hat && HAT[v.hat] && HAT[v.hat][h.size], from = hat ? hat.cut : undefined, eyes = h.o.eyes || 'open', skin = h.tones(), old = v.stage === 'elder', seen = view !== 1, inks = inksOf(h.o.ribbon), low = h.size === 'grown' ? 7 : h.size === 'young' ? 8 : 5, lip = h.col ? 5 : h.size === 'young' ? 6 : 7, t, p;
+    var h = new Head(v, view, o), P = h.P, E = EYE[h.size], row = E[2], at = E[h.col ? 1 : 0], st = styleOf(v), hair = h.hair(), hat = v.hat && HAT[v.hat] && HAT[v.hat][h.size], from = hat ? hat.cut : undefined, eyes = h.o.eyes || 'open', skin = h.tones(), old = v.stage === 'elder', seen = view !== 1, inks = inksOf(h.o.ribbon), low = h.size === 'grown' ? 7 : h.size === 'young' ? 8 : 5, lip = h.col || h.size === 'young' ? 6 : 7, t, p;
     h.lay(FACE[h.size], h.skin());
     if (old && seen) h.dots(h.col ? [[4, 6], [8, 6]] : [[5, 6], [9, 6]], skin[2]);
     if (v.beard) h.lay(BEARD[old ? 'elder' : 'adult'], hair, undefined, h.o.swing && old ? h.o.swing : 0);
@@ -734,7 +738,7 @@
   function drawEye(P, x, y, out, tall, lash, lid, gaze, iris, sk) {
     var r, u, d, c, first = lid === 'half' ? 1 : 0, last = tall - 1, line = 'k'; y -= tall > 3 ? 2 : 1;
     if (lid === 'shut' || lid === 'glad') {
-      for (r = 0; r < tall; r++) for (u = -2; u <= 2; u++) if (lid === 'shut' ? r < last - 0 : r > 1) P.set(x + u, y + r, r < 2 ? sk[3] : sk[2]);
+      for (r = 0; r < tall; r++) for (u = -2; u <= 2; u++) P.set(x + u, y + r, r < 2 ? sk[3] : sk[2]);
       if (lid === 'shut') { for (u = -2; u <= 2; u++) P.set(x + u, y + last - (Math.abs(u) > 1 ? 1 : 0), line); if (lash) P.set(x + out * 3, y + last - 1, line); }
       else { for (u = -2; u <= 2; u++) P.set(x + u, y + (Math.abs(u) > 1 ? 2 : 1), line); if (lash) P.set(x + out * 3, y + 2, line); } return;
     }
@@ -809,10 +813,10 @@
   }
 
   /* ---- beards, hats, spectacles */
-  function beard(h, g, old) {
-    var i, t, x, y, low = old ? 9.5 : 4.6, y0 = h.Y(38); if (old) { h.hy += 12; h.R *= 1.3; }
+  function beard(h, old) {
+    var i, t, x, y, low = old ? 9.5 : 4.6; if (old) { h.hy += 12; h.R *= 1.3; }
     for (i = 0; i < 15; i++) { t = (i % 2 ? i : 14 - i) / 14 - 0.5; x = 23.5 + t * 2 * 10.4; y = 37 - Math.pow(Math.abs(t) * 2, 2) * 8.6; h.lock([x, y - 2.4, x - t * 3, y + low * 0.5 * (1.2 - Math.abs(t)), 23.5 + t * (old ? 9 : 15), y + low * (1.3 - Math.abs(t) * 1.2)], 3.4, 4.4, 1.2, 0.42, old ? 1 : 0); }
-    h.pair([13.6, 23, 13.8, 26, 14, 30], 1.4, 2, 2.6, 0.4); return y0;
+    h.pair([13.6, 23, 13.8, 26, 14, 30], 1.4, 2, 2.6, 0.4);
   }
   function moustache(h, g) { var x = g.fx, y = (g.nose - g.top) / (g.chin - g.top) * 31 + 7 + 2.2; h.lock([x + 0.4, y, x - 3, y + 0.2, x - 6.4, y + 3.2], 2, 2.6, 1, 0.5).lock([x + 0.6, y, x + 4, y + 0.2, x + 7.4, y + 3.2], 2, 2.6, 1, 0.44); }
   /* The youngest have a wisp of hair, and a cloth around the head and all the rest: what their garment is made of. */
@@ -862,7 +866,7 @@
   function Portrait(v, mood, now, born) {
     var baby = v.stage === 'baby', kid = v.stage === 'child', teen = v.stage === 'teen', old = v.stage === 'elder', her = v.sex === 'f', g = Object.assign({ fx: 22.5 }, MEASURE[baby ? 'baby' : kid ? 'child' : teen ? (her ? 'girl' : 'boy') : v.sex]), n = born, extra, hat, drop, st;
     extra = n % 4; n = (n - extra) / 4; this.freckles = n % 3 === 0 && v.skin < 3 && (v.hair === 4 || v.hair === 3 || v.skin === 0); n = Math.floor(n / 3); this.strong = n % 2; n >>= 1; g.sep += (n % 2) * 0.4 - 0.2; n >>= 1; this.nose = n % 3; n = Math.floor(n / 3); g.jaw = (n - 1) * 0.045; this.spot = extra === 3;
-    this.ring = her && !kid && !baby && !!st0(v).ears && !/^(leaf|reed_cape|hide_coat|woven_clothes)$/.test(v.wear) && extra < 2; this.v = v; this.g = g; this.mood = mood; this.now = now; this.sk = (now === 'ill' ? SICK : SKIN5)[v.skin]; this.hr = HAIR5[v.hair]; this.kept = {}; this.old = old; this.young = kid || baby || teen; this.her = her; this.baby = baby; if (baby) { this.freckles = this.spot = false; g.jaw = 0; kid = true; } this.kid = kid;
+    this.ring = her && !kid && !baby && !!st0(v).ears && !/^(leaf|reed_cape|hide_coat|woven_clothes)$/.test(v.wear) && extra < 2; this.v = v; this.g = g; this.mood = mood; this.now = now; this.sk = (now === 'ill' ? SICK : SKIN5)[v.skin]; this.hr = HAIR5[v.hair]; this.kept = {}; this.bare = {}; this.old = old; this.young = kid || baby || teen; this.her = her; this.baby = baby; if (baby) { this.freckles = this.spot = false; g.jaw = 0; kid = true; } this.kid = kid;
     hat = this.hat = v.hat && HATS[v.hat]; st = this.st = baby ? DOWN : old && !her && v.style === 5 ? WREATH : st0(v); drop = hat ? hat.drop : st.drop || 0; ['top', 'chin', 'eye', 'nose', 'mouth'].forEach(function (k) { g[k] += drop; }); this.cut = hat ? Math.round(g.top + hat.cut) : 0; this.collar = Math.min(44, g.chin + (kid ? 3 : 2.4));
   }
   Portrait.prototype.layer = function (key, make) { if (!this.kept[key]) { this.kept[key] = new G.Px(N, N); make.call(this, this.kept[key]); } return this.kept[key]; };
@@ -883,9 +887,9 @@
   };
   /* What moves in a face. s: lid 'open', 'half', 'shut', 'smile' · gaze -1, 0, 1 · smile 0, 1 · say 0, 1 */
   Portrait.prototype.features = function (P, s) {
-    var g = this.g, sk = this.sk, v = this.v, m = /^(sad|ill|hurt)$/.test(this.now) ? 'sad' : this.mood, i, kid = this.kid, her = this.her || kid, tall = kid ? 4 : her || this.young ? 3 : 2, y = Math.round(g.eye), xl = Math.round(g.fx - g.sep), xr = Math.round(g.fx + g.sep), iris = IRIS[v.eyes], lip = LIP[v.skin], b = this.hr, map, rows, up = s.smile && !this.kid ? 0 : 0;
+    var g = this.g, sk = this.sk, v = this.v, m = /^(sad|ill|hurt)$/.test(this.now) ? 'sad' : this.mood, i, kid = this.kid, her = this.her || kid, tall = kid ? 4 : her || this.young ? 3 : 2, y = Math.round(g.eye), xl = Math.round(g.fx - g.sep), xr = Math.round(g.fx + g.sep), iris = IRIS[v.eyes], lip = LIP[v.skin], b = this.hr, map, rows;
     drawEye(P, xl, y, -1, tall, her, s.lid, s.gaze, iris, sk); drawEye(P, xr, y, 1, tall, her, s.lid, s.gaze, iris, sk);
-    i = v.hair > 5 ? [b[2], b[1]] : v.hair === 5 || v.hair === 4 ? [b[1], b[1]] : [b[v.hair ? 1 : 0], b[0]]; var top = y - (kid ? 6 : 5) - up; drawBrow(P, xl, top, -1, BROW[m][0], her ? 0 : 1 + this.strong, i); drawBrow(P, xr, top - (m === 'curious' ? 1 : 0), 1, BROW[m][1], her ? 0 : 1 + this.strong, i);
+    i = v.hair > 5 ? [b[2], b[1]] : v.hair === 5 || v.hair === 4 ? [b[1], b[1]] : [b[v.hair ? 1 : 0], b[0]]; var top = y - (kid ? 6 : 5); drawBrow(P, xl, top, -1, BROW[m][0], her ? 0 : 1 + this.strong, i); drawBrow(P, xr, top - (m === 'curious' ? 1 : 0), 1, BROW[m][1], her ? 0 : 1 + this.strong, i);
     i = Math.round(g.fx); y = Math.round(g.nose); var dark = v.skin > 3 || her ? sk[1] : sk[0]; if (kid) P.set(i - 1, y, sk[1]).set(i, y, sk[1]).set(i + 1, y, sk[1]); else if (this.nose === 1) P.set(i - 1, y, dark).set(i + 1, y, dark).set(i, y + 1, sk[1]); else P.set(i - 2, y, dark).set(i + 1, y, dark).set(i - 1, y + 1, sk[1]).set(i, y + 1, sk[1]).set(i + 2, y - 1, this.nose ? sk[1] : P.get(i + 2, y - 1)); P.set(i - 1, y - 1, sk[3]);
     map = kid ? { d: lip[0], e: lip[0], l: sk[1], t: 'w', o: v.skin > 3 ? 'k' : 'a' } : her || this.young ? { d: lip[0], e: lip[0], u: lip[1], l: lip[2], h: lip[3], t: 'w', o: v.skin > 3 ? 'k' : 'a' } : { d: v.skin > 3 ? sk[0] : lip[0], e: sk[1], u: null, l: v.beard ? lip[2] : sk[1], h: v.beard ? lip[2] : sk[1], t: 'w', o: 'a' };
     rows = (kid ? SMALL : MOUTH)[this.now === 'sleep' ? 'careful' : this.now === 'talk' && s.say ? 'talk' : m][s.smile ? 1 : 0]; drawMouth(P, i, Math.round(g.mouth), rows, map);
@@ -896,7 +900,7 @@
       if (st.ties && !this.hat) st.ties.forEach(function (q) { var x = Math.round(h.X(q[0])), y = Math.round(h.Y(q[1])), w = Math.round(q[2]), i; for (i = -w; i < w; i++) P.set(x + i, y, t[i < 0 ? 4 : 2]).set(x + i, y + 1, t[i < 0 ? 2 : 1]); });
     });
   };
-  Portrait.prototype.beard = function (sway) { return this.layer('beard' + (this.old ? sway : 0), function (P) { var h = new Hair(this.g, 0, sway); beard(h, this.g, this.old); moustache(h, this.g); develop(P, this.hr, shine(this.v), 0, true); }); };
+  Portrait.prototype.beard = function (sway) { return this.layer('beard' + (this.old ? sway : 0), function (P) { var h = new Hair(this.g, 0, sway); beard(h, this.old); moustache(h, this.g); develop(P, this.hr, shine(this.v), 0, true); }); };
   /* Everything but eyes, brows, nose and mouth, which `features` puts in between, if there is any. */
   function lift(P, layer, up) { P.blit(layer, 0, -up); if (up) for (var x = 0, i = NN - N * up; i + x < NN; x++) if (layer.d[i + x] !== '.') P.d[i + x] = layer.d[i + x]; return P; }                      // one row higher, and the lower edge stays where it is
   Portrait.prototype.whole = function (s, features) {
@@ -909,7 +913,7 @@
       for (x = Math.ceil(23.5 - g.w / 2 - 2.6); x <= 23.5 + g.w / 2 + 2.6; x++) for (i = 0; i < 4; i++) { y = Math.round(g.top + 9.6 - (x - 23.5) * 0.09 - Math.pow((x - 23.5) / 15, 2) * 1.6) + i; if (face.get(x, y) !== '.') face.set(x, y, i === 3 ? (x < 18 ? 'Y' : 'Z') : (x + i * 4) % 9 < 2 ? 'Y' : x < 30 ? 'U' : i ? 'Y' : 'U'); }
       x = Math.round(23.5 + g.w / 2 + 1.6); y = Math.round(g.top + 7.6); face.stamp(x, y, ['UY.', 'YYU', '.ZYU', 'YU.Y', 'ZY..', '.Z..']);
     }
-    if (this.ring) [-1, 1].forEach(function (d) { x = Math.round(23.5 + d * (g.w / 2 + 0.6)) + (d > 0 ? 0 : 0); y = Math.round(g.eye) + 5; if (face.get(x, y - 1) === '.') y--; face.set(x, y, 'x').set(x + s.sway, y + 1, 'X').set(x + s.sway, y + 2, 'v'); });
+    if (this.ring) [-1, 1].forEach(function (d) { x = Math.round(23.5 + d * (g.w / 2 + 0.6)); y = Math.round(g.eye) + 5; if (face.get(x, y - 1) === '.') y--; face.set(x, y, 'x').set(x + s.sway, y + 1, 'X').set(x + s.sway, y + 2, 'v'); });
     if (this.baby) face.blit(this.layer('hood', function (Q) { hood(Q, me.v); }), 0, 0);
     if (this.v.glasses && features) spectacles(face, g); return lift(P, face, s.head);
   };
@@ -925,19 +929,20 @@
   }
   Portrait.prototype.smallPx = function (s) {
     var g = this.g, v = this.v, tall = this.hat || this.st.drop, k = tall ? 0.43 : 0.465, y0 = Math.max(0, g.top - (this.hat ? 9 : this.st.drop ? 9 : 4)), sk = this.sk, P, x, y, e, m = /^(sad|ill|hurt)$/.test(this.now) ? 'sad' : this.mood, lip = LIP[v.skin], iris = 'bchm'[v.eyes], brow = v.hair > 5 ? this.hr[1] : this.hr[v.hair ? 1 : 0], fx, me = this, kid = this.kid;
-    P = s.up + '|' + s.sway; if (!this.far) this.far = {}; if (!this.far[P]) { this.far[P] = far(this.whole({ up: s.up * 2, head: 0, sway: s.sway }), k, y0); if (!s.up && !s.sway) this.kept = {}; } P = this.far[P].clone();          /* most of a long list is never seen: no layers are kept for its first picture */ fx = Math.round((g.fx - 23.5) * k + 9.5); y = Math.round((g.eye - y0) * k + 0.5) - (kid ? 0 : 1);
+    P = s.up + '|' + s.sway; if (!this.bare[P]) { this.bare[P] = far(this.whole({ up: s.up * 2, head: 0, sway: s.sway }), k, y0); if (!s.up && !s.sway) this.kept = {}; } P = this.bare[P].clone();          /* most of a long list is never seen: no layers are kept for its first picture */
+    fx = Math.round((g.fx - 23.5) * k + 9.5); y = Math.round((g.eye - y0) * k + 0.5) - (kid ? 0 : 1);
     function on(x, y, c) { if (sk.indexOf(P.get(x, y)) >= 0 || v.beard) P.set(x, y, c); }
     [-1, 1].forEach(function (d) {
-      x = Math.round((g.fx + d * g.sep - 23.5) * k + 9.5) - (d < 0 ? 1 : 0); if (s.lid === 'shut') { P.set(x, y, sk[2]).set(x + 1, y, sk[2]).set(x, y + 1, 'k').set(x + 1, y + 1, 'k').set(x, y + 2, sk[2]).set(x + 1, y + 2, sk[2]); }
+      x = Math.round((g.fx + d * g.sep - 23.5) * k + 9.5) - (d < 0 ? 1 : 0); if (s.lid === 'shut' || s.lid === 'glad') { P.set(x, y, sk[2]).set(x + 1, y, sk[2]).set(x, y + 1, 'k').set(x + 1, y + 1, 'k').set(x, y + 2, sk[2]).set(x + 1, y + 2, sk[2]); }
       else { e = s.gaze > 0 ? 1 : 0; P.set(x, y, s.lid === 'half' ? sk[2] : 'k').set(x + 1, y, s.lid === 'half' ? sk[2] : 'k').set(x, y + 1, 'k').set(x + 1, y + 1, 'k').set(x + e, y + 1, 'w').set(x + e, y + 2, 'k').set(x + 1 - e, y + 2, iris); }
       e = y - 2 - (m === 'curious' && d > 0 || m === 'playful' && d > 0 ? 1 : 0); on(x, e + (d < 0 && (m === 'sad' || m === 'careful') || d > 0 && m === 'hardy' ? 1 : 0), brow); on(x + 1, e + (d > 0 && (m === 'sad' || m === 'careful') || d < 0 && m === 'hardy' ? 1 : 0), brow);
       if (v.glasses) { P.set(x - 1, y + 1, '4').set(x + 2, y + 1, '4').set(x - 1, y, '4').set(x + 2, y, '4').set(x, y + 3, '4').set(x + 1, y + 3, '4'); if (d < 0) P.set(x + 3, y, '4'); }
     });
-    y = Math.round((g.mouth - y0) * k + 0.5); x = fx - 1; if (v.beard) P.set(x, y, lip[0]).set(x + 1, y, lip[0]); else { P.set(x, y, lip[0]).set(x + 1, y, lip[0]); if (s.say) P.set(x, y + 1, 'k').set(x + 1, y + 1, 'k'); e = s.smile || m === 'playful' || m === 'kind'; if (e) P.set(x - 1, y - 1, s.smile ? lip[0] : sk[1]).set(x + 2, y - 1, s.smile ? lip[0] : sk[1]); if (s.smile && m !== 'careful' && m !== 'hardy') P.set(x, y, 'w').set(x + 1, y, 'w').set(x, y + 1, lip[0]).set(x + 1, y + 1, lip[0]); }
+    y = Math.round((g.mouth - y0) * k + 0.5); x = fx - 1; if (v.beard) P.set(x, y, lip[2]).set(x + 1, y, lip[2]); else { P.set(x, y, lip[0]).set(x + 1, y, lip[0]); if (s.say) P.set(x, y + 1, 'k').set(x + 1, y + 1, 'k'); e = s.smile || m === 'playful' || m === 'kind'; if (e) P.set(x - 1, y - 1, s.smile ? lip[0] : sk[1]).set(x + 2, y - 1, s.smile ? lip[0] : sk[1]); if (s.smile && m !== 'careful' && m !== 'hardy') P.set(x, y, 'w').set(x + 1, y, 'w').set(x, y + 1, lip[0]).set(x + 1, y + 1, lip[0]); }
     P.set(fx, Math.round((g.nose - y0) * k + 0.5) - 1, sk[1]); return P.contour();
   };
 
-  /* ---- the films. A step is written as six letters: shoulders up, head up, lid (o open, h half, x shut, s a smile in the eyes), gaze (l, -, r), mouth (- at rest, s smile, t talk), strands (l, -, r) */
+  /* ---- the films. A step is written as six letters: shoulders up, head up, lid (o open, h half, x shut, s a smile in the eyes, g laughing), gaze (l, -, r), mouth (- at rest, s smile, t talk), strands (l, -, r) */
   var STEPS = {
     kind: '00o--- 00o--- 10o--- 11o--- 11o--- 11x--- 11o--- 01o--- 00o--- 00s-s- 00s-s- 00s-sr 00s-sr 10s-s- 11o--- 11o--- 11ol-- 11ol-- 11x--- 01o--- 00o--l 00o--l 00o--- 00o---',
     hardy: '00o--- 00o--- 10o--- 11o--- 11o--- 11o--- 01x--- 00o--- 00or-- 00or-- 00or-- 00or-r 00o--r 10o--- 11o-s- 11o-s- 11o-s- 11o-s- 01o--- 00x--- 00o--l 00o--l 00o--- 00o---',
@@ -948,14 +953,14 @@
     ill: '00h--- 00h--- 10h--- 11h--- 11h--- 01x--- 00x--- 00x--- 00h--- 10h--- 11h--- 11h--- 01h--- 00x--- 00x--- 00h--- 10h--- 11h--- 11h--- 01h--- 00x--- 00x--- 00x--- 00h---',
     sleep: '00x--- 00x--- 00x--- 10x--- 10x--- 11x--- 11x--- 11x--- 11x--- 11x--- 11x--r 11x--r 11x--- 11x--- 01x--- 01x--- 00x--- 00x--- 00x--- 00x--- 00x--- 00x--- 00x--- 00x---',
     talk: '00o-t- 00o--- 10o-t- 11o-t- 11o--- 11o-t- 11x--- 01o-t- 00o--- 00o-t- 00or-r 00or-r 00or-- 10o-t- 11o--- 11o-t- 11s-s- 11s-s- 11x-t- 01o--- 00o-t- 00o-tl 00o--l 00o---',
-    glad: '00s-s- 00s-s- 10s-s- 11s-s- 11s-sr 11x-sr 11s-s- 01s-s- 00s-s- 00s-sl 00s-sl 00s-s- 10s-s- 11s-s- 11x-s- 11s-s- 11s-sr 11s-sr 01s-s- 00s-s- 00s-s- 00s-sl 00x-sl 00s-s-'
-  }, LID = { o: 'open', h: 'half', x: 'shut', s: 'smile' }, NOWS = ['', 'sleep', 'ill', 'sad', 'glad', 'talk', 'hurt'], MOODS = ['curious', 'hardy', 'kind', 'playful', 'careful'];
+    glad: '00s-s- 00s-s- 10s-s- 11g-s- 11g-sr 11g-sr 11g-s- 01s-s- 00s-s- 00s-sl 00s-sl 00s-s- 10s-s- 11s-s- 11x-s- 11s-s- 11s-sr 11g-sr 01g-s- 00g-s- 00g-s- 00s-sl 00s-sl 00s-s-'
+  }, LID = { o: 'open', h: 'half', x: 'shut', s: 'smile', g: 'glad' }, NOWS = ['', 'sleep', 'ill', 'sad', 'glad', 'talk', 'hurt'], MOODS = ['curious', 'hardy', 'kind', 'playful', 'careful'];
   STEPS.hurt = STEPS.sad; Object.keys(STEPS).forEach(function (k) { STEPS[k] = STEPS[k].split(' '); });
   function stateOf(q) { return { up: +q[0], head: +q[1], lid: LID[q[2]], gaze: q[3] === 'l' ? -1 : q[3] === 'r' ? 1 : 0, smile: q[4] === 's' ? 1 : 0, say: q[4] === 't' ? 1 : 0, sway: q[5] === 'l' ? -1 : q[5] === 'r' ? 1 : 0 }; }
   /* Which picture belongs to a step: the same canvas for the same picture. `small` leaves out what is too fine for lists. */
   function film(p, small) {
     var v = G._.seen(p), mood = G._.moodOf(p), now = nowOf(p), q = new Portrait(v, mood, now, bornWith(p.id)), steps = STEPS[now || mood], done = {}, c, left = steps.filter(function (s, i) { return steps.indexOf(s) === i; }).length;
-    function at(f) { var s = steps[f % steps.length]; if (small) s = s[0] + '0' + (s[2] === 's' ? 'o' : s[2]) + (s[3] === 'l' ? '-' : s[3]) + s.slice(4); if (done[s]) return done[s]; done[s] = (small ? q.smallPx(stateOf(s)) : q.px(stateOf(s))).canvas(); if (!--left) q.kept = q.far = {}; return done[s]; }
+    function at(f) { var s = steps[f % steps.length]; if (small) s = s[0] + '0' + (s[2] === 's' ? 'o' : s[2]) + (s[3] === 'l' ? '-' : s[3]) + s.slice(4); if (done[s]) return done[s]; done[s] = (small ? q.smallPx(stateOf(s)) : q.px(stateOf(s))).canvas(); if (!--left) q.kept = q.bare = {}; return done[s]; }
     c = at(0); c.film = { n: steps.length, ms: now === 'sleep' ? 260 : now === 'talk' ? 170 : 210, at: G.hash(+p.id || 1, 5, 9), all: [c], draw: at }; return c;
   }
   /* Everything that can be seen, in one key. */
