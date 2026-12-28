@@ -1816,9 +1816,9 @@
   V.mark = null;
   function drawMark(m) {
     var x = G.P.dx(G.P.wrap(originX()), m.x) * T * Z - left, y = (m.y - originY()) * T * Z - top, k = 3 * dpr, i, a, r = 9 + (calm ? 0 : Math.sin(clock.now / 500) * 1.2), p; if (x < -300 || y < -300 || x > W + 300 || y > H + 300) return;
-    if (!tiny.stone) tiny.stone = G.Px.rows(['..kkkkkkk..', '.kwwwwwwsk.', 'kwwwwwwwwsk', 'kwwkkkkkwsk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kswkkkkkwsk', '.kswwwwssk.', '..kkswskk..', '....ksk....', '....ksk....', '.....k.....']).canvas();
+    if (!tiny.gravestone) tiny.gravestone = G.Px.rows(['..kkkkkkk..', '.kwwwwwwsk.', 'kwwwwwwwwsk', 'kwwkkkkkwsk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kswkkkkkwsk', '.kswwwwssk.', '..kkswskk..', '....ksk....', '....ksk....', '.....k.....']).canvas();
     for (i = 0; i < 24; i++) { a = i / 24 * 6.2832; cx.fillStyle = i & 1 ? G.PAL.k : G.PAL.x; cx.fillRect(Math.round(x + Math.cos(a) * r * 1.5 * Z - k / 2), Math.round(y + Math.sin(a) * r * 0.7 * Z - k / 2), Math.round(k), Math.round(k)); }
-    p = calm ? 0 : Math.abs(Math.sin(clock.now / 420)) * 4 * dpr; cx.drawImage(tiny.stone, Math.round(x - 5.5 * k), Math.round(y - 15 * k - p), Math.round(11 * k), Math.round(15 * k));
+    p = calm ? 0 : Math.abs(Math.sin(clock.now / 420)) * 4 * dpr; cx.drawImage(tiny.gravestone, Math.round(x - 5.5 * k), Math.round(y - 15 * k - p), Math.round(11 * k), Math.round(15 * k));
     p = plate(m.text); cx.drawImage(p, G.clamp(Math.round(x - p.width / 2), 2, W - p.width - 2), Math.round(y + 0.7 * r * Z + 5 * dpr));
   }
   /* When the village is out of sight, a pin at the edge of the view points to it and says how far it is on foot. A click brings the view back. */
