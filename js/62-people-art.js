@@ -24,6 +24,8 @@
       for (n = 0; n < at.length; n++) mark[at[n]] = 0;
       if (at.length) { this.x0 = Math.max(0, x0); this.y0 = Math.max(0, y0); this.x1 = Math.min(w - 1, x1); this.y1 = Math.min(this.h - 1, y1); } return this;
     }
+    /* A single pixel of meadow between an arm and the body is no gap but a fault: it becomes shade. Two of them, one above the other, as well. */
+    plug() { var w = this.w, d = this.d, x, y, i; for (y = this.y0 + 1; y < this.y1; y++) for (x = this.x0 + 1; x < this.x1; x++) { i = y * w + x; if (d[i] !== '.' || d[i - 1] === '.' || d[i + 1] === '.' || d[i - w] === '.') continue; if (d[i + w] === '.' && (d[i + w - 1] === '.' || d[i + w + 1] === '.' || d[i + w * 2] === '.')) continue; d[i] = (LINE[d[i - 1]] || 'kk')[1]; if (d[i] === '.') d[i] = 'a'; } return this; }
     over(q) { for (var y = Math.max(0, q.y0); y <= q.y1; y++) for (var x = Math.max(0, q.x0); x <= q.x1; x++) { var c = q.d[y * q.w + x]; if (c !== '.') this.d[y * this.w + x] = c; } if (q.x1 >= 0) { this.x0 = Math.min(this.x0, Math.max(0, q.x0)); this.y0 = Math.min(this.y0, Math.max(0, q.y0)); this.x1 = Math.max(this.x1, q.x1); this.y1 = Math.max(this.y1, q.y1); } return this; }
     /* What is there, as a picture of its own without empty edges; fx, fy: the spot on the ground. */
     cut(fx, fy) { var w = Math.max(1, this.x1 - this.x0 + 1), h = Math.max(1, this.y1 - this.y0 + 1), p = new G.Px(w, h), x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) p.d[y * w + x] = this.d[(y + this.y0) * this.w + x + this.x0] || '.'; p.fx = fx - this.x0; p.fy = fy - this.y0; return p; }
@@ -69,6 +71,7 @@
   var bone = new Uint8Array(W * H), cells = [];
   B.limb = function (P, pts, w, t) {
     var R = w / 2, i, k, n, ax, ay, bx, by, x, y, u, v, c, q, dark, light; cells.length = 0;
+    if (pts.length < 2) pts = [pts[0], pts[0]];
     for (i = 0; i + 1 < pts.length; i++) {
       ax = pts[i][0]; ay = pts[i][1]; bx = pts[i + 1][0]; by = pts[i + 1][1]; n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1) * 2;
       for (k = 0; k <= n; k++) {
@@ -108,7 +111,6 @@
     k = (n * n + p * p - q * q) / (2 * n); r = Math.sqrt(Math.max(0, p * p - k * k)); e = [d[0] / n, d[1] / n, d[2] / n]; o = pole[0] * e[0] + pole[1] * e[1] + pole[2] * e[2]; pole = [pole[0] - e[0] * o, pole[1] - e[1] * o, pole[2] - e[2] * o]; o = Math.sqrt(pole[0] * pole[0] + pole[1] * pole[1] + pole[2] * pole[2]) || 1;
     return [[a[0] + e[0] * k + pole[0] / o * r, a[1] + e[1] * k + pole[1] / o * r, a[2] + e[2] * k + pole[2] / o * r], [a[0] + d[0], a[1] + d[1], a[2] + d[2]]];
   }
-  B.bend = bend;
 
   /* How big somebody is: hip, sho (shoulders) and neck above the ground, wide from the middle to a shoulder, arm and fore, leg and shin the bones, sleeve, wrist and calf how thick, ankle how high above the sole,
      foot their boots, trunk whose template, waist half as wide as the belt, k how movements are made smaller for them, step the same for their steps, low for whatever hangs from the belt, l and w for legs folded on the ground, forward and to the side. */
@@ -158,51 +160,59 @@
     function leg(a, s) {
       var h = [hip[0], hip[1] + z.hips * s, hip[2] - 0.6], q = [a.a[0] * (sits ? z.l : z.step), a.a[1] === undefined ? z.hips * s : a.a[1] * (sits ? z.w : 1) * s, z.ankle + (a.a[2] || 0) * (sits ? z.l : z.k)], d, long, r; if (sits) q[2] = Math.max(1, a.a[2] * z.l);
       if (a.knee) r = [[a.knee[0] * z.l, a.knee[1] === undefined ? z.hips * s : a.knee[1] * z.w * s, a.knee[2] * z.l]];
-      else { d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])); long = Math.max(z.leg + z.shin, d + 0.06) * (a.k || 1) / (z.leg + z.shin); r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); }
+      else { d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])); long = Math.max(z.leg + z.shin, d + 0.06) * (side ? a.k || 1 : 1) / (z.leg + z.shin); r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); }
       return { hip: h, knee: r[0], ankle: q, boot: a.b || 'flat', up: sits ? q[2] - 1 : (a.a[2] || 0) * z.k, f: q[0], s: q[1], sign: s };
     }
     var lN = fig.lN = leg(J.n, 1), lF = fig.lF = leg(J.f, -1), twist = J.twist || 0, slant = J.slant || 0, part = top / long, shoN, shoF, aN, aF;
     shoN = fig.shoN = [hip[0] + lean * part + sn * top + twist - (side ? 0.6 : 0), hip[1] + tilt * part + z.wide, hip[2] + top * cs + rise - slant]; shoF = fig.shoF = [hip[0] + lean * part + sn * top - twist + (side ? 1.6 : 0), hip[1] + tilt * part - z.wide, hip[2] + top * cs + rise + slant];
     function arm(sho, a, s, l) {
-      var h = a.h, k = z.k, c = sho, on = a.on; if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' || on === 'tool' ? aN[1] : sho; k = on === 'ground' ? z.l : 1; if (on === 'tool') { q = J.tool.deg * Math.PI / 180; c = [c[0] + (side ? Math.sin(q) * J.tool.to : 0), c[1] + (side ? 0 : Math.sin(q) * J.tool.to), c[2] + Math.cos(q) * J.tool.to]; return bend(sho, c, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); } }
+      var h = a.h, k = z.k, c = sho, on = a.on; if (side && a.palm && !on && h[2] > 2 && Math.abs(h[0]) < 5) h = [s > 0 ? -3.6 : 6, h[1], h[2] - 0.6];          /* raised hands never cover the face */
+      if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' || on === 'tool' ? aN[1] : sho; k = on === 'ground' ? z.l : 1; if (on === 'tool') { q = J.tool.deg * Math.PI / 180; c = [c[0] + (side ? Math.sin(q) * J.tool.to : 0), c[1] + (side ? 0 : Math.sin(q) * J.tool.to), c[2] + Math.cos(q) * J.tool.to]; return bend(sho, c, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); } }
       h = [c[0] + h[0] * k, c[1] + h[1] * k * s, c[2] + h[2] * k]; h = bend(sho, h, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); h.palm = a.palm; return h;
     }
     aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
-    var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool)), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
+    var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool && B.slim(p.tool))), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
     /* is a hand before the body, as we see it */
     function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
     /* ---- what is farthest away first ---- */
     if (J.under) J.under(P, fig);
-    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0); } }
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); heap(P, q, p, J, fig); } if (tool) { q = at(aN[1]); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
     q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
     if (wear.before && !sits && !J.lies) wear.before(P, fig);
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
     q = lN.f * (back ? -1 : 1) < lF.f * (back ? -1 : 1);
     function legs() { if (side) { B.leg(P, fig, lF, true); B.leg(P, fig, lN, false); } else { B.leg(P, fig, q ? lN : lF, true); B.leg(P, fig, q ? lF : lN, false); } }
-    function trunk() { var t = wear.trunk[side ? 'side' : back ? 'back' : 'front'], h = at(hip); t = fitted(t, z, side, side || !bow ? 0 : Math.round((1 - cs) * long)); B.hang(P, t, h[0], h[1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: rise, turn: side ? J.turn : 0, dots: wear.dots, mid: side ? m * 2.6 : 0 }); }
+    function trunk() { var t = wear.trunk[side ? 'side' : back ? 'back' : 'front'], h = at(hip); t = fitted(t, z, side, side || !bow ? 0 : Math.round((1 - cs) * long)); B.hang(P, t, h[0], h[1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: rise, turn: side ? J.turn : 0, dots: wear.dots, mid: side ? m * 2.6 : 0 }); if (v.preg && !bow && !J.lies && !back) shadeOn(P, h[0] + (side ? m * 2 : 0), h[1] - (sits ? 2 : 1), side ? 2.9 : z.waist + 0.8, 3.1, tones.K || tones.M, 0.5); }
     if (J.before) J.before(P, fig);
     if (!sits) { legs(); if (wear.below) wear.below(P, fig); trunk(); }
     else {          /* a long skirt lies over everything, a short one only over the thighs */
       var far = wear.below && wear.below.lap.long && !J.bare; if (side) B.leg(P, fig, lF, true); if (!back) trunk();
-      if (far) { if (side) B.leg(P, fig, lN, false); else { B.leg(P, fig, lF, false); B.leg(P, fig, lN, false); } B.lap(P, fig); }
+      if (J.astride) { q = view === 0 ? [lF, lN] : [lF, lN]; if (!side) q.forEach(function (l) { B.leg(P, fig, l, false); }); else B.leg(P, fig, lN, false); J.bare = 1; B.lap(P, fig); if (!side && back) q.forEach(function (l) { B.leg(P, fig, l, false, 'shin'); }); }
+      else if (far) { if (side) B.leg(P, fig, lN, false); else { B.leg(P, fig, lF, false); B.leg(P, fig, lN, false); } B.lap(P, fig); }
       else if (side) { B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, lN, false, 'shin'); }
       else { q = lN.ankle[0] > lF.ankle[0]; B.leg(P, fig, lF, false, 'thigh'); B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, q ? lF : lN, true, 'shin'); B.leg(P, fig, q ? lN : lF, false, 'shin'); }
       if (back) trunk();
     }
-    if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; }
+    if (wear.front && !J.lies) wear.front(P, fig);
+    if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; } if (J.over) J.over(P, fig);
     hangHead(P, headFor(v, faces(view, J.look), J, fig), fig);
     if (J.lies) return laid(P, N, fig, function () { B.arm(N, fig, aN, shoN, false); if (!side) B.arm(N, fig, aF, shoF, false); }, o.dir === 1 || o.dir === 3);
     P.contour();
     /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
     if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
-    if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f2 || 0); }
-    if (tool && !back) { q = at(aN[1]); B.held(N, tool, q[0], q[1], deg, toolX, J.f2 || 0); }
+    if (load && J.load === 'arms' && view === 0) { arms('up'); N.contour(); P.over(N); N.wipe(); }
+    if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); heap(P, q, p, J, fig); }
+    if (tool && !back) { q = at(aN[1]); if (J.tool.slide) { bow = deg * Math.PI / 180; q = [q[0] + Math.round(Math.sin(bow) * toolX * J.tool.slide), q[1] - Math.round(Math.cos(bow) * J.tool.slide)]; } B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
-    if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
-    N.contour(); P.over(N); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
-    return P.cut(X0, Y0);
+    if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
+    N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
+    return P.plug().cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
+  /* Something with a line of its own on top of a finished picture. */
+  B.lined = function (P, fn) { var N = sheets[3].wipe(); if (fn(N) !== true) N.contour(); P.over(N); };
   var NIL = [0, 0, 0];
+  /* Whoever stands in the water ends at the waterline, with a ring of light around them. */
+  function water(P, g) { var y0 = Y0 - 3, x, y, f = g.o.frame & 3, a = X0 - 7 - (f >> 1), b = X0 + 7 + (f >> 1); for (y = y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) P.d[y * W + x] = '.'; for (x = a; x <= b; x++) { P.set(x, y0 + (x < a + 3 || x > b - 3 ? 0 : 1), (x + f) % 5 ? 'O' : 'w'); if (x > a + 3 && x < b - 3 && (x + f) % 3) P.set(x, y0, 'o'); } }
   /* Somebody who lies on the ground is the same figure, laid on its back: up becomes left, the side the light falls on becomes the upper one. right: with the head to the right. */
   function laid(P, N, g, arm, right) {
     var A = sheets[2].wipe(), C = sheets[3].wipe(), x, y, c, low = -99, tall = g.z.neck + 8; if (g.J.puff) for (y = Y0 - g.z.sho + 1; y < Y0 - g.z.hip + 1; y++) { for (x = P.x0; x < X0 && (c = P.d[y * W + x]) === '.'; x++); if (x < X0) P.set(x - 1, y, c); }
@@ -213,13 +223,19 @@
   /* In an open bed one sees them from the foot end: the head, and under the cover the rest of them. */
   B.inBed = function (v, view, J, o) {
     var z = B.sizeOf(v), wear = B.dress(v, z), P = sheets[0].wipe(), h = z.trunk === 'k' ? 6 : 9, w = z.trunk === 'k' ? 3.4 : z.wide * 0.6 + 2.6, t = wear.tones.K || (wear.id === 'reed_cape' ? wear.tones.R : wear.tones.M), trim = wear.tones.T, y, x, a, u, c, r = J.rise ? 1 : 0, y0 = Y0 - 1 - h, side = J.look || 0, q; if (v.wear === 'modern_clothes') trim = ['w', 'w', '1', '2', '3'];
-    for (y = 0; y <= h; y++) {
-      a = y === 0 ? w - 1 : y === h ? w - 0.6 : w + (y < 3 ? 0 : 0.6); for (x = -Math.floor(a); x <= Math.floor(a); x++) { u = (x + a) / (2 * a); c = u < 0.12 ? 2 : u < 0.4 ? 1 : u > 0.82 ? 3 : 2; if (y > 1 && Math.abs(x - (y - 2) * 0.28 * (side || 1)) < 0.6) c++; if (y > h - 3 && (Math.abs(x) === 2 || Math.abs(x) === 3)) c = y === h - 2 ? 1 : c; if (y === h) c = 3; if (r && y > 0 && y < 4 && c > 1 && u < 0.8) c--; P.set(X0 + x, y0 + y, y === 1 || y === 0 ? trim[Math.min(3, c)] : t[Math.min(4, c)]); }
+    for (y = 0; y <= h; y++) {          /* shoulders, the two legs with a valley between them, and the feet that stand up at the end */
+      a = y === 0 ? w - 1 : y === h ? w - 1.4 : y > h - 3 ? w - 0.4 : y > 3 ? w - 0.7 : w; for (x = -Math.floor(a); x <= Math.floor(a); x++) {
+        u = (x + a) / (2 * a); c = u < 0.1 ? 2 : u < 0.36 ? 1 : u > 0.84 ? 3 : 2; if (y > 3 && y < h) { if (Math.abs(x - side) < 0.6) c = 3; else if (x === side + 1 || x === side - 3) c = Math.max(1, c - 1); } if (y === h - 2 && Math.abs(Math.abs(x) - 2.4) < 1.1) c = 1; if (y === h - 1 && Math.abs(x) < 0.6) c = 4; if (y === h) c = 3; if (y > 1 && y < 5 && Math.abs(x + 3 - y) < 0.6) c++; if (r && y > 0 && y < 4 && c > 1 && u < 0.8) c--;
+        if (/^(leaf|reed_cape)$/.test(wear.id)) { c = ((x * 2 + y + 40) % 5 < 2 ? 1 : (x + (y >> 1) + 40) % 3 === 0 ? 3 : 2) + (u > 0.8 ? 1 : 0); P.set(X0 + x, y0 + y, t[Math.min(4, c)]); continue; } P.set(X0 + x, y0 + y, y === 1 || y === 0 ? trim[Math.min(3, c)] : t[Math.min(4, c)]);
+      }
     }
     q = headFor(v, side < 0 ? 2 : side > 0 ? 3 : 0, { eyes: 'shut', swing: 0 }); for (y = 0; y < q.r.length - 1; y++) for (x = 0; x < q.r[y].length; x++) if (q.r[y][x] !== '.') P.set(X0 - q.ox + x, y0 - q.oy + y + 1, q.r[y][x]);
     if (J.arm) { c = wear.arm.low ? wear.tones[wear.arm.low] : wear.tones.S; B.limb(P, [[X0 - w + 1, y0 + 3], [X0 - 1, y0 + 4]], 2, c); B.hand(P, null, [X0, y0 + 4], null, wear.tones.S); }
     return P.contour().cut(X0, Y0);
   };
+  /* What they carry; for a building site that is several things at once, the others peep out from behind the first. */
+  function heap(P, q, p, J, g) { var l = B.loads(p), i, m = g.m; for (i = Math.min(2, l.length - 1); i > 0; i--) B.lined(P, function (N) { B.little(N, l[i], q[0] + (g.side ? (i === 1 ? 5 : 0) * m : i === 1 ? 6 : -6), q[1] - (g.side ? (i === 1 ? 7 : 9) : i === 1 ? 5 : 4)); }); B.thing(P, l[0], q[0], q[1], J.f2 || 0); }
+  B.loads = function (p) { var c = p.carry, l; if (!c || !c.id) return []; if (!c.parts) return [c.id]; l = Object.keys(c.parts).filter(function (k) { return c.parts[k] > 0 && k !== c.id; }); return [c.id].concat(l); };
   /* Where a load is: before the belly, or standing on the head. */
   function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
   /* They look to one side while the body stays as it is. */
@@ -230,13 +246,19 @@
 
   /* An arm in its sleeve, with a hand. */
   B.arm = function (P, g, a, sho, far, only) {
-    var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid;
-    if (only !== 'up') B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
+    var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid, d, q;
+    if (only !== 'up') {          /* the sleeve ends before the hand, and the hand is slimmer than the arm */
+      d = [F[0] - E[0], F[1] - E[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; mid = [F[0] - d[0] / q * Math.min(q, 1.7), F[1] - d[1] / q * Math.min(q, 1.7)]; B.limb(P, [E, mid], w.low ? z.wrist + 0.4 : z.wrist, low); B.limb(P, [mid, F], 2, sk);
+      if (w.cuff && w.low && z.trunk !== 'k') B.limb(P, [mid], z.wrist + 0.6, deeper(t[w.cuff], dim));
+    }
+    if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
     if (w.up === 'S') B.limb(P, [S, E], z.wrist + 0.4, sk); else { if (w.short) B.limb(P, [S, E], z.wrist, sk); B.limb(P, [S, mid], z.sleeve + (w.wide || 0), up); }
+    if (g.J.band && !w.short || g.J.band && only !== 'low') { t = g.J.band; d = [E[0] - S[0], E[1] - S[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; mid = [S[0] + d[0] * 0.62, S[1] + d[1] * 0.62]; B.limb(P, [[mid[0] - d[0] / q * 0.6, mid[1] - d[1] / q * 0.6], [mid[0] + d[0] / q * 0.6, mid[1] + d[1] / q * 0.6]], z.sleeve + 0.4, [t[0], t[0], t[1], t[2], t[2]]); }
     if (!only) B.hand(P, g, F, E, sk, a.palm);
   };
   /* A hand is a mitten of four pixels; open and raised it shows its fingers. */
   B.hand = function (P, g, F, E, sk, palm) {
+    if (g && g.J && g.J.mitt) sk = g.J.mitt;
     if (palm && E && F[1] <= E[1] + 1) { var up = E[1] - F[1] > Math.abs(F[0] - E[0]) * 0.6, d = F[0] < E[0] ? -1 : 1; if (up) P.set(F[0] - 2 + (d > 0 ? 1 : 0), F[1] - 2, sk[1]).set(F[0] + (d > 0 ? 1 : 0), F[1] - 2, sk[2]).set(F[0] - 1 + (d > 0 ? 1 : 0), F[1] - 1, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[d > 0 ? 2 : 1]); else P.set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[1]).set(F[0] + (d > 0 ? 0 : -1), F[1] - 2, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1], sk[2]); } P.set(F[0], F[1], sk[2]).set(F[0] - 1, F[1], sk[1]).set(F[0], F[1] - 1, sk[2]).set(F[0] - 1, F[1] - 1, sk[1]); };
   function deeper(r, n) { return n ? [r[1], r[2], r[3], r[3], r[4]] : r; }
   B.deeper = deeper;
@@ -244,7 +266,9 @@
   /* A leg, bare or in trousers, with the boot for this moment of the step. */
   B.leg = function (P, g, l, far, only) {
     var w = g.wear.leg, z = g.z, t = g.tones, dim = far ? 1 : 0, A = g.at(l.hip), K = g.at(l.knee), F = g.at(l.ankle), up = deeper(t[w.up || 'S'], dim), low = deeper(t[w.low || w.up || 'S'], dim), th = w.up === 'S' || !w.up ? z.calf : z.calf + 0.2;
-    if (only !== 'thigh') B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); if (only !== 'shin') B.limb(P, [A, K], th, up); if (only !== 'thigh') B.boot(P, g, l, F, dim);
+var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          /* trousers are one piece of cloth */ var d, G0 = F;
+    d = Math.sqrt((K[0] - F[0]) * (K[0] - F[0]) + (K[1] - F[1]) * (K[1] - F[1])) || 1; if (l.up > 0.5 && d > 2) F = [F[0] + (K[0] - F[0]) / d * 1.3, F[1] + (K[1] - F[1]) / d * 1.3];
+    if (one) B.limb(P, [A, K, F], z.calf + 0.1, up); else { if (only !== 'thigh') B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); if (only !== 'shin') B.limb(P, [A, K], th, up); } if (only !== 'thigh') B.boot(P, g, l, G0, dim);
   };
   /* Boots, one for each moment of a step. Joint: the ankle. From the side they point to the right. */
   var BOOTS = {
@@ -283,7 +307,7 @@
     P.contour(); [[J.N, 1], [J.F, -1]].forEach(function (q) { var s = q[1], g = side ? [s > 0 ? 0 : 2, 4 + r + up] : [(view ? 1 : -1) * s * 3, 4 + r + up], e = side ? [g[0] + q[0].h[0], g[1] + q[0].h[2]] : [g[0] + (view ? 1 : -1) * s * q[0].h[1], g[1] + q[0].h[2]]; B.limb(N, [[X + m * g[0], Y - g[1]], [X + m * e[0], Y - e[1]]], 2, t.M); B.hand(N, null, [Math.round(X + m * e[0]), Math.round(Y - e[1])], null, t.S); });
     N.contour(); return P.over(N).cut(X0, Y0);
   };
-  function shadeOn(P, cx, cy, rx, ry, t) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 ? 1 : l < -0.4 ? 3 : 2]); } }
+  function shadeOn(P, cx, cy, rx, ry, t, flat) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 + (flat || 0) * 0.5 ? 1 : l < -0.4 - (flat || 0) * 0.6 ? 3 : 2]); } }
 
   /* ---- heads as simple as can be, only for as long as js/62-heads.js is not there ---- */
   var PLAIN = {
@@ -298,7 +322,36 @@
 
   /* ---- what others call ---- */
   G._.personPx = function (p, o) {
-    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
+    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); if (J.view !== undefined) view = J.view; if (B.equip) B.equip(J, name, f, v, view, p, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
   };
-  G._.personArt = function (p, o) { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; };
+  /* The same as a canvas, from the shelf of js/62-figure.js if anybody has looked like this before. */
+  G._.personArt = function (p, o) {
+    o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p), g = p.gear, c = p.carry, a = p.armed;
+    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? B.loads(p).slice(0, 3).join('+') + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0].join();
+    return G._.remembered(key, function () { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; });
+  };
+  /* How high the head of somebody is who stands, how much lower it is in a movement (sitting, kneeling), and whether they carry something on it. */
+  G._.tallOf = function (p, stage) { return stage === 'child' ? [22, 21, 19][B.about({ stage: stage, sex: p.sex }, p).small] : G._.TALL[stage] || 30; };
+  var lows = {}; G._.lowOf = function (name, stage) { var l = lows[name], J; if (l === undefined) { J = B.joints(name, 0, { stage: 'adult', sex: 'f', own: 0, dye: 0 }, 0, {}); l = lows[name] = J.seat === undefined ? 0 : 13 - J.seat; } return stage === 'baby' ? 0 : stage === 'child' ? Math.round(l * 0.45) : stage === 'teen' ? Math.round(l * 0.85) : l; };
+  G._.onHead = function (p, stage) { return B.bears({ stage: stage, sex: p.sex }, p) === 'head'; };
+  /* Where the hand with the tool (or the rope) is: fx, fy counted from the feet, or from the seat for those who sit on one. left: it is on the left of the picture; front false: they stand between it and us. x, y: the same in a picture of 24 x 24 with the feet at 12, 22. */
+  var spots = new Map(); G._.handSpot = function (p, o) {
+    o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v, key, s, g, a; if (stage === 'baby' || M[name].lies || name === 'bed') return null;
+    v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p); key = [v.sex, stage, v.build, v.tall, v.small || 0, name, dir, f, p.tool || '', p.gear ? p.gear.hand + p.gear.back : ''].join(); s = spots.get(key); if (s) return s; if (spots.size > 600) spots.clear();
+    G._.personPx(p, o); g = B.last; a = g.at((name === 'lead' ? g.aF : g.aN)[1]); s = { fx: a[0] - X0, fy: a[1] - Y0 + (g.J.sits ? Math.round(g.J.seat * g.z.l) : 0), left: a[0] < X0, down: !!(g.J.tool && g.J.tool.deg > 90), front: dir !== 1 }; s.x = 12 + s.fx; s.y = 22 + s.fy; spots.set(key, s); return s;
+  };
+  /* The colors one sees of somebody, from light to dark, for whoever draws them tiny: skin, hair, cloth (what is largest), trim, legs. */
+  G._.figureTones = function (p, stage) { var v = B.about(G._.seen(p, stage), p), w = B.dress(v, B.sizeOf(v)), t = w.tones; return { skin: G._.SKINS[v.skin].split(''), hair: G._.HAIRS[v.hair].split(''), hat: v.hat ? v.hatPaint.split('') : null, cloth: (t.K || (w.id === 'reed_cape' ? t.R : t.M) || t.M).slice(1, 4), trim: t.T.slice(1, 4), legs: (t[w.leg.up || 'S'] || t.S).slice(1, 4) }; };
+
+  /* ---- the contact sheet: node tools/sheet.js people out.png scale=4 ---- */
+  G._.peopleSheet = function () {
+    var cells = [], M = G._.MOVES, CLOTHES = ['leaf', 'reed_cape', 'hide_coat', 'woven_clothes', 'dyed_clothes', 'wool_cloak', 'modern_clothes', 'tunic one', 'tunic two', 'tunic three', 'tunic four'], AROUND = [0, 3, 1, 2], AGES = ['baby', 'child', 'teen', 'adult', 'elder'];
+    function who(n, sex, wear, more) { return Object.assign({ id: 0, sex: sex, look: { skin: (n * 5 + 1) % 6, hair: (n * 3 + 2) % 6, style: n % 6, eyes: 0, beard: sex === 'm' && n % 3 === 0 ? 1 : 0, dye: n % 8 }, wear: { id: wear }, feet: [null, 'sandals', 'shoes'][n % 3] }, more); }
+    function cell(label, p, list) { cells.push({ label: label, px: list.map(function (o) { return G._.personPx(p, Object.assign({ stage: 'adult' }, o)); }) }); }
+    function frames(name) { var l = [], i; for (i = 0; i < Math.min(8, M[name].n || 1); i++) l.push(i); return l; }
+    CLOTHES.forEach(function (c, i) { ['f', 'm'].forEach(function (s, j) { cell(c, who(i * 2 + j, s, c), AROUND.map(function (d) { return { dir: d, move: 'stand' }; })); }); });
+    ['f', 'm'].forEach(function (s, j) { AGES.forEach(function (a, i) { cell(a, who(i + j * 3, s, 'dyed_clothes'), AROUND.map(function (d) { return { dir: d, move: 'stand', stage: a }; })); }); });
+    Object.keys(M).forEach(function (name, i) { [3, 0].forEach(function (d, j) { cell(name, who(i + j * 5, (i + j) % 2 ? 'm' : 'f', CLOTHES[(i * 3 + j * 4) % CLOTHES.length], { tool: { chop: 'iron_tools', mine: 'iron_tools', dig: 'iron_tools', throw: 'stone_spear', slash: 'sword', thrust: 'stone_spear', guard: 'sword', drill: 'sword', eat: 'bread' }[name] || null, carry: name === 'carry' ? { id: 'log', n: 2 } : null }), frames(name).map(function (f) { return { dir: d, move: name, frame: f }; })); }); });
+    return cells;
+  };
 })();

@@ -2,7 +2,7 @@
 
 The person who asked for this game: "Make sure some items made are equipable to be benefited. Like baskets needs to be held in order for the npcs have the ability to carry more (whatever)." And: "To cut a tree down. Npc needs to equipe (or hold) the axe."
 
-Today an invention helps everybody at once: as soon as there is a basket, all of them carry more, and one axe in the stores is swung by five people at the same time. From now on a thing helps the one who holds or wears it. js/43-gear.js, words in js/46-talk-gear.js, what one sees in js/62-people-art.js and js/78-gear-view.js, a section on the card of a person.
+Today an invention helps everybody at once: as soon as there is a basket, all of them carry more, and one axe in the stores is swung by five people at the same time. From now on a thing helps the one who holds or wears it. js/43-gear.js, words in js/46-talk-gear.js, what one sees in js/62-people-gear.js, a section on the card of a person.
 
 ## What is there already
 
