@@ -64,7 +64,12 @@
   function flying(px, x, y, f, left, colors) { const q = new G.Px(9, 7).stamp(1, 1, WING[[0, 1, 2, 1][((f % 4) + 4) % 4]]); if (colors) q.swap(colors); return px.blit((left ? q.flip() : q).contour(), Math.round(x) - 4, Math.round(y) - 3); }
   /* The tick of the day, for whatever goes by the clock; ten past ten where there is no world. */
   const today = () => G.S && G.S.tick !== undefined ? G.S.tick % 480 : 150;
-  G._.town = { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, tube, melt, guest, put, flying, today };
+  /* The water where a hull meets it, from x0 to x1 at row y: foam, and what mirrors below. run: how fast it goes by (0 at rest). */
+  function waterline(px, x0, x1, y, f, n, run) {
+    const w = x1 - x0; for (let x = x0; x <= x1; x++) { const u = (x - x0) / w, bend = Math.round(1.6 * Math.sin(u * Math.PI)), k = ((x * (run ? 1 : 0.6) + f / n * 12) % 12 + 12) % 12; px.set(x, y + bend, k < 5 ? 'w' : k < 9 ? 'O' : 'o'); if (u > 0.06 && u < 0.94) px.set(x, y + bend + 1, k < 3 ? 'O' : k < 8 ? 'm' : 'o'); if (u > 0.18 && u < 0.82 && k > 8.5) px.set(x, y + bend + 2, run ? 'O' : 'n'); }
+    if (run) { for (let i = 0; i < 4; i++) { const t = (f / n + i / 4) % 1; px.rect(Math.round(x0 - 1 - t * 2), y - 2 - Math.round(3 * Math.sin(t * Math.PI)), 1, 1, 'w').rect(Math.round(x0 + 2 - t * 2), y - 1 - Math.round(2 * Math.sin(t * Math.PI)), 2, 1, t < 0.5 ? 'w' : 'O').set(Math.round(x1 - 1 + t * 3), y + 1 + i % 2, 'O'); } } return px;
+  }
+  G._.town = { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, tube, waterline, melt, guest, put, flying, today };
 
   /* ---- windmill: eight walls on a stone foot, a gallery around it, a cap that turns, four great sails; sacks go up on a rope ---- */
   const MILL = { door: ['HFD', 'onm', 'srq', 'xvt'], cap: ['teal', 'slate', 'shingle', 'tile'], cloth: ['w123', 'srqp', 'XEed', 'wOon'], turns: [2 / 5, 4 / 7, 3 / 4, 1, 4 / 3, 7 / 4, 5 / 2, 4, 8, 0, 1 / 8, 1 / 4].map((t, i) => (Math.atan(t) + (i > 8 ? Math.PI / 2 : 0)) / TAU) };
@@ -454,14 +459,7 @@
     { x: 14, y: 40, w: 46, h: 36, n: 12, ms: 120, when: 'use', draw(px, f) { lay(px, p => { p.rect(26, 30, 10, 3, 'w').rect(26, 31, 10, 1, '2').rect(35, 30, 1, 3, '3'); }); const t = (f - 7) / 5; if (t > 0 && t < 1) { const x = 6 + 21 * t, y = 12 - 16 * t * (1 - t) + 17 * t; lay(px, p => p.stamp(Math.round(x), Math.round(y), [['.wwww..', 'wwwwww1', '.1www1.'], ['ww.....', 'wwwww..', '1wwwww1', '..11ww1'], ['..wwww1', 'wwwww1.', '1www1..'], ['wwwwwww', '1111111'], ['wwwwwwww', '11111111']][clamp(Math.floor(t * 5), 0, 4)])); } } }
   ] });
 
-  /* ---- boats ----
-     js/77-boats-view.js puts people into the canoe and the sailboat, behind the near side: LOOK there says where. Four pictures: how the water runs along the hull. */
-  /* The water where a hull meets it, from x0 to x1 at row y: foam, and what mirrors below. run: how fast it goes by (0 at rest). */
-  function waterline(px, x0, x1, y, f, n, run) {
-    const w = x1 - x0; for (let x = x0; x <= x1; x++) { const u = (x - x0) / w, bend = Math.round(1.6 * Math.sin(u * Math.PI)), k = ((x * (run ? 1 : 0.6) + f / n * 12) % 12 + 12) % 12; px.set(x, y + bend, k < 5 ? 'w' : k < 9 ? 'O' : 'o'); if (u > 0.06 && u < 0.94) px.set(x, y + bend + 1, k < 3 ? 'O' : k < 8 ? 'm' : 'o'); if (u > 0.18 && u < 0.82 && k > 8.5) px.set(x, y + bend + 2, run ? 'O' : 'n'); }
-    if (run) { for (let i = 0; i < 4; i++) { const t = (f / n + i / 4) % 1; px.rect(Math.round(x0 - 1 - t * 2), y - 2 - Math.round(3 * Math.sin(t * Math.PI)), 1, 1, 'w').rect(Math.round(x0 + 2 - t * 2), y - 1 - Math.round(2 * Math.sin(t * Math.PI)), 2, 1, t < 0.5 ? 'w' : 'O').set(Math.round(x1 - 1 + t * 3), y + 1 + i % 2, 'O'); } } return px;
-  }
-  /* ---- canoe: a tree, hollowed with fire and adze, painted at bow and stern ---- */
+  /* ---- canoe: a tree, hollowed with fire and adze, painted at bow and stern. js/77-boats-view.js puts people into it and into the sailboat, behind the near side (LOOK there says where), and asks for state 2 when they are under way ---- */
   const CANOE = [['XxvuV', 'zig'], ['wO1o2', 'eye'], ['SsrqV', 'wave'], ['XHFDf', 'dots']];
   build('canoe', { sw: 52, sh: 30, frames: 4, ms: 320, draw(px, o) {
     const [T, kindOf] = CANOE[kind(o)], winter = o.season === 3 && !o.state, cx = 25.5, near = u => 13 - 7.2 * Math.pow(Math.abs(u), 3.4), far = u => 9.6 - 6 * Math.pow(Math.abs(u), 3), low = u => 25.4 - 13 * Math.pow(Math.abs(u), 5);
