@@ -26,6 +26,18 @@
   /* The lowest row of its picture that has something in it, for whatever stands on a head. */
   B.floorOf = function (id) { var p = pictured(id, 45, false, 0), j; if (p.floor === undefined) for (j = 23; j >= 0; j--) if (p.d.slice(j * 24, j * 24 + 24).some(function (c) { return c !== '.'; })) { p.floor = j; break; } return p.floor || 0; };
 
+  /* ---- food ---- */
+  /* Is this eaten out of a bowl, with a spoon? */
+  B.bowl = function (id) { return /stew|soup|porridge|milk|honey|broth|beer|wine|tea|juice|yog|pudding|rice|noodle|curry/.test(id); };
+  function two(id) { var n = {}, l; if (two['.' + id]) return two['.' + id]; G._.iconPx(id).d.forEach(function (c) { if (c !== '.' && c !== 'k' && c !== 'K') n[c] = (n[c] || 0) + 1; }); l = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); return (two['.' + id] = [l[0] || 'd', l[1] || l[0] || 'c']); }
+  B.colorsOf = two;
+  /* What they eat, small, in the hand: a bite of it, or a bowl with a spoon. */
+  B.food = function (P, g) {
+    var q = g.J.food, a = g.at(g.aN[1]), b, c = two(q.id), m = g.side ? g.m : -1; if (g.back) return;
+    if (q.bowl) { b = g.at(g.aF[1]); b = [b[0] - 3, b[1] - 3]; P.stamp(b[0], b[1], ['.' + c[0] + c[0] + c[1] + c[0] + '.', 'dccccb', '.cccb.', '..bb..']); P.set(a[0] + m, a[1] - 1, 'd').set(a[0] + m * 2, a[1] - 2, c[0]); return; }
+    if (q.bite) { P.set(a[0] + (m > 0 ? 1 : -2), a[1] - 1, c[0]).set(a[0] + (m > 0 ? 1 : -2), a[1] - 2, c[1]); return; } P.set(a[0] + (m > 0 ? 0 : -1), a[1] - 2, c[0]).set(a[0] + (m > 0 ? 1 : 0) - 1 + (m > 0 ? 1 : -1), a[1] - 2, c[0]).set(a[0] + (m > 0 ? 1 : -2), a[1] - 1, c[1]).set(a[0] + (m > 0 ? 1 : -2), a[1] - 3, c[0]).set(a[0] + (m > 0 ? 0 : -1), a[1] - 3, c[0]);
+  };
+
   /* ---- loads ---- */
   /* How somebody carries this: in the arms or on the head. Always the same for the same person and the same thing. */
   B.bears = function (v, p) {

@@ -111,7 +111,7 @@
   B.bend = bend;
 
   /* How big somebody is: hip, sho (shoulders) and neck above the ground, wide from the middle to a shoulder, arm and fore, leg and shin the bones, sleeve, wrist and calf how thick, ankle how high above the sole,
-     foot their boots, trunk whose template, waist half as wide as the belt, k how movements are made smaller for them, step the same for their steps, low for whatever hangs from the belt. */
+     foot their boots, trunk whose template, waist half as wide as the belt, k how movements are made smaller for them, step the same for their steps, low for whatever hangs from the belt, l and w for legs folded on the ground, forward and to the side. */
   var SIZE = {
     f: { hip: 13, sho: 19, neck: 21, wide: 4, hips: 1.6, arm: 4.7, fore: 4.6, leg: 5.1, shin: 4.9, sleeve: 3, wrist: 2, calf: 3, ankle: 2.4, foot: 'small', trunk: 'f', waist: 2.6, k: 1, step: 1, low: 1 },
     m: { hip: 14, sho: 20, neck: 22, wide: 5, hips: 2, arm: 5, fore: 5, leg: 5.7, shin: 5.3, sleeve: 3.4, wrist: 2.6, calf: 3.4, ankle: 2.4, foot: 'big', trunk: 'm', waist: 3.4, k: 1.04, step: 1, low: 1 },
@@ -127,12 +127,13 @@
       z.step = G._.STRIDE[v.stage] / G._.STRIDE.adult; if (v.stage !== 'teen') { if (v.build > 0) { z.cols = 1; z.wide += 1; z.waist += 1; z.hips += 0.4; z.calf += 0.4; } else if (v.build < 0 && v.sex === 'm') { z.cols = -1; z.wide -= 0.8; z.waist -= 0.9; z.sleeve = 3; z.wrist = 2; z.calf = 3; } }
       n = v.tall || 0; z.hip += n; z.sho += n; z.neck += n; z.leg += n * 0.5; z.shin += n * 0.5;
     }
-    if (v.stage === 'child') z.step = G._.STRIDE.child / G._.STRIDE.adult * (v.small === 2 ? 0.85 : 1); return (sized[key] = z);
+    if (v.stage === 'child') z.step = G._.STRIDE.child / G._.STRIDE.adult; z.l = z.trunk === 'k' ? 0.5 + (z.hip - 5) * 0.04 : (z.leg + z.shin) / 10.4; z.w = z.trunk === 'k' ? 0.62 : z.l; return (sized[key] = z);
   };
   /* A template with a row less, or a column more or less on each side of the middle, for other sizes. */
-  function fitted(q, z, side) {
-    var key = (z.rows || '') + '/' + (z.cols || 0), alt, r, ox, oy, cut; if (key === '/0') return q; alt = q.alt || (q.alt = {}); if (alt[key]) return alt[key]; r = q.r.slice(); ox = q.ox; oy = q.oy;
+  function fitted(q, z, side, less) {
+    var key = (z.rows || '') + '/' + (z.cols || 0) + (less ? '-' + less : ''), alt, r, ox, oy, cut; if (key === '/0') return q; alt = q.alt || (q.alt = {}); if (alt[key]) return alt[key]; r = q.r.slice(); ox = q.ox; oy = q.oy;
     if (z.rows) z.rows.forEach(function (n) { r.splice(n, 1); oy--; });
+    for (cut = 0; cut < (less || 0) && r.length > 4; cut++) { r.splice(Math.max(3, Math.min(r.length - 2, 6 - (cut & 1))), 1); oy--; }
     if (z.cols) { cut = side ? [4] : [3, 7]; r = r.map(function (l) { return l.split('').map(function (c, i) { return cut.indexOf(i) < 0 ? c : z.cols > 0 ? c + c : ''; }).join(''); }); if (!side) ox += z.cols; }
     return (alt[key] = { ox: ox, oy: oy, r: r, mid: q.mid && Math.min(q.mid, oy - 1) });
   }
@@ -143,69 +144,107 @@
   };
 
   /* ---- one picture ----
-     v what is seen of them (G._.seen, with what B.about adds), view 0 toward us, 1 away, 2 left, 3 right, J the joints of this picture. */
+     v what is seen of them (G._.seen, with what B.about adds), view 0 toward us, 1 away, 2 left, 3 right, J the joints of this picture, o.p the person.
+     J: hip [forward, side, up] as they stand, or seat: how high the hip is above the ground; lean: how far the neck is ahead of the hip, turn: how far the back bends, in degrees, if it is more than that; tilt to the side,
+     twist and slant of the shoulders, rise 1 breathing in. N, F the near and the other arm: {h: hand, e: where the elbow points, on: what h is counted from: shoulder, knee, hip, mouth, head, ground, tool}. n, f the legs:
+     {a: ankle, knee: if it is not to be worked out, b: boot, k: how bent}. head [x, y], look -1 or 1, nod, eyes, mouth, swing. tool {id, deg, to: how far down the handle the other hand is}, load. under, before, after: functions (P, fig) for whatever else is there. */
   B.draw = function (v, view, J, o) {
-    var z = B.sizeOf(v), wear = B.dress(v, z), tones = wear.tones, side = view > 1, m = view === 2 ? -1 : 1, P = sheets[0].wipe(), N = sheets[1].wipe(), lean = J.lean || 0, tilt = J.tilt || 0, hip, neck, shoN, shoF, aN, aF, lN, lF, q;
+    var z = B.sizeOf(v), wear = B.dress(v, z), tones = wear.tones, side = view > 1, back = view === 1, m = view === 2 ? -1 : 1, P = sheets[0].wipe(), N = sheets[1].wipe(), lean = J.lean || 0, tilt = J.tilt || 0, sits = J.seat !== undefined, rise = J.rise ? 1 : 0, long = z.neck - z.hip, top = z.sho - z.hip, bow = (J.turn || 0) * Math.PI / 180, hip, neck, q, p = o && o.p, fig, sn = Math.sin(bow), cs = Math.cos(bow), dp = bow ? 0.34 : DEEP;
     /* where a spot of theirs is on the sheet */
-    function at(p) { var f = Math.round(p[0]), s = Math.round(p[1]), u = p[2]; return side ? [X0 + m * f, Y0 - Math.round(u)] : view === 0 ? [X0 - s, Y0 - Math.round(u - p[0] * DEEP)] : [X0 + s, Y0 - Math.round(u + p[0] * DEEP)]; }
-    hip = [J.hip ? J.hip[0] : 0, J.hip ? J.hip[1] : 0, z.hip + (J.hip ? Math.round(J.hip[2] * (z.trunk === 'k' ? 0.8 : 1)) : 0)];
-    neck = [hip[0] + lean, hip[1] + tilt, hip[2] + z.neck - z.hip + (J.rise ? 1 : 0) - (side ? 0 : Math.abs(lean) * 0.25)];
-    var top = z.sho - z.hip, part = top / (z.neck - z.hip), twist = J.twist || 0, slant = J.slant || 0;
-    shoN = [hip[0] + lean * part + twist - (side ? 0.6 : 0), hip[1] + tilt * part + z.wide, hip[2] + top + (J.rise ? 1 : 0) - slant]; shoF = [hip[0] + lean * part - twist + (side ? 1.6 : 0), hip[1] + tilt * part - z.wide, hip[2] + top + (J.rise ? 1 : 0) + slant];
-    function arm(sho, a, s) { var h = a.h; h = [sho[0] + h[0] * z.k, sho[1] + h[1] * z.k * s, sho[2] + h[2] * z.k]; return bend(sho, h, z.arm, z.fore, a.e || [-1, 0.5 * s, -0.4]); }
-    aN = arm(shoN, J.N, 1); aF = arm(shoF, J.F, -1);
+    function at(p) { var f = Math.round(p[0]), s = Math.round(p[1]), u = p[2]; return side ? [X0 + m * f, Y0 - Math.round(u)] : view === 0 ? [X0 - s, Y0 - Math.round(u - p[0] * dp)] : [X0 + s, Y0 - Math.round(u + p[0] * dp)]; }
+    fig = { v: v, z: z, view: view, side: side, back: back, m: m, at: at, J: J, o: o || {}, wear: wear, tones: tones, X: X0, Y: Y0, sits: sits }; B.last = fig;
+    q = J.hip || NIL; hip = fig.hip = [q[0] * (sits ? z.l : 1), q[1], sits ? Math.max(1.6, J.seat * z.l) : z.hip + Math.round(q[2] * (z.trunk === 'k' ? 0.8 : 1))];
+    neck = fig.neck = [hip[0] + lean + sn * long, hip[1] + tilt, hip[2] + long * cs + rise - (side ? 0 : Math.abs(lean) * 0.25)];
     function leg(a, s) {
-      var h = [hip[0], hip[1] + z.hips * s, hip[2] - 0.6], q = [a.a[0] * z.step, a.a[1] === undefined ? z.hips * s : a.a[1] * s, z.ankle + (a.a[2] || 0) * z.k], d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])), long = Math.max(z.leg + z.shin, d + 0.06) * (a.k || 1) / (z.leg + z.shin), r;
-      r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); return { hip: h, knee: r[0], ankle: q, boot: a.b || 'flat', up: (a.a[2] || 0) * z.k, f: a.a[0] * z.step, s: q[1] };
+      var h = [hip[0], hip[1] + z.hips * s, hip[2] - 0.6], q = [a.a[0] * (sits ? z.l : z.step), a.a[1] === undefined ? z.hips * s : a.a[1] * (sits ? z.w : 1) * s, z.ankle + (a.a[2] || 0) * (sits ? z.l : z.k)], d, long, r; if (sits) q[2] = Math.max(1, a.a[2] * z.l);
+      if (a.knee) r = [[a.knee[0] * z.l, a.knee[1] === undefined ? z.hips * s : a.knee[1] * z.w * s, a.knee[2] * z.l]];
+      else { d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])); long = Math.max(z.leg + z.shin, d + 0.06) * (a.k || 1) / (z.leg + z.shin); r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); }
+      return { hip: h, knee: r[0], ankle: q, boot: a.b || 'flat', up: sits ? q[2] - 1 : (a.a[2] || 0) * z.k, f: q[0], s: q[1], sign: s };
     }
-    lN = leg(J.n, 1); lF = leg(J.f, -1);
-    var fig = { v: v, z: z, view: view, side: side, m: m, at: at, J: J, o: o || {}, wear: wear, tones: tones, hip: hip, neck: neck, shoN: shoN, shoF: shoF, aN: aN, aF: aF, lN: lN, lF: lF, X: X0, Y: Y0 }, back = view === 1;
-    B.last = fig;
-    /* what is farthest away first */
-    if (back && J.load === 'arms' && o && o.p && o.p.carry && o.p.carry.id) { q = spotOf('arms', o.p.carry.id, fig); B.thing(P, o.p.carry.id, q[0], q[1], 0); }
-    if (back && J.tool && !J.load && o && o.p && (J.tool.id || o.p.tool)) { q = at(aN[1]); B.held(P, J.tool.id || o.p.tool, q[0], q[1], J.tool.deg === undefined ? 45 : J.tool.deg, 1, J.f || 0); }
-    q = G._.headBack ? G._.headBack(v, view, headOf(J)) : null; if (q && view !== 1) hangHead(P, q, fig);
-    if (wear.before) wear.before(P, fig);
-    if (side) { B.arm(P, fig, aF, shoF, true); B.leg(P, fig, lF, true); B.leg(P, fig, lN, false); }
-    else { if (J.F.h[0] * (back ? -1 : 1) < -1.5) B.arm(P, fig, aF, shoF, true); if (J.N.h[0] * (back ? -1 : 1) < -1.5) B.arm(P, fig, aN, shoN, true); q = lN.f * (back ? -1 : 1) < lF.f * (back ? -1 : 1); B.leg(P, fig, q ? lN : lF, true); B.leg(P, fig, q ? lF : lN, false); }
-    if (wear.below) wear.below(P, fig);
-    q = wear.trunk[side ? 'side' : back ? 'back' : 'front']; q = [fitted(q, z, side), at(hip)]; B.hang(P, q[0], q[1][0], q[1][1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: J.rise, dots: wear.dots, mid: side ? m * 2.6 : 0 });
+    var lN = fig.lN = leg(J.n, 1), lF = fig.lF = leg(J.f, -1), twist = J.twist || 0, slant = J.slant || 0, part = top / long, shoN, shoF, aN, aF;
+    shoN = fig.shoN = [hip[0] + lean * part + sn * top + twist - (side ? 0.6 : 0), hip[1] + tilt * part + z.wide, hip[2] + top * cs + rise - slant]; shoF = fig.shoF = [hip[0] + lean * part + sn * top - twist + (side ? 1.6 : 0), hip[1] + tilt * part - z.wide, hip[2] + top * cs + rise + slant];
+    function arm(sho, a, s, l) {
+      var h = a.h, k = z.k, c = sho, on = a.on; if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' ? aN[1] : sho; if (on !== 'sho') k = on === 'ground' ? z.l : 1; }
+      h = [c[0] + h[0] * k, c[1] + h[1] * k * s, c[2] + h[2] * k]; h = bend(sho, h, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); h.palm = a.palm; return h;
+    }
+    aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
+    var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool)), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
+    /* is a hand before the body, as we see it */
+    function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
+    /* ---- what is farthest away first ---- */
+    if (J.under) J.under(P, fig);
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0); } }
+    q = G._.headBack ? G._.headBack(v, view, headOf(J)) : null; if (q && !back) hangHead(P, q, fig);
+    if (wear.before && !sits && !J.lies) wear.before(P, fig);
+    if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
+    q = lN.f * (back ? -1 : 1) < lF.f * (back ? -1 : 1);
+    function legs() { if (side) { B.leg(P, fig, lF, true); B.leg(P, fig, lN, false); } else { B.leg(P, fig, q ? lN : lF, true); B.leg(P, fig, q ? lF : lN, false); } }
+    function trunk() { var t = wear.trunk[side ? 'side' : back ? 'back' : 'front'], h = at(hip); t = fitted(t, z, side, side || !bow ? 0 : Math.round((1 - cs) * long)); B.hang(P, t, h[0], h[1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: rise, turn: side ? J.turn : 0, dots: wear.dots, mid: side ? m * 2.6 : 0 }); }
+    if (J.before) J.before(P, fig);
+    if (!sits) { legs(); if (wear.below) wear.below(P, fig); trunk(); }
+    else {          /* a long skirt lies over everything, a short one only over the thighs */
+      var far = wear.below && wear.below.lap.long && !J.bare; if (side) B.leg(P, fig, lF, true); if (!back) trunk();
+      if (far) { if (side) B.leg(P, fig, lN, false); else { B.leg(P, fig, lF, false); B.leg(P, fig, lN, false); } B.lap(P, fig); }
+      else if (side) { B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, lN, false, 'shin'); }
+      else { q = lN.ankle[0] > lF.ankle[0]; B.leg(P, fig, lF, false, 'thigh'); B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, q ? lF : lN, true, 'shin'); B.leg(P, fig, q ? lN : lF, false, 'shin'); }
+      if (back) trunk();
+    }
     if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; }
     hangHead(P, headFor(v, faces(view, J.look), J), fig);
+    if (J.lies) return laid(P, N, fig, function () { B.arm(N, fig, aN, shoN, false); if (!side) B.arm(N, fig, aF, shoF, false); }, o.dir === 1 || o.dir === 3);
     P.contour();
-    /* what they carry before them or on their head */
-    var load = J.load && o && o.p && o.p.carry && o.p.carry.id, tool = !load && J.tool && o && o.p ? J.tool.id || o.p.tool : null; if (load && !(J.load === 'arms' && view === 1)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f || 0); }
-    if (tool && !back) { q = at(aN[1]); B.held(N, tool, q[0], q[1], J.tool.deg === undefined ? 45 : J.tool.deg, side ? m : -1, J.f || 0); }
-    /* the arms before the body have a line of their own; what a cape covers of them is not seen */
-    function inFront(J1) { return side || !(J1.h[0] * (back ? -1 : 1) < -1.5); }
-    function arms(only) { if (!side && inFront(J.F)) B.arm(N, fig, aF, shoF, false, only); if (inFront(J.N)) B.arm(N, fig, aN, shoN, false, only); }
-    if (fig.cape) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
-    N.contour(); P.over(N);
+    /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
+    if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
+    if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f2 || 0); }
+    if (tool && !back) { q = at(aN[1]); B.held(N, tool, q[0], q[1], deg, toolX, J.f2 || 0); }
+    function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
+    if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
+    N.contour(); P.over(N); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
     return P.cut(X0, Y0);
   };
+  var NIL = [0, 0, 0];
+  /* Somebody who lies on the ground is the same figure, laid on its back: up becomes left, the side the light falls on becomes the upper one. right: with the head to the right. */
+  function laid(P, N, g, arm, right) {
+    var A = sheets[2].wipe(), C = sheets[3].wipe(), x, y, c, low = -99, tall = g.z.neck + 8; if (g.J.puff) for (y = Y0 - g.z.sho + 1; y < Y0 - g.z.hip + 1; y++) { for (x = P.x0; x < X0 && (c = P.d[y * W + x]) === '.'; x++); if (x < X0) P.set(x - 1, y, c); }
+    arm(); for (y = P.y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) if (P.d[y * W + x] !== '.' && x > low) low = x;
+    function lay(Q, R) { for (var y = Q.y0; y <= Q.y1; y++) for (var x = Q.x0; x <= Q.x1; x++) if ((c = Q.d[y * W + x]) !== '.') R.set(X0 + (right ? -1 : 1) * (y - Y0 + (tall >> 1)), Y0 - 1 + x - low, c); }
+    lay(P, A); A.contour(); lay(N, C); C.contour(); A.over(C); return A.cut(X0, Y0);
+  }
+  /* In an open bed one sees them from the foot end: the head, and under the cover the rest of them. */
+  B.inBed = function (v, view, J, o) {
+    var z = B.sizeOf(v), wear = B.dress(v, z), P = sheets[0].wipe(), h = z.trunk === 'k' ? 6 : 9, w = z.trunk === 'k' ? 3.4 : z.wide * 0.6 + 2.6, t = wear.tones.K || (wear.id === 'reed_cape' ? wear.tones.R : wear.tones.M), trim = wear.tones.T, y, x, a, u, c, r = J.rise ? 1 : 0, y0 = Y0 - 1 - h, side = J.look || 0, q; if (v.wear === 'modern_clothes') trim = ['w', 'w', '1', '2', '3'];
+    for (y = 0; y <= h; y++) {
+      a = y === 0 ? w - 1 : y === h ? w - 0.6 : w + (y < 3 ? 0 : 0.6); for (x = -Math.floor(a); x <= Math.floor(a); x++) { u = (x + a) / (2 * a); c = u < 0.12 ? 2 : u < 0.4 ? 1 : u > 0.82 ? 3 : 2; if (y > 1 && Math.abs(x - (y - 2) * 0.28 * (side || 1)) < 0.6) c++; if (y > h - 3 && (Math.abs(x) === 2 || Math.abs(x) === 3)) c = y === h - 2 ? 1 : c; if (y === h) c = 3; if (r && y > 0 && y < 4 && c > 1 && u < 0.8) c--; P.set(X0 + x, y0 + y, y === 1 || y === 0 ? trim[Math.min(3, c)] : t[Math.min(4, c)]); }
+    }
+    q = headFor(v, side < 0 ? 2 : side > 0 ? 3 : 0, { eyes: 'shut', swing: 0 }); for (y = 0; y < q.r.length - 1; y++) for (x = 0; x < q.r[y].length; x++) if (q.r[y][x] !== '.') P.set(X0 - q.ox + x, y0 - q.oy + y + 1, q.r[y][x]);
+    if (J.arm) { c = wear.arm.low ? wear.tones[wear.arm.low] : wear.tones.S; B.limb(P, [[X0 - w + 1, y0 + 3], [X0 - 1, y0 + 4]], 2, c); B.hand(P, null, [X0, y0 + 4], null, wear.tones.S); }
+    return P.contour().cut(X0, Y0);
+  };
   /* Where a load is: before the belly, or standing on the head. */
-  function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - (z.trunk === 'k' ? 8 : 8) - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.view === 1 ? 4 : 2)]; }
+  function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
   /* They look to one side while the body stays as it is. */
   function faces(view, look) { return !look ? view : view > 1 ? (look > 0 ? 0 : view) : look < 0 ? 2 : 3; }
   function headOf(J) { return { swing: J.swing || 0, eyes: J.eyes || 'open', mouth: J.mouth || 0, nod: J.nod || 0, ribbon: J.ribbon }; }
-  function headFor(v, view, J) { return G._.head ? G._.head(v, view, headOf(J)) : plainHead(v, view); }
+  function headFor(v, view, J) { return G._.head ? G._.head(v, view, headOf(J)) : plainHead(v, view, J); }
   function hangHead(P, q, g) { var a = g.at(g.neck), J = g.J; a = [a[0] + (J.head ? J.head[0] * (g.side ? g.m : 1) : 0), a[1] + (J.head ? J.head[1] : 0)]; q.r.forEach(function (l, j) { for (var i = 0; i < l.length; i++) if (l[i] !== '.') P.set(a[0] - q.ox + i, a[1] - q.oy + j, l[i]); }); }
 
   /* An arm in its sleeve, with a hand. */
   B.arm = function (P, g, a, sho, far, only) {
     var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid;
-    if (only !== 'up') B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (only === 'low') { B.hand(P, g, F, E, sk); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
+    if (only !== 'up') B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
     if (w.up === 'S') B.limb(P, [S, E], z.wrist + 0.4, sk); else { if (w.short) B.limb(P, [S, E], z.wrist, sk); B.limb(P, [S, mid], z.sleeve + (w.wide || 0), up); }
-    if (!only) B.hand(P, g, F, E, sk);
+    if (!only) B.hand(P, g, F, E, sk, a.palm);
   };
-  B.hand = function (P, g, F, E, sk) { P.set(F[0], F[1], sk[2]).set(F[0] - 1, F[1], sk[1]).set(F[0], F[1] - 1, sk[2]).set(F[0] - 1, F[1] - 1, sk[1]); };
+  /* A hand is a mitten of four pixels; open and raised it shows its fingers. */
+  B.hand = function (P, g, F, E, sk, palm) {
+    if (palm && E && F[1] <= E[1] + 1) { var up = E[1] - F[1] > Math.abs(F[0] - E[0]) * 0.6, d = F[0] < E[0] ? -1 : 1; if (up) P.set(F[0] - 2 + (d > 0 ? 1 : 0), F[1] - 2, sk[1]).set(F[0] + (d > 0 ? 1 : 0), F[1] - 2, sk[2]).set(F[0] - 1 + (d > 0 ? 1 : 0), F[1] - 1, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[d > 0 ? 2 : 1]); else P.set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[1]).set(F[0] + (d > 0 ? 0 : -1), F[1] - 2, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1], sk[2]); } P.set(F[0], F[1], sk[2]).set(F[0] - 1, F[1], sk[1]).set(F[0], F[1] - 1, sk[2]).set(F[0] - 1, F[1] - 1, sk[1]); };
   function deeper(r, n) { return n ? [r[1], r[2], r[3], r[3], r[4]] : r; }
   B.deeper = deeper;
 
   /* A leg, bare or in trousers, with the boot for this moment of the step. */
-  B.leg = function (P, g, l, far) {
+  B.leg = function (P, g, l, far, only) {
     var w = g.wear.leg, z = g.z, t = g.tones, dim = far ? 1 : 0, A = g.at(l.hip), K = g.at(l.knee), F = g.at(l.ankle), up = deeper(t[w.up || 'S'], dim), low = deeper(t[w.low || w.up || 'S'], dim), th = w.up === 'S' || !w.up ? z.calf : z.calf + 0.2;
-    B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); B.limb(P, [A, K], th, up); B.boot(P, g, l, F, dim);
+    if (only !== 'thigh') B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); if (only !== 'shin') B.limb(P, [A, K], th, up); if (only !== 'thigh') B.boot(P, g, l, F, dim);
   };
   /* Boots, one for each moment of a step. Joint: the ankle. From the side they point to the right. */
   var BOOTS = {
@@ -213,8 +252,14 @@
     small: { flat: [1, 2, '.32.', '.322', '3221'], strike: [1, 2, '.3.1', '.322', '322.'], off: [1, 2, '32..', '332.', '.321'], swing: [1, 2, '33..', '.321', '.3..'], reach: [1, 2, '.321', '322.', '....'], kick: [1, 1, '.33.', '332.', '.32.', '..1.'] },
     big: { flat: [2, 2, '.322.', '.3221', '32221'], strike: [2, 2, '.32.1', '.3222', '3222.'], off: [2, 2, '322..', '3322.', '.3221'], swing: [2, 2, '332..', '.3221', '.32..'], reach: [2, 2, '.3221', '3222.', '.....'], kick: [2, 1, '.332.', '3332.', '.322.', '..21.'] }
   }, FRONT = { flat: ['122', '123', '223'], strike: ['122', '112', '223'], off: ['...', '223', '333'], swing: ['223', '233', '...'], reach: ['112', '122', '...'], kick: ['...', '334', '...'] }, REAR = { flat: ['123', '123', '334'], strike: ['123', '233', '...'], off: ['123', '334', '444'], swing: ['334', '344', '...'], reach: ['123', '233', '...'], kick: ['334', '344', '344'] };
+  /* The feet of somebody who sits: toes up when the legs are stretched out, the sole when they point at us, a side when they are crossed. */
+  var TOES = { big: [1, 3, '.12', '122', '323', '.33'], small: [1, 3, '.12', '122', '323', '.33'], tiny: [0, 2, '.1', '12', '23'] }, SOLE = { big: ['122', '233', '233', '.33'], small: ['122', '233', '233', '.3.'], tiny: ['12', '23'] }, CROSS = { big: ['.122', '1223'], small: ['.122', '1223'], tiny: ['12', '23'] };
   B.boot = function (P, g, l, F, dim) {
-    var t = deeper(g.tones.B, dim), rows, x, y, q, i, j, c; if (g.side) { q = BOOTS[g.z.foot][l.boot] || BOOTS[g.z.foot].flat; rows = q.slice(2); x = F[0]; y = Y0 - 1 - Math.round(l.up) + (l.boot === 'kick' ? 1 : 0) - (rows.length > 2 ? 2 : 1); for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(g.m > 0 ? x - q[0] + i : x + q[0] - i, y + j, t[+c]); return; }
+    var t = deeper(g.tones.B, dim), rows, x, y, q, i, j, c; if (l.boot === 'hidden') return;
+    if (l.boot === 'toes' && g.side) { q = TOES[g.z.foot]; rows = q.slice(2); for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(F[0] + g.m * (i - q[0] + 1), F[1] + j - q[1] + 1, t[+c]); return; }
+    if (l.boot === 'toes' || l.boot === 'sole') { if (g.back) return; rows = SOLE[g.z.foot]; for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(F[0] - 1 + i, F[1] - rows.length + 2 + j, t[+c]); return; }
+    if (l.boot === 'cross') { rows = CROSS[g.z.foot]; x = g.side ? g.m : (g.back ? -1 : 1) * l.sign; q = rows[0].length; for (j = 0; j < 2; j++) for (i = 0; i < q; i++) if ((c = rows[j][i]) !== '.') P.set(F[0] + x * (g.side ? i : 1 - i), F[1] + j - 1, t[x < 0 ? 4 - +c > 0 ? +c : 3 : +c]); return; }
+    if (g.side) { q = BOOTS[g.z.foot][l.boot] || BOOTS[g.z.foot].flat; rows = q.slice(2); x = F[0]; y = Y0 - 1 - Math.round(l.up) + (l.boot === 'kick' ? 1 : 0) - (rows.length > 2 ? 2 : 1); for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(g.m > 0 ? x - q[0] + i : x + q[0] - i, y + j, t[+c]); return; }
     rows = (g.view === 1 ? REAR : FRONT)[l.boot] || FRONT.flat; y = Y0 - 1 - Math.round(l.up - l.f * (g.view === 1 ? -DEEP : DEEP)); x = F[0]; q = g.z.foot === 'tiny'; for (j = q ? 1 : 0; j < 3; j++) for (i = 0; i < (q ? 2 : 3); i++) if ((c = rows[j][i]) !== '.') P.set(x - 1 + i, y - 2 + j, t[+c]);
   };
 
@@ -246,14 +291,14 @@
     f: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhihhihi\nihsssssii\niskssskti\nisksssktt\n.oSsssSo.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\nihhhhhhii\n.ihhhhii.\n..iihii..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhihsss\nihiosksks\noiitskskt\n.oitSsss.\n..ootss..\n....tt...')],
     m: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHhhhhhi\nihhhhihhi\nisssssst.\niskssskt.\n.skssskt.\n.SsssssS.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\n.ihhhhii.\n.tihhiit.\n..tttst..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhhhhih\n.iihsssss\n.oistksks\n..tstksks\n..ttSsss.\n....tt...')]
   };
-  function plainHead(v, view) {
+  function plainHead(v, view, J) {
     var q = (v.stage === 'baby' ? PLAIN.b : PLAIN[v.sex])[view > 1 ? 2 : view], h = G._.HAIRS[v.hair], s = G._.SKINS[v.skin], map = { H: h[0], h: h[1], i: h[2], o: 'k', S: 's', s: s[1], t: s[2], k: 'k' };
-    return { ox: view === 2 ? q.r[0].length - 1 - q.ox : q.ox, oy: q.oy, r: q.r.map(function (l) { l = l.split('').map(function (c) { return map[c] || c; }); if (view === 2) l.reverse(); return l.join(''); }) };
+    var eyes = 0; return { ox: view === 2 ? q.r[0].length - 1 - q.ox : q.ox, oy: q.oy, r: q.r.map(function (l) { if (l.indexOf('k') >= 0 && J && J.eyes && J.eyes !== 'open') { eyes++; if (eyes === (J.eyes === 'shut' ? 1 : 2)) l = l.replace(/k/g, 's'); } l = l.split('').map(function (c) { return map[c] || c; }); if (view === 2) l.reverse(); return l.join(''); }) };
   }
 
   /* ---- what others call ---- */
   G._.personPx = function (p, o) {
-    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); return v.stage === 'baby' ? B.baby(v, view, B.joints(name, f, v, view, o), o) : B.draw(v, view, B.joints(name, f, v, view, o), o);
+    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
   };
   G._.personArt = function (p, o) { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; };
 })();

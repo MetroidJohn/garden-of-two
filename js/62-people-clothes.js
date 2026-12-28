@@ -77,18 +77,37 @@
   /* How far the hem reaches to the left and right on the screen: J.hem is [back, front, how it swings], late behind the legs. wide: how far it stands out when nobody moves. */
   function reach(g, wide, much) { var q = g.J.hem || [0, 0, 0], l, r, s; much = much === undefined ? 1 : much; if (g.side) wide *= 0.9; l = -wide + q[0] * much; r = wide + q[1] * much; if (g.side ? g.m < 0 : g.view === 1) { s = l; l = -r; r = -s; } return [l, r]; }
   function skirt(o) {
-    return function (P, g) {
+    return kind({ sign: o.sign || 'M', long: o.h > 6, hem: o.hem }, function (P, g) {
       var a = g.at(g.hip), z = g.z, q = g.J.hem || [0, 0, 0], open = (q[1] - q[0]) / 6, e, folds = o.folds, h = Math.max(2, Math.round(o.h * z.low)), wide = o.l * z.k * (h > 6 ? 1 : 0.96); e = reach(g, wide, Math.min(1, h / 8));
       folds = folds.map(function (x) { var u = x[0] + q[2] * 0.03; if (g.side && g.m < 0) u = 1 - u; return [u, x[1]]; }); if (g.side && open > 0.5 && h > 6) { folds = [[0.5 + (g.m < 0 ? -1 : 1) * q[2] * 0.05, 3], [g.m < 0 ? 0.32 : 0.7, 1]]; }
       B.bell(P, a[0], a[1] + 1, g.tones, { sign: o.sign, trim: o.trim, w: z.waist, l: e[0], r: e[1], h: h, sag: Math.min(o.sag === undefined ? 3 : o.sag, h > 6 ? 3 : 1), hem: o.hem, first: o.first, folds: folds, ridges: [0.82], dots: g.wear.dots, mid: g.side ? g.m * 3 : 0 });
-    };
+    });
   }
+  function kind(o, fn) { fn.lap = o; return fn; }
   function coat(rows, wide) {
-    return function (P, g) { var a = g.at(g.hip), z = g.z, h = Math.max(3, Math.round(rows * z.low)), e = reach(g, wide * z.k, 0.7); B.bell(P, a[0], a[1] + 1, g.tones, { w: z.waist + 0.3, l: e[0], r: e[1], h: h - 1, sag: 1, folds: g.view === 1 ? [[0.5, 1]] : [[g.side ? (g.m < 0 ? 0.24 : 0.76) : 0.5, 2]] }); B.fringe(P, a[0], a[1] + h - 1, g.tones, { sign: 'F', w: -e[0], w2: e[1], l: e[0], r: e[1], h: 2, size: 2, jag: 1, seed: 5 }); };
+    return kind({ sign: 'M', fur: true }, function (P, g) { var a = g.at(g.hip), z = g.z, h = Math.max(3, Math.round(rows * z.low)), e = reach(g, wide * z.k, 0.7); B.bell(P, a[0], a[1] + 1, g.tones, { w: z.waist + 0.3, l: e[0], r: e[1], h: h - 1, sag: 1, folds: g.view === 1 ? [[0.5, 1]] : [[g.side ? (g.m < 0 ? 0.24 : 0.76) : 0.5, 2]] }); B.fringe(P, a[0], a[1] + h - 1, g.tones, { sign: 'F', w: -e[0], w2: e[1], l: e[0], r: e[1], h: 2, size: 2, jag: 1, seed: 5 }); });
   }
   function leafy(rows, wide, ramp, size, jag) {
-    return function (P, g) { var a = g.at(g.hip), z = g.z, h = Math.max(3, Math.round(rows * z.low)), e = reach(g, wide * z.k, 0.75); g.tones.R = ramp; B.fringe(P, a[0], a[1] + 1, g.tones, { sign: 'R', w: z.waist + 0.3, l: e[0], r: e[1], h: h, size: size, jag: jag, seed: 3 }); };
+    return kind({ sign: 'R', strips: true, ramp: ramp }, function (P, g) { var a = g.at(g.hip), z = g.z, h = Math.max(3, Math.round(rows * z.low)), e = reach(g, wide * z.k, 0.75); g.tones.R = ramp; B.fringe(P, a[0], a[1] + 1, g.tones, { sign: 'R', w: z.waist + 0.3, l: e[0], r: e[1], h: h, size: size, jag: jag, seed: 3 }); });
   }
+  /* What hangs from the belt when the legs are folded, stretched out or kneeling: a long skirt lies over them down to the ground, a short one over the thighs. */
+  var TOP = new Float32Array(120), LOW = new Float32Array(120);
+  B.lap = function (P, g) {
+    var o = g.wear.below && g.wear.below.lap, z = g.z, long, t, trim = g.tones.T, x0 = 999, x1 = -1, i, j, k, c, u, h, d, s, edge, n, ground = g.Y - 1 + (g.side || g.back ? 0 : 1), knees = [], bare = !!g.J.bare; if (!o) return; if (o.ramp) g.tones.R = o.ramp; t = g.tones[o.sign]; long = o.long && !bare;
+    for (i = 0; i < 120; i++) { TOP[i] = 999; LOW[i] = -1; }
+    function flesh(a, b, r0, r1, part) { var p = g.at(a), q = g.at(b), n = Math.max(4, Math.abs(q[0] - p[0]) * 2, Math.abs(q[1] - p[1]) * 2), k, x, y, r, i, w; for (k = 0; k <= n * part; k++) { x = p[0] + (q[0] - p[0]) * k / n; y = p[1] + (q[1] - p[1]) * k / n; r = r0 + (r1 - r0) * k / n; for (i = Math.ceil(x - r); i <= x + r; i++) { if (i < 1 || i > 118) continue; w = Math.sqrt(Math.max(0, r * r - (i - x) * (i - x))); if (y - w < TOP[i]) TOP[i] = y - w; if (y + w > LOW[i]) LOW[i] = y + w; if (i < x0) x0 = i; if (i > x1) x1 = i; } } }
+    [g.lF, g.lN].forEach(function (l) { var h = [g.hip[0], g.hip[1], g.hip[2]]; flesh(h, l.knee, z.waist + 0.2, z.calf * 0.5 + 0.9, long ? 1 : 0.6); if (long) flesh(l.knee, [l.ankle[0], l.ankle[1], l.ankle[2] + 0.6], z.calf * 0.5 + 0.9, z.calf * 0.5 + 0.7, 0.9); knees.push(g.at(l.knee)); });
+    n = x1 - x0 + 1;
+    for (i = x0; i <= x1; i++) {
+      edge = Math.min(i - x0, x1 - i); j = Math.round(TOP[i]) + (edge ? 0 : 1); k = long ? ground - (edge ? 0 : 1) : Math.min(ground, Math.round(LOW[i])); h = k - j + 1; u = (i - x0 + 0.5) / n; s = (i < x1 ? TOP[i + 1] : TOP[i]) - (i > x0 ? TOP[i - 1] : TOP[i]); if (s > 8 || s < -8) s = 0;
+      for (d = 0; d < h; d++) {
+        c = 2; if (d === 0) c = s > 1.4 ? 2 : 1; else if (d === 1 && s < 0.4 && u < 0.72) c = 1; else if (d > 2 && d > h * 0.62) c = 3; if (u > 0.86) c++; if (!edge && c < 3) c++;
+        if (o.strips) c = ((i * 2 + d) % 5 < 2 ? 1 : (i + (d >> 1)) % 3 === 0 ? 3 : 2) + (d > h * 0.6 ? 1 : 0);
+        else if (long && d && d < h - 2) for (s = 0; s < 2; s++) { k = (g.side ? (g.m > 0 ? x0 : x1) + (g.m * n * (s ? 0.62 : 0.36)) : (x0 + x1) / 2 + (s ? 1 : -1) * n * (0.3 - 0.2 * d / h)) + (g.side ? g.m * d * 0.3 : 0); if (Math.abs(i - k) < 0.55) c = Math.max(c + 1, 3); else if (Math.abs(i - k - 1) < 0.55 && c === 2 && u < 0.8) c = 1; }
+        if (o.hem && long && d === h - 1) P.set(i, j + d, trim[u < 0.45 ? 1 : u < 0.86 ? 2 : 3]); else if (o.fur && d === h - 1) P.set(i, j + d, g.tones.F[1 + i % 3]); else P.set(i, j + d, t[Math.min(4, c)]);
+      }
+    }
+  };
   /* Strips side by side, each with a tip of its own: leaves, reeds, fur. size: how wide one is, jag: how uneven their ends are. */
   B.fringe = function (P, x, y, tones, o) {
     var h = o.h, T = tones[o.sign || 'M'], n = Math.max(2, Math.round((o.r - o.l) / o.size)), w1 = o.w2 === undefined ? o.w : o.w2, i, j, t, a, b, u, k, v, end, c, top = o.top || 0;
