@@ -738,7 +738,7 @@
   var LONG = /\.\d{4}|e-/;
   function* packed(w) {
     var S = G.S, o, i, out = [];
-    if (G.packMinds) for (i = 0; i < S.people.length; i += 6) { G.packMinds(S.people.slice(i, i + 6)); yield; }
+    if (G.packMinds) for (i = 0; i < S.people.length; i += 6) { try { G.packMinds(S.people.slice(i, i + 6)); } catch (e) { G.fault(e, 'saving the world'); } yield; }
     o = Object.assign({}, S);
     delete o.stock; delete o.projects; delete o.nodes; delete o.animals;             // they belong to the towns
     if (G.startKnowing) { delete o.known; delete o.shelved; delete o.nextIdea; delete o.nextOwn; }
@@ -749,7 +749,7 @@
       o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
     }
     delete o.map; o.v = 2; o.focus = G.focus;
-    if (G.packHerds && o.beasts) o.beasts = G.packHerds(o.beasts);                 // js/29-herds.js
+    if (G.packHerds && o.beasts) o.beasts = Array.isArray(o.beasts) ? G.packHerds(o.beasts) : [];                 // js/29-herds.js
     yield* write(o, 3, out); w.text = out.join('');
   }
   /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
