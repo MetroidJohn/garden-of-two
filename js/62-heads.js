@@ -898,10 +898,11 @@
   };
   Portrait.prototype.beard = function (sway) { return this.layer('beard' + (this.old ? sway : 0), function (P) { var h = new Hair(this.g, 0, sway); beard(h, this.g, this.old); moustache(h, this.g); develop(P, this.hr, shine(this.v), 0, true); }); };
   /* Everything but eyes, brows, nose and mouth, which `features` puts in between, if there is any. */
+  function lift(P, layer, up) { P.blit(layer, 0, -up); if (up) for (var x = 0, i = NN - N * up; i + x < NN; x++) if (layer.d[i + x] !== '.') P.d[i + x] = layer.d[i + x]; return P; }                      // one row higher, and the lower edge stays where it is
   Portrait.prototype.whole = function (s, features) {
-    var P = new G.Px(N, N), me = this, sk = this.sk, face = new G.Px(N, N), hair = this.frontHair(s.sway), i, x, y, c, b, g = this.g; P.blit(this.backHair(s.sway), 0, -s.head).blit(this.bust(), 0, -s.up); face.blit(this.face(), 0, 0); if (features) this.features(face, s);
+    var P = new G.Px(N, N), me = this, sk = this.sk, face = new G.Px(N, N), hair = this.frontHair(s.sway), i, x, y, c, b, g = this.g; lift(lift(P, this.backHair(s.sway), s.head), this.bust(), s.up); face.blit(this.face(), 0, 0); if (features) this.features(face, s);
     for (y = 2; y < N; y++) for (x = 1; x < N; x++) { i = y * N + x; if (hair.d[i] === '.' && (hair.d[i - N] !== '.' || hair.d[i - N - 1] !== '.')) { c = sk.indexOf(face.d[i]); if (c > 1) face.d[i] = sk[c - 1]; } }                      // the hair throws a little shadow
-    if (this.v.beard) { b = this.beard(s.sway); for (i = 0; i < NN; i++) if (b.d[i] !== '.') { x = i % N; y = (i / N) | 0; if (!features || !(Math.abs(x - g.fx) < 4.6 && y >= Math.round(g.mouth) && y < Math.round(g.mouth) + 2)) face.d[i] = b.d[i]; } }
+    if (this.v.beard) { b = this.beard(s.sway); for (i = 0; i < NN; i++) if (b.d[i] !== '.') { x = i % N; y = (i / N) | 0; c = y - Math.round(g.mouth); if (!features || !(c === 1 && Math.abs(x - g.fx) < 3.4 || c === 2 && Math.abs(x - g.fx) < 2.4)) face.d[i] = b.d[i]; } }
     face.blit(hair, 0, 0);
     if (this.hat) { for (y = this.cut; y < this.cut + 6; y++) for (x = 0; x < N; x++) { i = y * N + x; c = sk.indexOf(face.d[i]); if (c > 1) face.d[i] = sk[c - 1]; } face.blit(this.layer('hat', function (Q) { me.hat.draw(Q, me.v.hatPaint, Math.round(g.top), g.w / 24); }), 0, 0); }
     if (this.now === 'hurt' && !this.hat && !this.baby) {                                                                       /* a strip of linen around the head, knotted at the side */
@@ -910,7 +911,7 @@
     }
     if (this.ring) [-1, 1].forEach(function (d) { x = Math.round(23.5 + d * (g.w / 2 + 0.6)) + (d > 0 ? 0 : 0); y = Math.round(g.eye) + 5; if (face.get(x, y - 1) === '.') y--; face.set(x, y, 'x').set(x + s.sway, y + 1, 'X').set(x + s.sway, y + 2, 'v'); });
     if (this.baby) face.blit(this.layer('hood', function (Q) { hood(Q, me.v); }), 0, 0);
-    if (this.v.glasses && features) spectacles(face, g); return P.blit(face, 0, -s.head);
+    if (this.v.glasses && features) spectacles(face, g); return lift(P, face, s.head);
   };
   Portrait.prototype.px = function (s) { return this.whole(s, true).contour(); };
   /* The same person small, 20 x 20, for lists: the large picture seen from farther away (of the pixels that fall together the most frequent one stays), and a face of its own. */
@@ -924,7 +925,7 @@
   }
   Portrait.prototype.smallPx = function (s) {
     var g = this.g, v = this.v, tall = this.hat || this.st.drop, k = tall ? 0.43 : 0.465, y0 = Math.max(0, g.top - (this.hat ? 9 : this.st.drop ? 9 : 4)), sk = this.sk, P, x, y, e, m = /^(sad|ill|hurt)$/.test(this.now) ? 'sad' : this.mood, lip = LIP[v.skin], iris = 'bchm'[v.eyes], brow = v.hair > 5 ? this.hr[1] : this.hr[v.hair ? 1 : 0], fx, me = this, kid = this.kid;
-    if (!this.small) { this.small = far(this.whole({ up: 0, head: 0, sway: 0 }), k, y0); this.kept = {}; } P = this.small.clone(); fx = Math.round((g.fx - 23.5) * k + 9.5); y = Math.round((g.eye - y0) * k + 0.5) - (kid ? 0 : 1);
+    P = s.up + '|' + s.sway; if (!this.far) this.far = {}; if (!this.far[P]) { this.far[P] = far(this.whole({ up: s.up * 2, head: 0, sway: s.sway }), k, y0); if (!s.up && !s.sway) this.kept = {}; } P = this.far[P].clone();          /* most of a long list is never seen: no layers are kept for its first picture */ fx = Math.round((g.fx - 23.5) * k + 9.5); y = Math.round((g.eye - y0) * k + 0.5) - (kid ? 0 : 1);
     function on(x, y, c) { if (sk.indexOf(P.get(x, y)) >= 0 || v.beard) P.set(x, y, c); }
     [-1, 1].forEach(function (d) {
       x = Math.round((g.fx + d * g.sep - 23.5) * k + 9.5) - (d < 0 ? 1 : 0); if (s.lid === 'shut') { P.set(x, y, sk[2]).set(x + 1, y, sk[2]).set(x, y + 1, 'k').set(x + 1, y + 1, 'k').set(x, y + 2, sk[2]).set(x + 1, y + 2, sk[2]); }
@@ -953,8 +954,8 @@
   function stateOf(q) { return { up: +q[0], head: +q[1], lid: LID[q[2]], gaze: q[3] === 'l' ? -1 : q[3] === 'r' ? 1 : 0, smile: q[4] === 's' ? 1 : 0, say: q[4] === 't' ? 1 : 0, sway: q[5] === 'l' ? -1 : q[5] === 'r' ? 1 : 0 }; }
   /* Which picture belongs to a step: the same canvas for the same picture. `small` leaves out what is too fine for lists. */
   function film(p, small) {
-    var v = G._.seen(p), mood = G._.moodOf(p), now = nowOf(p), q = new Portrait(v, mood, now, bornWith(p.id)), steps = STEPS[now || mood], done = {}, c, left = small ? 99 : steps.filter(function (s, i) { return steps.indexOf(s) === i; }).length;
-    function at(f) { var s = steps[f % steps.length]; if (small) s = '00' + (s[2] === 's' ? 'o' : s[2]) + (s[3] === 'l' ? '-' : s[3]) + s[4] + '-'; if (done[s]) return done[s]; done[s] = (small ? q.smallPx(stateOf(s)) : q.px(stateOf(s))).canvas(); if (!--left) q.kept = {}; return done[s]; }
+    var v = G._.seen(p), mood = G._.moodOf(p), now = nowOf(p), q = new Portrait(v, mood, now, bornWith(p.id)), steps = STEPS[now || mood], done = {}, c, left = steps.filter(function (s, i) { return steps.indexOf(s) === i; }).length;
+    function at(f) { var s = steps[f % steps.length]; if (small) s = s[0] + '0' + (s[2] === 's' ? 'o' : s[2]) + (s[3] === 'l' ? '-' : s[3]) + s.slice(4); if (done[s]) return done[s]; done[s] = (small ? q.smallPx(stateOf(s)) : q.px(stateOf(s))).canvas(); if (!--left) q.kept = q.far = {}; return done[s]; }
     c = at(0); c.film = { n: steps.length, ms: now === 'sleep' ? 260 : now === 'talk' ? 170 : 210, at: G.hash(+p.id || 1, 5, 9), all: [c], draw: at }; return c;
   }
   /* Everything that can be seen, in one key. */
