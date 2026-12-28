@@ -265,7 +265,7 @@
  },
  "trades": {
   "job_*": "a painted board on an iron arm, swinging: a house, a trowel over bricks, a pot, a basket, a red tunic, a boot, a steaming pot, a loaf, three ears of grain, a sheep, bow and arrow, a fish, a red mushroom, a sprig of herbs, an open book, a hammer, an anvil with sparks, a pick and gold, a sailboat, golden scales, a golden note, a white bust, a feather, a brass wheel with teeth",
-  "ui_deal": "two open hands, a light one and a dark one, and a clay pot that goes from one to the other",
+  "ui_deal": "a dark hand that puts a small parcel with a red ribbon into a light one",
   "ui_purse": "a full leather purse tied with red; a coin jumps out"
  },
  "war": {

@@ -1,5 +1,5 @@
 /* What hangs over the door of somebody who is known for something (js/49-trades.js), once there are planks: a painted board on an iron arm, and on it a boot, a loaf, an anvil, a fish.
-   The same pictures stand on the cards. A mark is 10 dots wide and 10 high, on a ground of its own color; arm, rings and frame are always the same. Then two hands and a pot, and a purse. */
+   The same pictures stand on the cards. A mark is 10 dots wide and 10 high, on a ground of its own color; arm, rings and frame are always the same. Then two hands and what goes from one to the other, and a purse. */
 (function () {
   'use strict';
   const { rows } = G._.brush, { art, drawn, sway } = G._.small;
@@ -284,23 +284,26 @@
   /* In the panels it swings once and comes to rest. */
   Object.keys(MARKS).forEach(k => drawn('job_' + k, 30, 120, (px, f) => sign(px, k, f < 22 ? Math.sin(f / 8 * Math.PI * 2) * (1 - f / 24) : 0)));
 
-  /* Two hands, and between them what one gives the other. It goes from the one to the other and back. */
-  const POT = rows(`
-    .JJJt.
-    ..tt..
-    .JttW.
-    JttttW
-    xxxxxv
-    JttttW
-    .WttW.`), HANDS = rows(`
-    ...S......c...
-    ..SSS....dcc..
-    nSSSSSS.dddccr
-    oSSSSSs.ddddcr
-    nsSSSss.ddcccq
-    msssss..cccbbq
-    mm..........qq`);
-  drawn('ui_deal', 30, 120, (px, f) => { const x = [0, 0, 0, 1, 2, 2, 2, 2, 2, 1, 0, -1, -2, -2, -2, -2, -2, -1][f] || 0, up = [3, 4, 9, 10, 11, 17].includes(f) ? 1 : 0; return px.stamp(1, 8, HANDS).stamp(5 + x, 3 - up, POT); });
+  /* Two hands, and between them what one gives the other. */
+  const GIVES = rows(`
+    .........dddnn
+    .......dddddnn
+    ......ddddddnm
+    .....ddcddcdmm
+    .....dc.dc.c..`), TAKES = rows(`
+    .S............
+    .SS...........
+    rSSS......S...
+    rrSSSSSSSSSSS.
+    srrSSSSSSSSS..
+    .qrsSSSSsss...
+    ..qq.sss......`), PARCEL = rows(`
+    EErrEe
+    EErrEe
+    rrrrrq
+    eerqed
+    eerqed`);
+  drawn('ui_deal', 30, 120, (px, f) => { const y = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0][f] || 0, up = f > 5 && f < 12 ? 1 : 0; px.stamp(1, 8 + (y && f < 7 ? 1 : 0), TAKES.slice(0, y && f < 7 ? 6 : 7)).stamp(5, 6 + y, PARCEL).stamp(1 + up, 1 - up, GIVES.map(r => r.slice(0, 14 - up))); });
 
   /* It is full, and one of them jumps out. */
   G.defIcon('ui_purse', art(`

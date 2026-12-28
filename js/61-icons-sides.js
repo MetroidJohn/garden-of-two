@@ -266,32 +266,32 @@
   };
 
   /* ================================================================ ways of deciding */
-  /* The old ones: three white heads, and one of them nods. */
+  /* The old ones: three white heads, and first one of them nods, then another. */
   const OLD = [`
-    ..112..
-    .w1122.
-    w112223
-    1SSSS23
-    1kSkSs3
-    1kSkSs2
-    .SSSs2.`, `
-    ..ww1..
-    .wdddc.
-    wddddcb
-    1ddddc2
-    1kdkdc2
-    1kdkdc2
-    .w1112.`, `
-    ..11222..
-    .1122223.
-    11eeee223
-    1ekeekd23
-    1ekeekd23
-    1eeeeed23
-    wwwwwww1.
-    .wwwww11.
-    ..www11..`].map(rows);
-  parts('rule_elders', 28, 140, (px, f) => { over(px, 1, 1 + (f > 2 && f < 7 ? 1 : 0), OLD[0]); over(px, 8, 1 + (f > 16 && f < 21 ? 1 : 0), OLD[1]); over(px, 3, 6, OLD[2]); if (f > 9 && f < 13) px.rect(5, 9, 1, 1, 'e').rect(8, 9, 1, 1, 'e'); });
+    .1122.
+    w11222
+    1SSSS2
+    1kSSk3
+    1kSSk3
+    .www1.
+    ..w1..`, `
+    ..dd..
+    .dedd.
+    wddddc
+    1kddk2
+    1kddk2
+    .www1.
+    ..w1..`, `
+    ..1122..
+    .112223.
+    11eeee23
+    1ekeekd3
+    1ekeekd3
+    wwwwwww1
+    .wwwww1.
+    .wwwww1.
+    ..www1..`].map(rows);
+  parts('rule_elders', 28, 140, (px, f) => { over(px, 1, 1 + (f > 2 && f < 7 ? 1 : 0), OLD[0]); over(px, 9, 1 + (f > 16 && f < 21 ? 1 : 0), OLD[1]); over(px, 4, 6, OLD[2]); if (f > 9 && f < 13) px.set(6, 9, 'e').set(9, 9, 'e'); });
 
   /* Around one fire, and nobody sits higher than the others. */
   const FACE = (h, k, c) => ['.' + h.repeat(3) + '.', h.repeat(5), h + k.repeat(3) + h, k + 'k' + k + 'k' + k, '.' + k.repeat(3) + '.', c.repeat(5)], NECK = (h, d, c, e) => ['.' + h.repeat(2) + d + '.', h.repeat(4) + d, h.repeat(3) + d + d, '.' + h + d + d + '.', c.repeat(4) + e, c.repeat(4) + e];

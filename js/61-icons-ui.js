@@ -138,7 +138,7 @@
   const TWO = f => { const l = f > 2 && f < 11 ? 1 : 0, r = f > 5 && f < 11 ? -1 : 0, shut = f === 14 || f === 15; return new G.Px(16, 16).stamp(1, 11, rows(`
     ..hhhhh.rrrr..
     .ihhhhhsrrrrq.
-    .ihhhhhhrrrrqq`)).stamp(1 + l, 2 + (l && r ? 0 : 0), rows(`
+    .ihhhhhhrrrrqq`)).stamp(1 + l, 2, rows(`
     ..bbbb.
     .bcbbbb
     bcbbbbb
@@ -147,7 +147,7 @@
     b8k8k8b
     b8k8k8b
     .s888s.
-    .8SSS9.
+    .88q89.
     ..999..`)).stamp(8 + r, 3, rows(`
     ..uuuu.
     .uvvuuu
