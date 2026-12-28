@@ -4,162 +4,108 @@
   'use strict';
   var hash = G.hash;
   function kind(o) { return Math.min(3, Math.floor(o.v * 4)); }       // four looks of each building, as the cache keeps them
-  function area(px, x0, y0, w, h, paint) { for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) { var c = paint(x, y); if (c) px.set(x, y, c); } }
-  /* One piece on its own sheet, with its own snow and its own dark line, laid over what is already there. */
-  function part(px, o, snow, draw, line) {
-    var p = new G.Px(px.w, px.h);
-    draw(p);
-    if (snow && o.season === 3) p.snow(snow);
-    px.blit(p.outline(line), 0, 0);
-  }
+  function lay(px, draw) { return G._.lay(px, draw); }                 // a piece with its own colored line, laid over what is there (js/65-builds-1.js)
   function build(id, def) { G.defBuild(id, Object.assign({ line: false, snow: false }, def)); }
-
-  /* A faith brings its own two colours, any two letters. Their shade and light are the neighbours in these rows, dark to light. */
-  var ROW = ['K54321w', 'abcdeEw', 'fghijX', 'lmnoOw', 'DFHO', 'pqrsSw', 'btuvxXw', 'KyzABw', 'qCB'];
+  /* A faith brings its own two colors, any two letters. Their shade and light are the neighbors in these rows, dark to light. */
+  var ROW = ['kI54321w', 'abcdeEw', 'fghijX', 'lmnoOw', 'fDFHO', 'pqrsSw', 'btuvxXw', 'yzABw', 'qCB', 'aVWtJe'];
   function near(c, n) {
     for (var i = 0, at; i < ROW.length; i++) if ((at = ROW[i].indexOf(c)) >= 0) return ROW[i].charAt(G.clamp(at + n, 0, ROW[i].length - 1));
     return c;
   }
-  /* Rows drawn with A (first colour), a (its shade), Z (its light) and B, b, Y (the second), put into the colours of a faith. */
-  function dyed(rows, paint) {
-    var m = { A: paint[0], a: near(paint[0], -1), Z: near(paint[0], 1), B: paint[1], b: near(paint[1], -1), Y: near(paint[1], 1) };
-    return recolour(rows, m);
-  }
-  function recolour(rows, map) { return map ? rows.map(function (r) { return r.replace(/./g, function (c) { return map[c] || c; }); }) : rows; }
+  function ramp(c) { return [near(c, 2), near(c, 1), c, near(c, -1), near(c, -2)].join(''); }        // five tones of a color, light to dark
 
-  /* ---- shrine: a ring of standing stones, painted and tied with ribbon, round a flat one with flowers and shells ---- */
-  var STONE = {
-    tall: ['.....w1.', '...w1123', '.w111223', 'w1112223', '11122233', '11122234', '11222334', '12222334', '12222334', '12222234', '11222334', '12222434', '12223434', '12222344', '12223344', '12223344', '22233344', '22333444'],
-    broad: ['.w11..', 'w11122', '111223', '112223', '112233', '112234', '122334', '122434', '122334', '222344', '223444'],
-    lean: ['...w1.', '..w112', '.w1122', 'w11223', '112233', '112233', '122234', '122334', '124334', '122344', '122344', '222344', '233444'],
-    low: ['.w1..', 'w112.', '11223', '12223', '12233', '12234', '22334', '23344'],
-    lump: ['..w11.', '.w1122', 'w11223', '112233', '122234', '122334', '223444'],
-    flat: ['..w11..', '.w11222', 'w112233', '1222334', '.233444'],
-    round: ['..w1..', '.w1122', 'w11223', '122334', '.23344']
-  };
-  var TABLE = ['...111111111111111..', '.1122222222222222233', '11222222322222222233', '12222222222222223333', '11122222222222222333', '.1111111111111122233', '.3344444444444444455', '..444544445544444555'];
-  /* What is painted on the tall stone: a ring round a dot, waves, peaks, a curl. */
-  var MARK = [['.BBB.', 'B...B', 'B.B.B', 'B...B', '.BBB.'], ['.BB..', 'B..BB', '.....', '.BB..', 'B..BB'], ['..B..', '.B.B.', 'B...B', '..B..', '.B.B.', 'B...B'], ['.BBB.', '....B', '.BB.B', 'B...B', '.BBB.']];
-  var DOTS = ['B.B', '...', 'B.B', '...', 'B.B'], SNAKE = ['.A..', '..A.', '..A.', '.A..', 'A...', 'A...', '.A..'];
-  var KNOT = ['.AA..', 'AaAAA', 'AA.aA', '.A...', '.a...'];
-  /* A garland for the flat stone. Flowers of the season: spring blossom, summer colours, autumn leaves and berries, and in winter
-     evergreen twigs with red berries. */
-  var GARLAND = ['..C...w...B...', '.CxC.wxw.BxB..', 'hiChAiwihCiBhi', '.ghihgAhghighg'];
-  var BLOOM = [null, null, { C: 'u', B: 'r', A: 'v', w: 'x', x: 't', i: 'd', h: 'c', g: 'b' }, { C: 'h', B: 'h', A: 'r', w: 'i', x: 'r', i: 'h', h: 'g', g: 'f' }];
-  var SUMMER = [null, { C: 'v', B: 'w', A: 'x', w: 'o' }, { C: 'r', B: 'x', A: 'w', w: 'w' }, { C: 'o', B: 'A', A: 'n', w: 'w' }];
-  var SHELL = ['.wS.', 'wSsS', '.ss.'];
-  build('shrine', { sw: 36, sh: 40, lights: [[14, 25, 1.6]], draw: function (px, o) {
-    var n = kind(o), s = o.season, winter = s === 3, paint = o.paint || 'rx', flip = n % 2;
-    var grass = winter ? 'wwO' : s === 2 ? 'Edc' : 'jih';
-    area(px, 1, 14, 34, 26, function (x, y) {                          // trodden earth inside the ring, and the path that leads up to it
-      var a = (x - 17.5) / 12.4, b = (y - 27) / 9.4, d = a * a + b * b + (hash(x >> 1, y, 5 + n) - 0.5) * 0.3;
-      var w = Math.abs(x - 17.5 + Math.sin(y * 0.8 + n)) - (3.6 + (y - 33) * 0.3) + (hash(y, x >> 1, 6) - 0.5) * 1.4;
-      var edge = y > 32 ? Math.min(d > 1 ? 9 : d > 0.84 ? 1 : 0, w > 0 ? 9 : w > -1.2 ? 1 : 0) : d > 1 ? 9 : d > 0.8 ? 1 : 0;
-      return edge === 9 ? null : edge ? (winter ? 'w' : 'c') : hash(x >> 1, y, 8) < 0.12 ? 'c' : hash(x, y, 9) < 0.06 ? 'e' : 'd';
-    });
-    function stone(name, x, foot, marks) {
-      var r = STONE[name], w = r[0].length, y = foot - r.length + 1, i, h;
-      part(px, o, 2, function (p) { p.stamp(x, y, r); if (marks) marks(p, x, y); });
-      for (i = x - 1; i <= x + w; i++) {                                // it stands in the grass, or in a little drift
-        h = hash(i, foot, 3);
-        px.set(i, foot + 1, h < 0.4 ? grass[1] : grass[2]);
-        if (h > 0.45) px.set(i, foot, grass[h > 0.8 ? 0 : 1]);
-        if (h > 0.9 && !winter) px.set(i, foot - 1, grass[1]);
+  /* ================================================================ the shrine: a ring of standing stones around a flat one with what people have brought */
+  var RIBBON = ['rx', 'nw', 'Fx', 'zv'];
+  /* What is painted on the tall stone, nine wide: a ring around a dot, waves, peaks, a curl. */
+  var MARK = [['..BBBBB..', '.B.....B.', 'B..BBB..B', 'B.B...B.B', 'B.B.B.B.B', 'B.B...B.B', 'B..BBB..B', '.B.....B.', '..BBBBB..'], ['.BB...BB.', 'B..B.B..B', '....B....', '.........', '.BB...BB.', 'B..B.B..B', '....B....', '.........', '.BB...BB.'], ['....B....', '...B.B...', '..B...B..', '.B..B..B.', 'B..B.B..B', '..B...B..', '.B..B..B.', 'B..B.B..B', '..B...B..'], ['..BBBB...', '.B....B..', 'B..BB..B.', 'B.B..B..B', 'B.B.BB..B', 'B..B....B', '.B.....B.', '..BBBBB..', '.........']];
+  /* One standing stone, its foot at row foot: w wide, h high, leaning by lean; it is rounded or broken off slantwise at the top. */
+  function menhir(px, o, x0, foot, w, h, lean, seed, slant) {
+    var B = G._.brush, winter = o.season === 3; lay(px, function (p) {
+      for (var j = 0; j < h; j++) {
+        var t = j / h, y = foot - h + 1 + j, half = w / 2 * (t < 0.22 ? 0.52 + 0.48 * Math.sqrt(t / 0.22) : 1 + (t - 0.22) * 0.12), mid = x0 + lean * (1 - t) + Math.sin(t * 4 + seed) * 0.5; for (var x = Math.round(mid - half); x <= Math.round(mid + half); x++) {
+          var u = (x - mid) / half; if (slant && j < (u * slant + 1) * w * 0.22) continue; var g = B.noise(x / 3.4 + seed * 3, y / 5, 21) - 0.5, l = -u * 0.85 - t * 0.35 + 0.2 + g * 0.55;
+          p.set(x, y, u > 0.74 ? (t > 0.5 ? '5' : '4') : l > 0.78 ? 'w' : l > 0.3 ? '1' : l > -0.3 ? '2' : l > -0.74 ? '3' : '4');
+        }
       }
-    }
-    function dots(p, x, y) { p.stamp(x + 1, y + 3, dyed(DOTS, paint)); }
-    function snake(p, x, y) { p.stamp(x + 1, y + 4, dyed(SNAKE, paint)); }
-    if (flip) stone('lean', 5, 19, snake); else stone('broad', 5, 19, dots);
-    stone('tall', 14, 18, function (p, x, y) { p.stamp(x + 1, y + 9, dyed(MARK[n], paint)).stamp(x, y + 5, dyed(['ZAAAAAaa', 'Aaaaaaaa'], paint)); });
-    part(px, o, 0, function (p) { p.stamp(flip ? 11 : 21, 6, flip ? dyed(['..AA.', 'ZAAaA', 'Aa.AA', '...A.', '...a.'], paint) : dyed(KNOT, paint)); });
-    if (flip) stone('broad', 25, 19, dots); else stone('lean', 25, 19, snake);
-    stone(flip ? 'lump' : 'low', 1, 28); stone(flip ? 'low' : 'lump', flip ? 30 : 29, 28);
-    part(px, o, 0, function (p) { p.stamp(8, 23, TABLE); });
-    part(px, o, 0, function (p) { p.stamp(11, 21, recolour(GARLAND, BLOOM[s] || (s === 1 ? SUMMER[n] : null))); }, 'f');
-    part(px, o, 0, function (p) { p.stamp(21, 25, SHELL); }, 'b');
-    part(px, o, 0, function (p) { p.stamp(11, 26, ['sttttb', '.ttbb.']); if (o.night) p.stamp(12, 22, ['..x.', '.vx.', 'vxXv', '.xv.']); }, 'a');
-    stone('flat', 3, 36); stone('round', 26, 36);
-  } });
-
-  /* ---- temple: a wide hall of clay brick with a flat roof, two thick columns and two bowls of fire ---- */
-  var FIRE = [['.....r...', '....rr...', '....rr...', '...rrr...', '.r.rurr..', '.r.ruur..', '.rrruvur.', '.ruuvvurr', 'ruuvxvvur', 'ruvxxxvvu', 'uvxXXXxvu', '.vxXXXxv.'],
-    ['...r.....', '...rr....', '...rrr...', '..rrur...', '..ruur.r.', '..ruvurr.', '.rruvvur.', '.ruvvxuur', 'ruvvxxvur', 'uvvxXxxvu', 'uvxXXXxvu', '.vxXXXxv.']];
-  var BOWL = ['sSssssstttb', 'asSsssstttb', '.assssttbb.', '..asstttb..', '....tbb....', '...sttbb...'];
-  /* Clay brick in running bond; lev 0 stands in the light, 1 in half shade, 2 in the shade of the porch. */
-  function brick(x, y, lev, seed) {
-    var row = Math.floor(y / 3), i = x + (row & 1) * 2 + 50, n = hash(Math.floor(i / 5), row, seed);
-    return y % 3 === 2 || i % 5 === 4 ? 'dcb'.charAt(lev) : n < 0.14 ? 'stb'.charAt(lev) : n > 0.86 ? 'bba'.charAt(lev) : 'ttb'.charAt(lev);
+      for (var c = 0; c < 2; c++) { var cx = x0 + (hash(c, seed, 4) - 0.4) * w * 0.7, cy = foot - h * (0.25 + 0.4 * hash(c, seed, 5)); for (var k = 0; k < 4; k++) if (p.get(Math.round(cx), Math.round(cy + k)) !== '.') p.set(cx, cy + k, '4').set(cx + 1, cy + k, '1'); }
+      if (winter) p.snow(3); else for (k = 0; k < 7; k++) { var a = Math.round(x0 + (hash(k, seed, 7) - 0.62) * w), b = foot - 1 - Math.floor(hash(k, seed, 8) * 4); if (p.get(a, b) !== '.') p.set(a, b, k % 3 ? 'h' : 'i').set(a, b + 1, 'g'); }
+    });
   }
-  /* The painted edge of the roof, five rows high: teeth, lozenges, waves or slanting stripes. True where the first colour goes. */
+  /* What has been laid on the flat stone, by the season: blossom, summer flowers, leaves and berries, evergreen. */
+  var POSIES = [['.C...B...w.', 'CxC.BxB.wxw', 'hCihiBhihwi', '.ghghihghg.'], ['.r...x...A.', 'rxr.xux.AxA', 'hrihixhihAi', '.ghghihghg.'], ['.u...v...t.', 'urrvvurttut', 'cuvctvucrtc', '.bcbtcbtcb.'], ['.h.r...h.r.', 'hihhr.hihhg', 'ghihgrghihg', '.gfg.gfghg.']];
+  function flame(px, x, y, f) { px.set(x, y, 'u').set(x, y - 1, 'x').set(x, y - 2, 'X').set(x + (f % 4 === 1 ? 1 : f % 4 === 3 ? -1 : 0), y - 3, f % 2 ? 'x' : 'v'); return px; }
+  build('shrine', { sw: 44, sh: 62, lights: [[22, 42, 2.2]], draw: function (px, o) {
+    var n = kind(o), s = o.season, winter = s === 3, paint = o.paint || RIBBON[n], B = G._.brush, x, y, i, one = ramp(paint[0]), two = ramp(paint[1]), side = n % 2 ? -1 : 1;
+    /* trodden earth inside the ring, and the path that leads up to it */
+    for (y = 26; y < 62; y++) for (x = 1; x < 43; x++) {
+      var d = Math.hypot((x - 21.5) / 20, (y - 43) / 15) + (B.noise(x / 4, y / 3, 5 + n) - 0.5) * 0.2, w = Math.abs(x - 21.5 + Math.sin(y * 0.5) * 1.2) / (5 + (y - 50) * 0.24), g = B.noise(x / 5, y / 3, 8); if (y > 50 && w < 1) d = Math.min(d, w); if (d > 1) continue;
+      px.set(x, y, d > 0.88 ? (winter ? '1' : 'T') : winter && g > 0.66 ? '1' : g > 0.7 ? 'P' : g < 0.24 ? 'T' : hash(x, y, 9) < 0.03 ? '3' : 'R');
+    }
+    menhir(px, o, 21.5 - 14 * side, 36, 9, 27, 2 * side, 3 + n, 0.7); menhir(px, o, 21.5 + 14 * side, 35, 8, 20, -2.4 * side, 5 + n);
+    [[21.5 - 13.4 * side, 21, 0], [21.5 + 13.4 * side, 23, 1]].forEach(function (q) { for (i = 0; i < 4; i++) { y = q[1] + i * 3; x = Math.round(q[0] + (q[2] ? Math.sin(i * 1.6) * 1.6 : 0)); if (q[2]) px.rect(x, y, 2, 2, two[i > 2 ? 4 : 3]); else px.rect(x - 1, y, 1 + i % 2, 1, one[3]).rect(x + 1 + i % 2, y, 1, 1, one[3]); } });
+    /* the tall one: painted, a ribbon around it */
+    menhir(px, o, 21, 39, 12, 40, 1.2, 9 + n, 0.6); MARK[n].forEach(function (r, j) { for (i = 0; i < 9; i++) if (r[i] === 'B' && px.get(17 + i, 8 + j) !== '.') px.set(17 + i, 8 + j, one[i > 6 ? 3 : 2]); });
+    lay(px, function (p) { for (x = 15; x < 28; x++) { y = 21 + Math.round(1.3 * Math.sin((x - 15) / 12 * 3.14)); p.set(x, y, one[x < 18 ? 1 : 2]).set(x, y + 1, one[x > 24 ? 4 : 3]); } });
+    /* the low ones in front, and the table */
+    lay(px, function (p) { [[4, 46, 3], [37, 46, 1], [8, 55, 4], [33, 55, 0]].forEach(function (q, k) { p.stamp(q[0], q[1], ['..1122..', '.1w12233', '11222234', '12223344', '22333445', '.344455.'].slice(0, q[2] > 2 ? 6 : 5).map(function (r) { return k % 2 ? r.slice(0, 7) : r; })); }); if (winter) p.snow(1); });
+    px.shadeOval(23, 50, 11, 2.6);
+    lay(px, function (p) { p.rect(14, 44, 4, 6, '3').rect(14, 44, 1, 6, '2').rect(26, 44, 4, 6, '4').rect(26, 44, 1, 6, '3'); for (y = 39; y < 46; y++) for (x = 10; x < 35; x++) { d = Math.pow(Math.abs((x - 22) / 12), 3) + Math.pow(Math.abs((y - 41.5) / 3.4), 3); if (y < 45 && d <= 1) p.set(x, y, y < 40 ? 'w' : B.noise(x / 3, y / 2, 7) > 0.66 ? '2' : x > 30 ? '2' : '1'); else if (y > 42 && Math.abs(x - 22) < 11.6 && p.get(x, y) === '.') p.set(x, y, '4'); } p.rect(11, 44, 22, 1, '3').rect(11, 45, 22, 1, '5'); if (winter) p.rect(12, 39, 20, 1, 'w'); });
+    lay(px, function (p) { p.stamp(12, 37, POSIES[s]); }); lay(px, function (p) { p.stamp(24, 38, ['.wSw.', 'wSsSw', '.sst.']); }); lay(px, function (p) { p.stamp(28, 38, ['JttttW', '.tttW.', '..tW..']); }); px.rect(29, 38, 4, 1, o.night ? 'x' : 'V');
+    if (o.night) { px.glow(22, 40, 8); flame(px, 30, 37, 0); }
+    if (!winter) { px.tuft(4, 40, 0, 0.7).tuft(39, 41, 0, 0.8).tuft(12, 60, 0, 0.6); px.posy(35, 60, B.rows([['.B.', 'BxB'], ['.w.', 'wvw'], ['.C.', 'CxC'], ['.x.', 'xux']][n]), [[-2, 4], [2, 5]], 0); }
+  }, parts: [
+    /* the ends of the ribbon fly; from the bowl rises a thread of smoke, and at night the flame in it */
+    { x: 21, y: 18, w: 18, h: 20, n: 12, ms: 150, draw: function (px, f, o) { var paint = o.paint || RIBBON[kind(o)], one = ramp(paint[0]), t = f / 12 * 6.2832; lay(px, function (p) { [[9, 0.95, 0.75], [11, 0.42, 1.05]].forEach(function (q, k) { for (var i = 0; i < q[0]; i++) { var u = i / q[0], x = 3 + i * q[1] + Math.sin(t - i * 0.5 + k) * 1.3 * u, y = 6 + i * q[2] + Math.cos(t - i * 0.5 + k) * 0.8 * u, c = Math.cos(t - i * 0.7 + k); p.set(x, y, one[c > 0.4 ? 1 : c < -0.4 ? 3 : 2]).set(x + 1, y, one[c > 0.3 ? 2 : 3]); } }); p.rect(1, 4, 4, 3, one[2]).rect(1, 4, 4, 1, one[1]).rect(4, 5, 1, 2, one[4]); }); } },
+    { x: 24, y: 18, w: 14, h: 20, n: 12, ms: 170, draw: function (px, f, o) { px.steam(6, 16, 15, f, 12, 1); if (o.night) flame(px, 6, 19, f); } },
+    { x: 8, y: 32, w: 28, h: 10, n: 12, ms: 190, when: 'use', draw: function (px, f) { for (var i = 0; i < 5; i++) { var a = (f / 12 + i * 0.21) % 1; if (a < 0.8) px.set(3 + i * 5 + Math.sin(a * 6 + i) * 1.6, 9 - a * 10, a < 0.3 ? 'X' : a < 0.6 ? 'x' : 'v'); } } }
+  ] });
+
+  /* ================================================================ the temple: broad steps, two thick columns, a hall of clay brick with a painted band, and on its roof two bowls of fire */
+  var CLOTH = ['rv', 'mx', 'Dv', 'zx'];
+  /* The painted band, seven rows high: teeth, lozenges, waves or slanting stripes. True where the first color goes. */
   var PATTERN = [
-    function (x, d) { return Math.abs((x + 1) % 6 - 3) <= d * 0.6; },
-    function (x, d) { return Math.abs((x + 0.5) % 8 - 4) <= 3.6 - Math.abs(d - 2) * 1.5; },
-    function (x, d) { return d > 1.9 + Math.sin((x + 0.5) / 8 * Math.PI * 2) * 1.6; },
-    function (x, d) { return (x + d) % 6 < 3; }
+    function (x, d) { return Math.abs((x + 2) % 8 - 4) <= d * 0.62; },
+    function (x, d) { return Math.abs((x + 0.5) % 10 - 5) <= 4.4 - Math.abs(d - 3) * 1.4; },
+    function (x, d) { return d > 2.9 + Math.sin((x + 0.5) / 10 * Math.PI * 2) * 2.2; },
+    function (x, d) { return (x + d) % 8 < 4; }
   ];
-  build('temple', { sw: 50, sh: 64, frames: 2, lights: [[7, 11, 1.7], [42, 11, 1.7], [25, 45, 2.6]], draw: function (px, o) {
-    var n = kind(o), s = o.season, winter = s === 3, night = o.night, paint = o.paint || 'rv', one = paint[0], two = paint[1], i;
-    var ONE = [near(one, 1), near(one, 1), one, one, near(one, -1), near(one, -2)], TWO = [near(two, 1), two, two, two, near(two, -1), near(two, -2)];
-    part(px, o, 0, function (p) { area(p, 11, 28, 28, 24, function (x, y) { return y < 30 ? 'a' : brick(x, y, 2, 3); }); });          // the porch wall
-    part(px, o, 0, function (p) {                                       // the doorway, a curtain drawn to each side, a lamp inside
-      p.rect(19, 33, 12, 18, 'c').rect(19, 33, 12, 2, 'd').rect(19, 33, 12, 1, 'e');
-      area(p, 20, 35, 10, 16, function (x, y) {
-        var d = Math.sqrt((x - 24.5) * (x - 24.5) + (y - 46) * (y - 46) * 0.4);
-        return night ? (d < 3 ? 'X' : d < 5 ? 'x' : 'v') : y < 37 ? 'k' : y > 48 ? 'b' : 'a';
-      });
-      p.rect(24, 35, 2, 3, 'b').stamp(23, 38, night ? ['.xx.', 'xXXx', '.xx.'] : ['.tt.', 'txvb', '.tb.']);
-      [[20, 0], [28, 1]].forEach(function (c) { p.rect(c[0], 35, 2, 13, two).rect(c[0] + 1 - c[1], 35, 1, 13, near(two, -1)); });
+  function banner(px, x, y, h, one, two, f, n, seed) {                 // a long cloth with a round sign, its lower end in two points
+    for (var j = 0; j < h; j++) { var by = Math.round(Math.pow(j / h, 1.4) * 1.5 * Math.sin((f / n - j / 24 + seed) * 6.2832)); for (var i = 0; i < 7; i++) { if (j > h - 4 && Math.abs(i - 3) < j - h + 4) continue; var c = Math.sin((f / n - j / 15 + i / 8 + seed) * 6.2832), k = 2 + (c > 0.5 ? -1 : c < -0.6 ? 1 : 0), d = Math.hypot(i - 3, j - 9); px.set(x + i + by, y + j, (d < 3.2 && d > 1.6) || (d < 0.8) || j === 1 || j === h - 6 ? two[k] : one[k]); } }
+    return px;
+  }
+  /* The curtain in the doorway, drawn a little to each side, or by whoever goes in: open 0 to 3. */
+  function curtain(px, x, y, w, h, one, two, open, night) {
+    var half = w / 2, wide = [half - 1.5, half * 0.6, half * 0.36, 1.6][open], i, j; for (j = 0; j < h; j++) for (i = 0; i < w; i++) { var e = Math.min(i, w - 1 - i), belly = open ? 0 : Math.round(1.6 * Math.sin(j / h * 3.1)); px.set(x + i, y + j, e < wide - belly ? (e < wide - belly - 1 ? (i % 3 === 1 ? one[2] : i % 3 ? one[3] : one[1]) : two[j % 4 ? 2 : 1]) : night ? (j < 3 ? 'u' : j < h * 0.4 ? 'v' : 'x') : j < 3 ? 'k' : j > h - 6 ? 'b' : 'a'); }
+    return px;
+  }
+  function bowlof(px, x, y) { lay(px, function (p) { p.stamp(x, y, ['JJtttttttWWV', 'aJttttttWWVa', '.JtttttWWVV.', '..JtttWWVV..', '...VWWWVV...', '....tWV.....', '...JttWVV...', '..JJtttWWVV.']); }); px.rect(x + 1, y, 10, 1, 'q').rect(x + 2, y, 8, 1, 'u').rect(x + 4, y, 4, 1, 'x'); return px; }
+  build('temple', { sw: 60, sh: 86, lights: [[9, 10, 1.9], [50, 10, 1.9], [30, 58, 2.8]], draw: function (px, o) {
+    var n = kind(o), s = o.season, winter = s === 3, night = o.night, paint = o.paint || CLOTH[n], one = ramp(paint[0]), two = ramp(paint[1]), B = G._.brush, x, y, i;
+    var CLAYBRICK = ['bWtJee', 'aVWtJe', 'bWtJee', 'aVWtJJ'][n];
+    /* the upper hall, set back, with its small windows */
+    lay(px, function (p) { p.bricks(14, 12, 45, 28, 4 + n, CLAYBRICK).rect(12, 9, 36, 3, 'Q').rect(12, 9, 36, 1, winter ? 'w' : 'E').rect(12, 11, 36, 1, 'd'); for (x = 12; x < 48; x++) if (x % 6 < 3) p.rect(x, 7, 1, 2, winter ? 'w' : x % 6 ? 'Q' : 'E'); for (y = 12; y < 29; y++) p.shadeAt(44, y).shadeAt(45, y); p.shade(14, 12, 32, 2); [18, 27, 36].forEach(function (x) { p.rect(x, 16, 6, 7, 'd').rect(x + 1, 17, 4, 6, night ? 'x' : 'k').rect(x + 1, 17, 4, 1, night ? 'u' : 'k').rect(x, 23, 6, 1, 'E'); }); });
+    /* the roof in front of it: a plane of beaten clay with a rim */
+    lay(px, function (p) { p.rect(2, 24, 56, 11, 'P'); for (y = 25; y < 33; y++) for (x = 3; x < 57; x++) { i = B.noise(x / 6, y / 2, 5); p.set(x, y, winter ? (i > 0.64 ? '1' : 'w') : i > 0.7 ? 'Q' : i < 0.24 ? 'R' : 'P'); } p.rect(2, 24, 56, 1, 'R').rect(1, 33, 58, 2, 'E').rect(1, 34, 58, 1, 'e').rect(50, 33, 9, 2, 'e').shade(14, 25, 33, 2).shadePoly([[46, 25], [52, 25], [47, 32], [46, 32]]); });
+    /* the hall */
+    lay(px, function (p) {
+      p.bricks(3, 42, 56, 70, 3 + n, CLAYBRICK); for (y = 35; y < 42; y++) for (x = 2; x < 58; x++) { i = (PATTERN[n](x, y - 35) ? one : two)[x > 48 ? 3 : 2]; p.set(x, y, y === 35 ? near(i, 1) : i); } p.rect(1, 42, 58, 1, 'E').rect(1, 43, 58, 1, 'c').shade(3, 44, 54, 4);
+      p.rect(14, 44, 32, 26, 'a').bricks(15, 44, 44, 69, 7, 'kabbVW').shade(15, 44, 30, 6); p.rect(3, 66, 54, 4, '3').rect(3, 66, 54, 1, '1').rect(3, 69, 54, 1, '5'); [10, 22, 37, 49].forEach(function (x) { p.rect(x, 67, 1, 2, '4'); });
+      p.rect(20, 46, 20, 25, 'Q').rect(20, 46, 20, 1, 'E').rect(38, 47, 2, 24, 'R').rect(21, 47, 18, 1, two[2]).rect(21, 48, 18, 1, 'R'); curtain(p, 23, 49, 14, 22, one, two, 0, night);
     });
-    [2, 38].forEach(function (x0) {                                     // brick wings with a painted band
-      part(px, o, 0, function (p) {
-        area(p, x0, 28, 10, 23, function (x, y) {
-          var lev = y < 31 ? 2 : x > 44 ? 1 : 0, d = y - 38, z = (x0 < 9 ? x - 2 : 47 - x) % 4;
-          if (d < 0 || d > 5) return brick(x, y, lev, 5 + n);
-          return d === 0 || d === 5 ? (lev ? 'e' : 'E') : near(d === 1 + (z === 1 || z === 3 ? 1 : z === 2 ? 2 : 0) ? two : one, -lev);
-        });
-        p.rect(x0, 48, 10, 3, '3').rect(x0, 48, 10, 1, '1').rect(x0, 50, 10, 1, '4');
-      });
-    });
-    part(px, o, 0, function (p) {                                       // broad steps: treads of pale stone on brick
-      [[5, 51], [4, 54], [2, 57], [1, 60]].forEach(function (a, k) {
-        var x0 = a[0], w = 50 - x0 * 2;
-        area(p, x0, a[1], w, 3, function (x, y) {
-          var j = y - a[1], lit = night && Math.abs(x - 24.5) < 6 + k * 2.2 - j;
-          if (j === 2) return (x + k * 3) % 6 === 0 ? 'a' : x > x0 + w - 7 ? 'b' : 't';
-          if (winter && Math.abs(x - 24.5) > 9 + k + hash(x >> 1, k, 4) * 5) return j ? 'O' : 'w';
-          return lit ? (j ? 'x' : 'X') : j ? '2' : '1';
-        });
-      });
-    });
-    [12, 32].forEach(function (x) {                                     // two thick columns, their feet in the first colour
-      part(px, o, 0, function (p) {
-        for (i = 0; i < 6; i++) p.rect(x + i, 32, 1, 18, 'EEeedc'[i]).rect(x + i, 42, 1, 8, ONE[i]).rect(x + i, 41, 1, 1, TWO[i]).rect(x + i, 34, 1, 1, TWO[i]);
-        p.rect(x - 1, 30, 8, 2, 'd').rect(x - 1, 30, 8, 1, 'e').rect(x + 5, 30, 2, 2, 'c').rect(x - 1, 49, 8, 2, '2').rect(x - 1, 49, 8, 1, '1').rect(x + 5, 49, 2, 2, '3');
-        if (night) p.rect(x < 20 ? x + 5 : x, 34, 1, 15, 'x');           // the light from the door
-      });
-    });
-    if (n % 2) [3, 41].forEach(function (x, k) {                        // shrubs in clay pots
-      var leaf = [{ h: 'h', i: 'i', j: 'B', g: 'g' }, null, { j: 'x', i: 'v', h: 'u', g: 't' }, { j: 'w', i: 'w', h: 'h', g: 'g' }][s];
-      part(px, o, 0, function (p) { p.stamp(x, 43, recolour(['..jih.', '.jiihg', 'jihihg', 'iihhhg', '.hhgg.'], leaf)); }, 'f');
-      part(px, o, 0, function (p) { p.stamp(x, 48, ['sssttb', '.sttb.', '.sttb.', '.ttbb.']); });
-    });
-    part(px, o, 0, function (p) {                                       // the roof, flat and wide, seen from above, and its painted edge
-      area(p, 3, 13, 44, 9, function (x, y) {
-        return y === 13 ? 'c' : y === 14 ? 'd' : hash(x >> 1, y, 4 + n) < 0.1 ? 'd' : 'e';
-      });
-      p.rect(2, 13, 1, 9, 'E').rect(47, 13, 1, 9, 'd').rect(2, 12, 46, 1, 'E');
-      p.rect(1, 21, 48, 2, 'E').rect(1, 22, 48, 1, 'e').rect(40, 21, 9, 1, 'e').rect(40, 22, 9, 1, 'd');
-      area(p, 1, 23, 48, 5, function (x, y) { return near(PATTERN[n](x, y - 23) ? one : two, x > 40 ? -1 : 0); });
-      p.rect(1, 28, 48, 1, 'c');
-      if (winter) area(p, 1, 12, 48, 12, function (x, y) {              // snow, melted round the fires
-        var e = (hash(x >> 1, y >> 1, 7) - 0.5) * 1.6, d = Math.min(Math.abs(x - 7), Math.abs(x - 42)) * 0.95 - Math.max(0, y - 16) * 0.35 + e;
-        if (d < 7.5 || y > 22 + (hash(x >> 1, 2, 9) < 0.4 ? 1 : 0)) return null;
-        return d < 8.6 || y > 21 ? 'O' : 'w';
-      });
-    });
-    [3, 38].forEach(function (x, k) {
-      part(px, o, 0, function (p) { p.stamp(x, 2, FIRE[(o.frame + k) % 2]); });
-      part(px, o, 0, function (p) { p.stamp(x - 1, 14, BOWL); });
-    });
-  } });
+    [[5, 46], [48, 46]].forEach(function (q, k) { lay(px, function (p) { p.rect(q[0] - 1, q[1] - 1, 9, 1, 'e').set(q[0] - 1, q[1], 'c').set(q[0] + 7, q[1], 'c'); banner(p, q[0], q[1], 18, one, two, 0, 12, k * 0.4); }); });
+    /* two columns that stand forward, painted at the foot */
+    [14, 40].forEach(function (x) { px.shade(x + 6, 46, 3, 24); lay(px, function (p) { var c = 'EQQPRT'; for (i = 0; i < 6; i++) p.rect(x + i, 46, 1, 26, c[i]).rect(x + i, 61, 1, 8, one[Math.min(4, 1 + (i >> 1))]).rect(x + i, 60, 1, 1, two[Math.min(4, 1 + (i >> 1))]).rect(x + i, 49, 1, 1, two[Math.min(4, 1 + (i >> 1))]); p.rect(x - 2, 43, 10, 3, 'Q').rect(x - 2, 43, 10, 1, 'E').rect(x - 2, 45, 10, 1, 'R').rect(x + 6, 44, 2, 2, 'R').rect(x - 1, 71, 8, 3, '2').rect(x - 1, 71, 8, 1, '1').rect(x + 5, 72, 2, 2, '4'); }); });
+    /* the steps */
+    [[9, 72], [6, 75], [4, 78], [2, 81]].forEach(function (a, k) { lay(px, function (p) { var w = 60 - a[0] * 2; p.rect(a[0], a[1], w, 2, '1').rect(a[0], a[1] + 1, w, 1, '2').rect(a[0], a[1] + 2, w, 2, '4').rect(a[0] + w - 6, a[1], 6, 2, '2'); for (x = a[0] + 5 + k * 3; x < a[0] + w - 3; x += 11) p.rect(x, a[1] + 1, 1, 2, '3'); if (winter) for (x = a[0]; x < a[0] + w; x++) if (Math.abs(x - 29.5) > 9 + hash(x >> 1, k, 4) * 6) p.rect(x, a[1], 1, 2, 'w'); if (night) p.rect(23 - k, a[1], 14 + k * 2, 1, 'X').rect(24 - k, a[1] + 1, 12 + k * 2, 1, 'x'); }); });
+    for (y = 72; y < 85; y++) px.set(29 + (y % 3 === 0 ? 0 : 1), y, px.get(29, y) === '4' ? '4' : px.get(30, y));
+    /* bowls of fire on the corners, clay pots or shrubs beside the steps */
+    bowlof(px, 3, 17); bowlof(px, 45, 17); [9, 51].forEach(function (x) { G._.blaze(px, x, 16, 5, 6, 0, 8, 3, 0); }); if (night) { px.glow(9, 18, 7); px.glow(51, 18, 7); }
+    [[1, 70], [50, 70]].forEach(function (q, k) { lay(px, function (p) { if (n % 2) p.leaves([[q[0] + 4, q[1] - 1, 4, 3.6, 0], [q[0] + 5, q[1] - 5, 2.6, 2.6, 0.04]], 5 + k, winter ? 'gh12w' : s === 2 ? 'gVWtu' : 'fghij'); p.stamp(q[0], q[1] + 2, ['.JtttWV.', '..VVVV..', '.JtttWV.', 'JtttttWV', 'JtxtxtxV', '.ttttWV.', '..tWWV..']); if (winter && n % 2 === 0) p.rect(q[0] + 1, q[1] + 2, 6, 1, 'w'); }); });
+  }, parts: [
+    { x: 23, y: 49, w: 14, h: 22, n: 4, when: 'door', draw: function (px, f, o) { var paint = o.paint || CLOTH[kind(o)]; curtain(px, 0, 0, 14, 22, ramp(paint[0]), ramp(paint[1]), f, o.night); } },
+    { x: 0, y: 0, w: 60, h: 19, n: 8, ms: 105, draw: function (px, f) { G._.blaze(px, 9, 17, 10, 13, f, 8, 3, 2); G._.blaze(px, 51, 17, 10, 13, f + 3, 8, 5, 2); } },
+    { x: 3, y: 45, w: 54, h: 22, n: 12, ms: 170, draw: function (px, f, o) { var paint = o.paint || CLOTH[kind(o)], one = ramp(paint[0]), two = ramp(paint[1]); lay(px, function (p) { banner(p, 2, 1, 18, one, two, f, 12, 0); }); lay(px, function (p) { banner(p, 45, 1, 18, one, two, f, 12, 0.4); }); } },
+    /* while they are together in there, smoke of herbs comes out under the lintel */
+    { x: 22, y: 30, w: 22, h: 24, n: 12, ms: 180, when: 'use', draw: function (px, f, o) { px.smoke(8, 21, f, 12, { puffs: 4, high: 19, far: 4, size: 2.4, tones: 'w1' + (o.night ? 'x' : '2') }); } }
+  ] });
 })();
