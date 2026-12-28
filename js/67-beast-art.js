@@ -936,30 +936,33 @@
   }
 
   /* ================================================================ people at work with them. The people come from js/62-people-art.js in the right posture; what belongs to the work is added here */
-  const PAIL = part(3, 5, `
-    .wwwUU.
-    eUwwUYc
-    e4dc4bb
-    edddcb.
-    .44445.
-    .dcccb.`);
+  const PAIL = part(3, 6, `
+    .EEEed.
+    EwwwwUc
+    dUwwUYb
+    Eeeddcb
+    .23334.
+    .Eedcb.
+    .eddcb.`);
   /* ---- milking: on a stool, a pail between the feet, thin white lines left, right, left. fx, fy: the ground they sit on ---- */
   G._.milkerPx = function (p, o) {
-    const d = o.dir === 3 ? 3 : 2, m = d === 2 ? -1 : 1, f = (o.frame | 0) & 7, R = G._.personPx(p, { move: 'milk', dir: d, frame: f, stage: o.stage, ribbon: o.ribbon }), P = new G.Px(R.w + 26, R.h + 4), x = 13 + R.fx, y = 2 + R.fy, z = o.stage === 'child' ? 0.7 : 1, u = Math.round(x + m * 10.5 * z);
-    const q = new G.Px(P.w, P.h); PAIL.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') q.set(u + i - 3, y - 6 + j, l[i]); }); P.blit(q.contour(), 0, 0).blit(R, x - R.fx, y - R.fy); const s = f > 0 && f < 4 ? 0 : f > 4 ? 1 : -1; if (s >= 0) for (let j = 0; j < 3; j++) if (j < 2 || f & 1) P.set(u + (s ? 1 : -1), y - 8 + j, j ? 'w' : 'O');
+    const d = o.dir === 3 ? 3 : 2, m = d === 2 ? -1 : 1, f = (o.frame | 0) & 7, R = G._.personPx(p, { move: 'milk', dir: d, frame: f, stage: o.stage, ribbon: o.ribbon }), P = new G.Px(R.w + 26, R.h + 4), x = 13 + R.fx, y = 2 + R.fy, z = o.stage === 'child' ? 0.7 : 1, u = Math.round(x + m * 11.5 * z);
+    const q = new G.Px(P.w, P.h); PAIL.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') q.set(u + i - 3, y - 5 + j, l[i]); }); P.blit(R, x - R.fx, y - R.fy).blit(q.contour(), 0, 0); const s = f > 0 && f < 4 ? 0 : f > 4 ? 1 : -1; if (s >= 0) for (let j = 0; j < 4; j++) P.set(u + (s ? 1 : -1), y - 9 + j, j ? 'w' : 'O');
     P.fx = x; P.fy = y; return P;
   };
   /* ---- shearing: the sheep sits on its bottom, leans against their knees and looks at us; neither of the two is proud of it. o: the sheep, frame, part 0 to 1: how much of the wool is off ---- */
   G._.shearingPx = function (p, o) {
     const f = (o.frame | 0) & 3, done = o.part === undefined ? 0.5 : o.part, S = being('sheep', Object.assign({}, o, { shorn: 0, sex: o.sex, young: 0 })), bare = being('sheep', Object.assign({}, o, { shorn: 1, young: 0 })).coat, wool = S.fleece || S.coat, P = new G.Px(W, H), at = (x, u) => [X0 + x, Y0 - u], legs = S.legs[1] || S.coat, near = legs.slice(1, 4), far = legs.slice(2, 5);
-    const R = G._.personPx(p, { move: 'work', dir: 0, frame: f * 2, stage: o.stage, ribbon: o.ribbon }), lean = f === 1 || f === 2 ? 1 : 0; P.blit(R, X0 - R.fx + lean - 1, Y0 - 4 - R.fy);
+    const R = G._.personPx(p, { move: 'stand_behind', dir: 0, frame: 0, stage: o.stage, ribbon: o.ribbon }), lean = f === 1 || f === 2 ? 1 : 0; P.blit(R, X0 - R.fx + lean - 1, Y0 - 3 - R.fy);
     const Q = new G.Px(W, H), cam = seenFrom(0, 0.2), b = [], put = (s, u, a, w, h, more) => b.push(Object.assign({ f: 0, s, u, a, b: w, c: h }, more)); put(0, 6.4, 4, 4.6, 5.4, { body: 1 }); put(0, 9.6, 3.4, 3.4, 3.4, { body: 1 }); put(0, 3.4, 3.6, 5.2, 3.4, { body: 1 });
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = Math.cos(a) * 4.4, u = 6.6 + Math.sin(a) * 5; if ((s + 5.6) / 11.2 > done) put(s, u, 2, 2.2, 2.2, { m: wool }); } for (let i = 0; i < 6; i++) { const s = [-2.4, 0.4, 3, -1, 2, 0][i], u = [9.4, 10, 8.4, 6.4, 5.4, 3][i]; if ((s + 5.6) / 11.2 > done) put(s, u, 4.4, 2, 2, { m: wool }); }
     [[-1, 1.6, 8.8, -4.4, 5.6], [1, 1.6, 8.8, 4.4, 5.6]].forEach(l => bone(Q, [[...at(l[1] * l[0] * 1.6, l[2]), 2], [...at(l[3], l[4]), 2]], far)); clay(b, cam); glaze(Q, b, (t, q) => (q.m || bare)[t]);
     [-1, 1].forEach(s => { bone(Q, [[...at(s * 3.4, 3), 3], [...at(s * 6.4, 1.6), 2], [...at(s * 7.6, 3.4), 2]], near); Q.set(X0 + Math.round(s * 7.6), Y0 - 5, 'I').set(X0 + Math.round(s * 7.6) - 1, Y0 - 5, '5'); });
     const h = HEAD.sheep.us, hr = S.headRamp, map = Object.assign({}, S.map), hy = Y0 - 13, tilt = f === 2 ? 1 : 0; [[-3, 172, near], [3, 8, near]].forEach(([dx, deg, t]) => { const a = deg * Math.PI / 180, x = X0 + dx + tilt, y = hy - 0.4; bone(Q, [[x, y, 1.6], [x + Math.cos(a) * 2, y - Math.sin(a) * 2 + 0.6, 2.2], [x + Math.cos(a) * 4, y - Math.sin(a) * 4 + 1.4, 1]], hr.slice(1, 4)); });
     lay(Q, h, X0 + tilt, hy, { ramp: hr, map }); [[-2, -4], [0, -5], [2, -4], [0, -4]].forEach(c => { Q.set(X0 + c[0] + tilt, hy + c[1], wool[1]).set(X0 + c[0] + 1 + tilt, hy + c[1], wool[2]).set(X0 + c[0] + tilt, hy + c[1] + 1, wool[2]); }); P.blit(plugged(Q).contour(), 0, 0);
-    const cut = Math.round(X0 - 5.6 + 11.2 * done), sy = Y0 - 7 - (f & 1); P.blit(new G.Px(W, H).stamp(cut - 4, sy, f & 1 ? ['.w..', '1.w.', '.43.', '..Vt'] : ['w...', '1w..', '.43.', '..Vt']).contour(), 0, 0);
+    /* their arms around it: one holds it, the other one leads the shears along the edge of the wool */
+    const look = G._.figureTones ? G._.figureTones(p, o.stage) : { skin: ['7', '8', '9'], cloth: ['c', 'b', 'a'] }, cut = Math.round(X0 - 4.6 + 9.2 * done), sy = Y0 - 6 + [0, 1, 1, 0][f], arm = new G.Px(W, H), k = o.stage === 'child' ? 0.75 : 1; bone(arm, [[X0 - 5 + lean, Y0 - 21 * k, 3], [X0 - 9, Y0 - 12 * k, 3]], look.cloth); bone(arm, [[X0 - 9, Y0 - 11 * k, 2], [cut - 3, sy - 1, 2]], look.skin); bone(arm, [[X0 + 4 + lean, Y0 - 21 * k, 3], [X0 + 8.4, Y0 - 13 * k, 3]], look.cloth); bone(arm, [[X0 + 8, Y0 - 12 * k, 2], [X0 + 5, Y0 - 8 * k, 2]], look.skin); P.blit(arm.contour(), 0, 0);
+    P.blit(new G.Px(W, H).stamp(cut - 3, sy - 1, f & 1 ? ['Vt...', '.V123', '.V32.', '..2..'] : ['Vt...', '.V1w3', '.V32w']).contour(), 0, 0);
     /* the wool lies in a heap that grows */
     const n = Math.round(done * 5); if (n) { const L = new G.Px(W, H), c = []; for (let i = 0; i < 3 + n * 2; i++) c.push({ f: 0, s: 13.4 + (hash(i, 1, 6) - 0.5) * (4 + n * 1.5), u: 1.6 + hash(i, 2, 6) * n * 1.1 * (1 - Math.abs(hash(i, 1, 6) - 0.5) * 1.3), a: 2, b: 2.2, c: 1.9, m: wool }); clay(c, cam); glaze(L, c, (t, q) => q.m[t]); P.blit(L.contour(), 0, 0); }
     const c = cutOut(P, {}); c.px.fx = c.ax; c.px.fy = c.ay; return c.px;
