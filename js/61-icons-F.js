@@ -313,9 +313,9 @@
   live('iron_tools', 12, 130, px => before(pic(HATCHET).shift(0, 1), pic(SLEDGE)), (px, f) => px.glint(f, 8, { on: '12345', star: [10, 3, 5] }));
 
   /* ---- an anvil in front of the hearth; every blow throws sparks */
-  const ANVIL = ['.w11111111112..', '.33222222222334', '...344333344...', '.....4334......', '.....4334......', '...22333344....', '..2344444455...'];
+  const ANVIL = ['.w111111111112', '.3322222222233', '...344333344..', '.....4334.....', '.....4334.....', '...22333344...', '..2344444455..'];
   live('forge', 16, 100, function (px, f) {
     const HEARTH = ['...WttWttWtt....', '..WWaaaaaaaWV...', '..tVaaaaaaaVW...', '..WVaaaaaaaVV...', '..tVaaaaaaaVW...', '..WVaaaaaaaVV...', '..tVaaaaaaaVW...']; px.stamp(1, 1, HEARTH); px.fire(5, 7, 7, 6, f % 8, 8, 2);
-    return px.stamp(1, 8, ANVIL.map(r => r.slice(0, 14))).stamp(5, 7, [f % 8 < 2 ? 'xXXx' : f % 8 < 5 ? 'vxxv' : 'uvvu']);
+    return px.stamp(1, 8, ANVIL).stamp(5, 7, [f % 8 < 2 ? 'xXXx' : f % 8 < 5 ? 'vxxv' : 'uvvu']);
   }, (px, f) => px.sparks(7, 7, f % 8, { many: 7, seed: f < 8 ? 2 : 5, wide: 3.4, high: 2, fall: 4 }));
 })();
