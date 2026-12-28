@@ -45,10 +45,10 @@
   });
 
   /* Two fish in the wind, each on its own string. */
-  const FISH = ['m...n', '.n.n.', '..n..', '.onm.', 'nOonm', 'oOnon', 'oOonm', 'wOnnm', '.wkn.', '..n..'];
+  const FISH = [['m..n', '.nn.', '.on.', 'oOnm', 'oOnm', 'oOnm', 'oonm', 'wknm', '.wm.', '.w..'], ['m..n', '.nn.', '.nm.', 'oOnm', 'oOnm', 'oOnm', 'oonm', 'wOkm', '.wm.', '..w.']];
   drawn('drying_rack', 16, 130, function (px, f) {
     px.stamp(1, 1, ['.e..........e.', 'EeeeeeeeeeeeeE', 'dcccccccccccdc', 'd............c', 'd............c', 'd............c', 'd............c', 'd............c', 'd............c', 'd............c', 'd............c', 'd............c', 'dc..........cb', 'bb..........bb']);
-    [[2, 0], [8, 3]].forEach(([x, late]) => FISH.forEach((r, j) => px.stamp(x + 1 + Math.round(sway(Math.max(0, f - late), 11) * j / 9), 4 + j, [r])));
+    FISH.forEach((fish, i) => fish.forEach((r, j) => px.stamp(3 + i * 6 + Math.round(sway(Math.max(0, f - i * 3), 11) * j / 9), 4 + j, [r])));
   });
 
   /* Earth falls off it. */

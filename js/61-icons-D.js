@@ -6,19 +6,19 @@
   /* It rustles at every breath. */
   G.defIcon('reed_cape', art(`
     ....eEddcb....
-    ...Ebaaabdc...
-    ..EeEddEdcdb..
-    .EeEdeEdedcdb.
-    .cbdcbcbdcbcb.
-    EeEdEeEdeEdedb
-    EdEeEdEeedeedb
-    edEdedEdedcedc
-    cbcdbcbdcbcdbc
-    EeEdeEeEdedede
-    EdeEdeEdeedeed
-    edEdedEdedcedc
-    e.d.ed.d.d.c.d
-    d...e...c...c.`), { n: 14, ms: 130, film(px, f) { const s = sway(f, 12); lean(px, 10, 14, y => s * (y > 12 ? 1.1 : 0.7)); lean(px, 7, 8, () => s * 0.55); if (f % 4 === 2) tint(px, { e: 'E', E: 'e' }, 1, 11, 14, 12); } });
+    ...Edaaabdc...
+    ..EeEdEcdbdb..
+    .EeEdEecdEcdb.
+    .cbbcbbcbbcbb.
+    EeEddEedcEddcb
+    EeEddEedcEddcb
+    EeEddEedcEddcb
+    cbbcbbcbbcbbcb
+    EeEdEeEdcEedcb
+    EeEdEeEdcEedcb
+    eeEdEeEdcEedcb
+    e.EdE.edc.edcb
+    ..e.e..d..e.b.`), { n: 14, ms: 130, film(px, f) { const s = sway(f, 12); lean(px, 10, 14, y => s * (y > 12 ? 1.1 : 0.7)); lean(px, 7, 8, () => s * 0.55); if (f % 3 === 1) px.set(4, 14, 'e').set(9, 14, 'd'); } });
 
   /* Left, right. */
   G.defIcon('sandals', art(`
@@ -91,36 +91,36 @@
   /* Whoever has new shoes does not sit still. */
   G.defIcon('shoes', art(`
     ..............
-    .....deedc....
-    .....ccccb....
-    .....cccdb....
-    .EEEeccdbbb...
-    .eddddcccbbbb.
-    .eddddcccccbbb
-    .edddEccccccbb
-    .eddEdcaaaaaaa
-    .edddEddc.....
-    .edddddddddc..
-    edddddddddddc.
-    aaaaaaaaaaaaa.
-    ..............`), { n: 14, ms: 110, film(px, f) { if (f === 2 || f === 3 || f === 6 || f === 7) bob(px, 9, 14, x => (x > 11 ? -2 : -1), 10, 14); } });
+    ....eeeee.....
+    ....ccccb.....
+    ....cccEcb....
+    eeeeeccEcbb...
+    dddddcbcccbbb.
+    ddddEcbccccccb
+    dddEdcaabbbbbb
+    ddddEdcaaaaaaa
+    dddddEddc.....
+    eddddddddddc..
+    eeddddddddddc.
+    bbbbbbbbbbbbb.
+    aaa......aa...`), { n: 14, ms: 110, film(px, f) { if (f === 2 || f === 3 || f === 6 || f === 7) bob(px, 9, 14, x => (x > 11 ? -2 : -1), 11, 14); } });
 
   /* It turns, and the thread winds itself on. */
   G.defIcon('spindle', art(`
     ...........dE.
     ..........dEd.
     .........dEd..
-    .......wUEd...
-    ......YwUYw...
-    ....wUwYwUwY.1
-    ...wwYwUYwUY.1
-    J.wUwwYwwYZ.1.
-    JJYwUYwUYZ.1..
-    .JtYwwYwZ.1...
-    .dJttwUZ.1....
-    dcbJttW1......
+    .......wwEd...
+    ......wwYwU...
+    ....wYwwwYUU.1
+    ...wwwYwwUYU.1
+    J.wYwwwYwUUY1.
+    JJwwYwwwYUU1..
+    .JtwwYwUUY1...
+    .dJttwwYU.1...
+    dcbJttWU.1....
     cb..JtW.......
-    ......W.......`), { n: 9, ms: 130, film(px, f) { for (let y = 4; y < 13; y++) for (let x = 3; x < 13; x++) { const c = px.get(x, y); if ('wUY'.includes(c) && !(c === 'Y' && !'wUY'.includes(px.get(x + 1, y)))) px.set(x, y, mod(x - y + f, 3) === 0 ? 'Y' : mod(x - y + f, 3) === 1 ? 'U' : 'w'); } if (f % 3) px.set(12 - f % 3, 2 + f % 3, 'c'); if (f > 2 && f < 7) px.set(14, 6, '.').set(14, 7, '.').set(13, 6, '1').set(13, 7, '1'); } });
+    ......W.......`), { n: 8, ms: 130, film(px, f) { for (let y = 4; y < 14; y++) for (let x = 3; x < 13; x++) if ('wUY'.includes(px.get(x, y))) px.set(x, y, mod(x - y + f, 4) === 0 ? 'Y' : x + y < 17 ? 'w' : 'U'); px.set(12 - f % 4, 2 + f % 4, 'c'); if (f > 2 && f < 6) px.set(14, 6, '.').set(14, 7, '.').set(13, 6, '1').set(13, 7, '1'); } });
 
   /* It rolls off, and trails its end behind it. */
   G.defIcon('yarn', art(`

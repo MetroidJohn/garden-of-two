@@ -85,10 +85,10 @@
   });
 
   /* They have struck it. */
-  drawn('oil_well', 14, 100, function (px, f) { px.stamp(1, 5, ['.....2332.....', '.....d34c.....', '....dc34cb....', '....d.34.b....', '...dc.34.cb...', '...d..34..b...', '..dc..34..cb..', '..d...34...b..', '.eeeeeeeeeeec.', 'kIkkIkkkIkkIkk']); },
+  drawn('oil_well', 14, 100, function (px) { px.stamp(1, 5, ['.....eddc.....', '.....d45b.....', '....ed45cb....', '....d.45.b....', '...ed.45.cb...', '...dcccccbb...', '..ed..45..cb..', '..d...45...b..', '.eeeeeeeeeeee.', 'kIkkIkkkIkkIkk']); },
     function (px, f) {
-      [[6, 8, 9, 9], [9, 8, 6, 9], [5, 10, 7, 12], [10, 10, 9, 12]].forEach(([a, b, c, d], i) => { px.set(a, b + 1, i % 2 ? 'b' : 'c'); }); px.rect(7, 6, 1, 7, '3').rect(8, 6, 1, 7, '4'); const high = [3, 2, 2, 1, 2, 3, 2, 1, 1, 2, 3, 2, 2, 3][f]; for (let y = high; y < 5; y++) px.set(7, y, '5').set(8, y, 'k'); px.set(7, high, '4').set(6, high + 1, 'I').set(9, high + 1, 'I');
-      [-4.4, 3.6, -2.4, 5, -3.4, 2.4, 4.3, -5.2, 1.6, -1.6].forEach((v, i) => { const t = mod(f / 14 + i * 0.27, 1) * 1.45, x = Math.round(7.5 + v * t * 1.15), y = Math.round(5 - 16 * t + 15 * t * t); if (t > 0.12 && y < 14 && y > -1) px.set(x, y, i % 3 ? 'k' : '5'); }); [[4, 'z'], [10, 'F']].forEach(([x, c]) => px.set(x + mod(f >> 1, 3), 14, c));
+      const high = [2, 1, 1, 0, 1, 2, 1, 0, 0, 1, 2, 1, 1, 2][f]; for (let y = high; y < 5; y++) px.set(7, y, y & 1 ? '4' : '5').set(8, y, y & 1 ? 'I' : 'k'); px.set(6, high + 1, 'I').set(9, high + 1, 'I').set(7, high, '3');
+      [-4.4, 3.6, -2.4, 5, -3.4, 2.4, 4.3, -5.2, 1.6, -1.6].forEach((v, i) => { const t = mod(f / 14 + i * 0.27, 1) * 1.45, x = Math.round(7.5 + v * t * 1.15), y = Math.round(5 - 16 * t + 15 * t * t); if (t > 0.12 && y < 14 && y > -1) px.set(x, y, 'k5I'[i % 3]); }); [[4, 'z'], [10, 'F']].forEach(([x, c]) => px.set(x + mod(f >> 1, 3), 14, c));
     });
 
   /* It hammers, and one's teeth rattle. */
