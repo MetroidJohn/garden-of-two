@@ -145,6 +145,76 @@
     return F;
   }
 
+  /* ================================================================ the sky of the hour, for the clock */
+
+  /* The sun and the moon ride on a wheel behind the hills, half a turn by day and half a turn by night, and the colors of the sky ride along: whatever is far from the sun is dark already.
+     It only ever turns and never blinks, so it stays calm even when a day lasts a second and a half. From the top down to the horizon: */
+  const SKY = { day: 'nnooO', low: 'nABSx', dusk: 'lyzAS', night: 'kllmm' };
+  /* What stands on the hill: the village as far as it has come. ? is a window, lit when it is dark. */
+  const HOMES = {
+    tent: ['...b...', '..eeb..', '..edcb.', '.eekdcb', '.edkkdc'], hut: ['....E....', '...eed...', '..eeddc..', '.eedddcc.', 'eedddcccb', '..UUkkY..', '..UUkkY..'], kiln: ['..tt.', '.tJtV', '.ttVV', 'tJtVV', 'tkkVV', 'tuuVV'],
+    house: ['.....44..', '..r..45..', '.srqq5...', 'ssrrqqpp.', 'srrrqqqpp', '.UUUYYY..', '.U?UYbY..', '.UUUYbY..'], hall: ['....x....', '....r....', '...srq...', '...srq...', '..ssrqq..', '..UUUYY..', '..U?UYY..', '..UUU?Y..', 'srqUUYYqp', 'UUUUUYYYY', 'U?U?UY?YY', 'UUUUbbYYY'],
+    mill: ['.ddc.', '.dcc.', '.UUY.', '.U?Y.', '.UUY.', 'UUUYY', 'UUbYY', 'UUbYY'], works: ['.....WV..', '.....WV..', '.....WV..', '.....WV..', '5.5.5WV..', '4543544VV', 'tJtttttVV', 't?t?t?tVV', 'tttttttVV'],
+    tower: ['...s...', '...2...', '...2...', '.23334.', '.2?3?4.', '.23334.', '.2?3?4.', '.23334.', '.2?3?4.', '.23334.', '.2?3?4.', '.23334.', '.2?3?4.', '.23334.'], block: ['122334', '1?2?34', '122334', '1?2?34', '122334', '1?2?34', '122334', '1?2?34']
+  };
+  const TOWN = [[], [['tent', 9]], [['hut', 7], ['tent', 18]], [['hut', 5], ['kiln', 15], ['hut', 21]], [['hut', 3], ['house', 12], ['hut', 22]], [['house', 3], ['hall', 12], ['house', 22]], [['house', 2], ['hall', 10], ['house', 20], ['mill', 31]], [['house', 1], ['works', 10], ['hall', 19], ['house', 28]], [['block', 2], ['tower', 8], ['works', 15], ['tower', 23], ['house', 29]]];
+  const TREE = [['i', 'fghij', 'C'], ['h', 'fghij', ''], ['u', 'VWtuv', 'x'], null], lands = new Map();
+  const hill = (x, W, H) => W < 40 ? H - 4 - Math.round(1.2 * Math.sin((x + 9) / W * 5.4)) : H - 6 - Math.round(2.2 * Math.sin((x + 9) / W * 5.4) + 0.6 * Math.sin(x / 2.3)), dimmed = c => { const S = G._.brush.SHADE; return S[c] || c; };
+  /* Everything that does not move: far mountains, the hill, the old tree, the houses. Drawn once for every season, age and light. */
+  function land(W, H, season, dark, age, tree) {
+    const key = [W, H, season, dark, age, tree].join(); let p = lands.get(key); if (p) return p; if (lands.size > 40) lands.clear(); p = px(W, H); const small = W < 40, hash = G.hash;
+    for (let x = 0; x < W; x++) { const y = small ? H - 7 - Math.round(2.6 * Math.abs(Math.sin(x / 6 + 1))) : H - 11 - Math.round(3.4 * Math.abs(Math.sin(x / 7.5 + 1)) + 1.6 * Math.abs(Math.sin(x / 3.1))); p.rect(x, y, 1, H - y, dark ? '5' : '3'); if (!dark) p.set(x, y, '1').set(x, y + 1, (x * 5) % 3 ? '2' : '1'); else p.set(x, y, '4'); }
+    const g = season === 3 ? 'w12' : season === 2 ? 'edc' : season ? 'jGM' : 'jLG'; for (let x = 0; x < W; x++) { const y = hill(x, W, H); p.rect(x, y, 1, H - y, g[1]).set(x, y, g[0]); if (hash(x, 1, 7) < 0.5) p.set(x, y + 2 + Math.floor(hash(x, 2, 7) * 3), g[2]); if (y + 4 < H) p.rect(x, y + 4 + (x % 5 === 0 ? 1 : 0), 1, H, g[2]); }
+    if (season === 0) for (let i = 0; i < W / 7; i++) { const x = Math.floor(hash(i, 3, 7) * W); p.set(x, hill(x, W, H) + 1 + i % 3, 'CwxB'[i % 4]); }
+    const l = small ? (TOWN[age] || []).slice(0, 1).map(q => [q[0], 3]) : TOWN[Math.min(age, TOWN.length - 1)] || []; l.forEach(([k, x]) => { const r = HOMES[k], w = r[0].length, y = Math.max(...Array.from({ length: w }, (_, i) => hill(x + i, W, H))) + 1; p.stamp(x, y - r.length, r); if (season === 3) for (let i = 0; i < w; i++) for (let j = 0; j < r.length; j++) if (r[j][i] !== '.') { if ('UY?kbx'.indexOf(r[j][i]) < 0) p.set(x + i, y - r.length + j, 'w'); break; } });
+    if (!age && !small) [[W - 24, 'r'], [W - 21, 'm']].forEach(([x, c]) => { const y = hill(x, W, H); p.rect(x, y - 2, 2, 2, c).rect(x, y - 4, 2, 2, '7').rect(x, y - 5, 2, 1, 'a').set(x, y, 'a').set(x + 1, y, 'a'); });
+    if (tree) { const tx = W - (small ? 7 : 11), ty = hill(tx, W, H), t = TREE[season]; if (small) { p.rect(tx, ty - 3, 2, 4, 'b').rect(tx, ty - 3, 1, 4, 'c'); if (t) p.leaves([[tx + 0.5, ty - 5, 4, 3, 0]], 5, t[1]); else [[-1, -4], [-2, -5], [2, -4], [3, -5], [0, -4], [1, -5], [0, -6]].forEach(q => p.set(tx + q[0], ty + q[1], 'b')); }
+      else p.rect(tx, ty - 6, 2, 7, 'b').rect(tx, ty - 6, 1, 7, 'c').set(tx - 1, ty, 'b').set(tx + 2, ty, 'a').set(tx + 2, ty - 5, 'b').set(tx - 1, ty - 6, 'c');
+      if (small) { /* that was all of it */ } else if (t) { p.leaves([[tx - 3, ty - 8, 3.4, 2.8, 0.05], [tx + 4, ty - 8, 3.4, 2.8, -0.08], [tx + 0.5, ty - 11, 4.4, 3.4, 0.08]], 5, t[1]); if (t[2]) for (let i = 0; i < 9; i++) { const x = tx - 5 + Math.floor(hash(i, 5, 7) * 12), y = ty - 13 + Math.floor(hash(i, 6, 7) * 7); if ('ghijWtuv'.indexOf(p.get(x, y)) >= 0) p.set(x, y, t[2]); } }
+      else [[-1, -7], [-2, -8], [-3, -9], [-4, -9], [3, -7], [4, -8], [5, -9], [0, -7], [0, -8], [1, -9], [1, -10], [2, -11], [-1, -10], [-1, -11]].forEach(q => p.set(tx + q[0], ty + q[1], q[1] < -8 && q[0] % 2 ? 'w' : 'b')); }
+    if (dark) p.d = p.d.map(c => c === '.' || c === '?' ? c : c === 'x' ? 'x' : dimmed(c)); p.d = p.d.map(c => c === '?' ? (dark ? 'x' : 'l') : c); lands.set(key, p); return p;
+  }
+  const CLOUDS = [['...www....', '.wwwwwww..', 'wwwwwwwwww', '.111111112'], ['....www......', '..wwwwwwww...', '.wwwwwwwwwww.', 'wwwwwwwwwwww1', '.11111111112.'], ['..ww...', '.wwwww.', 'www1112'], ['.....wwww......', '..wwwwwwwww....', '.wwwwwwwwwwwww.', 'wwwwwwwwwwwwwww', '1wwwwwwwwwww111', '.1111111111122.']];
+  /* o: sun (its angle: PI rises on the left, 0 sets on the right), season, kind (of weather), step (a beat of 140 ms, 0 when nothing may move), age, moon (0 new, 0.5 full), swift: days fly by, and the land keeps still; red, gone (the sun stands behind the moon), comet, lights, shower */
+  function sky(p, o) {
+    const W = p.w, H = p.h, small = W < 40, up = Math.sin(o.sun), cx = W / 2 - 0.5, cy = H - (small ? 1 : 4), r = H - (small ? 7 : 12), wide = (W / 2 - 5) / r, at = q => [cx + r * wide * Math.cos(q), cy - r * Math.sin(q)], dark = !o.swift && up < -0.16, low = Math.abs(up) < 0.36, hash = G.hash, s = o.step, rough = /^(rain|snow|storm|blizzard|fog)$/.test(o.kind);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let far = Math.abs(Math.atan2(cy - y, (x - cx) / wide) - o.sun) % (Math.PI * 2); if (far > Math.PI) far = Math.PI * 2 - far; const b = Math.min(4, Math.floor(y / (H - 9) * 5));
+      p.d[y * W + x] = SKY[far < (low ? 1.2 : 1.72) ? (low && far > 0.8 && b > 1 ? 'low' : low && b > 2 ? 'low' : 'day') : far < (low ? 1.95 : 1.9) ? 'low' : far < 2.25 ? 'dusk' : 'night'][b];
+    }
+    if (rough && !o.swift) p.d = p.d.map(c => ({ n: '3', o: '2', O: '1', A: '3', B: '2', S: '1', x: '1' })[c] || c);
+    if (o.gone) p.d = p.d.map(c => ({ n: 'y', o: 'z', O: 's' })[c] || c);
+    for (let i = 0; i < (small ? 9 : 20); i++) {                                            // the stars ride along, around the moon, and one after the other they twinkle
+      const q = o.sun + Math.PI + (hash(i, 1, 5) - 0.5) * 2, k = (0.35 + hash(i, 2, 5) * 0.95) * r, x = Math.round(cx + k * wide * Math.cos(q)), y = Math.round(cy - k * Math.sin(q)); if ('klmyI'.indexOf(p.get(x, y)) < 0) continue;
+      p.set(x, y, (s + i * 7) % 23 < 2 ? 'w' : i % 3 ? 'n' : 'O'); if (i % 9 === 0 && (s + i * 5) % 29 < 3) p.set(x - 1, y, 'o').set(x + 1, y, 'o').set(x, y - 1, 'o').set(x, y + 1, 'o');
+    }
+    if (o.lights && dark) for (let x = 0; x < W; x++) { const y = 3 + Math.round(1.6 * Math.sin(x / 5 + s / 9)), h = 5 + Math.round(2 * Math.sin(x / 3 - s / 7)); for (let j = 0; j < h; j++) if ((x + j) % 2 === 0) p.set(x, y + j, j < 2 ? 'H' : j < 4 ? 'F' : 'D'); }
+    let q = at(o.sun + Math.PI);                                                           // the moon, with as much of it as there is
+    if (q[1] < H) { const m = o.moon === undefined ? 0.5 : o.moon, R = small ? 3.4 : 4.4, k = Math.cos(m * Math.PI * 2); for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = x * x + y * y; if (d > R * R) continue; const half = Math.sqrt(R * R - y * y), lit = m < 0.5 ? x > half * k : x < -half * k, X = Math.round(q[0]) + x, Y = Math.round(q[1]) + y; if (lit) p.set(X, Y, o.red ? (x + y > 2 ? 'q' : 'r') : (x === 1 && y === -1) || (x === -1 && y === 1) || (x === 2 && y === 1) ? '2' : x + y > 3 ? '1' : 'w'); else if (dark) p.set(X, Y, 'I'); } }
+    q = at(o.sun); if (q[1] < H + 3) {                                                      // the sun, with rays that take turns
+      const X = Math.round(q[0]), Y = Math.round(q[1]), R = small ? 2.6 : 3.7, far1 = Math.round(R + 2), hot = low ? 'svx' : 'vxX', on = (s >> 2) % 2; if (!rough) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, n = (i + on) % 2 ? 2 : 1; for (let k = 0; k < n; k++) p.set(X + Math.cos(a) * (far1 + k), Y + Math.sin(a) * (far1 + k), hot[k ? 0 : 1]); }
+      p.disc(X, Y, R, rough ? '1' : hot[0]).disc(X, Y, R - 1, rough ? 'w' : hot[1]).disc(X - 1, Y - 1, R - 2.2, rough ? 'w' : hot[2]); if (o.gone) p.disc(X, Y, R - 0.4, 'k');
+    }
+    if (o.comet) { q = [W * 0.3, 6]; for (let i = 0; i < 12; i++) p.set(q[0] + i, q[1] - i * 0.45, i < 2 ? 'w' : i < 6 ? 'O' : 'o'); p.set(q[0], q[1] + 1, 'w').set(q[0] - 1, q[1], 'w'); }
+    if (dark && !rough && !o.swift) { const n = o.shower ? 12 : 90, k = s % n; if (k < 4) { const x = Math.floor(hash(Math.floor(s / n), 3, 5) * (W - 16)) + 10, y = 2 + Math.floor(hash(Math.floor(s / n), 4, 5) * 6); for (let i = 0; i < 4; i++) p.set(x - k * 2 + i, y + k - i * 0.5, i ? 'o' : 'w'); } }
+    /* Clouds drift, the near ones faster than the far ones, and take on the light of the hour. */
+    const many = o.kind === 'clear' ? 2 : o.kind === 'heat' ? 1 : o.kind === 'wind' ? 3 : rough ? 5 : 4, tint = rough ? { w: '2', 1: '3', 2: '4' } : dark ? { w: '4', 1: '5', 2: 'I' } : low && !o.swift ? { w: 'S', 1: 'B', 2: 'A' } : {};
+    if (o.kind !== 'storm' && o.kind !== 'blizzard' && o.kind !== 'fog') for (let i = 0; i < (small ? Math.ceil(many / 2) : many); i++) { const c = CLOUDS[(i + (many > 3 ? 1 : 0) * (i % 2 ? 0 : 1)) % (small ? 3 : 4)], w = c[0].length, span = W + w + 6, x = Math.floor((hash(i, 8, 5) * span + s / (o.kind === 'wind' ? 2 : 9 + i * 4)) % span) - w, y = 1 + Math.round(hash(i, 9, 5) * (small ? 4 : 9)); c.forEach((l, j) => { for (let k = 0; k < w; k++) if (l[k] !== '.') p.set(x + k, y + j, tint[l[k]] || l[k]); }); }
+    if (o.kind === 'rain' || o.kind === 'snow') for (let i = 0; i < W / 2; i++) { const wet = o.kind === 'rain', x = (i * 7 + (wet ? 0 : Math.round(Math.sin(s / 6 + i)))) % W, y = 5 + (i * 11 + s * (wet ? 3 : 1)) % (H - 9); p.set(x, y, 'w'); if (wet) p.set(x, y + 1, 'O'); }
+    /* The land, and what goes on there: birds by day, smoke from a chimney, the sails of the mill, a fire, a light that blinks. */
+    if (!dark && !rough && !o.swift) for (let i = 0; i < 3; i++) { const x = (s / 3 + i * 5) % (W * 3) - 4, y = 7 + (i % 2) * 3 + Math.round(Math.sin(s / 11 + i)), f = (s + i) % 6 < 3; if (x < W) p.set(x, y, '5').set(x - 1, y - (f ? 1 : -1), '5').set(x + 1, y - (f ? 1 : -1), '5'); }
+    const age = Math.min(o.age || 0, TOWN.length - 1), chimney = small ? null : [null, null, null, [17, 6], [18, 8], [9, 8], [8, 8], [16, 9], [21, 9]][age];
+    if (chimney) { const x = chimney[0], y = hill(x, W, H) - chimney[1]; for (let i = 0; i < 4; i++) { const a = ((s / 14 + i / 4) % 1 + 1) % 1; p.puff(x + a * a * 7, y - a * 7, 0.6 + a * 1.4, dark ? '345' : '123'); } }
+    p.blit(land(W, H, o.season, dark, age, !o.palm), 0, 0);
+    if (age === 6 && !small) { const x = 33, y = hill(33, W, H) - 8, a = s / 9; for (let i = 0; i < 4; i++) for (let k = 1; k < 5; k++) p.set(x + Math.cos(a + i * Math.PI / 2) * k, y + Math.sin(a + i * Math.PI / 2) * k, dark ? '3' : k > 1 ? 'w' : 'e'); p.set(x, y, 'b'); }
+    if (age === 1 && !small) { const x = 20, y = hill(20, W, H); p.set(x, y, 'b').set(x + 1, y, 'b').set(x, y - 1, 'u').set(x + 1, y - 1, 'v').set(x + s % 2, y - 2, s % 3 ? 'v' : 'x'); }
+    if (age === 8 && !small && dark && s % 12 < 5) p.set(11, hill(11, W, H) - 13, 'r').set(26, hill(26, W, H) - 13, 'r');
+    if (dark && o.season === 1 && !small) for (let i = 0; i < 4; i++) if ((s + i * 5) % 16 < 4) p.set(W * (0.2 + 0.2 * i) + Math.sin(s / 8 + i) * 3, H - 4 - i % 3, 'x');
+    return p;
+  }
+  /* Into a canvas that is there already: no new one for every beat of the clock. */
+  function show(ctx, p) { const im = ctx._im && ctx._im.width === p.w && ctx._im.height === p.h ? ctx._im : (ctx._im = ctx.createImageData(p.w, p.h)), d = im.data; for (let i = 0; i < p.d.length; i++) { const c = p.d[i] === '.' ? null : G.rgb(p.d[i]); d[i * 4] = c ? c[0] : 0; d[i * 4 + 1] = c ? c[1] : 0; d[i * 4 + 2] = c ? c[2] : 0; d[i * 4 + 3] = c ? 255 : 0; } ctx.putImageData(im, 0, 0); }
+
   /* ================================================================ into the page */
 
   function image(p) {
@@ -158,5 +228,5 @@
     Object.keys(G.PAL).forEach(k => st.setProperty('--c-' + (k === '@' ? 'at' : k), G.PAL[k])); Object.keys(F).forEach(k => st.setProperty('--b-' + k, css(F[k])));
   }
 
-  G._.uiArt = { frames, color, dress, DYE };
+  G._.uiArt = { frames, color, dress, sky, show, DYE };
 })();

@@ -380,55 +380,23 @@
 
   /* ================================================================ the clock */
 
-  /* The sky dial: a wheel with the sun on one side and the moon on the other turns behind a little window. It only ever
-     turns, never blinks, so it stays calm even when a day lasts a second and a half. */
-  const dial = { node: null, w: 0, h: 0, angle: null, key: '' };
+  /* The window of the clock: the sky of the hour with its weather, and the hill with the old tree and the village as far as it has come. js/90-ui-art.js paints it. */
+  const dial = { node: null, w: 0, h: 0, key: '', step: 40, at: 0 };
   function sizeDial() {
-    const small = phone.matches, w = small ? 30 : 46, h = small ? 21 : 30;
-    if (w === dial.w) return;
-    dial.w = w; dial.h = h; dial.key = ''; dial.angle = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) dial.angle.push(Math.atan2(h - 3 - y, x - w / 2 + 0.5));
-    paint(dial.node, new G.Px(w, h).canvas(), 2);
+    const small = phone.matches, w = small ? 28 : 52, h = small ? 18 : 32; if (w === dial.w) return;
+    dial.w = w; dial.h = h; dial.key = ''; paint(dial.node, new G.Px(w, h).canvas(), 2);
   }
   function sunAngle(tick) {                                                                // half a turn by day, half a turn by night
     const C = G.C, t = G.date(tick).t, up = 8, night = C.DAY - C.NIGHT + up;
     return t >= up && t < C.NIGHT ? Math.PI * (1 - (t - up) / (C.NIGHT - up)) : -Math.PI * ((t - C.NIGHT + C.DAY) % C.DAY) / night;
   }
   function drawDial(tick, now) {
-    const W = dial.w, H = dial.h, sky = G.S.sky || { kind: 'clear' }, d = G.date(tick), sun = sunAngle(tick), step = Math.floor(now / 140), wet = sky.kind === 'rain' || sky.kind === 'snow', gone = !!G.skyNow && G.skyNow().eclipse > 0.6;
-    const key = [Math.round(sun * 24), d.season, sky.kind, wet ? step % 12 : 0, gone].join();
-    if (key === dial.key) return;
-    dial.key = key;
-    const px = new G.Px(W, H), cx = W / 2 - 0.5, cy = H - 3, r = H - 13, wide = (W / 2 - 5) / r, at = q => [cx + r * wide * Math.cos(q), cy - r * Math.sin(q)], dark = Math.sin(sun) < -0.2;
-    for (let i = 0; i < W * H; i++) {                                                      // day, a band of evening, night
-      let far = Math.abs(dial.angle[i] - sun) % (Math.PI * 2);
-      if (far > Math.PI) far = Math.PI * 2 - far;
-      px.d[i] = far < 1.85 ? 'o' : far < 2 ? 'S' : far < 2.14 ? 's' : far < 2.28 ? 'z' : 'l';
-    }
-    for (let i = 0; i < 14; i++) {                                                         // stars ride on the wheel, around the moon
-      const q = sun + Math.PI + (G.hash(i, 1, 5) - 0.5) * 1.7, k = (0.45 + G.hash(i, 2, 5) * 1.1) * r;
-      px.set(cx + k * wide * Math.cos(q), cy - k * Math.sin(q), i % 3 ? 'n' : 'w');
-    }
-    if (gone) for (let i = 0; i < W * H; i++) px.d[i] = { o: 'y', S: 's', s: 'z' }[px.d[i]] || px.d[i];
-    let p = at(sun); px.blit(cached('sunpx', () => G._.iconPx('ui_sun')), Math.round(p[0] - 7.5), Math.round(p[1] - 7.5)); if (gone) px.disc(p[0], p[1], 4.4, 'k');
-    p = at(sun + Math.PI); px.blit(cached('moonpx', () => G._.iconPx('ui_moon')), Math.round(p[0] - 7.5), Math.round(p[1] - 7.5));
-    if (sky.kind !== 'clear' && !(G._.skyDial && G._.skyDial.rough.test(sky.kind))) {
-      const c = wet ? '2' : '1', lit = wet ? '1' : 'w', right = Math.round(W * 0.74);
-      px.oval(9, 6, 6, 3, c).oval(14, 5, 5, 3, c).oval(8, 5, 4, 2, lit).oval(14, 4, 3, 1, lit);
-      if (W > 40) px.oval(right, 10, 7, 3, c).oval(right - 4, 9, 4, 3, c).oval(right - 1, 9, 4, 2, lit);
-      if (wet) for (let i = 0; i < W / 3; i++) {
-        const x = 3 + (i * 7) % (W - 6), y = 10 + (i * 5 + step * (sky.kind === 'rain' ? 3 : 1)) % (H - 15);
-        px.set(x, y, 'w'); if (sky.kind === 'rain') px.set(x, y + 1, 'O');
-      }
-    }
-    const hill = dark && d.season !== 3 ? ['g', 'h', 'f'] : [['i', 'j', 'h'], ['h', 'i', 'g'], ['d', 'e', 'c'], ['1', 'w', '2']][d.season];
-    for (let x = 0; x < W; x++) { const y = H - 5 - Math.round(1.6 * Math.sin((x + 6) / 8)); px.rect(x, y, 1, H - y, hill[0]).set(x, y, hill[1]); if ((x * 5) % 7 === 0) px.set(x, y + 3, hill[2]); }
-    if (G._.skyDial && G._.skyDial(px, W, H, sky.kind, step, dark)) { dial.node.getContext('2d').drawImage(px.canvas(), 0, 0); return; }      // js/73-weather-view.js: a palm stands there, and no old tree
-    const leaf = [['i', 'j', 'C'], ['h', 'i', 'g'], ['u', 'v', 't'], null][d.season], tx = Math.round(W * 0.7), ty = H - 10;
-    px.rect(tx - 1, ty, 2, 6, 'b').set(tx + 1, ty + 1, 'b').set(tx - 2, ty + 2, 'b');      // the old tree
-    if (leaf) px.oval(tx - 0.5, ty - 3, 4.6, 3.6, dark ? 'g' : leaf[0]).rect(tx - 3, ty - 5, 3, 1, dark ? 'h' : leaf[1]).set(tx + 1, ty - 2, leaf[2]).set(tx - 2, ty - 1, leaf[2]).set(tx + 2, ty - 4, leaf[2]);
-    else px.rect(tx - 3, ty - 2, 1, 2, 'b').rect(tx + 2, ty - 2, 1, 2, 'b').rect(tx - 4, ty - 3, 2, 1, 'w').rect(tx + 2, ty - 3, 2, 1, 'w');
-    dial.node.getContext('2d').drawImage(px.canvas(), 0, 0);
+    const A = G._.uiArt; if (!A) return; const g = G.game || {}, beat = Math.floor(now / 140); if (beat !== dial.at) { if (g.speed && !calm.matches) dial.step++; dial.at = beat; }      // while the world stands still, so do its clouds
+    const kind = (G.S.sky || { kind: 'clear' }).kind, d = G.date(tick), sun = sunAngle(tick), up = G.skyNow ? G.skyNow() : {}, swift = !!g.trip || (g.speed || 0) * (g.flow || 1) >= 30, palm = !!G.climateOf && G.climateOf(G.hereTown()).zone === 'equator', age = G.era ? G.era().id || 0 : 0;
+    const key = [Math.round(sun * 24), d.season, kind, dial.step, swift, palm, age, up.eclipse > 0.6].join(); if (key === dial.key) return; dial.key = key;
+    const px = A.sky(new G.Px(dial.w, dial.h), { sun, season: d.season, kind, step: dial.step, age, swift, palm, moon: up.moon, red: up.redmoon > 0.4, gone: up.eclipse > 0.6, comet: !!up.comet, lights: !!up.lights, shower: up.shower > 0.3 });
+    if (G._.skyDial) G._.skyDial(px, dial.w, dial.h, kind, dial.step, Math.sin(sun) < -0.16);      // storms, fog, wind, and a palm where no old tree can stand: js/73-weather-view.js
+    A.show(dial.node.getContext('2d'), px);
   }
 
   const clock = { node: null };
@@ -444,7 +412,7 @@
   }
   function tellClock() {
     const d = G.calShown ? G.dateAt(G.calShown() * G.C.DAY) : G.date();                                     // the pages turn one by one, also when years fly by
-    put(clock.date, 'Year ' + d.year + ', Day ' + d.day); tellPace();
+    put(clock.date, 'Year ' + d.year + ', Day ' + d.day); mark(clock.date, 'long', clock.date._text.length > 15); tellPace();
     put(clock.season, G.seasonWord ? G.seasonWord() : G.C.SEASONS[d.season]);
     paint(clock.pic, G.icon(G.climateOf && G.climateOf(G.hereTown()).zone === 'equator' ? (G.wetNow(G.hereTown()) ? 'ui_rain' : 'ui_sun') : SEASON[d.season]), 1);
     put(clock.people, plural(G.S.people.length, 'person', 'people'));
@@ -2133,7 +2101,6 @@
     pan(ms);
     if (now - drawAt >= 80) {
       drawAt = now;
-      if (G._.skyDial && G._.skyDial.moves(now)) dial.key = '';                                  // storms, fog and wind do not stand still
       drawDial(G.S.tick, now);
       if (panel.view && panel.view.draw && G.game.speed) panel.view.draw(Math.floor(now / 110));
     }

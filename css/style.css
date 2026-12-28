@@ -112,6 +112,7 @@ p.first-words { margin-top: 24px; font-size: 16px; }
 .zoom { position: absolute; right: calc(var(--side) + var(--gap) * 2 + 4px); bottom: calc(var(--gap) + 4px); display: grid; gap: 3px; }
 .zoom .key { width: 44px; height: 46px; padding: var(--down) 0 calc(6px - var(--down)); }
 #ui:not(.with-panel) .zoom { right: var(--gap); }
+@media (max-width: 1499px) { .speed .key { border-left-width: 2px; border-right-width: 2px; } .speed .word { font-size: 13px; letter-spacing: -.2px; } }
 .speed { position: absolute; right: var(--gap); top: var(--gap); width: var(--side); height: var(--top); display: flex; gap: 3px; }
 .speed .key { flex: 1 1 42px; padding: var(--down) 0 calc(6px - var(--down)); flex-direction: column; gap: 0; height: 100%; font-size: 14px; line-height: 1; } .speed .word { white-space: nowrap; }
 .speed .find { margin-left: 6px; }
@@ -405,13 +406,13 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
   :root { --gap: 8px; --top: 70px; --clock: 70px; }
   body { line-height: 1.25; }
   .panel { border-width: 12px; border-image: var(--b-plate); }
-  .clock { width: auto; right: calc(var(--gap) * 2 + 160px); gap: 8px; padding-right: 0; }
-  .facts { min-width: 0; }
-  .date { font-size: 17px; }
-  .age, .line .gap { display: none; }
+  .clock { width: auto; right: calc(var(--gap) * 2 + 152px); gap: 8px; padding-right: 0; }
+  .facts { min-width: 0; gap: 4px; }
+  .date { font-size: 17px; } .date.long { font-size: 14px; }
+  .age, .pace-say, .line .gap { display: none; }
   .line { font-size: 14px; }
-  .speed { left: auto; width: 160px; }
-  .speed .word { font-size: 13px; }
+  .speed { left: auto; width: 152px; gap: 2px; }
+  .speed .word { font-size: 13px; line-height: 12px; } .speed .key { padding: 0 0 5px; } .speed .key.down { padding: 3px 0 2px; }
   .now-key { display: flex; }
   .paces { display: none; }
   .speed.open .paces { display: flex; position: absolute; right: -10px; top: calc(100% + 14px); width: 322px; height: 78px; border: 10px solid transparent; border-image: var(--b-plate); }
