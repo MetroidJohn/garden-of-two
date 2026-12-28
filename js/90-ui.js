@@ -1745,7 +1745,7 @@
   }
   function shipName(q) { return G.tripName ? G.tripName(q) : 'Travelers'; }
   function shipDoing(q) { return G.tripDoing ? G.tripDoing(q) : ''; }
-  function shipPicture(q) { const car = G._.wheelPic && G._.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G._.animalArt(q.k) : G.art.builds[q.k] ? G._.buildArt(q.k) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
+  function shipPicture(q) { const car = G._.wheelPic && G._.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G._.animalArt(q.k) : G.art.builds[q.k] ? G._.buildArt(q.k, { state: 2 }) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
   function openShip(id) {
     const q = G.byId(ships(), id);
     if (!q) return;

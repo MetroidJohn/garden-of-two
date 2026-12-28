@@ -1,115 +1,114 @@
-/* Garden of Two — buildings, part 6: what stands and floats at the edge of the open sea: the harbor, the great ship, the lighthouse. */
+/* Garden of Two — buildings, part 6: what stands and floats at the edge of the open sea: the great ship, the harbor, the lighthouse.
+   The rules are in design/ART.md and design/MOVING.md, the brushes in js/60-brush.js, more tools in js/65-builds-3.js (G._.town). */
 (function () {
   'use strict';
-  var hash = G.hash;
-  function area(px, x0, y0, w, h, paint) { for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) { var c = paint(x, y); if (c) px.set(x, y, c); } }
-  function tone(row, v) { return row[G.clamp(Math.round(v), 0, row.length - 1)]; }
-  /* One piece on its own sheet, with snow and a dark line of its own, laid over what is there. */
-  function part(px, o, snow, draw, line) {
-    var p = new G.Px(px.w, px.h); draw(p); if (snow && o.season === 3) p.snow(snow); px.blit(p.outline(line), 0, 0);
+  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, noise, RAMP } = B, { each, kind, build, round, smooth, tube, waterline, guest, put, flying } = G._.town;
+
+  /* ---- the great ship: two masts, a high stern with windows, a lantern, a figure at the bow. State 0: it lies at its posts with furled sails, state 1: it is away and only the posts are left, state 2: it is at sea ---- */
+  const SHIP = [['kpqrsS', 'v'], ['kklmno', 'x'], ['kfDFHO', 'v'], ['aVuvxX', 'q']];
+  function posts(px, o) {
+    const winter = o.season === 3; [[12, 60], [78, 60]].forEach(([x, y]) => lay(px, p => { p.rect(x, y + 14, 6, 24, 'c').rect(x, y + 14, 1, 24, 'e').rect(x + 1, y + 14, 1, 24, 'd').rect(x + 4, y + 14, 2, 24, 'b').rect(x, y + 13, 6, 2, winter ? 'w' : 'E').rect(x + 1, y + 12, 4, 1, winter ? 'w' : 'e'); [20, 23].forEach(d => p.stamp(x, y + d, ['EeEeEd', 'dbdbcb'])); }));
+    for (let x = 18; x < 78; x++) { const y = 82 + Math.round(9 * Math.sin((x - 18) / 60 * Math.PI)); px.set(x, y, x % 3 ? 'E' : 'd').set(x, y + 1, x % 3 === 1 ? 'b' : 'c'); } waterline(px, 9, 20, 97, o.frame, 4, false); waterline(px, 75, 86, 97, o.frame, 4, false); return px;
   }
-  function surf(px, x0, x1, y, o) {                          // where a hull meets the water
-    for (var x = x0; x <= x1; x++) { var k = (x + (o.frame & 1) * 2) % 9; px.set(x, y, k < 5 ? 'O' : 'o'); if (k > 1 && k < 7) px.set(x, y + 1, 'm'); if (k === 3 || k === 4) px.set(x, y + 2, 'o'); }
+  /* A square sail full of wind, cx its middle at the yard, w wide and h high; k of 0 to 3: how it breathes. */
+  function sail(px, cx, y0, w, h, k, sign, D) {
+    lay(px, p => { each(p, cx - w, y0, cx + w, y0 + h + 2, (x, y) => { const v = (y - y0) / h, belly = Math.sin(clamp(v, 0, 1) * Math.PI) * (4.4 + k * 0.6), l = cx - w / 2 - belly - v * 1.4, r = cx + w / 2 - belly * 0.5 + v * 1.4, u = (x - l) / (r - l), foot = h - Math.round(3.4 * Math.sin(clamp(u, 0, 1) * Math.PI)); if (u < 0 || u > 1 || y - y0 > foot) return null; if (y - y0 === foot) return 'd'; const seam = Math.abs(((u * 5 + 0.5) % 1) - 0.5) < 0.05; if (sign && Math.hypot((u - 0.46) / 0.2, (v - 0.44) / 0.3) < 1) { const d = Math.hypot((u - 0.46) / 0.2, (v - 0.44) / 0.3), a = Math.atan2(v - 0.44, u - 0.46); return d < 0.52 ? D[u < 0.42 ? 4 : 3] : d < 0.92 && Math.abs(((a / TAU * 9 + 9) % 1) - 0.5) < 0.27 ? D[2] : 'w'; } return u < 0.1 || v < 0.06 ? 'U' : u + v * 0.5 > 1.02 ? (seam ? '3' : 'Y') : u + v * 0.4 > 0.72 ? (seam ? 'Y' : 'U') : seam ? '1' : 'w'; }); });
   }
+  const yard = (px, cx, y, w, winter) => lay(px, p => p.rect(cx - (w >> 1) - 2, y, w + 4, 2, 'c').rect(cx - (w >> 1) - 2, y, w + 4, 1, winter ? 'w' : 'e').rect(cx + (w >> 1) - 3, y + 1, 5, 1, 'a').rect(cx - 1, y - 1, 4, 4, 'E').rect(cx + 1, y - 1, 2, 4, 'd'));
+  const furled = (px, cx, y, w, D, winter) => lay(px, p => { for (let x = cx - (w >> 1); x < cx + (w >> 1); x++) { const s = ((x - cx) % 8 + 8) % 8, h = 4 + Math.round(1.3 * Math.sin((s + 0.5) / 8 * Math.PI)); for (let j = 0; j < h; j++) p.set(x, y + j, s === 0 ? D[3] : winter && j < 1 ? 'w' : ['w', 'w', '1', 'Y', '3', '3'][j]); } });
+  build('ship', { sw: 96, sh: 108, frames: 4, ms: 420, lights: [[80, 70, 1.8], [86, 46, 1.4]], draw(px, o) {
+    if (o.state === 1) return posts(px, o); const n = kind(o), [D, gold] = SHIP[n], f = o.frame, going = o.state === 2, winter = o.season === 3 && !going, k = [0, 1, 2, 1][f], cx = 45;
+    const rail = u => 78 - 3.4 * Math.pow(Math.abs(Math.min(0, u)), 2) * 3 - 3 * u * u, keel = u => 103 - 17 * Math.pow(Math.abs(u < 0 ? u : u * 0.93), 4.4);
+    /* ropes behind everything: stays, and nets to climb */
+    [[31, 6, 40], [60, 2, 40]].forEach(([x, y]) => { px.line(x + 1, y + 4, x - 20, 70, 'b').line(x + 2, y + 4, x + 21, 68, 'b'); for (let i = 0; i < 6; i++) { const a = x - 5 - i * 1.6, b = x + 8 + i * 1.6, v = 52 + i * 4; px.line(a, v, b, v, 'a'); } px.line(x, y + 24, x - 12, 76, 'c').line(x + 3, y + 24, x + 15, 76, 'b'); }); px.line(3, 62, 31, 12, 'b').line(33, 10, 60, 14, 'b').line(62, 6, 88, 50, 'b');
+    lay(px, p => p.limb([[1, 60], [16, 72]], 3, 'edb').rect(0, 59, 2, 2, 'v'));
+    /* masts, a basket at the top of the taller one */
+    [[31, 6], [60, 2]].forEach(([x, y], i) => { lay(px, p => { p.rect(x, y, 4, 84 - y, 'c').rect(x, y, 1, 84 - y, 'e').rect(x + 1, y, 1, 84 - y, 'd').rect(x + 3, y, 1, 84 - y, 'b'); }); if (i) { if (going) put(px, guest(91, { move: 'stand', dir: 2, frame: f }), 62, 44, 48, 12, 76, 26); lay(px, p => { p.rect(56, 22, 12, 6, 'c').rect(56, 22, 12, 1, 'E').rect(66, 23, 2, 5, 'b').rect(56, 25, 12, 1, 'b').rect(58, 28, 8, 1, 'a'); }); } });
+    const S = [[33, 12, 22, 16, 0], [33, 34, 30, 24, 1], [62, 8, 24, 12, 0], [62, 32, 34, 28, 1]]; S.forEach(([x, y, w, h, s], i) => { if (i === 2) return; if (going) sail(px, x, y + 2, w, h, (k + i) % 3, s, D); else furled(px, x, y + 2, w, D, winter); yard(px, x, y, w, winter); }); if (going) lay(px, p => { each(p, 4, 30, 30, 66, (x, y) => { const v = (y - 34) / 30, l = 24 - v * 18, r = 27 - v * 6 + Math.sin(v * 3.1) * 2; return v < 0 || v > 1 || x < l || x > r ? null : x < l + 1.6 ? 'w' : x > r - 1.6 ? 'Y' : 'U'; }); });
+    /* the high stern: a rail, a cabin with three windows, the lantern */
+    lay(px, p => { p.rect(68, 54, 22, 26, 'c'); for (let y = 58; y < 80; y++) for (let x = 68; x < 90; x++) p.set(x, y, (y - 58) % 4 === 3 ? 'b' : (x + ((y - 58) >> 2) * 7) % 13 === 0 ? 'b' : x > 85 ? 'b' : (y - 58) % 4 === 0 ? 'd' : 'c'); p.rect(68, 54, 22, 4, D[3]).rect(68, 54, 22, 1, D[5]).rect(68, 57, 22, 1, D[1]).rect(85, 55, 5, 2, D[2]); [72, 78, 84].forEach(x => p.rect(x, 62, 4, 7, gold === 'q' ? 'q' : 'v').rect(x + 1, 63, 2, 5, o.night ? 'x' : 'm').set(x + 1, 63, o.night ? 'w' : 'O')); p.rect(68, 71, 22, 1, gold).rect(68, 72, 22, 1, 't'); });
+    lay(px, p => { p.rect(67, 48, 24, 1, winter ? 'w' : 'E').rect(67, 49, 24, 1, 'c'); for (let x = 68; x < 90; x += 4) p.rect(x, 50, 2, 4, 'd').rect(x + 1, 50, 1, 4, 'b'); }); lay(px, p => p.rect(87, 41, 2, 13, 'c').rect(88, 41, 1, 13, 'a')); px.lantern(86, 36, o.night);
+    if (going) { put(px, guest(90, { move: 'work', dir: 2, frame: f * 2, sex: 'm', beard: 1 }), 78, 66, 60, 30, 92, 47); lay(px, p => p.wheel(70, 45, 4.4, f / 32, { spokes: 6 })); put(px, guest(93, { move: 'pull', dir: 2, frame: f * 2 }), 48, 94, 34, 58, 60, 86); }
+    /* the hull: a rail, a painted band, five planks, round windows */
+    lay(px, p => each(p, 3, 60, 91, 105, (x, y) => {
+      const u = (x - cx - 1.5) / 43.4; if (Math.abs(u) > 1) return null; const b = Math.round(rail(u)), c = Math.round(keel(u)), d = y - b; if (d < 0 || y > c) return null; if (d === 0) return winter ? 'w' : u < 0.5 ? 'E' : 'e'; if (d === 1) return 'd'; if (d === 2) return 'a'; if (d < 8) return D[clamp(4 - Math.floor((d - 3) / 2) - (u > 0.5 ? 1 : 0) + (u < -0.6 ? 1 : 0), 1, 5)]; if (d === 8) return gold; if (d === 9) return 't';
+      const r = Math.floor((d - 10) / 4), e = (d - 10) % 4, i = 3.3 - r * 0.5 - u * 0.9 + (e === 0 ? 0.8 : e === 3 ? -2 : 0) + (hash(Math.floor((x + r * 9) / 14), r, 6) > 0.7 ? -0.5 : 0); return (x + r * 17) % 37 === 0 && e < 3 ? 'b' : 'abcde'[clamp(Math.round(i), 0, 4)];
+    }));
+    [20, 32, 44, 56].forEach(x => lay(px, p => { const y = Math.round(rail((x - cx) / 43.4)) + 13; p.rect(x, y, 4, 4, 'a').rect(x + 1, y + 1, 2, 2, o.night ? 'x' : 'k').rect(x - 1, y - 2, 6, 1, 'e').rect(x - 1, y - 1, 6, 1, 'c'); }));
+    /* the figure at the bow: a golden bird */
+    lay(px, p => p.stamp(1, 68, ['..xv...', '.Xxvv..', 'uvkvvv.', '..vvvxv', '...vxvu', '....vuu', '.....tt'])); if (!going) lay(px, p => { p.rect(18, 84, 3, 5, '4').rect(16, 88, 7, 2, '3').rect(18, 82, 3, 2, '3'); });
+    waterline(px, 11, 80, 102, f, 4, going); if (going) px.flag(35, 4, 13, 5, f, 4, D[1] + D[2] + D[3] + D[4] + D[5]).flag(64, 3, 16, 5, f, 4, D[1] + D[2] + D[3] + D[4] + D[5]);
+  }, parts: [
+    /* long flags at both masts, as long as it lies here */
+    { x: 33, y: -4, w: 34, h: 16, n: 8, ms: 150, when: () => true, draw(px, f, o) { if (o.state === 1) return; const D = SHIP[kind(o)][0]; px.flag(1, 9, 13, 5, f, 8, D[1] + D[2] + D[3] + D[4] + D[5]); } },
+    { x: 62, y: -8, w: 34, h: 16, n: 10, ms: 140, draw(px, f, o) { if (o.state === 1) return; const D = SHIP[kind(o)][0]; for (let i = 0; i < 28; i++) { const y = 9 + Math.round(2.2 * Math.min(1, i / 7) * Math.sin((f / 10 - i / 15) * TAU) + i * 0.1), h = i < 9 ? 4 : i < 19 ? 3 : 1; for (let j = 0; j < h; j++) px.set(1 + i, y + j, D[j ? 2 : Math.cos((f / 10 - i / 15) * TAU) > 0 ? 4 : 3]); } } },
+    /* somebody scrubs the deck; two gulls quarrel over the rail */
+    { x: 34, y: 44, w: 28, h: 34, n: 16, ms: 170, when: q => !q.night, draw(px, f, o) { if (o.state === 1) return; const x = 14 + Math.round(4 * Math.sin(f / 16 * TAU)); put(px, guest(94 + kind(o), { move: 'sweep', dir: Math.cos(f / 16 * TAU) > 0 ? 3 : 2, frame: f % 8 }), x, 49, 0, 0, 27, 33); } },
+    { x: -14, y: 20, w: 120, h: 44, n: 32, ms: 115, when: q => !q.night, draw(px, f) { for (let i = 0; i < 2; i++) { const a = (f / 32 + i * 0.47) * TAU, x = 60 + (46 - i * 9) * Math.cos(a), y = 18 + 12 * Math.sin(a * 2 + i) * (i ? 1 : -1); flying(px, x, y, f + i * 2, Math.sin(a) > 0, { 1: 'w', 2: '1', 3: 'v' }); } } }
+  ] });
 
-  /* ---- the great ship: two masts, four sails, a high stern with windows. While it is away only its moorings are left ---- */
-  G.defBuild('ship', { sw: 76, sh: 82, frames: 2, line: false, snow: false, lights: [[64, 50, 1.6], [68, 34, 1.2]], draw: function (px, o) {
-    var f = o.frame & 1, dye = ['rq', 'mn', 'FD', 'vu'][Math.min(3, Math.floor(o.v * 4))], i;
-    if (o.state === 1) {
-      part(px, o, 1, function (p) { [10, 64].forEach(function (x) { p.rect(x, 62, 4, 14, 'c').rect(x, 62, 1, 14, 'e').rect(x + 3, 62, 1, 14, 'b').rect(x, 61, 4, 1, 'E').rect(x, 65, 4, 1, 'd').rect(x, 67, 4, 1, 'd'); }); });
-      for (i = 14; i < 64; i++) px.set(i, 66 + Math.round(5 * Math.sin((i - 14) / 50 * Math.PI)), i % 3 ? 'd' : 'b');
-      surf(px, 8, 16, 77, o); surf(px, 62, 70, 77, o); return;
-    }
-    [[20, 9, 38, 63], [47, 4, 38, 63]].forEach(function (m) {   // stays and shrouds behind everything
-      px.line(m[0], m[1] + 4, m[0] - 15, 56, 'a').line(m[0] + 1, m[1] + 4, m[0] + 14, 54, 'a').line(m[0] + 1, m[1] + 8, m[0] + 9, 55, 'b');
-    });
-    px.line(20, 12, 3, 45, 'a').line(48, 8, 22, 18, 'a');
-    part(px, o, 0, function (p) { p.line(12, 55, 1, 44, 'd').line(12, 56, 1, 45, 'b'); });                   // bowsprit
-    [[20, 8], [47, 3]].forEach(function (m, n) {
-      part(px, o, 0, function (p) {
-        p.rect(m[0], m[1], 3, 56, 'c').rect(m[0], m[1], 1, 56, 'd').rect(m[0] + 2, m[1], 1, 56, 'b').rect(m[0] - 1, m[1] - 1, 5, 2, 'v');
-        p.stamp(m[0] - 11, m[1] - 2 + (f ? 1 : 0), (f ? ['....AAAAAA', '.AAAAaaaa.', 'AAaaa.....'] : ['AAA...AAAA', '.AAAAAAaaa', '...aaa....']).map(function (r) { return r.replace(/A/g, dye[0]).replace(/a/g, dye[1]); }));
-      });
-      sail(m[0] + 1, m[1] + 6, n ? 19 : 16, 14, n * 2); sail(m[0] + 1, m[1] + 22, n ? 27 : 23, 20, n * 2 + 1);
-    });
-    function sail(cx, y0, w, h, no) {
-      part(px, o, 0, function (p) {
-        area(p, cx - w, y0, w * 2, h + 3, function (x, y) {
-          var v = (y - y0) / h, belly = Math.sin(Math.min(1, v) * Math.PI) * (3 + f * 0.8), l = cx - w / 2 - belly - v, r = cx + w / 2 - belly * 0.4 + v, u = (x - l) / (r - l), foot = h - Math.round(2.6 * Math.sin(u * Math.PI));
-          if (u < 0 || u > 1 || y - y0 > foot) return null;
-          if (y - y0 === foot) return 'e';
-          if (no % 2 && Math.abs(u - 0.46) < 0.19 && Math.abs(v - 0.46) < 0.27) { var a = (u - 0.46) / 0.19, b = (v - 0.46) / 0.27, d = a * a + b * b; if (d < 0.42) return dye[0]; if (d < 0.95 && (x + y) % 3) return 'v'; }      // a sun on the big sails
-          return tone('wwwEEed', u * 4.6 + v * 1.6 - 0.8 + ((x + no) % 7 === 0 ? 0.8 : 0));
-        });
-        p.rect(cx - Math.round(w / 2) - 2, y0 - 1, w + 4, 2, 'c').rect(cx - Math.round(w / 2) - 2, y0 - 1, w + 4, 1, 'e');
-      });
-    }
-    part(px, o, 1, function (p) {                             // the high stern: a cabin with a railing
-      area(p, 55, 41, 17, 20, function (x, y) { return y < 43 ? (y === 41 ? 'E' : 'd') : y < 47 ? (x % 3 === 0 ? 'd' : null) : y === 47 ? 'E' : (y % 4 === 3 ? 'b' : hash(x >> 2, y >> 2, 3) < 0.3 ? 'd' : 'c'); });
-      [58, 63, 68].forEach(function (x) { p.rect(x, 50, 3, 5, 'a').rect(x, 51, 3, 3, o.night ? 'X' : 'o').set(x, 51, o.night ? 'w' : 'O'); });
-      p.rect(70, 34, 2, 8, 'd').stamp(68, 31, o.night ? ['.vv.', 'XXXx', 'vXXv', '.vv.'] : ['.33.', '1ooO', '3oo3', '.33.']);
-    });
-    part(px, o, 1, function (p) {                             // the hull: a pale rail, a painted band, planks that sweep up to the bow
-      area(p, 4, 46, 70, 32, function (x, y) {
-        var u = (x - 38) / 34, rail = 57 - 1.5 * u - 6 * Math.pow(Math.abs(Math.min(0, u)), 3.2) - 2.4 * Math.pow(Math.max(0, u), 2), low = 77 - 13 * Math.pow(Math.abs(u < 0 ? u : u * 0.94), 4.6), d = y - rail;
-        if (Math.abs(u) > 1 || d < 0 || y > low) return null;
-        if (d < 1.1) return u < 0.4 ? 'E' : 'e'; if (d < 2.2) return 'b';
-        if (d < 5.4) return d < 3.2 ? tone(['Ss' + dye[0], 'On' + dye[0], 'HF' + dye[0], 'Xx' + dye[0]][Math.min(3, Math.floor(o.v * 4))], 1 + u * 1.6) : d < 4.4 ? dye[0] : dye[1];
-        if (d < 6.4) return 'a';
-        return Math.floor(d) % 4 === 2 ? 'b' : hash(Math.floor((x + Math.floor(d / 4) * 5) / 9), Math.floor(d / 4), 6) < 0.3 ? tone('edcb', 1.3 + u * 0.8) : tone('edcb', 1.75 + u * 0.9 + (((x + y) & 1) ? 0.18 : 0));
-      });
-      [16, 26, 36, 46].forEach(function (x) { p.rect(x, 64, 3, 3, 'a').set(x + 1, 65, o.night ? 'x' : 'K'); });
-    });
-    surf(px, 9, 68, 77, o);
-  } });
+  /* ---- the harbor: a wall of cut stone with boards on it, the hut of whoever counts what comes in, a crane, and the sea that slaps against all of it ---- */
+  const PORT = { roof: ['blue', 'tile', 'teal', 'slate'], door: ['srq', 'HFD', 'xvt', 'onm'], load: [['..dEd..', '.eEeEe.', 'eEbEbEd', 'edededc', 'dcdcdcb', '.dcdcb.'], ['EEEEEEE', 'EdddddE', 'EdEEEdE', 'EdddddE', 'EEEEEEc', 'ccccccb'], ['..ddd..', '.dcccb.', '33333I.', 'dccccba', 'dccccba', '4444I..'], ['..qE...', '.eUUEe.', 'eUUEEee', 'eUEEeed', 'eEEeeed', '.eeedd.']] };
+  build('harbor', { sw: 68, sh: 84, lights: [[19, 58, 1.8], [49, 62, 1.7]], draw(px, o) {
+    const n = kind(o), winter = o.season === 3, R = RAMP[PORT.roof[n]], cap = winter ? 'w' : '1';
+    /* the wall that stands in the sea, green where the water comes up to */
+    lay(px, p => { p.stones(1, 68, 66, 82, 5, 4); p.shade(56, 68, 11, 15).shade(1, 68, 66, 2); for (let x = 1; x < 67; x++) { const h = 3 + Math.round(noise(x / 4, 1, 5) * 3); for (let y = 0; y < h; y++) p.set(x, 82 - y, y === h - 1 ? 'h' : hash(x, y, 3) < 0.4 ? 'f' : 'g'); } [[9, 0], [40, 1]].forEach(([x]) => { for (let y = 71; y < 83; y += 3) p.rect(x, y, 7, 1, '4').set(x, y - 1, 'I').set(x + 6, y - 1, 'I'); }); });
+    /* the boards on top of it */
+    lay(px, p => { p.rect(0, 50, 68, 17, 'd'); for (let y = 50; y < 67; y++) for (let x = 0; x < 68; x++) { const r = (y - 50) >> 2, e = (y - 50) % 4, own = hash(Math.floor((x + r * 9) / 17), r, 7); p.set(x, y, winter && noise(x / 6, y / 4, 8) > 0.5 ? (noise(x / 5, y / 3, 2) > 0.7 ? 'O' : 'w') : e === 3 ? 'b' : (x + r * 9) % 17 === 0 ? 'b' : own < 0.3 ? 'c' : e === 0 ? 'e' : own > 0.8 ? 'e' : 'd'); } p.rect(0, 66, 68, 3, 'c').rect(0, 66, 68, 1, winter ? 'w' : 'E').rect(0, 68, 68, 1, 'a'); });
+    /* the hut */
+    px.shade(30, 52, 5, 10); lay(px, p => { p.planks(4, 32, 27, 28, { size: 4, ramp: 'bdee', seed: 5 }); p.rect(4, 32, 2, 28, 'E').rect(29, 32, 2, 28, 'c').rect(4, 59, 27, 1, 'b').shade(4, 32, 27, 4); p.door(7, 35, 13, 25, { ramp: PORT.door[n], frame: 'w12', lit: o.night, step: false }); p.window(21, 40, 8, 9, { panes: 1, bars: 1, lit: o.night, frame: 'w12', sill: false }).rect(20, 49, 10, 1, cap); });
+    lay(px, p => { const inside = (x, y) => x >= 6 - (y - 14) * 0.32 && x <= 28 + (y - 14) * 0.32; p.tiles(0, 14, 35, 31, inside, R, 8); if (winter) p.snowed(0, 13, 35, 30, inside, 4); for (let x = 6; x <= 28; x++) p.set(x, 13, winter ? 'w' : R[x % 6 ? 5 : 3]).set(x, 14, winter ? '1' : R[x % 6 ? 3 : 1]); p.rect(0, 32, 35, 1, winter ? '1' : 'd').rect(0, 33, 35, 1, 'b'); });
+    lay(px, p => { p.rect(16, 2, 1, 11, 'c').rect(16, 1, 1, 1, 'x'); p.rect(26, 7, 4, 8, '4').rect(26, 7, 1, 8, '2').rect(25, 5, 6, 2, '3').rect(25, 5, 6, 1, cap); });
+    /* the crane: a post, an arm with a wheel, a weight behind it */
+    lay(px, p => { p.rect(52, 20, 5, 44, 'c').rect(52, 20, 1, 44, 'e').rect(53, 20, 1, 44, 'd').rect(55, 20, 2, 44, 'b').rect(48, 60, 13, 5, '3').rect(48, 60, 13, 1, cap).rect(57, 61, 4, 4, '5').rect(48, 64, 13, 1, '5').rect(52, 34, 5, 2, '4').rect(52, 50, 5, 2, '4'); });
+    lay(px, p => { tube(p, 37, 11, 64, 18, 4, 5, 'edcb'); tube(p, 53, 34, 43, 14, 3, 3, 'dcb'); p.rect(60, 17, 6, 8, '4').rect(60, 17, 6, 1, winter ? 'w' : '2').rect(64, 18, 2, 7, 'I').rect(60, 17, 1, 8, '3'); }); lay(px, p => p.disc(38, 13, 2.6, '3').disc(37.6, 12.6, 1.6, '1').set(38, 13, 'I')); px.line(40, 12, 54, 24, 'E').line(57, 30, 57, 44, 'E'); lay(px, p => p.wheel(58, 46, 4.4, 0.08, { spokes: 5 }));
+    if (!o.live) { px.rect(38, 15, 1, 20, 'E'); lay(px, p => p.stamp(35, 35, PORT.load[n])); }
+    /* barrels, crates, a coil of rope, a net full of floats */
+    lay(px, p => { p.stamp(38, 54, ['.dEEEd.', 'dcccccb', '333333I', 'edccccb', 'edccccb', '333333I', 'edccccb', '.dcccb.']); if (winter) p.rect(39, 54, 5, 1, 'w'); }); lay(px, p => { p.stamp(44, 52, ['EEEEEEEE', 'EddddddE', 'EdEccEdc', 'EdcEEcdc', 'EdcEEcdc', 'EdEccEdc', 'EEEEEEEc', 'cccccccb', 'bbbbbbbb'].map(r => r.slice(0, 8))); if (winter) p.rect(44, 52, 7, 1, 'w'); });
+    lay(px, p => { [0, 2, 4].forEach(i => p.rect(31 + (i >> 1), 63 - i, 8 - i, 2, i % 4 ? 'e' : 'E').rect(31 + (i >> 1), 64 - i, 8 - i, 1, 'c')); }); [2, 34, 64].forEach(x => lay(px, p => p.rect(x, 61, 4, 9, '4').rect(x, 61, 1, 9, '2').rect(x + 3, 61, 1, 9, 'I').rect(x - 1, 60, 6, 2, '3').rect(x - 1, 60, 6, 1, cap)));
+    px.line(6, 66, 14, 70, 'E').line(14, 70, 26, 70, 'E').line(26, 70, 33, 66, 'E'); lay(px, p => p.stamp(17, 70, ['.www.', 'rrrrr', 'wwww1', 'rrrrq', '.111.'])); px.lantern(47, 60, o.night);
+  }, parts: [
+    G._.brush.doorPart(7, 35, 13, 25, o => ({ ramp: PORT.door[kind(o)], frame: 'w12', step: false })),
+    /* the load at the hook sways a little; while somebody works here it goes down to the boats and comes up again */
+    { x: 30, y: 13, w: 18, h: 70, n: 12, ms: 190, when: q => !q.use, draw(px, f, o) { const g = Math.round(1.4 * Math.sin(f / 12 * TAU)); px.line(8, 2, 8 + g, 20, 'E'); lay(px, p => p.rect(7 + g, 19, 3, 3, '4').stamp(5 + g, 22, PORT.load[kind(o)])); } },
+    { x: 30, y: 13, w: 18, h: 70, n: 24, ms: 170, when: 'use', draw(px, f, o) { const y = [20, 20, 22, 26, 32, 40, 47, 52, 54, 54, 54, 54, 54, 54, 52, 47, 40, 32, 26, 22, 20, 20, 20, 20][f], g = Math.round(Math.sin(f * 0.8)); px.line(8, 2, 8 + g, y - 2, 'E'); lay(px, p => { p.rect(7 + g, y - 1, 3, 3, '4'); if (f < 10 || f > 20) p.stamp(5 + g, y + 2, PORT.load[kind(o)]); }); } },
+    { name: 'flag', x: 16, y: -2, w: 16, h: 12, n: 8, ms: 140, draw(px, f, o) { px.flag(1, 4, 11, 6, f, 8, ['pqrsS', 'lmnoO', 'uvxXw', 'fDFHO'][kind(o)]); } },
+    /* the sea against the wall: a swell comes in, slaps, runs off */
+    { x: -4, y: 74, w: 76, h: 17, n: 12, ms: 160, draw(px, f) { const s = f / 12 * TAU; for (let x = 0; x < 76; x++) { const h = 8 - Math.round(1.6 * Math.sin(x * 0.17 + s) + 1.3 * Math.sin(x * 0.09 - s) + 0.6), e = Math.sin(x * 0.17 + s) > 0.55; if (x > 3 && x < 72) { px.set(x, h, e ? 'w' : 'O').set(x, h + 1, e ? 'O' : 'o'); for (let y = h + 2; y < 11; y++) px.set(x, y, (x + y * 3 + f * 2) % 13 < 2 ? 'o' : 'n'); } if ((x + f * 2) % 19 < 6) px.set(x, 12 + ((x + f * 2) % 38 < 19 ? 0 : 2), 'O'); } [[13, 2], [33, 7], [58, 10]].forEach(([x, k]) => { const t = (f + k) % 12; if (t < 6) { const y = 5 - [0, 3, 5, 5, 3, 0][t]; px.set(x, y, 'w').set(x + 2, y + 2, 'O').set(x - 2, y + 2, 'w').set(x + 3, y + 4, 'w').set(x - 3, y + 5, 'O'); } }); } },
+    /* a gull on the bollard, another one that would like to have the place */
+    { x: 58, y: 46, w: 16, h: 14, n: 28, ms: 200, when: q => !q.night, draw(px, f) { const down = f > 9 && f < 13, cry = f > 18 && f < 23; lay(px, p => p.stamp(2, 6, down ? ['...........', '....ww.....', '.wwww22....', '.kw22222kk.', 'v...r.r....'] : cry ? ['v.ww.......', '.vkw.......', '..www22....', '...ww2222kk', '....r.r....'] : ['...ww......', 'vvkww......', '..www22....', '...ww2222kk', '....r.r....'])); } },
+    { x: 14, y: -14, w: 66, h: 40, n: 30, ms: 110, when: q => !q.night, draw(px, f) { const a = f / 30 * TAU; flying(px, 34 + 27 * Math.cos(a), 18 + 11 * Math.sin(a * 2), f, Math.sin(a) > 0, { 1: 'w', 2: '1', 3: 'v' }); } }
+  ] });
 
-  /* ---- the harbor: a quay of cut stone with a plank deck, a hut under a blue roof, a crane with a bundle on its rope ---- */
-  G.defBuild('harbor', { sw: 54, sh: 56, frames: 2, line: false, snow: false, lights: [[33, 26, 1.7]], draw: function (px, o) {
-    var f = o.frame & 1;
-    part(px, o, 2, function (p) {                             // quay wall and deck
-      area(p, 2, 32, 50, 22, function (x, y) {
-        if (y < 44) return y === 32 ? 'E' : (y - 32) % 4 === 0 ? 'c' : hash(Math.floor((x + (y >> 2) * 7) / 12), y >> 2, 4) < 0.35 ? 'd' : 'e';
-        var r = Math.floor((y - 44) / 4), c = (x + (r & 1) * 4) % 8; if ((y - 44) % 4 === 3 || c === 0) return '5';
-        return (y - 44) % 4 === 0 ? '2' : hash((x + (r & 1) * 4) >> 3, r, 8) < 0.35 ? '4' : '3';
-      });
-      p.rect(2, 44, 50, 1, 'a');
-      [4, 26, 48].forEach(function (x) { p.rect(x, 40, 3, 13, 'c').rect(x, 40, 1, 13, 'e').rect(x + 2, 40, 1, 13, 'a').rect(x, 39, 3, 1, 'E').rect(x, 46, 3, 1, 'd'); });
-    });
-    part(px, o, 2, function (p) {                             // the harbor master's hut
-      area(p, 5, 21, 19, 16, function (x, y) { return x % 4 === 1 ? 'c' : y > 34 ? 'd' : hash(x >> 2, 2, 9) < 0.4 ? 'e' : 'E'; });
-      p.rect(8, 26, 5, 11, 'b').rect(9, 27, 3, 10, 'c').set(11, 32, 'v'); p.rect(16, 25, 5, 5, 'b').rect(17, 26, 3, 3, o.night ? 'X' : 'o').set(17, 26, o.night ? 'w' : 'O');
-    });
-    part(px, o, 2, function (p) { area(p, 2, 9, 25, 14, function (x, y) { var v = (y - 9) / 13, half = 5 + v * 7.4; if (Math.abs(x - 14.5) > half) return null; return (y - 9) % 4 === 3 ? 'l' : (x + (Math.floor((y - 9) / 4) & 1) * 2) % 5 === 0 ? 'l' : x < 12 ? 'n' : 'm'; }); });
-    px.rect(13, 3, 1, 6, 'a'); px.stamp(14, 3 + f, f ? ['rrrr.', '.rrrq'] : ['.rrrr', 'rrrq.']);
-    part(px, o, 1, function (p) {                             // the crane
-      p.rect(40, 14, 3, 22, 'c').rect(40, 14, 1, 22, 'e').rect(42, 14, 1, 22, 'b').line(28, 12, 45, 15, 'd').line(28, 13, 45, 16, 'b').line(40, 24, 34, 14, 'c').rect(38, 35, 7, 2, 'b').rect(38, 35, 7, 1, 'd').rect(45, 15, 3, 4, '4').rect(45, 15, 3, 1, '2');
-    });
-    px.rect(30, 14, 1, 7 + f, 'a');
-    part(px, o, 1, function (p) { p.stamp(26, 21 + f, ['..dEd..', '.eEeEe.', 'eEbEbEd', 'edededc', '.dcdcd.']); });
-    part(px, o, 1, function (p) { p.stamp(29, 33, ['.edd.', 'eedcb', '33443', 'eedcb', 'eedcb', '33443', '.dcb.']).stamp(35, 36, ['.ee.', 'dbbd', 'eedc', '.dc.']).stamp(45, 33, ['eEEEe', 'EdedE', 'eEEEd', 'edede', 'ddddc']); });
-    if (o.night) px.rect(33, 25, 1, 1, 'X');
-  } });
-
-  /* ---- the lighthouse: white and red, a gallery with a railing, and a light that can be seen from far out at sea ---- */
-  G.defBuild('lighthouse', { sw: 42, sh: 90, frames: 4, line: false, snow: false, lights: [[21, 17, 4.2], [21, 74, 1.2]], draw: function (px, o) {
-    var f = o.frame & 3, cx = 20.5;
-    if (o.night) area(px, 0, 10, 42, 14, function (x, y) {     // the beam, wider with the distance
-      var d = Math.abs(x - cx), dir = f < 2 ? x < cx : x > cx; return d > 9 && dir && Math.abs(y - 16.5) < 1 + d * 0.22 && (x + y) % 2 === 0 ? 'x' : null;
-    });
-    part(px, o, 2, function (p) {
-      area(p, 4, 30, 34, 52, function (x, y) {
-        var u = (x - cx) / (8 + (y - 30) * 0.075), band; if (Math.abs(u) > 1) return null; band = Math.floor((y - 30) / 10.4) & 1;
-        if (y === 30 || (y - 30) % 5 === 4 && hash(x >> 2, y, 2) < 0.4) return band ? 'q' : '2';
-        return band ? tone('ssrrqqp', (u + 1) * 3 - 0.2) : tone('wwww1123', (u + 1) * 3.6 - 0.4);
-      });
-      [[19, 38], [21, 54]].forEach(function (w) { p.rect(w[0], w[1], 3, 6, '4').rect(w[0], w[1] + 1, 3, 4, o.night ? 'X' : 'm').set(w[0], w[1] + 1, o.night ? 'w' : 'o'); });
-      p.rect(17, 70, 8, 12, '3').rect(18, 69, 6, 1, '2').rect(18, 71, 6, 11, 'c').rect(18, 71, 1, 11, 'e').rect(21, 71, 1, 11, 'b').set(23, 77, 'v');
-    });
-    part(px, o, 2, function (p) { area(p, 4, 79, 34, 9, function (x, y) { var u = Math.abs(x - cx) / (14.4 + (y - 79) * 0.35); return u > 1 ? null : (y - 79) % 4 === 3 || (x + ((y - 79) >> 2) * 4) % 8 === 0 ? '5' : (y - 79) % 4 === 0 ? '1' : x < 16 ? '2' : x < 28 ? '3' : '4'; }); p.rect(17, 82, 8, 6, '2').rect(17, 84, 8, 1, '4').rect(17, 87, 8, 1, '4'); });
-    part(px, o, 1, function (p) { p.rect(10, 28, 22, 3, '3').rect(10, 28, 22, 1, '1').rect(10, 24, 22, 1, '4'); for (var x = 10; x < 33; x += 3) p.rect(Math.min(31, x), 24, 1, 5, '4'); });
-    part(px, o, 0, function (p) {
-      area(p, 14, 12, 14, 13, function (x, y) { if (x === 14 || x === 27 || x === 20) return '4'; var d = Math.abs(x - cx) + Math.abs(y - 18); return o.night || o.season === 3 ? (d < 3 ? 'w' : d < 6 ? 'X' : 'x') : d < 3 ? 'X' : d < 5 ? 'x' : x < 20 ? 'O' : 'o'; });
-    });
-    part(px, o, 1, function (p) { area(p, 11, 4, 20, 9, function (x, y) { var u = (x - cx) / 9.6, v = (y - 12.4) / 8.6; return u * u + v * v > 1 ? null : tone('srrqqp', (u + 1) * 2.6); }); p.rect(20, 1, 2, 4, 'v').set(20, 1, 'X'); });
-  } });
+  /* ---- the lighthouse: white and painted, on a rock in the surf. At night its lamp turns: two beams run over the sea, and now and then one looks straight at you ---- */
+  const LIGHT = [['kpqrsS', 'srq'], ['kklmno', 'onm'], ['kI5432', 'HFD'], ['kfDFHO', 'xvt']];
+  build('lighthouse', { sw: 56, sh: 118, lights: [[28, 22, 4.4], [28, 96, 1.4]], draw(px, o) {
+    const n = kind(o), T = LIGHT[n][0], winter = o.season === 3, cx = 27.5, cap = winter ? 'w' : '1';
+    /* the rock */
+    lay(px, p => { each(p, 2, 94, 53, 116, (x, y) => { const top = 97 + Math.pow(Math.abs(x - cx) / 25, 2.2) * 13 + noise(x / 4, 1, 4) * 4 - 1; if (y < top) return null; const a = noise(x / 5 + y / 9, y / 3.4, 6), l = 2.2 + (x - cx) / 22 + (y - 100) / 14 + (a > 0.6 ? 1 : a < 0.3 ? -1 : 0) - (y - top < 1.4 ? 1.2 : 0); return winter && y - top < 2 ? 'w' : y > 111 && a > 0.4 ? 'f' : '12345I'[clamp(Math.round(l), 0, 5)]; }); });
+    /* the tower: bands of color, seen from below they rise */
+    lay(px, p => { const skinW = smooth('w1234', 3), skinT = s => T[s < -0.84 ? 4 : s < -0.2 ? 5 : s < 0.2 ? 4 : s < 0.62 ? 3 : 2]; round(p, cx, 36, 102, 9.4, 13.6, 3.4, (s, v, u) => { const b = Math.floor((v - 36) / 13); return b % 2 ? ((v - 36) % 13 === 12 ? T[s > 0.4 ? 1 : 2] : skinT(s)) : (v - 36) % 13 === 12 ? '3' : v % 4 === 3 && hash(Math.floor((u + 40) / 5), v, 3) < 0.35 ? (s > 0.3 ? '3' : '2') : skinW(s, v, u); }); if (winter) for (let y = 40; y < 100; y++) if (hash(y >> 1, 2, 3) < 0.4) p.set(Math.round(cx - 9.4 - (y - 36) * 0.064), y, 'w'); });
+    [[21, 45], [27, 62]].forEach(([x, y]) => lay(px, p => p.rect(x, y, 6, 9, '1').rect(x + 1, y - 1, 4, 1, '1').rect(x + 5, y, 1, 9, '3').rect(x + 1, y + 1, 4, 7, o.night ? 'x' : 'm').rect(x + 1, y + 1, 4, 1, o.night ? 'v' : 'l').set(x + 1, y + 2, o.night ? 'w' : 'O').set(x + 2, y + 2, o.night ? 'X' : 'o').rect(x - 1, y + 9, 8, 1, cap)));
+    lay(px, p => { p.poly([[18, 84], [21, 80], [34, 80], [37, 84], [37, 107], [18, 107]], '2').rect(18, 84, 1, 23, '1').rect(37, 84, 1, 23, '4').door(21, 82, 13, 25, { ramp: LIGHT[n][1], frame: 'cba', lit: o.night, arch: true, step: false }); p.rect(16, 107, 23, 2, '2').rect(16, 107, 23, 1, cap).rect(16, 109, 23, 1, '4').rect(13, 110, 29, 2, '3').rect(13, 110, 29, 1, winter ? 'w' : '2').rect(13, 112, 29, 1, '5'); });
+    /* the gallery, the room of the lamp, a cap of metal */
+    lay(px, p => { round(p, cx, 33, 37, 14.4, 13.4, 3.4, (s, v) => v === 33 ? cap : v === 34 ? (s < 0.4 ? '2' : '3') : v < 37 ? (s < 0.3 ? '3' : '4') : '5'); }); for (let x = 16; x < 40; x++) for (let y = 38; y < 43; y++) px.shadeAt(x, y);
+    lay(px, p => { each(p, 18, 14, 37, 33, (x, y) => { const s = (x - cx) / 9.4; if (Math.abs(s) > 1 || y > 30 + 2.6 * Math.sqrt(1 - s * s)) return null; if (Math.abs(s) > 0.92 || [21, 27, 28, 34].includes(x) && x !== 28) return '4'; const d = Math.hypot((x - cx) / 1.1, y - 22.5); return o.night ? (d < 3.4 ? 'w' : d < 6 ? 'X' : d < 8.4 ? 'x' : 'v') : d < 2 ? 'X' : d < 3.6 ? 'x' : d < 4.6 ? 'v' : x < cx ? ((x + y) % 7 < 2 ? 'w' : 'O') : (x + y) % 7 < 2 ? 'O' : 'o'; }); });
+    lay(px, p => { for (let x = 13; x <= 42; x++) { const s = (x - cx) / 14.8, y = 26 + Math.round(3.2 * Math.sqrt(Math.max(0, 1 - s * s))); p.set(x, y, winter ? 'w' : x < 32 ? '2' : '3').set(x, y + 1, 'I'); if (x % 4 === 1) p.rect(x, y + 1, 1, 6, x < 32 ? '3' : '4'); } });
+    lay(px, p => { each(p, 15, 3, 40, 17, (x, y) => { const v = (15 - y) / 11, w = 11.4 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, v), 1.7))), s = (x - cx) / Math.max(1, w); if (v > 1 || Math.abs(x - cx) > w || y > 14 + 2 * Math.sqrt(1 - s * s)) return null; return winter && v > 0.3 + noise(x / 4, 1, 3) * 0.2 ? (s > 0.4 ? '2' : 'w') : y > 13 + 2 * Math.sqrt(1 - s * s) ? T[1] : T[s < -0.75 ? 4 : s < -0.2 ? 5 : s < 0.2 ? 4 : s < 0.6 ? 3 : 2]; }); p.rect(27, 1, 2, 4, 'v').set(27, 1, 'X').set(28, 1, 'x').rect(26, 4, 4, 1, 'v'); });
+    if (!winter) px.tuft(45, 107, 0, 0.8).tuft(9, 109, 0, 0.7);
+  }, parts: [
+    G._.brush.doorPart(21, 82, 13, 25, o => ({ ramp: LIGHT[kind(o)][1], arch: true, step: false })),
+    /* the beams: as long as they are when seen from the side, a star when one of them points at us */
+    { x: -72, y: 0, w: 200, h: 46, n: 16, ms: 170, when: 'night', draw(px, f) {
+      const a = f / 16 * Math.PI, c = Math.cos(a), L = Math.abs(c) * 86; for (let r = 11; r < L; r++) { const h = 1.4 + r * 0.115, far = r / 86; for (let y = -Math.ceil(h); y <= h; y++) { const on = Math.abs(y) > h - 1 ? far < 0.7 || r % 5 < 3 : (y & 1) === 0 && (r - f * 6 + 192 + y * 7) % 32 > (far > 0.6 ? 9 : 2), c1 = r < 24 ? 'w' : far < 0.5 ? 'X' : 'x'; if (on) px.set(99.5 - r, 22 + y, c1).set(100 + r, 22 + y, c1); } }
+      const s = 1 - Math.abs(c); if (s > 0.55) { const q = s > 0.9 ? 15 : s > 0.75 ? 10 : 6; for (let i = -q; i <= q; i++) { px.set(100 + i, 22, Math.abs(i) < q * 0.5 ? 'w' : 'x').set(100 + i * 0.6, 22 + i * 0.6, 'X').set(100 + i * 0.6, 22 - i * 0.6, 'X'); if (Math.abs(i) < q * 0.8) px.set(100, 22 + i, Math.abs(i) < q * 0.4 ? 'w' : 'x'); } px.disc(99.5, 22, s > 0.9 ? 6 : 4, 'w'); }
+    } },
+    /* the sea climbs the rock and runs off it again */
+    { x: -8, y: 98, w: 72, h: 26, n: 14, ms: 160, draw(px, f) {
+      const s = f / 14 * TAU, up = 0.5 + 0.5 * Math.sin(s); for (let x = 1; x < 71; x++) { const d = Math.abs(x - 35.5) / 35, y = 15 + Math.round(3.4 * Math.sqrt(1 - d * d) - up * 2 * (0.6 + 0.4 * Math.sin(x * 0.5)) - Math.sin(x * 0.23 + s) * 1.1); if (d > 0.86 && (x + f) % 3) continue; px.set(x, y, 'w').set(x, y + 1, (x + f) % 5 < 2 ? 'w' : 'O').set(x, y + 2, 'O'); if (y + 3 < 22) for (let j = y + 3; j < 22 - Math.round(d * d * 5); j++) px.set(x, j, (x * 2 + j * 3 + f * 2) % 17 < 3 ? 'O' : (x + j) % 4 ? 'n' : 'o'); }
+      [[8, 0], [63, 5], [16, 9]].forEach(([x, k]) => { const t = (f + k) % 14; if (t < 7) { const h = [2, 6, 9, 10, 9, 6, 2][t], w = 1 + t * 0.7; for (let i = -2; i <= 2; i++) px.set(x + i * w, 15 - h + Math.abs(i) * 2 + t * 0.4, i % 2 ? 'O' : 'w'); px.set(x, 16 - h * 0.5, 'w').set(x + 1, 17 - h * 0.4, 'O'); } }); } },
+    /* the keeper on the gallery: looks out, polishes the glass */
+    { x: 12, y: 13, w: 32, h: 16, n: 24, ms: 260, when: q => (q.use || q.inside) && !q.night, draw(px, f, o) { const left = f < 12; put(px, guest(96 + kind(o), { move: f % 12 < 7 ? 'stand_scratch' : 'stand', dir: left ? 2 : 3, frame: f % 7, sex: 'm', beard: 1 }), left ? 7 : 24, 32, 0, 0, 31, 14); } },
+    { x: -14, y: 4, w: 84, h: 44, n: 34, ms: 115, when: q => !q.night, draw(px, f) { for (let i = 0; i < 2; i++) { const a = (f / 34 + i * 0.5) * TAU, x = 42 + 34 * Math.cos(a), y = 24 + 12 * Math.sin(a) + i * 5, front = Math.sin(a) > 0; if (!front && Math.abs(x - 42) < 14) continue; flying(px, x, y, f + i * 2, front, { 1: 'w', 2: '1', 3: 'v' }); } } }
+  ] });
 })();
