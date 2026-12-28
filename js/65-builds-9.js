@@ -382,3 +382,308 @@
   small('fountain', function (p) { p.oval(7.5, 11, 6.4, 2.6, '1').oval(7.5, 13, 5.6, 1.6, '3').oval(7.5, 11, 4.8, 1.5, 'n').rect(7, 5, 2, 6, '2').rect(5, 5, 6, 1, 'w'); [[4, 6], [3, 8], [11, 6], [12, 8], [5, 2], [10, 2], [7, 1], [8, 2]].forEach(function (q) { p.set(q[0], q[1], 'O').set(q[0], q[1] + 1, 'o'); }); });
   small('milestone', function (p) { area(p, 4, 3, 8, 11, function (x, y) { return y < 5 && (x < 5 || x > 10) ? null : tone('w123', (x - 4) / 2.3); }); p.rect(6, 6, 4, 1, '5').rect(6, 8, 4, 1, '5').rect(6, 10, 2, 1, '5').rect(2, 14, 12, 1, 'h'); });
 })();
+/* Garden of Two — buildings, part 9: the pieces of great works (js/49-works.js): a wall around a town with posts, towers and gates, a paved square, young trees, flower beds, lights,
+   a tower, a monument, a statue of somebody, a great hall, steps to the water, a fountain, milestones; and all of them small, for lists and cards.
+   Pieces come in different lengths and have to join without a seam: what is on them depends on their place in the world (X, Y), not on the picture, and most of them set the size of their picture themselves.
+   Everything is also drawn unfinished: o.raw is 1 and o.done says how much of it stands. */
+(function () {
+  'use strict';
+  const B = G._.brush, hash = G.hash, noise = B.noise, clamp = B.clamp, lay = G._.lay, TAU = B.TAU, kind = o => Math.min(3, Math.floor((o.v || 0) * 4));
+  const size = (px, w, h) => { px.w = w; px.h = h; px.d = new Array(w * h).fill('.'); px.dim = null; return px; };
+  const STONE = 'w12345Ik', st = n => STONE[n < 0 ? 0 : n > 7 ? 7 : Math.round(n)];
+
+  /* ================================================================ what several of them are made of */
+  /* Grass where something meets the ground: a tuft here and there, in the colors of the season, now and then with a flower. It belongs to the place, so it goes on from piece to piece. thick: 0 to 1. */
+  const TUFTS = [['..i...j.', 'i.hi.ih.', '.ihgihg.', '..ghgg..'], ['.j..i..', '..ihi.i', 'i.hgih.', '..ggg..'], ['..j.', 'i.i.', '.hhi', '.gg.'], ['.i.', 'ihi', '.g.'], ['...j...', '.i.h.i.', 'jhi.hih', '.ihghh.', '..ggg..']], TURN = [null, null, { j: 'E', i: 'e', h: 'd', g: 'c' }, { j: 'w', i: 'w', h: '1', g: '2' }];
+  const tuft = (px, o, x, y, n) => { const m = TURN[o.season], t = TUFTS[n % 5]; t.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') px.set(x - (l.length >> 1) + i, y - t.length + 1 + j, m ? m[l[i]] : l[i]); }); return px; };
+  const BUDS = ['w', 'x', 'C', 'A', 'r'];
+  function sod(px, o, X, W, y, thick, seed) {
+    seed = seed || 1; for (let c = Math.floor(X / 8) - 1; c <= Math.ceil((X + W) / 8); c++) { const r = hash(c, seed, 41); if (r > (thick || 0.4)) continue; const x = c * 8 - X + Math.floor(hash(c, seed, 42) * 8), n = Math.floor(hash(c, seed, 43) * 5); tuft(px, o, x, y - (r < 0.1 ? 1 : 0), n); if (o.season < 2 && r < 0.09) px.set(x, y - 5, BUDS[Math.floor(hash(c, seed, 44) * 5)]).set(x, y - 4, 'h'); }
+    return px;
+  }
+  /* Laid stone that runs on from one piece into the next. Two blocks to a tile in every course, now and then a long one. Gives for every pixel of a course [which block, how far from its left end, how far from its right end]. */
+  function coursed(X, W, r, seed) {
+    const at = [], out = []; for (let c = Math.floor(X / 16) - 2; c * 16 <= X + W + 16; c++) { const a = c * 16 + (r & 1 ? 5 : 1) + Math.floor(hash(c, r, seed) * 3); at.push(a); if (hash(c, r, seed + 2) > 0.16) at.push(a + 7 + Math.floor(hash(c, r, seed + 1) * 2.4)); }
+    for (let x = X, k = 0; x < X + W; x++) { while (at[k + 1] <= x) k++; out.push([at[k], x - at[k], at[k + 1] - 1 - x]); } return out;
+  }
+  /* x0, y0, w, h: where; X: the place of x0 in the world. o: ch how high a course is (5), row the number of the first one, seed, lev 2 in the light, 3 in half light, 4 in the shade, or a function (x, y), old: how many are mossy or cracked. */
+  function masonry(px, x0, y0, w, h, X, o) {
+    o = o || {}; const ch = o.ch || 5, seed = o.seed || 6, lev = o.lev === undefined ? 2 : o.lev; let l;
+    for (let j = 0; j < h; j++) {
+      const v = j % ch, r = (o.row || 0) + Math.floor(j / ch); if (v === 0) l = coursed(X, w, r, seed);
+      for (let i = 0; i < w; i++) {
+        const [id, u, e] = l[i], L = typeof lev === 'function' ? lev(x0 + i, y0 + j) : lev, d = hash(id, r, seed + 3), dark = d < 0.24 ? 1 : 0;
+        px.set(x0 + i, y0 + j, st(L + (v === ch - 1 ? (e === 0 ? 3 : 2) : e === 0 ? 2 : v === 0 || u === 0 ? dark - 1 : e === 1 || (v === ch - 2 && hash(id + i, r, 9) < 0.3) ? 1 : dark)));
+      }
+    }
+    return px;
+  }
+  /* What time does to a wall: lichen, moss that comes up from the ground, a crack, ivy. One tile in ten or so has something of its own. */
+  const CRACK = ['5....', '.5...', '.55..', '..5..', '..5.5', '...55'], IVY = { 0: 'jihg', 1: 'jihg', 2: 'vurq', 3: null };
+  function age(px, o, X, W, y0, y1, seed) {
+    for (let c = Math.floor(X / 16) - 1; c * 16 <= X + W; c++) {
+      const r = hash(c, seed, 51), x = c * 16 - X + 3 + Math.floor(hash(c, seed, 52) * 9), y = y0 + 1 + Math.floor(hash(c, seed, 53) * (y1 - y0 - 10));
+      if (r < 0.07) CRACK.forEach((l, j) => { for (let i = 0; i < 5; i++) if (l[i] === '5' && /[1234]/.test(px.get(x + i, y + j))) px.set(x + i, y + j, '5'); });
+      else if (r < 0.15) [[0, 0, 'v'], [1, 0, 'e'], [0, 1, 'u'], [3, 2, 'v'], [-2, 3, 'e']].forEach(q => { if (/[123]/.test(px.get(x + q[0], y + q[1]))) px.set(x + q[0], y + q[1], q[2]); });
+      else if (r > 0.9) ivy(px, o, x, y1, y1 - y0 - 1 - Math.floor(hash(c, seed, 54) * 7), c * 7 + seed);
+    }
+    if (o.season !== 3) for (let i = 0; i < W; i++) { const n = noise((X + i) / 5, 3, seed) * 5 - 1.5; for (let j = 0; j < n; j++) if (/[2345]/.test(px.get(i, y1 - j)) && hash(X + i, j, seed) < 0.75) px.set(i, y1 - j, j < 1 ? 'g' : hash(X + i, j, 3) < 0.5 ? 'h' : 'g'); }
+    return px;
+  }
+  /* Ivy from its root at (x, y), h high, with its own shade on the wall behind it. In winter only the stems are left. */
+  function ivy(px, o, x, y, h, seed) {
+    const t = IVY[o.season], l = []; for (let j = 0; j < h; j++) { const a = x + Math.round(Math.sin(j * 0.45 + seed) * 1.6), w = t ? 1.6 + 2.2 * noise(j / 3, 1, seed) * (1 - j / h * 0.5) : 0; l.push([a, y - j]); for (let i = -Math.round(w); i <= w && t; i++) l.push([a + i, y - j, hash(i, j, seed)]); }
+    l.forEach(q => { if (q[2] === undefined) { if (px.get(q[0], q[1]) !== '.') px.set(q[0], q[1], 'b'); } }); if (!t) return px;
+    l.forEach(q => { if (q[2] !== undefined && q[2] < 0.86 && px.get(q[0] + 1, q[1] + 1) !== '.') px.shadeAt(q[0] + 1, q[1] + 1); });
+    l.forEach(q => { if (q[2] !== undefined && q[2] < 0.86 && px.get(q[0], q[1]) !== '.') px.set(q[0], q[1], t[q[2] < 0.12 ? 0 : q[2] < 0.36 ? 1 : q[2] < 0.66 ? 2 : 3]); }); return px;
+  }
+
+  /* A lamp or a torch on whatever is near it at night: warm right beside it, a little lighter farther away. */
+  function shine(px, cx, cy, r) { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r * 1.2); x <= cx + r * 1.2; x++) { const d = Math.hypot((x - cx) / 1.2, y - cy) / r + ((x + y) & 1) * 0.06, c = px.get(x, y); if (c === '.' || d > 1) continue; px.set(x, y, d < 0.42 ? B.WARM[c] || c : B.LIT[c] || c); } return px; }
+
+  /* ---- unfinished: what stands so far, the earth dug up where the rest will come, poles and planks to stand on, and what is going to be used next ---- */
+  const LOGS = ['...EEEEEEEEEEEE.', '..EddddcddddddEe', '..ecccccbcccccec', '.EEEEEEEEEEEEbbb', 'EddcdddddddddEe.', 'eccccccbcccccec.', '.bbbbbbbbbbbbbb.'], CUBES = ['....1111111.....', '....1222223.....', '....1222234.....', '....4444445.....', '1111111.1111111.', '12222231122222 3'.replace(' ', '3'), '1222234.1222234.', '1222234.1222234.', '4444445.4444445.'];
+  function trench(px, o, x0, w, base) { const cold = o.season === 3; for (let x = x0; x < x0 + w; x++) for (let j = -4; j <= 1; j++) { const r = noise((x + (o.b ? o.b.x * 16 : 0)) / 5, j / 2, 13), e = Math.min(x - x0, x0 + w - 1 - x); if (j === -4 && r < 0.6 || j === 1 && r < 0.4 || e < 2 && w < px.w && r < 0.5) continue; px.set(x, base + j, r > 0.72 ? (cold ? 'w' : 'P') : j < -2 ? 'R' : j < 0 ? 'T' : '@'); } return px; }
+  function pegs(px, x0, x1, base) { px.rect(x0, base - 6, 2, 7, 'd').rect(x0 + 1, base - 5, 1, 6, 'b').rect(x1, base - 6, 2, 7, 'd').rect(x1 + 1, base - 5, 1, 6, 'b'); for (let x = x0 + 2; x < x1; x++) px.set(x, base - 5 + Math.round(Math.sin((x - x0) / (x1 - x0) * Math.PI) * 1.4), x % 3 ? 'E' : 'e'); return px; }
+  function pile(px, o, x, base) { return lay(px, q => q.stamp(x, base - (o.wood ? 6 : 8), o.wood ? LOGS : CUBES)); }
+  /* Two poles and planks between them, high: how far up somebody has to stand, with a ladder leaning against it. */
+  function scaffold(px, o, x0, x1, base, high) {
+    const y = Math.max(8, base - high), top = Math.max(2, y - 9); lay(px, q => { for (let x = x0 + 1; x < x1; x += Math.max(12, Math.floor((x1 - x0 - 3) / Math.max(1, Math.round((x1 - x0) / 18))))) q.rect(x, top, 1, base - top, 'e').rect(x + 1, top + 1, 1, base - top - 1, 'b'); });
+    lay(px, q => { q.rect(x0 - 1 < 0 ? 0 : x0 - 1, y, x1 - x0 + 3, 1, 'E').rect(x0 - 1 < 0 ? 0 : x0 - 1, y + 1, x1 - x0 + 3, 2, 'c'); for (let x = x0 + 5; x < x1; x += 9) q.set(x, y + 1, 'b').set(x, y + 2, 'b'); if (base - y > 14) q.rect(x0, y + 12, x1 - x0, 1, 'd').rect(x0, y + 13, x1 - x0, 1, 'b'); });
+    if (base - y > 9) lay(px, q => { const a = x1 - 9, n = base - y; for (let j = -3; j < n; j++) { const l = Math.round((n - j) * 0.16); q.set(a - l + 5, y + j, 'e').set(a - l, y + j, 'd'); if ((j + 30) % 4 === 0) q.rect(a - l + 1, y + j, 4, 1, 'E'); } }); return px;
+  }
+  /* From a finished picture to a half finished one: what lies above the last course is taken away again. step: how high a course is. free: no poles in front of it. */
+  function rise(px, o, how) {
+    how = how || {}; const W = px.w, H = px.h, done = clamp(o.done || 0, 0, 1), base = H - 2, step = how.step || 5, was = px.d.slice(), X = o.b ? o.b.x * 16 : 0; let first = was.findIndex(c => c !== '.'), low = W, right = 0, x, y;
+    if (first < 0) return px; first = Math.max(Math.floor(first / W), how.top || 0); for (let i = 0; i < was.length; i++) if (was[i] !== '.') { low = Math.min(low, i % W); right = Math.max(right, i % W); }
+    if (how.side) { const L = o.h * 16, down = Math.round((1 - done) * 26), hash1 = (o.b ? o.b.y : 0) * 16; px.clear(); for (y = 0; y < L; y++) for (x = 2; x < W - 2; x++) { const r = noise(x / 5, (hash1 + y) / 4, 13); if (r > 0.25 || (x > 3 && x < W - 4)) px.set(x, H - L - 2 + y, r > 0.7 ? 'P' : r > 0.4 ? 'R' : 'T'); } if (done > 0.12) for (y = down; y < H; y++) for (x = 0; x < W; x++) if (was[(y - down) * W + x] !== '.' && y <= base) px.set(x, y, was[(y - down) * W + x]); if (done < 0.85) pile(px, o, 2, base + 1); return px; }
+    const full = base - first, courses = Math.ceil(full / step) + 1; px.clear(); if (done < 0.6 && !how.dry) trench(px, o, low, right - low + 1, base);
+    const cut = []; for (x = 0; x < W; x++) { const lag = done > 0.97 ? 0 : hash(Math.floor((X + x + 3) / 9), 1, 71) * 1.7 * Math.min(1, done * 6); cut.push(base - Math.round(clamp(done * courses - lag, 0, courses)) * step + 1); }
+    for (x = 0; x < W; x++) for (y = Math.max(0, cut[x]); y < H; y++) if (was[y * W + x] !== '.') px.d[y * W + x] = was[y * W + x];
+    for (x = 0; x < W; x++) { y = cut[x]; if (y > first + 2 && y < H && px.get(x, y) !== '.') { px.set(x, y, B.LIT[px.get(x, y)] || px.get(x, y)); if (y > 0) px.set(x, y - 1, 'I'); } }
+    const high = Math.round(done * full); if (!how.free && W > 13) { if (done > 0.14 && done < 0.96) scaffold(px, o, Math.max(0, low), Math.min(W - 2, right), base, Math.min(high + 2, full - 4)); if (done < 0.8 && W >= 28) pile(px, o, done < 0.4 ? W - 18 : 1, base + 1); } if (done < 0.2) pegs(px, low, right - 1, base); return px;
+  }
+
+  /* ================================================================ a wall of stone: courses of blocks on a rough foot, a walk along the top, and teeth to stand behind */
+  /* One tooth, ten wide, nine high: its top in the light, then its face. */
+  function tooth(px, x, y, id, cold) {
+    const j0 = 3 + Math.floor(hash(id, 2, 61) * 4), low = hash(id, 3, 61) < 0.08 ? 3 : 0;                    // a few have lost their upper stones
+    for (let j = low; j < 9; j++) for (let i = 0; i < 10; i++) {
+      if (low && j === low && (i < 2 || i === 6)) continue; let c; const v = j - low;
+      if (v < 2) c = v === 0 ? (i > 7 ? '1' : 'w') : i === 9 ? '3' : hash(id * 10 + i, 1, 62) < 0.3 ? 'w' : '1';
+      else c = i === 9 ? '4' : j === 5 ? (i === 8 ? '5' : '4') : i === (j < 5 ? j0 : j0 + (j0 < 5 ? 3 : -3)) ? '4' : j === 2 || j === 6 || i === 0 ? '1' : i === 8 || j === 8 ? '3' : '2';
+      px.set(x + i, y + j, c);
+    }
+    if (cold) { for (let i = 0; i < 10; i++) { px.set(x + i, y + low - 1, i > 0 && i < 9 ? 'w' : '.').set(x + i, y + low, 'w').set(x + i, y + low + 1, i > 7 ? '2' : hash(id * 10 + i, 4, 62) < 0.45 ? 'O' : 'w'); } if (!low) px.set(x + 3, y + 2, 'w').set(x + 4, y + 2, 'O'); } return px;
+  }
+  /* Is there a post on the left of a piece (or above it)? It stands out over its tile, so whatever begins beside it leaves room for it and lies in its shadow. */
+  const POST = /^post_/;
+  function after(o, up) { const b = o.b, l = b && G.S && G.S.builds; if (!l) return false; for (let i = 0; i < l.length; i++) { const q = l[i]; if ((up ? q.x === b.x && q.y === b.y - 1 : q.y === b.y && q.x === b.x - 1) && POST.test(q.k === 'site' ? '' : q.k)) return true; } return false; }
+  function stoneWall(px, o) {
+    const w = o.w || 4, W = w * 16, X = (o.b ? o.b.x : 0) * 16, cold = o.season === 3, post = after(o); size(px, W, 40); let i, x;
+    for (x = 0; x < W; x++) { const s = B.mod(X + x, 16) < 1 ? 1 : 0; px.set(x, 7, cold ? 'w' : '2').set(x, 8, cold ? 'O' : '4').set(x, 9, s ? 'I' : '5').set(x, 10, cold ? '2' : s ? 'I' : '5').set(x, 11, cold ? '1' : '4').set(x, 12, cold ? 'w' : '1'); }        // the walk behind the teeth
+    for (i = 0; i < w; i++) tooth(px, i * 16 + 3, 4, (X >> 4) + i, cold);
+    masonry(px, 0, 15, W, 15, X, { seed: 6 });
+    for (x = 0; x < W; x++) px.set(x, 13, 'w').set(x, 14, B.mod(X + x, 13) === 0 ? '4' : '2'); px.shade(0, 15, W, 2);
+    masonry(px, 0, 30, W, 8, X + 5, { ch: 8, row: 40, seed: 21 }); for (x = 0; x < W; x++) if (px.get(x, 30) !== '4') px.set(x, 30, cold ? 'w' : '1');          // the foot stands out by a little: rough boulders, one row of them
+    px.shade(0, 36, W, 2); age(px, o, X, W, 16, 37, 7); if (post) px.shade(0, 7, 9, 31);
+    if (cold) for (x = 0; x < W; x++) { px.set(x, 13, 'w'); if (noise((X + x) / 4, 2, 9) > 0.45) px.set(x, 14, 'O'); if (noise((X + x) / 5, 5, 9) > 0.3) px.set(x, 31, 'O'); }
+    px.contour(); for (x = 0; x < W; x++) if (px.get(x, 38) === '.' || px.get(x, 38) === 'I') px.set(x, 38, hash(X + x, 1, 5) < 0.75 ? 'I' : '.');
+    if (post) for (i = 0; i < 40; i++) for (x = 0; x < (i > 28 ? 5 : 3); x++) px.set(x, i, '.'); sod(px, o, X, W, 39, 0.55, 3);
+  }
+  /* The same running away from us: the walk from above between its two rows of teeth, and a face only at the near end, where the next piece or a tower hides it. */
+  function stoneSide(px, o) {
+    const h = o.h || 3, L = h * 16, Y = (o.b ? o.b.y : 0) * 16, cold = o.season === 3; size(px, 20, L + 29); let x, y;
+    for (y = 0; y < L + 7; y++) for (x = 5; x < 15; x++) { const v = Y + y, r = Math.floor((v + (x > 9 ? 4 : 0)) / 8), e = B.mod(v + (x > 9 ? 4 : 0), 8), d = hash(r, x > 9 ? 1 : 0, 31); px.set(x, y, cold && noise(x / 4, v / 6, 8) > 0.34 ? (noise(x / 4, v / 6, 8) > 0.45 ? 'w' : 'O') : e === 7 || x === 9 ? '4' : e === 0 && d > 0.3 ? '1' : d < 0.25 ? '3' : '2'); }
+    px.shade(5, 0, 3, L + 7);
+    [[1, 0], [15, 1]].forEach(([a, k]) => { for (y = 0; y < L + 7; y++) { const u = B.mod(Y + y + 13, 16), id = Math.floor((Y + y + 13) / 16); for (let i = 0; i < 4; i++) { const top = u < 9; let c = top ? (i === 3 ? (k ? '2' : '1') : u === 0 || i === 0 ? 'w' : k && i > 1 ? '1' : hash(id * 9 + u, i + k * 4, 6) < 0.25 ? '1' : 'w') : u === 9 ? '1' : u === 15 ? '4' : u === 12 ? '4' : i === 3 ? '4' : i === 0 ? '1' : k ? '3' : '2'; if (cold && top) c = i === 3 ? 'O' : 'w'; px.set(a + i, y, c); } } });
+    masonry(px, 1, L + 7, 18, 14, 3, { seed: 6 }); masonry(px, 1, L + 21, 18, 6, 5, { ch: 6, row: 40, seed: 21 }); px.rect(1, L + 5, 18, 1, 'w').rect(1, L + 6, 18, 1, '2').shade(1, L + 7, 18, 2); px.shade(16, L + 7, 3, 20);
+    if (after(o, 1)) px.shade(1, 0, 18, 3); px.contour(); sod(px, o, 3, 16, L + 28, 0.7, 5);
+  }
+
+  /* ================================================================ round things: a tower, a pedestal, a basin */
+  /* Around a round wall: how light the stone is whose middle lies at s, -1 on the left to 1 on the right. */
+  const turnLight = s => s < -0.84 ? 2.8 : s < -0.2 ? 2 : s < 0.34 ? 2.9 : s < 0.74 ? 3.9 : 4.6;
+  /* Laid stone around a body: from the rim at y0 to the foot at y1, half as wide as rx; both hang ry lower in the middle. o: ch, seed, tones, row; paint(s, t, x, y) may answer with a color of its own. */
+  function drum(px, cx, y0, y1, rx, ry, o) {
+    o = o || {}; const ch = o.ch || 5, seed = o.seed || 8, bw = o.bw || 8, tones = o.tones || STONE, add = o.lev || 0;
+    for (let x = Math.ceil(cx - rx); x <= cx + rx; x++) {
+      const s = (x - cx) / (rx + 0.2), sag = ry * Math.sqrt(1 - s * s), arc = (Math.asin(s) / Math.PI + 0.5) * Math.PI * rx, slope = Math.sqrt(1 - s * s);
+      for (let y = Math.round(y0 + sag); y <= Math.round(y1 + sag); y++) {
+        const t = y - Math.round(y0 + sag), c = o.paint && o.paint(s, t, x, y); if (c) { px.set(x, y, c); continue; } const r = Math.floor(t / ch) + (o.row || 0), v = t % ch, a = arc + (r & 1 ? bw / 2 : 0) + hash(r, 1, seed) * 3, id = Math.floor(a / bw), u = a - id * bw, mid = ((id + 0.5) * bw - (r & 1 ? bw / 2 : 0) - hash(r, 1, seed) * 3) / (Math.PI * rx) - 0.5;
+        const L = turnLight(Math.sin(clamp(mid, -0.5, 0.5) * Math.PI)) + add, d = hash(id, r, seed + 1), step = Math.max(0.3, slope); px.set(x, y, tones[clamp(Math.round(L + (v === ch - 1 || u > bw - 1 / step * 0.75 ? 1.6 : v === 0 || u < 1 / step * 0.6 ? -1 : d < 0.2 ? 0.7 : 0)), 0, 7)]);
+      }
+    }
+    return px;
+  }
+  /* A crown of teeth around the top of a tower: first the ones at the back, seen from inside, then the walk, then the ones in front. y: where its rim is in the middle of the round. inside(px): what stands between them. */
+  function crown(px, cx, y, rx, ry, cold, inside, n) {
+    n = n || 10; const up = 6, at = a => B.mod(a / TAU * n + 0.25, 1) < 0.62; let x, j;
+    for (x = Math.ceil(cx - rx); x <= cx + rx; x++) { const s = (x - cx) / (rx + 0.2), r = Math.sqrt(1 - s * s), yb = Math.round(y - ry * r), yf = Math.round(y + ry * r), a = -Math.acos(s); for (j = yb; j <= yf; j++) px.set(x, j, s > 0.2 && j > y ? '4' : '5'); if (at(a)) for (j = 0; j < up; j++) px.set(x, yb - up + j, j < 1 ? 'w' : j < 2 ? '1' : s < -0.5 ? '5' : s > 0.4 ? '2' : '4'); px.set(x, yb, cold ? 'w' : '3'); }
+    if (inside) inside(px);
+    for (x = Math.ceil(cx - rx); x <= cx + rx; x++) {
+      const s = (x - cx) / (rx + 0.2), r = Math.sqrt(1 - s * s), yf = Math.round(y + ry * r), a = Math.acos(s), L = turnLight(s), t = at(a), next = !at(a - 0.09) || x + 1 > cx + rx; for (j = t ? yf - up : yf; j <= yf + 4; j++) { const top = j - (t ? yf - up : yf); px.set(x, j, top < 2 ? (cold ? (top ? 'O' : 'w') : top === 0 ? (s > 0.6 ? '2' : 'w') : s > 0.5 ? '3' : '1') : t && next ? st(L + 1.6) : j === yf ? st(L + 1) : st(L - (top === 2 ? 0.6 : 0))); }
+    }
+    return px;
+  }
+  /* A pointed roof on something round, laid in rings: its tip at (cx, y0), its edge rx wide at y1 and ry lower in the middle. ramp: six tones, dark to light. */
+  function cone(px, cx, y0, y1, rx, ry, ramp, seed, cold) {
+    ramp = B.RAMP[ramp] || ramp; const rings = Math.max(3, Math.round((y1 - y0) / 4.4)); let x, y, i, s, t, c;
+    for (y = y0; y <= y1 + ry; y++) for (x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      for (t = (y - y0 + 0.5) / (y1 - y0 + ry), i = 0; i < 6; i++) { s = clamp((x - cx) / (Math.max(t, 0.03) * rx), -1, 1); c = Math.sqrt(1 - s * s); t = (y - y0 + 0.5) / (y1 - y0 + ry * c); } if (Math.abs(x - cx) > t * rx + 0.45 || t > 1.01) continue;
+      const f = t * rings, ring = Math.min(rings - 1, Math.floor(f)), v = (f - ring) * (y1 - y0) / rings, many = Math.max(4, Math.round((ring + 1) * rx * Math.PI / rings / 4.4)), a = (Math.asin(s) / Math.PI + 0.5) * many + (ring & 1) * 0.5, id = Math.floor(a), u = a - id, d = hash(id, ring, seed);
+      let L = s < -0.7 ? 3 : s < 0.05 ? 4 : s < 0.5 ? 3 : s < 0.82 ? 2 : 1; if (v < 1) L -= 2; else if (u > 1 - 1.1 / Math.max(1.2, rx * t * c * Math.PI / many)) L -= 1; else if (d < 0.22) L -= 1; else if (d > 0.86 || v > (y1 - y0) / rings - 1.2) L += 1;
+      const lie = cold && f < rings - 0.9 - noise((x + 40) / 4, 1, seed) * 1.6; px.set(x, y, lie ? (s > 0.55 ? '2' : s > 0.15 ? '1' : noise(x / 5, y / 4, seed) < 0.3 ? 'O' : 'w') : ramp[clamp(L, 0, 5)]);
+    }
+    return px;
+  }
+
+  /* ---- a round tower where two stretches of wall meet. state 1: one of the two beside a gate, with a roof, a flag and a torch; low ones beside a gate that leads to the side, or nobody would see who comes in ---- */
+  const ROOFS = ['tile', 'blue', 'tile', 'teal'];
+  function stonePost(px, o, how) {
+    const gate = how > 0, low = how === 2, H = low ? 58 : gate ? 92 : 62, cold = o.season === 3, base = H - 2, cx = 13.5, top = low ? 22 : gate ? 46 : 16, b = o.b, seed = b ? b.x * 3 + b.y : 4; size(px, 28, H);
+    lay(px, q => {
+      drum(q, cx, base - 9, base - 4, 11.8, 2.6, { ch: 8, seed: seed + 3, bw: 9, row: 2 }); drum(q, cx, top + 6, base - 10, 10.4, 2.6, { seed: seed });
+      for (let x = 3; x <= 24; x++) { const s = (x - cx) / 10.6; if (Math.abs(s) > 1) continue; const y = Math.round(top + 6 + 2.6 * Math.sqrt(1 - s * s)); for (let j = 0; j < 4; j++) { const k = (x + 1) % 4 < 2; q.set(x, y + j, k && j < 3 ? (s < 0.2 ? '1' : s < 0.6 ? '3' : '4') : j < 3 ? 'I' : B.SHADE[q.get(x, y + j)] || '5'); } }          // the stones the crown rests on
+    });
+    lay(px, q => crown(q, cx, top, 12.4, 3.2, cold, how === 1 ? p => lay(p, z => cone(z, cx, 13, top - 2, 10.4, 3, ROOFS[(b && b.town || 0) % 4], 5, cold)) : null));
+    if (how === 1) lay(px, q => q.rect(13, 4, 1, 11, 'e').rect(14, 4, 1, 11, 'b').rect(13, 12, 2, 2, 'x').set(14, 13, 'u')); if (low) lay(px, q => q.rect(13, 4, 1, 20, 'e').rect(14, 4, 1, 20, 'b').set(13, 3, 'x'));
+    const y = top + (low ? 14 : 17); if (!low) { px.rect(12, y, 3, 9, '5').rect(13, y + 1, 1, 7, o.night ? 'x' : 'k').rect(12, y, 1, 9, '4').rect(15, y, 1, 9, '1').rect(12, y - 1, 4, 1, '1'); if (o.night) px.set(13, y + 1, 'v').set(13, y + 7, 'v'); }          // a slit to look through, lit at night
+    if (gate) { const t = low ? y + 5 : y + 17; px.rect(13, t, 2, 6, 'b').rect(13, t, 1, 6, 'd').rect(12, t + 2, 4, 1, 'I').rect(12, t - 1, 4, 1, '4'); if (o.night) shine(px, 13.5, t - 3, 11); }
+    if (hash(seed, 5, 5) < 0.4 && !gate) ivy(px, o, 7, base, 18 + Math.floor(hash(seed, 6, 5) * 12), seed); for (let x = 1; x < 27; x++) { const s = (x - cx) / 11.8; if (Math.abs(s) < 1 && o.season !== 3 && hash(x, seed, 7) < 0.5) { const f = Math.round(base - 4 + 2.6 * Math.sqrt(1 - s * s)); px.set(x, f, 'g'); if (hash(x, seed, 8) < 0.4) px.set(x, f - 1, 'h'); } }
+    sod(px, o, seed * 8, 28, H - 1, 0.6, 6);
+  }
+  const FLAG = 'aVtvxX';
+  const TORCH = [['..x..', '.xXu.', '.xXv.', 'uXXv.', '.uvu.'], ['...x.', '.uXx.', 'uxXv.', '.vXXu', '.uvu.'], ['.x...', '.xXu.', '.vXxu', 'uXXv.', '.uvu.'], ['..u..', '.xXx.', 'uxXv.', 'uvXv.', '.uvu.']];
+
+  /* ---- the gate between two of them: an arch as high as a cart with hay, both doors open, the grating drawn up, and a sun over it ---- */
+  const SUN = ['...x...', '.x.x.x.', '..xXv..', 'xxXwvvu', '..vvu..', '.v.u.u.', '...u...'];
+  function stoneGate(px, o) {
+    const W = (o.w || 2) * 16, X = (o.b ? o.b.x : 0) * 16, cold = o.season === 3, H = 62, base = H - 2, mid = (W - 1) / 2, r = W / 2 - 5, spring = base - 32 + Math.round(r), left = after(o) ? 3 : 0; size(px, W, H); let x, y;
+    const far = (x, y, k) => Math.hypot(x - mid, Math.min(0, y - spring)) - (r + k);                         // how far outside of the opening
+    lay(px, q => {
+      for (x = 0; x < W; x++) q.set(x, 9, cold ? 'w' : '2').set(x, 10, '4').rect(x, 11, 1, 3, cold ? '2' : '5').set(x, 14, cold ? 'w' : '1'); for (x = 0; x < W / 16; x++) tooth(q, x * 16 + 3, 6, (X >> 4) + x, cold);
+      masonry(q, 0, 17, W, base - 17, X, { seed: 6 }); for (x = 0; x < W; x++) q.set(x, 15, 'w').set(x, 16, '2'); q.shade(0, 17, W, 2);
+      for (y = 17; y < base; y++) for (x = 0; x < W; x++) { const d = far(x, y, 0), a = Math.atan2(Math.min(0, y - spring), x - mid), k = y > spring ? Math.floor((y - spring) / 5) : Math.floor((a + Math.PI) / Math.PI * 11), edge = y > spring ? (y - spring) % 5 === 4 : B.mod((a + Math.PI) / Math.PI * 11, 1) > 0.78;
+        if (d > 3.4 && d <= 4.6 && y <= spring) q.shadeAt(x, y); if (d <= 3.4 && d > -0.4) q.set(x, y, edge ? '4' : d > 2.4 ? 'w' : k % 2 ? '1' : '2'); else if (d <= -0.4) q.set(x, y, '.'); }
+      q.rect(mid - 2, 25, 6, 5, '1').rect(mid - 2, 25, 6, 1, 'w').rect(mid + 3, 26, 1, 4, '3').rect(mid - 1, 30, 4, 1, '4');       // the stone that holds it all
+    });
+    /* inside: its thickness on the right, in the light, and the grating */
+    for (y = 20; y < base; y++) for (x = 0; x < W; x++) { const d = far(x, y, 0); if (d > -0.4) continue; const up = far(x, y - 4, 0) > -0.4 && y - 4 <= spring, rim = far(x + 2, y, 0) > -0.4 && x > mid, lee = far(x - 1.6, y, 0) > -0.4 && x < mid; if (up) px.set(x, y, 'k'); else if (rim) px.set(x, y, (y - spring) % 5 === 4 ? '4' : '2'); else if (lee) px.set(x, y, '5'); }
+    for (x = Math.ceil(mid - r) + 3; x < mid + r - 1; x += 4) { let y0 = 20; while (px.get(x, y0) !== 'k' && y0 < 50) y0++; for (y = y0; px.get(x, y) === 'k'; y++) px.set(x, y, '4'); px.set(x, y, '3').set(x, y + 1, '2'); }
+    /* both doors, folded back behind the arch */
+    [[mid - r + 1, 0], [mid + r - 5, 1]].forEach(([a, k]) => { a = Math.round(a) + (k ? -1 : 1); for (y = spring - 3; y < base - 1; y++) for (x = 0; x < 4; x++) if (px.get(a + x, y) === '.') px.set(a + x, y, (y - spring) % 9 === 1 ? '4' : (y - spring) % 9 === 2 ? 'I' : (k ? 'cbcb' : 'babb')[x]); });
+    px.stamp(Math.round(mid) - 4, 18, SUN.map(l => l)); if (o.night) shine(px, mid - 0.5, 21, 6);
+    for (y = 0; y < H; y++) for (x = 0; x < left; x++) px.set(x, y, '.'); if (left) px.shade(3, 9, 4, spring - 14);
+    sod(px, o, X, 7, H - 1, 0.5, 3);
+  }
+  /* A gate that leads to the side: the way through is seen from above, so only its ground is drawn, worn by feet and wheels. The towers above and below it do the rest. */
+  function sideGate(px, o) {
+    const h = o.h || 3, H = h * 16, wood = /_w/.test(o.raw ? o.what : o.b ? o.b.k : ''), cold = o.season === 3; size(px, 24, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < 24; x++) {
+      const e = Math.min(x, 23 - x) + noise(y / 4, x < 12 ? 1 : 2, 5) * 4 - 1.4; if (e < 0) continue; const rut = Math.abs(y - H * 0.4) < 1.5 || Math.abs(y - H * 0.7) < 1.5, r = Math.floor(y / 5), v = y % 5, u = B.mod(x + (r & 1 ? 4 : 0) + Math.floor(hash(r, 1, 5) * 3), 8), id = Math.floor((x + (r & 1 ? 4 : 0) + Math.floor(hash(r, 1, 5) * 3)) / 8), d = hash(id, r, 6);
+      let c; if (wood) { const p = Math.floor(x / 4), q = x % 4; c = q === 3 ? 'a' : q === 0 ? 'd' : hash(p * 3 + q, y >> 2, 7) < 0.2 ? 'b' : 'c'; if (rut && q < 3) c = 'b'; } else c = d < 0.14 ? (hash(x, y, 4) < 0.3 ? 'P' : 'R') : v === 4 || u === 7 ? (d > 0.6 ? 'T' : '4') : v === 0 || u === 0 ? '1' : d < 0.4 ? '3' : '2'; if (!wood && rut) c = B.SHADE[c] || c;
+      if (e < 1.2 && hash(x, y, 9) < 0.5) c = cold ? 'w' : 'T'; if (cold && noise(x / 5, y / 4, 8) > 0.42) c = noise(x / 5, y / 4, 8) > 0.5 ? 'w' : 'O'; px.set(x, y, c);
+    }
+  }
+
+  /* ================================================================ a wall of wood: whole trunks, sharpened, three to a tile, held by a rail and a rope that weaves between them */
+  const FOREST = { 0: 'jihg', 1: 'jihg', 2: 'xvut', 3: 'w1O2' };
+  /* One trunk from its point at top down to foot, w wide: pale where the ax went, bark below, light from the left. new: put in last week, instead of one that had rotted. */
+  function stake(q, x, top, foot, w, seed, cold, fresh) {
+    const mid = (w - 1) / 2, r = hash(seed, 1, 5), bark = fresh ? 'Eeedc' : r < 0.3 ? 'dccba' : r > 0.8 ? 'eddcb' : 'edccb', tip = Math.max(4, Math.round(w * 0.9));
+    for (let y = top; y <= foot; y++) { const d = y - top, half = d < tip ? 0.45 + d * (mid / (tip - 0.8)) : mid + 0.01; for (let i = 0; i < w; i++) { if (Math.abs(i - mid) > half) continue; const t = Math.floor(i / w * 5), n = hash(i + seed * 9, y >> 2, 6); q.set(x + i, y, d < tip ? (i < mid - 0.4 ? 'E' : i < mid + w * 0.2 ? 'e' : 'd') : d === tip || (d === tip + 1 && i % 3 === 1) ? 'b' : n < 0.14 ? bark[Math.min(4, t + 1)] : n > 0.93 && t ? bark[t - 1] : bark[t]); } }
+    if (hash(seed, 7, 5) < 0.2 && w > 4) { const k = top + tip + 6 + Math.floor(hash(seed, 8, 5) * 12); q.set(x + 1, k, 'b').set(x + 2, k - 1, 'b').set(x + 2, k, 'a').set(x + 3, k, 'b').set(x + 2, k + 1, 'c'); }      // a knot
+    if (cold) { q.set(x + Math.floor(mid), top, 'w').set(x + Math.floor(mid), top + 1, 'w').set(x + Math.floor(mid) - 1, top + 1, 'w').rect(x + 1, top + 2, Math.max(1, Math.floor(mid)), 1, 'w').set(x + 1 + Math.floor(mid), top + 2, 'O').set(x, top + 4, 'O'); } return q;
+  }
+  const lash = (px, x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px.set(x + i, y + j, i === w - 1 ? 'c' : (i + j * 2) % 3 === 0 ? 'd' : j === 0 ? 'E' : (i + j) % 2 ? 'E' : 'e'); return px; };        // cord, wound around several times
+  const AT = [0, 5, 11], WIDE = [5, 6, 5], tipOf = n => 4 + Math.round(hash(n, 3, 5) * 4.4) - (n % 3 === 1 ? 1 : 0), DISK = ['srqp', 'onml', 'HFDf', 'xvut'];
+  /* What hangs on one tile in ten: a painted shield, a horn, nothing on all the others. */
+  function shield(px, x, y, t) { lay(px, q => { for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const d = Math.hypot(i, j); if (d < 5.4) q.set(x + i, y + j, d > 4.2 ? (i + j < 0 ? '2' : '4') : d < 1.6 ? (i + j < 0 ? '1' : '3') : i * j > 0 ? (i < 0 ? t[0] : t[1]) : i < 0 ? 'U' : 'Y'); } }, 0, 0, px.w, px.h); return px; }
+  function woodWall(px, o) {
+    const w = o.w || 4, W = w * 16, x0 = o.b ? o.b.x : 0, X = x0 * 16, cold = o.season === 3; size(px, W, 40); let i, x; if (o.raw) return woodRow(px, o, w, x0);
+    for (i = 0; i < w * 3; i++) { const n = x0 * 3 + i; stake(px, (i / 3 | 0) * 16 + AT[i % 3], tipOf(n), 38, WIDE[i % 3], n, cold, hash(n, 9, 5) < 0.06); }
+    for (i = 0; i < w * 3; i++) { const a = (i / 3 | 0) * 16 + AT[i % 3] + WIDE[i % 3] - 1, t = tipOf(x0 * 3 + i) + 5; for (let y = Math.max(t, tipOf(x0 * 3 + i + 1) + 4); y < 38; y++) if (px.get(a, y) !== 'a') px.set(a, y, y % 7 === 3 ? 'k' : 'a'); }
+    /* the rail, tied to one trunk of every three */
+    for (x = 0; x < W; x++) { const u = X + x, k = hash(u >> 2, 2, 7); px.set(x, 14, cold ? 'w' : k < 0.25 ? 'd' : 'e').set(x, 15, k > 0.8 ? 'd' : 'c').set(x, 16, 'b').shadeAt(x, 17); }
+    for (i = 0; i < w; i++) { const k = Math.floor(hash(x0 + i, 4, 7) * 3); lash(px, i * 16 + AT[k] + 1, 12, 3, 7); }
+    /* the rope: in front of one trunk, behind the next */
+    for (x = 0; x < W; x++) { const u = X + x, c = B.mod(u, 16), t = c < 5 ? 0 : c < 11 ? 1 : 2, n = Math.floor(u / 16) * 3 + t; if (n & 1) { if (c === AT[t] + WIDE[t] - 1 || c === AT[t]) px.set(x, 28, 'd').set(x, 29, 'c'); continue; } const v = (u + 400) % 4; px.set(x, 27, v === 0 ? 'd' : 'E').set(x, 28, v === 1 ? 'c' : 'e').set(x, 29, v === 2 ? 'b' : 'd').shadeAt(x, 30); if (cold && v < 2) px.set(x, 27, 'w'); }
+    px.contour(); for (i = -1; i <= w; i++) { const r = hash(x0 + i, 11, 7), a = i * 16 + 8; if (r < 0.06) shield(px, a, 21, DISK[Math.floor(hash(x0 + i, 12, 7) * 4)]); else if (r > 0.93) ivy(px, o, a, 38, 20 + Math.floor(hash(x0 + i, 13, 7) * 9), x0 + i); }
+    for (x = 0; x < W; x++) { const r = noise((X + x) / 4, 2, 11); px.set(x, 38, cold ? (r < 0.6 ? 'w' : 'O') : r < 0.4 ? '@' : 'T'); if (r > 0.62) px.set(x, 37, cold ? 'w' : 'T'); if (r > 0.8 && !cold) px.set(x, 36, 'R'); } sod(px, o, X, W, 39, 0.6, 8);
+  }
+  /* Half finished: every third trunk first, so that all can see where it is going, then the ones between them, at last what ties them together. */
+  const there = (o, i, n) => i % 3 === 0 ? i / n < o.done * 2.4 : (i + 1) / n < (o.done - 0.35) / 0.6;
+  function woodRow(px, o, w, x0) {
+    const W = w * 16, cold = o.season === 3; let i, x; trench(px, o, 0, W, 38); if (o.done < 0.3) pegs(px, 1, W - 3, 38);
+    lay(px, q => { for (i = 0; i < w * 3; i++) if (there(o, i, w * 3)) stake(q, (i / 3 | 0) * 16 + AT[i % 3], tipOf(x0 * 3 + i), 38, WIDE[i % 3], x0 * 3 + i, cold); }); if (o.done > 0.5) lay(px, q => { for (x = 0; x < W * Math.min(1, o.done * 1.3 - 0.3); x++) q.set(x, 14, 'e').set(x, 15, 'c').set(x, 16, 'b'); });
+    if (o.done < 0.85) pile(px, Object.assign({}, o, { wood: 1 }), w > 1 ? W - 17 : 0, 39); return px;
+  }
+  /* The same running away from us: one trunk behind the other, and the two rails that hold them. */
+  function woodSide(px, o) {
+    const h = o.h || 3, y0 = o.b ? o.b.y : 0, L = h * 16, cold = o.season === 3; size(px, 20, L + 28); let i, y;
+    if (o.raw) for (i = 0; i < L; i++) for (let x = 4; x < 16; x++) if (noise(x / 4, (y0 * 16 + i) / 4, 13) > 0.3) px.set(x, i + 26, noise(x / 4, (y0 * 16 + i) / 4, 13) > 0.66 ? 'R' : 'T');
+    if (!o.raw || o.done > 0.8) for (y = 6; y < L + 6; y++) { const k = hash((y0 * 16 + y) >> 2, 5, 7); px.set(2, y, cold ? 'w' : k < 0.3 ? 'd' : 'e').set(3, y, 'c'); }
+    for (i = 0; i < h * 2; i++) {
+      if (o.raw && !(i % 3 === 0 ? i / h / 2 < o.done * 2.4 : (i + 1) / h / 2 < (o.done - 0.3) / 0.6)) continue;
+      const n = y0 * 2 + i + 700, at = i * 8, lean = (n & 1) ? 1 : 0, top = at + Math.round(hash(n, 3, 5) * 2), foot = at + 33, r = hash(n, 1, 5), bark = hash(n, 9, 5) < 0.07 ? 'Eeeddcccbb' : r < 0.35 ? 'ddcccbbbba' : 'edddcccbba';
+      lay(px, q => { for (y = 0; y <= foot - top; y++) for (let x = 0; x < 10; x++) { const half = y < 5 ? [1.6, 2.6, 3.5, 4.3, 4.8][y] : 5; if (Math.abs(x - 4.5) > half) continue; q.set(4 + lean + x, y, cold && y < 3 ? (x < 6 ? 'w' : 'O') : y < 5 ? (x < 3 ? 'E' : x < 5 ? 'e' : x < 8 ? 'd' : 'c') : y === 5 ? 'b' : hash(n * 11 + x, y >> 2, 6) < 0.15 ? 'b' : bark[x]); } }, 0, top, 20, Math.min(foot - top + 2, L + 28 - top));
+    }
+    if (o.raw && o.done < 0.8) return pile(px, Object.assign({}, o, { wood: 1 }), 1, L + 27);
+    for (y = 7; y < L + 7; y++) { const k = hash((y0 * 16 + y) >> 2, 6, 7); px.set(16, y, cold ? 'w' : k < 0.3 ? 'c' : 'd').set(17, y, 'b').set(18, y, 'a'); if (px.get(2, y) !== '.') px.set(1, y, 'a'); }
+    for (i = 0; i < h; i++) { y = i * 16 + 6 + Math.floor(hash(y0 + i, 7, 7) * 6); lash(px, 1, y, 4, 4); lash(px, 15, y + 1, 4, 4); }
+    y = L + 17; lash(px, 4, y, 11, 3); for (i = 3; i < 16; i++) px.set(i, L + 26, cold ? 'w' : i % 3 ? 'T' : '@'); sod(px, o, 3, 16, L + 27, 0.8, 9);
+  }
+  /* ---- where two stretches meet: the thickest trunk of all. how 1: one of the two beside a gate, carved into two animals, one standing on the other, with a basket of fire on top; 2: a low one beside a gate that leads to the side ---- */
+  const OWL = ['.cb......cb.', '.edc....dcb.', '.EeddccddcB.'.replace('B', 'b'), 'eEEedccdEedb', 'eEkEedcEkEcb', 'eEEEeuvEEedb', '.eeedvudddcb', '.edEdEdcdccb', 'edEdEdedcdcb', 'eeEdEdEdcdca', '.edEdedcdcb.'], BEAR = ['.dd......cc.', 'ecbd....cabb', 'edddccccccbb', 'ewkddddcwkbb', 'ekkddddckkbb', 'eddEEEEEccbb', 'edEEkkkEEcbb', 'edEEEkEEEcbb', '.dEEVVVEecb.', 'edUcEEEcUcbb', 'eddccccccbbb'];
+  function woodPost(px, o, how) {
+    const cold = o.season === 3, H = how === 1 ? 66 : how === 2 ? 48 : 52, base = H - 2, b = o.b, seed = b ? b.x * 5 + b.y : 3; size(px, 18, H); let j;
+    if (!how) {
+      lay(px, q => { stake(q, 1, 16 + (seed & 1), base, 5, seed, cold); stake(q, 12, 15 + (seed & 2), base, 5, seed + 1, cold); }); lay(px, q => stake(q, 3, 3, base, 12, seed + 2, cold));
+      lay(px, q => { lash(q, 2, 21, 14, 4); lash(q, 2, 35, 14, 4); });
+    } else {
+      const top = how === 1 ? 12 : 10, two = how === 1; lay(px, q => { stake(q, 0, base - 34 + (seed & 1), base, 5, seed + 5, cold); stake(q, 13, base - 33 - (seed & 1), base, 5, seed + 6, cold); }); lay(px, q => { for (let y = top; y <= base; y++) for (let i = 0; i < 12; i++) q.set(3 + i, y, hash(i, y >> 2, seed) < 0.12 ? 'b' : 'eedddcccccba'[i]); });
+      const cutTo = o.raw ? top + Math.round((o.done - 0.35) * 60) : 99, some = (y, l) => l.filter((_, i) => y + i < cutTo); lay(px, q => q.stamp(3, top + 1, some(top + 1, OWL))); if (two) lay(px, q => q.stamp(3, top + 16, some(top + 16, BEAR))); const c = ['r', 'q', 'x'];
+      [top + 13, two ? top + 28 : top + 17].forEach(y => { if (y > cutTo) return; for (let i = 0; i < 12; i++) { px.set(3 + i, y, i > 8 ? c[1] : c[0]).set(3 + i, y + 1, i % 3 === 1 ? 'U' : i > 8 ? c[1] : c[0]).set(3 + i, y + 2, i > 8 ? 'p' : c[1]); } });          // painted rings
+      if (cutTo > top + 40) lay(px, q => { q.rect(4, top - 4, 10, 1, '4').rect(3, top - 6, 12, 2, '5').rect(3, top - 6, 12, 1, '3'); for (j = 4; j < 14; j += 3) q.rect(j, top - 6, 1, 4, '2'); q.rect(6, top - 2, 6, 2, '5').rect(6, top - 2, 6, 1, '4'); }); if (!o.night && !o.raw) px.rect(5, top - 7, 8, 1, 'a').set(6, top - 7, 'b').set(10, top - 7, 'b'); if (cold && !o.raw) px.rect(4, top - 7, 9, 1, 'w'); if (o.night) shine(px, 8.5, top - 4, 16);
+    }
+    for (j = 1; j < 17; j++) px.set(j, base, cold ? 'w' : j % 3 ? 'T' : '@').set(j, base - 1, hash(j, seed, 4) < 0.4 ? (cold ? 'w' : 'T') : px.get(j, base - 1)); sod(px, o, seed * 8, 18, H - 1, 0.7, 4);
+  }
+  /* ---- the gate between two of them: a beam from post to post under a little roof, both doors open, a lantern, and a wreath that somebody changes with the season ---- */
+  const WREATH = [['.hiCi.', 'iBh.hi', 'h....x', 'ix..hi', '.hiwh.'], ['.hiih.', 'ihh.hi', 'ig..gi', 'hi.xih', '.hrih.'], ['.vuxe.', 'exh.uv', 'u....e', 'vE.xux', '.uevt.'], ['.ghhg.', 'hrg.hr', 'g....g', 'hg.rgh', '.ghrg.']];
+  function woodGate(px, o) {
+    const w = (o.w || 2) * 16, W = w + 8, H = 66, base = H - 2, cold = o.season === 3; size(px, W, H); let x, y;
+    [[5, 0], [W - 11, 1]].forEach(([a, k]) => lay(px, q => { for (y = 33; y < base; y++) for (x = 0; x < 6; x++) q.set(a + x, y, (k ? 'cbcbcb' : 'dbcbcb')[x]); for (const v of [38, 55]) q.rect(a, v, 6, 2, 'c').rect(a, v, 6, 1, 'd').rect(k ? a + 3 : a, v, 3, 2, '4').rect(k ? a + 3 : a, v, 3, 1, '3'); for (x = 0; x < 6; x++) q.set(a + (k ? 5 - x : x), 53 - x * 2, 'd').set(a + (k ? 5 - x : x), 52 - x * 2, 'd').set(a + (k ? 5 - x : x), 54 - x * 2, 'b'); }));
+    lay(px, q => { for (y = 0; y < 8; y++) { q.set(4 + y, 40 - y, 'd').set(4 + y, 41 - y, 'c').set(4 + y, 42 - y, 'a').set(W - 5 - y, 40 - y, 'c').set(W - 5 - y, 41 - y, 'b').set(W - 5 - y, 42 - y, 'a'); } });
+    lay(px, q => { for (x = 0; x < W; x++) q.set(x, 27, hash(x >> 2, 3, 7) < 0.25 ? 'd' : 'e').rect(x, 28, 1, 2, hash(x >> 2, 4, 7) < 0.2 ? 'b' : 'c').set(x, 30, 'c').set(x, 31, 'b').set(x, 32, 'a'); lash(q, 1, 26, 4, 7); lash(q, W - 5, 26, 4, 7); for (x = 8; x < W - 6; x += 7) q.rect(x, 21, 2, 6, 'c').rect(x, 21, 1, 6, 'd'); });
+    /* its roof */
+    const L = y => 5 - Math.round((y - 7) * 0.22), R = y => W - 1 - L(y), roof = (x, y) => x >= L(y) && x <= R(y) && y >= 7 && y <= 21;
+    lay(px, q => { q.tiles(0, 7, W, 21, roof, 'shingle', 61); for (y = 7; y <= 21; y++) q.set(L(y), y, 'e').set(R(y), y, 'a'); if (cold) q.snowed(0, 7, W, 21, roof, 12); q.rect(5, 5, W - 10, 2, 'c').rect(5, 5, W - 10, 1, cold ? 'w' : 'e'); for (x = 2; x < W - 2; x++) q.set(x, 22, cold && x % 5 < 3 ? 'O' : 'b'); });
+    px.shade(4, 27, W - 8, 2); [[4, 0], [W - 5, 1]].forEach(([a, k]) => lay(px, q => { for (y = 0; y < 6; y++) q.set(a + (k ? -3 + y : 3 - y) + (k ? 1 : -1), 6 - y, k ? 'c' : 'e').set(a + (k ? 2 - y : y - 2), 6 - y, k ? 'b' : 'd'); }));
+    px.stamp((W >> 1) - 3, 25, WREATH[o.season]); if (o.night) shine(px, W / 2, 36, 12); sod(px, o, 2, 8, H - 1, 0.6, 3);
+  }
+  /* ================================================================ all of them. Their names begin with w_, so that every one is drawn for its own building and in its own size */
+  const flag = (x, y) => ({ x, y, w: 14, h: 13, n: 8, ms: 150, draw(px, f) { px.flag(0, 4, 11, 6, f, 8, FLAG); } }), torch = (x, y) => ({ x, y, w: 5, h: 8, n: 4, ms: 110, when: 'night', draw(px, f) { px.stamp(0, 2, TORCH[f]); } });
+  const bowl = (x, y) => ({ x, y, w: 14, h: 15, n: 8, ms: 105, when: 'night', draw(px, f) { G._.blaze(px, 6, 13, 9, 9, f, 8, 3, 1); } });
+  /* Somebody small with wings comes by, looks around, pecks at something and is gone again. t: back, wing, breast, belly. One piece in four has such a friend. */
+  const PERCH = [['...aa.', '..akav', '.bacc.', 'bbad..', 'a.d...', '..i.i.'], ['......', '......', 'a.aaa.', 'bbadka', '.bdccv', '..i.i.'], ['..aa..', '.vkaa.', '..ccab', '...dbb', '....da', '..i.i.'], ['b....b', 'bb..bb', '.baab.', '.aakav', '..dc..', '......']];
+  const guest = (x, y, t) => ({ x, y, w: 10, h: 11, n: 24, ms: 300, when: q => !q.night, draw(px, f, o) {
+    if (kind(o) !== 1 || f > 10) return; const c = t[0] === 'w' ? { a: '1', b: '2', c: 'w', d: 'w', v: 'u', i: 's', k: 'k' } : { a: 'c', b: 'b', c: 'r', d: 'E', v: 'v', i: 'b', k: 'k' }, l = PERCH[f === 0 || f === 10 ? 3 : f === 3 || f === 7 ? 2 : f === 5 || f === 6 ? 1 : 0].map(r => r.replace(/[abcdvik]/g, q => c[q])); lay(px, q => q.stamp(2, f === 0 || f === 10 ? 1 : 4, l)); } });
+  const ART = {
+    w_stone: { draw: stoneWall, parts: [guest(4, -4, 'wwOO')] }, w_stoneside: { draw: stoneSide, rise: { side: 1 } }, w_stonepost: { draw: stonePost }, w_way: { draw: sideGate, rise: 0 },
+    w_gatepost: { draw: (px, o) => stonePost(px, o, 1), lights: [[13, 76, 2]], parts: [flag(14, 0), torch(11, 71)] }, w_gatelow: { draw: (px, o) => stonePost(px, o, 2), lights: [[13, 38, 2]], parts: [flag(14, 0), torch(11, 33)] },
+    w_stonegate: { draw: stoneGate }, w_wood: { draw: woodWall, rise: 0, parts: [guest(6, 5, 'ccrr')] }, w_woodside: { draw: woodSide, rise: 0 }, w_woodpost: { draw: woodPost, rise: { free: 1 } },
+    w_carved: { draw: (px, o) => woodPost(px, o, 1), rise: 0, lights: [[8, 5, 2.4]], parts: [bowl(2, -8)] }, w_carvedlow: { draw: (px, o) => woodPost(px, o, 2), rise: 0, lights: [[8, 3, 2]], parts: [bowl(2, -10)] },
+    w_woodgate: { draw: woodGate, lights: [[20, 38, 2.2]], parts: [{ x: 15, y: 31, w: 10, h: 12, n: 8, ms: 220, draw(px, f, o) { const s = [0, 0, 1, 1, 1, 0, 0, -1][f]; px.set(4, 0, 'I').set(5, 0, 'I').set(4 + (s > 0 ? 1 : 0), 1, 'I'); lay(px, q => q.stamp(3 + s, 2, o.night ? ['.44.', '4333', 'IxXI', 'IXwI', 'IvxI', '4555'] : ['.44.', '4333', 'I2oI', 'IonI', 'InmI', '4555'])); } }] }
+  };
+  Object.keys(ART).forEach(k => G.defBuild(k, Object.assign({ sw: 32, sh: 32, line: false, snow: false }, ART[k])));
+  /* Does the gate beside a tower lead to the side? */
+  const sides = new Map(); let sidesOf = null, sidesN = -1;
+  function toSide(b) {
+    const l = G.S && G.S.builds; if (!l) return false; if (sidesOf !== l || sidesN !== l.length) { sides.clear(); sidesOf = l; sidesN = l.length; }
+    let s = sides.get(b.id); if (s === undefined) sides.set(b.id, s = l.some(q => q.x === b.x && q.h > q.w && (q.y + q.h === b.y || q.y === b.y + 1) && /^gate_/.test(q.k === 'site' ? q.what : q.k))); return s;
+  }
+  const site = G.art.builds.site, plain = site.draw, before = G._.buildLook;
+  G._.buildLook = b => { const k = b.k; if (k === 'post_s') return b.state === 1 ? (toSide(b) ? 'w_gatelow' : 'w_gatepost') : 'w_stonepost'; if (k === 'post_w') return b.state === 1 ? (toSide(b) ? 'w_carvedlow' : 'w_carved') : 'w_woodpost'; return before(b); };
+  site.draw = (px, o) => { const b = o.b || { w: o.w, h: o.h }, k = G.PART && G.PART[o.what] ? G._.buildLook(Object.assign({}, b, { k: o.what })) : null; if (!k || !ART[k]) { plain(px, o); return; } const a = ART[k], q = Object.assign({}, o, { raw: 1, night: false, wood: /_w\d?$/.test(o.what) }); a.draw(px, q); if (a.rise !== 0) rise(px, q, a.rise); };
+})();
