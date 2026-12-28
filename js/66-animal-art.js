@@ -241,9 +241,9 @@
       wBCCq
       .BqA.`) };
   const BEACH = [[['fan', 2, 2], ['whelk', 13, 6], ['star', 13, 0], ['mussel', 3, 10], ['pink', 21, 3]], [['whelk', 2, 2], ['fan', 13, 5], ['pink', 5, 10], ['snail', 13, 0], ['mussel', 20, 1]], [['star', 9, 5], ['fan', 1, 1], ['mussel', 17, 3], ['snail', 17, 9], ['pink', 3, 9]], [['fan', 14, 1], ['snail', 4, 1], ['whelk', 5, 7], ['pink', 17, 10], ['mussel', 1, 6]]];
-  define('shells', 28, 17, (px, k, se, o, w) => {
+  define('shells', 28, 18, (px, k, se, o, w) => {
     for (let i = 0; i < 26; i++) { const x = 2 + hash(i, k, 1) * 24, y = 3 + hash(i, k, 2) * 12; px.set(x, y, i % 3 ? 'e' : 'E'); if (i % 4 === 0) px.set(x + 1, y, 'd'); }
-    some(BEACH[k], o.full).sort((a, b) => a[2] - b[2]).forEach(([q, x, y], i) => { put(px, c => c.stamp(x, y, SHELL[q]), se === 3 ? 1 : 0); if (w && i === 0) px.star(x + 2, y + 1, w > 1 ? 2 : 1); });
+    some(BEACH[k], o.full).sort((a, b) => a[2] - b[2]).forEach(([q, x, y], i) => { y += 1; put(px, c => c.stamp(x, y, SHELL[q]), se === 3 ? 1 : 0); if (w && i === 0) px.star(x + 2, y + 1, w > 1 ? 2 : 1); });
   }, { flat: true });
 
   /* Crude oil that wells up in stained earth: black, a hard shine on one side, the colors of its film on the other. Now and then a bubble rises and bursts. */
