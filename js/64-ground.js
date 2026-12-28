@@ -98,8 +98,8 @@
     o.patch = field(3, 150, PW, PH / 2, true, [[48, 20, 1], [96, 40, 0.75], [16, 8, 0.32]], [[192, 128, 0.7]]); o.drift = field(4, 170, PW, PH / 2, true, [[64, 32, 1], [32, 16, 0.7]]);
     o.grain = field(5, 170, 256, 256, false, [[32, 4, 1], [8, 4, 0.5], [8, 2, 0.3]]);          /* 256 goes into the width of a land and into its height: it may be read sideways as well */
     o.swell = field(6, 175, 256, 256, false, [[32, 8, 1], [16, 8, 0.5]]);
-    o.chips = zigzag(8, 7); o.floe = zigzag(32, 8); o.crag = zigzag(24, 1); o.chink = zigzag(12, 2); o.pillar = zigzag(9, 4); o.mud = mesh(12, 10, 41); o.rifts = mesh(64, 44, 43); o.slabs = mesh(8, 7, 45); o.lobes = mesh(11, 9, 47);
-    return o;
+    o.chips = zigzag(8, 7); o.floe = zigzag(32, 8); o.crag = zigzag(24, 1); o.chink = zigzag(12, 2); o.pillar = zigzag(9, 4); o.mud = mesh(12, 10, 41); o.rifts = mesh(64, 44, 43); o.slabs = mesh(8, 7, 45);
+    PEAKS.forEach(function (q, l) { for (var i = 0; i < 4; i++) steps.push(peakOf.bind(null, l, i)); }); return o;
   }
   /* zig(z, u) reads a zigzag and leaves its slope in slope. u is always x plus or minus 0.45 y, because then it starts over at the lower edge of a land as well. */
   var slope = 0, near2 = { id: 0, t: 0 };                 // near2: which stretch of the zigzag it is, and where in it
@@ -160,7 +160,6 @@
   }
   var BLOOMS = [flowers('ww1.', 'xxv.', '222.'), flowers('CCs.', 'XXv.', 'qqq.'), flowers('xxv.', 'vvu.', 'uut.'), flowers('AAz.', 'BBA.', 'zzy.')];
   var POPPIES = flowers('.r..', '.s..', '.q..').concat(flowers('nn..', 'oo..', 'mm..'));
-  var FALLEN = [thing(['ab', '.b'], { a: '..J.', b: '..t.' }), thing(['.a', 'ab'], { a: '..v.', b: '..u.' }), thing(['aa.', '.ab'], { a: '..t.', b: '..W.' }), thing(['a'], { a: '..x.' }), thing(['a..', '..b'], { a: '..u.', b: '..J.' }), thing(['.ab', 'ab.'], { a: '..r.', b: '..q.' })];
   /* What only one season has: leaves that have come down together, the first flowers under trees that are still bare, and snow the wind has heaped up. */
   var HEAPS = [['a...b.', '..c..a', 'b.a...', '...c.b'], ['.a..b...', 'c..a..c.', '..b...a.', '.a..c...'], ['..b.a...', '.a.cc.b.', 'c..ab...', '..b...a.', '....c...'], ['a.b..', '.c.a.', 'b..c.']].map(function (r) { return thing(r, { a: '..t.', b: '..J.', c: '..u.' }); }).concat([['..a.b..', 'b..c..a', '.a..b..', '...a..c'], ['b..a.', '.c.b.', 'a...c', '..b..']].map(function (r) { return thing(r, { a: '..v.', b: '..t.', c: '..r.' }); }));
   var EARLY = things([['a.a..', '.b..a', 'a..a.', '.a.b.'], ['.a...a', 'a.b.a.', '.a..b.', '..a...'], ['a..a', '.b..', 'a.ba']], { a: 'w...', b: 'h...' }).concat(things([['a..a.', '.b.a.', 'a..b.', '..a..'], ['.a.a..', 'a.b..a', '..a.b.']], { a: 'n...', b: 'h...' }));
@@ -412,7 +411,11 @@ G._.makeGround = function () {
     function spread() {
       for (head = 0; head < q.length; head++) { i = q[head]; x = i % P; y = (i / P) | 0; for (k = 0; k < 8; k++) { a = i + AT[k]; if (a < 0 || a >= n || Math.abs(a % P - x) > 1 || !wet[a]) continue; b = down[i] + (k < 4 ? 1 : 1.414); if (b < down[a] - 0.01) { down[a] = b; q.push(a); } } }
     }
-    spread(); for (i = n - 1; i >= 0; i--) if (wet[i] && down[i] > 9e5) { down[i] = 0; q = [i]; spread(); }
+    spread();
+    for (c = n - 1; c >= 0; c--) if (wet[c] && down[c] > 9e5) {                                     // it reaches neither: a river that leaves the picture, or a pond, and that one lies still
+      down[c] = 0; q = [c]; spread(); var x0 = P, x1 = 0, y0 = tall, y1 = 0; q.forEach(function (i) { x0 = Math.min(x0, i % P); x1 = Math.max(x1, i % P); y0 = Math.min(y0, i / P | 0); y1 = Math.max(y1, i / P | 0); });
+      if (x0 > 0 && y0 > 0 && x1 < P - 1 && y1 < tall - 1 && x1 - x0 < 13 && y1 - y0 < 13) q.forEach(function (i) { open[i] = 1; });
+    }
     for (c = 0; c < 2; c++) { q = []; for (i = P; i < n - P; i++) if (down[i] > 9e5) { for (best = 0, a = 0, k = 0; k < 8; k++) if (down[i + AT[k]] < 9e5) { best += down[i + AT[k]]; a++; } if (a) q.push(i, best / a); } for (i = 0; i < q.length; i += 2) down[q[i]] = q[i + 1]; }          // and a little way up the banks, so that it can be read between the tiles
   }
   function touches(x, y, k) { for (var n = 0; n < 9; n++) if (tileAt(x + n % 3 - 1, y + ((n / 3) | 0) - 1) === k) return true; return false; }
@@ -494,7 +497,7 @@ G._.makeGround = function () {
     var x, y, i, n, o, k, t, b, end;
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x = end) {
       end = Math.min((x | 15) + 1, x1); i = (y - by) * SPAN + x - bx; n = y * ROW + RIM + x; o = y * PW + x; t = idx(x >> 4, y >> 4); k = kind[i]; bits.fill(0, o, o + end - x); if (coast || wet[t]) flow.fill(0, i, i + end - x);
-      if (calm[t] && !wet[t] && k !== ICE) {               // quiet ground
+      if (calm[t] && !wet[t]) {                             // quiet ground
         if (TURF[k] > 3) for (b = BASE[k]; x < end; x++, n++, o++) land[o] = b[patch[n + PUSH[x & 63] * ROW] + 128];
         else for (; x < end; x++, n++, o++) land[o] = plain(k, x, y, n);
       } else for (; x < end; x++, i++, n++, o++) {
@@ -509,6 +512,9 @@ G._.makeGround = function () {
     if (k === SAND) {                                      // ripples where the wind has combed it
 if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) + (bendX[n] >> 5) + 72) % 6; if (w < 2) return TONES[SAND][w ? 7 : v < -26 ? 2 : 4]; }
       return BASE[k][v + 128];
+    }
+    if (k === ICE && drift[n] > 20) {                      // long cracks where it has moved
+      s = cells(N.rifts, x + (bendX[n] >> 4), y + (bendY[n] >> 4)); if (s < 0.8) return TONES[ICE][0]; if (s < 1.7) return TONES[ICE][2]; if (s < 2.7 && near0.dy > 0) return TONES[ICE][9];
     }
     if (k === GRAVEL && v > -58 && (grain[n] > 86 || grain[n] < -86)) return TONES[k][grain[n] > 0 ? 7 : 3];          // splinters
     if (k === DRY && v < -14 && drift[n] < 20) {           // dried up mud: plates with a light upper edge
@@ -818,7 +824,7 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
     }
   }
   function mountains(x0, y0, x1, y1) {
-    var x, y, i, j, o, n, t, k, s, line, foot, edge, wall, h, z, c, side, pil, w, second, fall, last, u, v, top, hangs, seenEnd, TALLEST = WALL + STEP + 14;
+    var x, y, i, j, o, n, t, k, s, line, foot, edge, wall, h, z, c, side, pil, w, second, fall, u, v, top, hangs, seenEnd, TALLEST = WALL + STEP + 14;
     if (!anyTile(x0 - 8, y0 - 16, x1, y1 + 130 + TALLEST, function (x, y) { return rocky[idx(x, y)]; })) return;
     for (y = y0; y < y1; y++) deep.fill(-1, (y - by) * SPAN + x0 - bx, (y - by) * SPAN + x1 - bx);
     for (x = x0; x < x1; x++) {
