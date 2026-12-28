@@ -185,8 +185,9 @@
   var LUMPS = things([['...aab...', '.aabbbcc.', 'abbbbccdd', 'bbbccccdd', 'bcccdddde', '.eeeeeee.'], ['..aab..', '.abbbcc.', 'abbbccdd', 'bbcccdde', 'cccddde.', '.eeee...'], ['.aab...', 'abbcd...', 'bbccd.ab', 'bccddbcd', '.eeeedde'], ['...ab...', '..abbc..', '.abbbcd.', 'abbbccdd', 'bbbcccdd', 'bccccdde', '.eeeeee.']], ROCK3);
   var CRESTS = things([['.aaaaa', 'b.....'], ['aaaa', '..bb'], ['.aaa.', 'b...b']], { a: 'wwww', b: 'oooo' });
   /* A clump of the tall meadow: green in spring, going to seed in summer, straw in autumn, buried in winter. The first three are thin ones for the edges. */
-  var HAYS = [['.a.....', '.b..a..', '.cb.b..', '..cbc..', '..dcd..'], ['....a..', '.a..b..', '.b.bc..', '.cbc...', '.dcd...'], ['..a....', '..b..a.', '.bc.b..', '..cbc..', '..ccd..'], ['..a....a', '.bb..bb.', '.cbb.cb.', 'bccbbccb', 'cdccbdcc', '.ddcddd.'], ['a....a..', 'bb..bb..', '.cb.cbb.', 'bccbbccb', 'ccdcccdc', '.dddcdd.'], ['...a...a', '..bb..bb', 'b.cb.bc.', 'cbcbccbb', 'cdcccdcc', '.dcddcd.']];
-  var HAY = things(HAYS, { a: 'jjxd', b: 'LLE.', c: 'GGe.', d: 'MMd2' }), STRAW = things(HAYS, { a: 'xEEd', b: 'eee.', c: 'ddd.', d: 'ccc2' });
+  var HAYS = [['.a.....', '.b..a..', '.cb.b..', '..cbc..', '..dcd..'], ['....a..', '.a..b..', '.b.bc..', '.cbc...', '.dcd...'], ['..a....', '..b..a.', '.bc.b..', '..cbc..', '..ccd..'], ['..a....a', '.bb..bb.', '.bcb.cb.', 'bccbbbcb', 'cdbcbdbc', '.ddcddd.'], ['a....a..', 'bb..bb..', '.cb.cbb.', 'bccbbccb', 'ccdcccdc', '.dddcdd.'], ['...a...a', '..bb..bb', 'b.cb.bc.', 'cbcbccbb', 'cdcccdcc', '.dcddcd.']];
+  function clumps(a, b, c, d) { return HAYS.map(function (r, i) { return thing(r, { a: a + (i % 3 ? '.' : 'd'), b: b + '.', c: c + (i % 3 ? '.' : 'c'), d: d + (i % 3 ? '.' : '2') }); }); }          // in winter only one in three is still to be seen
+  var HAY = clumps('jjx', 'LLE', 'GGe', 'MMd'), STRAW = clumps('xEE', 'eee', 'ddd', 'ccc');
   /* One bush of the hedge: rows of clumps, with their own dark line below and to the right. Its foot is at 0, 0. */
   var BUSH = [11, 12, 13, 14, 15].map(function (seed) {
     var p = new G.Px(24, 24), l = []; p.leaves([[12, 16.5, 8.4, 5, 0.1], [7.5, 13, 5, 5, 0.1], [16, 13.5, 5.4, 5, 0.04], [11.5, 8.5, 6.6, 5, 0.1]], seed);
@@ -722,7 +723,8 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
       k = kind[i]; if (k === SHALLOW || k === DEEP || TALL[land[o]]) continue; l = TONES[k]; up = TURF[k] > 1;
       if (near[i]) {
         v = run[i] ? grain[(x & 255) * ROW + RIM + (y & 255)] : 0; v = (run[i] === 0 ? grain[n] : run[i] === 1 ? v : (v + grain[n]) >> 1) + (bendY[n] >> 2); q = v > 26 ? 7 : v < -46 ? 3 : 5; if (near[i] === 2 && q === 5 && v > 10) q = 7;
-        if (!near[i - SPAN]) q = up ? 1 : 3; else if (!near[i - 2 * SPAN]) q = up ? 3 : 5; else if (!near[i - 1]) q = up ? 2 : 4; else if (!near[i + SPAN]) q = up ? 3 : 7; else if (!near[i + 1]) q = up ? 4 : 5; else if (q === 7 && (!near[i - 3 * SPAN] || !near[i + 2 * SPAN] || !near[i - 2] || !near[i + 2])) q = 5;
+        if (k === DRY) q = q === 3 ? 5 : v > 64 ? 9 : 7;          /* on dry land it is the smooth, pale stripe */
+        if (!near[i - SPAN]) q = up || k === DRY ? 1 : 2; else if (!near[i - 2 * SPAN]) q = 3; else if (!near[i - 1]) q = up || k === DRY ? 2 : 3; else if (!near[i + SPAN]) q = up ? 3 : 9; else if (!near[i + 1]) q = up ? 4 : 8; else if (q === 7 && (!near[i - 3 * SPAN] || !near[i + 2 * SPAN] || !near[i - 2] || !near[i + 2])) q = 5;
         ways[o] = up && !near[i + SPAN] && die(x, y) < 76 ? l[7] : t[q];
       } else if (up) {
         if (near[i + SPAN]) ways[o] = l[die(x, y + 5) < 150 ? 2 : 1]; else if (near[i + 2 * SPAN]) { if (die(x, y + 9) < 100) ways[o] = l[7]; }
