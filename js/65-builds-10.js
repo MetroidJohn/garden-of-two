@@ -183,8 +183,8 @@
   Art.FLAMES = 6;
   /* What burns: one fire, or several side by side that do not keep time with each other; the ones behind stand higher. */
   Art.flame = function (w, h, f) {
-    var px = new G.Px(w, h), n = Math.max(1, Math.round(w / 12)), each_ = Math.min(18, w / n * 1.45), i, k; if (n === 1) return G._.blaze(px, (w - 1) / 2, h - 1, w * 0.9, h * 0.76, f, 6, 3, 1);
-    for (k = 0; k < 2; k++) for (i = k; i < n; i += 2) G._.blaze(px, w / n * (i + 0.5), h - 1, each_, h * (k ? 0.62 : 0.84) * (0.8 + 0.24 * hash(i, 4, 6)), f + i * 2, 6, i * 3 + 2, k ? 0 : 1); return px;
+    var px = new G.Px(w, h), n = Math.max(1, Math.round(w / 11)), wide = Math.min(20, w * 0.5, w / n * 1.6), i, k; if (n === 1) return G._.blaze(px, (w - 1) / 2, h - 1, w * 0.8, h * 0.76, f, 6, 3, 1);
+    for (k = 0; k < 2; k++) for (i = k; i < n; i += 2) { var side = Math.abs(i / (n - 1) - 0.5) * 2; G._.blaze(px, wide * 0.62 + (w - 1 - wide * 1.24) * i / (n - 1), h - 1, wide, h * (k && n > 3 ? 0.64 : 0.88) * (0.84 + 0.2 * hash(i, 4, 6)) * (1 - side * 0.3), f + i * 2, 6, i * 3 + 2, k ? 0 : 1); } return px;
   };
   /* What is left of a tree, and of a bush: charcoal with an edge of light, a few embers, ash at its foot. */
   Art.burnt = function (tall, seed) {

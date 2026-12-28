@@ -627,7 +627,7 @@
     var key = [o.what, o.w, o.h, Math.floor((o.v || 0) * 4), o.season].join(), q = o.b || {}; if (ready.key === key) return ready.px;
     ready.px = G._.placePx({ id: q.id || 1, k: o.what, w: o.w, h: o.h, v: o.v, state: o.what === 'campfire' ? 1 : 0, look: q.look }, { season: o.season, night: false }); ready.key = key; return ready.px;
   }
-  G.defBuild('site', { sw: 32, sh: 40, frames: 4, ms: 260, line: false, snow: false, draw: function (px, o) {
+  G.defBuild('site', { sw: 60, sh: 82, frames: 4, ms: 260, line: false, snow: false, draw: function (px, o) {
     if (!o.what) o = Object.assign({}, o, { what: 'hut', w: o.w || 3, h: o.h || 2, done: o.done || 0.6 });
     var it = G.item && G.item(o.what), winter = o.season === 3, done = o.done || 0, tw = (o.w || 1) * 16, th = (o.h || 1) * 16, home = finished(o), W = Math.max(tw + 12, home.w), H = Math.max(th + 10, home.h + 4), B = G._.brush, wet = !!it && /^(water|river|sea)$/.test(it.on || ''), era = (it && it.era) || 3;
     var low = !wet && (home.h < th + 8 || LOW.test(o.what) || !!(G._.liesFlat && G._.liesFlat({ k: o.what, w: o.w, h: o.h }))), ox = Math.round((W - home.w) / 2), oy = H - home.h, x0 = Math.round((W - tw) / 2), f = o.frame, x, y, i, top = [], left = [], right = [], first = H, c;

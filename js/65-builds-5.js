@@ -50,7 +50,7 @@
     lay(px, function (p) { [[3, 46, 3], [35, 46, 1], [8, 55, 4], [32, 55, 0]].forEach(function (q, k) { p.stamp(q[0], q[1], ['..1122..', '.1w12233', '11222234', '12223344', '22333445', '.344455.'].slice(0, q[2] > 2 ? 6 : 5).map(function (r) { return k % 2 ? r.slice(0, 7) : r; })); }); if (winter) p.snow(1); });
     px.shadeOval(23, 50, 11, 2.6);
     lay(px, function (p) { p.rect(14, 44, 4, 6, '3').rect(14, 44, 1, 6, '2').rect(26, 44, 4, 6, '4').rect(26, 44, 1, 6, '3'); for (y = 39; y < 46; y++) for (x = 10; x < 35; x++) { d = Math.pow(Math.abs((x - 22) / 12), 3) + Math.pow(Math.abs((y - 41.5) / 3.4), 3); if (y < 45 && d <= 1) p.set(x, y, y < 40 ? 'w' : B.noise(x / 3, y / 2, 7) > 0.66 ? '2' : x > 30 ? '2' : '1'); else if (y > 42 && Math.abs(x - 22) < 11.6 && p.get(x, y) === '.') p.set(x, y, '4'); } p.rect(11, 44, 22, 1, '3').rect(11, 45, 22, 1, '5'); if (winter) p.rect(12, 39, 20, 1, 'w'); });
-    lay(px, function (p) { p.stamp(12, 37, POSIES[s]); }); lay(px, function (p) { p.stamp(24, 38, ['.wSw.', 'wSsSw', '.sst.']); }); lay(px, function (p) { p.stamp(28, 38, ['JttttW', '.tttW.', '..tW..']); }); px.rect(29, 38, 4, 1, o.night ? 'x' : 'V');
+    lay(px, function (p) { p.stamp(12, 37, POSIES[s] || POSIES[1]); }); lay(px, function (p) { p.stamp(24, 38, ['.wSw.', 'wSsSw', '.sst.']); }); lay(px, function (p) { p.stamp(28, 38, ['JttttW', '.tttW.', '..tW..']); }); px.rect(29, 38, 4, 1, o.night ? 'x' : 'V');
     if (o.night) { px.glow(22, 40, 8); flame(px, 30, 37, 0); }
     if (!winter) { px.tuft(4, 40, 0, 0.7).tuft(39, 41, 0, 0.8).tuft(12, 60, 0, 0.6); px.posy(35, 60, B.rows([['.B.', 'BxB'], ['.w.', 'wvw'], ['.C.', 'CxC'], ['.x.', 'xux']][n]), [[-2, 4], [2, 5]], 0); }
   }, parts: [
