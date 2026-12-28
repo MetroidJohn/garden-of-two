@@ -467,6 +467,7 @@
       cx.drawImage(w.tiny, -left, -top, Math.round(M.w * T * Z), Math.round(M.h * T * Z)); if (w.old) putSheet(w.old.cv, 0, 0, M.w, M.h);
     }
     putSheet(sheet.cv, 0, 0, M.w, M.h);
+    if (G.ground && G.ground.stir) G.ground.stir(w.land);          // what moves on it: js/71-land-view.js
   }
   function drawWildThings(south) {
     for (var i = 0; i < around.length; i++) {
