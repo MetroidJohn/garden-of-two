@@ -580,7 +580,7 @@ owl: [rows(`.Z...4.
     if (se < 3 && k > 1) px.stamp(x + w - 5, y + 5, ['.eE', 'dee']).stamp(x + w - 4, y + 8, ['eE.', 'dee']); if (se < 3) [[-3, 0], [w + 1, -1], [w - 1, 1], [-1, 1]].forEach(([u, v], i) => px.set(x + u, y + h - 1 + v, i % 2 ? 'E' : 'e').set(x + u + 1, y + h - 1 + v, 'd')); turf(px, [[x, y + h, 1], [x + w - 4, y + h]], se);
   }
   G.defNode('oak', plant(46, 51, (px, k, se, o, w) => {
-    const flat = [1, 0.92, 1.04, 0.96][k], tall = [1, 1.04, 0.94, 1][k], turn = k % 2 ? -1 : 1;
+    const flat = [1, 0.92, 1.04, 0.96][k], tall = [1, 1.02, 0.94, 1][k], turn = k % 2 ? -1 : 1;
     if (o.cut) { stump(px, 15, 37, OAK.stump, se, k); return; }
     px.stamp(12, 33, turn < 0 ? OAK.trunk.map(r => r.split('').reverse().join('')) : OAK.trunk);
     if (se === 3) {
@@ -740,7 +740,7 @@ owl: [rows(`.Z...4.
   }));
 
   /* ================================================================== the rubber tree: tall, smooth and pale, glossy leaves high up, a slanting cut in its bark and a cup for the milk */
-  const RUBBER = roomy({ base: 53, mid: 18, high: 46, seed: 31, leaf: 'long', evergreen: true, tones: '54321', eaves: [21, 25], flat: [1, 0.94, 1.05, 0.98], tall: [1, 1.03, 0.96, 1],
+  const RUBBER = roomy({ base: 53, mid: 18, high: 46, seed: 31, leaf: 'long', evergreen: true, tones: '54321', eaves: [21, 25], flat: [0.96, 0.92, 1, 0.95], tall: [1, 1.03, 0.96, 1],
     trunk: [[2.4, 1, [15, 51], [12, 53], [9, 54]], [2.4, 1, [21, 51], [24, 53], [27.5, 54]], [2.4, 1.4, [18, 51], [18.5, 54.6]], [2.4, 1.4, [18, 27], [13, 21], [9, 16]], [2.4, 1.4, [18, 26], [23, 20], [27, 15]], [5, 3.6, [18, 53], [17.4, 42], [18.4, 31], [18, 20]]],
     crown: [[18, 12, 12, 8.5, -0.34], [13, 6.5, 6.4, 4.4, 0.06], [23, 6, 6.4, 4.4, 0.03], [29, 11.5, 4.8, 4.6, -0.05], [7, 11.5, 5, 4.6, 0.04], [18, 11, 6.4, 4.2, 0.04], [11, 17, 6, 4, 0.01], [25, 17, 6, 4, -0.05], [18, 20, 6, 3.4, -0.06]], ramps: ['fghij', 'fghiL', 'fghiL', 'fghOw'] }, 2, 4);
   G.defNode('rubbertree', plant(40, 61, (px, k, se, o, w) => {
