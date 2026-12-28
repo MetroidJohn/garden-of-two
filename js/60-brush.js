@@ -16,7 +16,7 @@
   };
   /* A shadow is the thing it falls on in another light: every tone has one that is deeper and cooler. LIT is the way back: a lamp, a glint, the sun. */
   const SHADE = {
-    L: 'M', G: 'N', M: 'N', N: 'g', j: 'M', i: 'h', h: 'g', g: 'f', Q: 'T', P: 'T', R: 'T', T: '@', '@': 'a', w: '2', 1: '3', 2: '4', 3: '5', 4: '5', 5: 'I', I: 'k', r: 'q', q: 'p', C: 'q', x: 'R', v: 'T', u: 'W', X: 'P', o: 'm', n: 'm', m: 'l', O: 'n', s: 'q', S: 's', U: 'Z', Y: 'Z', Z: '4', A: 'z', B: 'A', z: 'y',
+    L: 'M', G: 'N', M: 'N', N: 'g', j: 'M', i: 'h', h: 'g', g: 'f', Q: 'T', P: 'T', R: 'T', T: '@', '@': 'a', w: '2', 1: '3', 2: '4', 3: '5', 4: '5', 5: 'I', I: 'k', r: 'q', q: 'p', C: 'q', x: 'R', v: 'T', u: 'W', X: 'P', o: 'm', n: 'm', m: 'l', O: '2', s: 'q', S: 's', U: 'Z', Y: 'Z', Z: '4', A: 'z', B: 'A', z: 'y',
     J: 'W', t: 'V', W: 'V', V: 'a', e: 'c', d: 'b', c: 'b', b: 'a', E: 'd', F: 'D', H: 'F', D: 'f', 6: '8', 7: '9', 8: '9', 9: '0'
   };
   const LIT = {
@@ -106,7 +106,7 @@
   /* Snow on a plane of a roof: deep and round, thin at the lower edge, where some of what is under it still shows. Draw the roof first. */
   P.snowed = function (x0, y0, x1, y1, inside, seed) {
     inside = inside || all; seed = seed || 1;
-    for (let x = x0; x <= x1; x++) { let end = y1; while (end >= y0 && !inside(x, end)) end--; const bare = Math.round(1.4 + noise(x / 5, 2, seed) * 5); for (let y = y0; y <= end - bare; y++) if (inside(x, y)) { const n = noise(x / 9, y / 5, seed + 3), last = y === end - bare; this.set(x, y, last ? '2' : y > end - bare - 2 ? 'O' : n > 0.62 ? '1' : n < 0.2 ? 'O' : 'w'); } }
+    for (let x = x0; x <= x1; x++) { let end = y1; while (end >= y0 && !inside(x, end)) end--; const bare = Math.round(Math.min(1.4 + noise(x / 5, 2, seed) * 5, (y1 - y0) * 0.32)); for (let y = y0; y <= end - bare; y++) if (inside(x, y)) { const n = noise(x / 9, y / 5, seed + 3), last = y === end - bare; this.set(x, y, last ? '2' : y > end - bare - 2 ? 'O' : n > 0.62 ? '1' : n < 0.2 ? 'O' : 'w'); } }
     return this;
   };
 
@@ -236,7 +236,7 @@
   };
   /* Embers: the row of glowing coals a fire stands on. */
   P.coals = function (x, y, w, f) { for (let i = 0; i < w; i++) this.set(x + i, y, 'uvqrvuxq'[(i * 5 + (f >> 1)) % 8]).set(x + i, y + 1, (i * 3 + (f >> 2)) % 4 ? 'p' : 'q'); return this; };
-  P.puff = function (x, y, r, tones) { tones = tones || 'w12'; if (r < 0.4) return this; this.disc(x, y, r, tones[2]); if (r > 1) this.disc(x - 0.5, y - 0.5, r - 0.6, tones[1]); if (r > 1.8) this.disc(x - r * 0.35, y - r * 0.35, r * 0.45, tones[0]); return this; };
+  P.puff = function (x, y, r, tones) { tones = tones || 'w12'; if (r < 0.4) return this; if (r < 1) return this.set(x, y, tones[1]); if (r < 1.5) return this.rect(Math.round(x), Math.round(y), 2, 2, tones[1]).set(Math.round(x), Math.round(y), tones[0]).set(Math.round(x) + 1, Math.round(y) + 1, tones[2]); this.disc(x, y, r, tones[2]); if (r > 1) this.disc(x - 0.5, y - 0.5, r - 0.6, tones[1]); if (r > 1.8) this.disc(x - r * 0.35, y - r * 0.35, r * 0.45, tones[0]); return this; };
   /* Smoke that rises from x, y, grows, drifts and shrinks. Nothing fades. o: puffs, high, far (how far it drifts), size, tones. (The smoke of chimneys is made by the display: def.smoke.) */
   P.smoke = function (x, y, f, n, o) { o = o || {}; const k = o.puffs || 5, high = o.high || 14, far = o.far === undefined ? 6 : o.far, size = o.size || 2.4, l = []; for (let i = 0; i < k; i++) { const a = mod(f / n + i / k, 1); l.push([x + far * a * a + 1.1 * Math.sin(i * 2.4 + a * 5), y - high * Math.pow(a, 0.8), a < 0.45 ? size * (0.4 + a * 1.3) : size * Math.pow((1 - a) / 0.55, 0.8), a]); } l.sort((p, q) => q[3] - p[3]).forEach(q => this.puff(Math.round(q[0] * 2) / 2, Math.round(q[1] * 2) / 2, q[2], o.tones)); return this; };
   /* Steam: a thin curl, h high, above something hot. */
