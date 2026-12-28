@@ -1,7 +1,432 @@
-/* Garden of Two — growing things: trees, bushes and small plants, through the four seasons.
-   Every plant has four looks, chosen by o.v. All of them do their own outline and snow, because twigs, bees and fallen leaves
-   are drawn on top of the outline, and snow lies on a bare bough in its own way.
-   First the shared helpers (leaves, wood, snow, fruit), then one G.defNode for each plant. */
+(function () {
+  'use strict';
+  const B = G._.brush, hash = G.hash, clamp = B.clamp, lerp = B.lerp, rows = B.rows, TAU = B.TAU;
+  const plant = (sw, sh, draw, more) => Object.assign({ sw, sh, line: false, snow: false, gusts: 4, draw: (px, o) => draw(px, Math.min(3, Math.floor(o.v * 4)), o.season, o, o.wind || 0) }, more);
+  const some = (list, full) => list.slice(0, Math.round(list.length * full));
+  /* A blade: root x, y; the tip dx to the side, h rows up; w wide at the root; hang: how many pixels of the tip hang over. t: [shade, plain, light, tip] */
+  function blade(px, x, y, dx, h, w, t, o) {
+    o = o || {}; const by = o.by || 0, hang = o.hang || 0; let was = null;
+    const at = s => x + dx * (0.22 * s + 0.78 * Math.pow(s, 2.1)) + by * Math.pow(s, 1.6);
+    for (let j = 0; j <= h; j++) {
+      const s = j / h, c = at(s), wide = Math.max(1, Math.round(w * Math.pow(1 - s, 0.5) * (j < 2 && w > 2 ? 0.7 : 1))), l = Math.round(c - (wide - 1) / 2); let a = l, b = l + wide - 1; if (was) { if (a > was[1] + 1) a = was[1] + 1; if (b < was[0] - 1) b = was[0] - 1; }
+      for (let u = a; u <= b; u++) px.set(u, y - j, wide === 1 ? (s > 0.8 ? t[3] : t[1]) : j < 2 && o.root ? o.root : u === b ? t[0] : u === a && s > 0.26 ? t[2] : t[1]); was = [l, l + wide - 1];
+    }
+    const d = Math.sign(dx + by) || 1, X = Math.round(at(1)); for (let i = 1; i <= hang; i++) px.set(X + d * i, y - h + (i > 1 ? 1 : 0) + (i > 2 ? 1 : 0), t[3]); return [X, y - h, j => Math.round(at(j / h))];
+  }
+  /* Where a small plant comes out of the ground: a dark, ragged patch, w wide around x. */
+  const foot = (px, x, y, w, se, seed) => { for (let i = 0; i < w; i++) { const u = Math.round(x - w / 2 + i), r = hash(i, seed || 0, 17); if (i && i < w - 1 && (r < 0.75 || i > 1 && i < w - 2)) px.set(u, y, r < 0.35 ? 'ffa@'[se] : 'ggbT'[se]); if (r > 0.12) px.set(u, y - 1, 'ggbT'[se]); } };
+  /* A little heap of snow over the foot of a plant, from x0 to x1 on row y. */
+  function heap(px, x0, x1, y, high) {
+    for (let x = x0; x <= x1; x++) { const h = Math.round((high || 2) * Math.sin((x - x0 + 0.5) / (x1 - x0 + 1) * Math.PI) + (hash(x >> 1, y, 3) - 0.4) * 1.2); for (let i = 0; i <= h; i++) px.set(x, y - i, i === 0 || (i < h && x > (x0 + x1) / 2 + 1) ? 'O' : 'w'); }
+  }
+  /* A crown of round clumps as px.leaves() paints it, but every kind of plant has leaves of its own. blobs: [x, y, rx, ry, light], those at the back first. ramp: five tones, dark to light.
+     kind: {l: the leaves, rows of h (lit), m (plain), d (in the shade) and g (a glint), dx, dy: how far apart they sit, side: true if the first half of them points to the left and the rest to the right}. sway: G._.brush.wind(...) */
+  const LEAF = {
+    round: { dx: 3.4, dy: 2.5, l: [rows('.hh.\nhmmd\n.md.'), rows('.h.\nhmm\nmmd'), rows('hh.\nmmd\n.d.'), rows('.hh\nhmd\n.d.')] },
+    small: { dx: 3, dy: 2.2, l: [rows('hh.\nmmd'), rows('.h\nmm\nd.'), rows('.hh\nmd.'), rows('hm\nmd')] },
+    broad: { dx: 5, dy: 3.4, l: [rows('.hhh.\nhmmmd\nmmmdd\n.mdd.'), rows('.hh..\nhmmm.\nmmmmd\n.mdd.\n..d..'), rows('..hh.\n.hmmd\nhmmmd\n.mmd.')] },
+    lobed: { dx: 5.6, dy: 3.8, l: [rows('..h.h.\n.hmhm.\nhmmmmd\n.mmmd.\n..md..'), rows('.h..h.\nhmhmm.\n.mmmmd\nhmmmd.\n..d...'), rows('.h.h..\n.mhmh.\nhmmmmd\n.mmmd.\n..md..')] },
+    long: { dx: 5, dy: 3, side: true, l: [rows('...hh\n.hhmd\nhmmd.\nmd...'), rows('..hh.\nhmmmd\nmdd..'), rows('hh...\ndmhh.\n.dmmh\n...dm'), rows('.hh..\nhmmmd\n..ddm')] }
+  };
+  const DEEPER = { j: 'i', i: 'h', h: 'g', g: 'f' }, still = [0, 0, 0];
+  function foliage(px, blobs, seed, ramp, kind, sway) {
+    const deeper = {}, L = kind.l, half = L.length >> 1; for (let i = 1; i < 5; i++) if (ramp[i] !== ramp[i - 1]) deeper[ramp[i]] = ramp[i - 1]; if (ramp === 'fghij') Object.assign(deeper, DEEPER);
+    blobs.forEach(([cx, cy, rx, ry, li], b) => {
+      const X = rx * rx, Y = ry * ry, inside = (x, y) => x * x / X + y * y / Y <= 1, light = (x, y) => { const a = x / rx, c = y / ry; return (0.5 * Math.sqrt(Math.max(0, 1 - a * a - c * c)) - 0.45 * a - 0.78 * c + 0.4) / 1.42 + (li || 0); }, deep = new Set(), t = Math.ceil(ry), l = Math.ceil(rx);
+      for (let n = 0; n < 2; n++) for (let y = -t; y <= t; y++) for (let x = -l; x <= l; x++) if (inside(x, y)) { const u = Math.round(cx + x) + n, v = Math.round(cy + y) + n + 1, k = (u * 512 + v) * 2 + n, c = px.get(u, v); if (!deep.has(k) && deeper[c]) { px.set(u, v, deeper[c]); deep.add(k); } }
+      for (let y = -t; y <= t; y++) for (let x = -l; x <= l; x++) if (inside(x, y)) px.set(cx + x, cy + y, ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]);
+      const list = [];
+      for (let v = -ry + 0.5, n = 0; v <= ry; v += kind.dy, n++) for (let u = -rx + 0.5 + (n % 2) * kind.dx / 2; u <= rx; u += kind.dx) {
+        const x = u + (hash(u * 9, v * 7, seed + b) - 0.5) * 1.5, y = v + (hash(u * 5, v * 11, seed + b + 20) - 0.5) * 1.2; if (!inside(x * 0.96, y * 0.96)) continue; const w = hash(u * 7, v * 3, seed + b + 60);
+        list.push([x + cx, y + cy, light(x, y) + (hash(u * 3, v * 13, seed + b + 40) - 0.5) * 0.12, L[kind.side ? (x < 0 ? 0 : half) + ((w * half) | 0) : (w * L.length) | 0], hash(u * 11, v * 5, seed + b + 80)]);
+      }
+      list.sort((m, n) => m[2] - n[2]).forEach(([x, y, l, q, luck]) => {
+        const w = sway ? sway(x, y) : still, i = clamp(Math.floor((l + w[1]) * 4.4), 0, 3), h = ramp[l > 0.25 && (i < 3 || luck < 0.7 || w[1]) ? i + 1 : i], m = ramp[i], d = ramp[i === 3 && luck > 0.6 ? 3 : Math.max(0, i - 1)]; x = Math.round(x + w[0]) - (q[0].length >> 1); y = Math.round(y + w[2]) - (q.length >> 1);
+        for (let j = 0; j < q.length; j++) for (let k = 0; k < q[j].length; k++) { const c = q[j][k]; if (c !== '.') px.set(x + k, y + j, c === 'h' ? h : c === 'm' ? m : c === 'g' ? (i > 1 ? 'w' : h) : d); }
+      });
+    });
+    return px;
+  }
+  /* Snow on one thing, before it gets its line: deep where its upper edge is level, none where it is steep. */
+  function whiten(p, deep, seed) {
+    const top = []; for (let x = 0; x < p.w; x++) { let y = 0; while (y < p.h && p.get(x, y) === '.') y++; top.push(y); }
+    for (let x = 1; x < p.w - 1; x++) { const y = top[x], s = Math.max(top[x - 1] - y, top[x + 1] - y, 0); if (y >= p.h || s > 2) continue; const n = s > 1 ? 1 : deep - (hash(x >> 1, y, seed || 1) < 0.35 ? 1 : 0); for (let j = 0; j < n; j++) if (p.get(x, y + j) !== '.') p.set(x, y + j, 'w'); if (n > 1 && p.get(x, y + n) !== '.') p.set(x, y + n, 'O'); if (!s && p.get(x, y - 1) === '.' && y > 1) p.set(x, y - 1, 'w'); }
+    return p;
+  }
+  /* [layer 0 behind, 1 between, 2 in front, root, tip to the side, height, width at the root, hanging tip] */
+  const GRASS = [
+    [[0, -2, -8, 10, 3, 2], [0, 3, 8, 11, 3, 2], [0, -1, -4, 15, 3, 1], [0, 2, 4, 16, 3, 0], [1, 0, 0.5, 17, 3, 0], [1, -2, -7, 7, 3, 1], [1, 3, 7, 8, 3, 1], [2, -1, -4, 10, 3, 0], [2, 2, 3, 11, 3, 0], [2, 0, -1, 7, 3, 0]],
+    [[0, -2, -5, 13, 3, 1], [0, 3, 6, 14, 3, 1], [0, 0, -1, 18, 3, 0], [0, 2, 2.5, 17, 3, 0], [1, -2, -6, 8, 3, 1], [1, 3, 6, 9, 3, 0], [1, -1, -3, 13, 3, 0], [2, 1, 1, 13, 3, 0], [2, -1, -3, 7, 3, 0], [2, 3, 4, 6, 2, 0]],
+    [[0, -3, -8, 11, 3, 2], [0, -1, -6, 15, 3, 2], [0, 1, -2, 16, 3, 1], [0, 3, 6, 12, 3, 2], [1, -3, -7, 7, 3, 2], [1, 0, -3, 12, 3, 1], [1, 3, 7, 7, 3, 2], [2, 2, 2, 11, 3, 0], [2, -1, -4, 8, 3, 0], [2, 3, 4, 6, 2, 0]],
+    [[0, -4, -5, 10, 3, 1], [0, -3, 0, 13, 3, 0], [0, 3, 3, 15, 3, 0], [0, 5, 5, 11, 3, 1], [1, -4, -4, 7, 3, 0], [1, 2, -2, 11, 3, 1], [1, 4, 3, 10, 3, 0], [2, -3, 2, 8, 3, 0], [2, 4, 5, 6, 2, 1], [2, 3, 0, 7, 2, 0]]];
+  const PLUMES = [[[1, -5, 17], [2, 6, 15], [0, 1, 18]], [[-1, -3, 18], [3, 5, 16], [1, 1.5, 15]], [[0, -7, 14], [2, 2, 17], [2, 7, 12]], [[-3, -3, 15], [4, 4, 16], [3, 0, 13]]];
+  const FINE = [[-1, -7, 13], [3, 7, 14], [0, -2, 16], [1, 3, 12], [-2, -9, 9], [2, 9, 8]];
+  const TONES = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['bbcc', 'bccd', 'cdeE'], ['TTRR', 'TRPP', 'RPQE']];
+  G.defNode('tallgrass', plant(28, 24, (px, k, se, o, w) => {
+    const by = [0, 1.3, 2.7, 4.2][w], share = 0.4 + 0.6 * o.full, x = 13, y = 22, dry = se === 3, t = TONES[se];
+    const plumes = n => { if (se) some(PLUMES[k], o.full).forEach(([a, d, h], i) => { if (i % 2 === n) return; const lean = by * h / 14, [u, v] = blade(px, x + a, y, d, h - 3, 1, se === 1 ? 'gggg' : se === 2 ? 'cccc' : 'RRRR', { by: lean }), s = d + lean < 0 ? -1 : 1; ['1', '12', '122', '.23', '.32', '..3'].forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') px.set(u + (i - 1) * s + (j < 1 ? s : 0), v - 4 + j, ['', 'QPR', 'EeP', 'EQP'][se][c - 1]); })); }); };
+    FINE.forEach(([a, d, h], i) => { if (hash(i, k, 9) < 0.66) blade(px, x + a, y, d * (0.5 + 0.5 * share), h * share * (0.85 + 0.3 * hash(i, k, 8)), 1, t[i & 1 ? 0 : 1], { by: by * h / 13 * share, hang: i & 1 }); });
+    foot(px, x, y, 8, se, k); plumes(0);
+    GRASS[k].forEach(([l, a, d, h, wide, hang], i) => { if (dry && i % 3 === 1) return; blade(px, x + a, y - (l ? 0 : 1), d * (0.5 + 0.5 * share), Math.round(h * share * (dry ? 0.8 : 1)), wide, t[l], { by: by * (0.7 + 0.5 * hash(i, k, 4)) * h / 14 * share, hang: hang + (dry ? 1 : 0), root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
+    plumes(1); if (dry) heap(px, x - 7, x + 7, y + 1);
+  }));
+
+  /* A pair of little leaves on a stalk that blade() has drawn: at(j) is its middle j rows above the root. */
+  const sprig = (px, at, y, j, t) => px.set(at(j) - 1, y - j - 1, t[0]).set(at(j) - 2, y - j - 2, t[1]).set(at(j - 2) + 1, y - j + 1, t[0]).set(at(j - 2) + 2, y - j, t[1]);
+  /* ------------------------------------------------------------------ flowers */
+  const BLOOM = {
+    tulip: `s.r.
+      srrq
+      srrq
+      rrqp
+      .qp.`, daisy: `.w.w.
+      wwxww
+      .wv2.
+      .2.2.`, squill: `.o.
+      onm
+      .no
+      onm
+      nmn
+      .m.`, primrose: `.xX.
+      xuxv
+      vxvt
+      .vt.`, daffodil: `.xX..
+      XxuvX
+      .vuut
+      xXvx.
+      ..x..`, violet: `.A.B.
+      zAzAB
+      .zxz.
+      ..y..`, anemone: `.ww1.
+      wwxw1
+      1wvw2
+      .122.`, smock: `.B.C.
+      BCBCq
+      Cq.CB
+      ..q..`, poppy: `.sr.r.
+      srrrrq
+      rrkkqq
+      .rqqp.
+      ..gg..`, corn: `o.o.n
+      onmnn
+      nmlmn
+      .ngm.`, foxglove: `.B..
+      .CB.
+      BCq.
+      .CBC
+      BCqC
+      CqBC
+      .CqC
+      CB.q
+      Cq.C
+      ...q`, mallow: `..i...
+      .CB...
+      .qCi..
+      ..hCB.
+      .CBqC.
+      CBCh..
+      qCqiCB
+      .ihBCq
+      CBhqC.
+      qCih..
+      .hihi.`, butter: `.xX
+      xuv
+      .v.`, bell: `.AB.
+      zAAB
+      zzAA
+      z.z.`, aster: `.A.B.
+      AzAzB
+      .zxv.
+      AzvzA
+      .z.z.`, marigold: `.xvv.
+      xvuvu
+      vuvut
+      .utt.`, sunflower: `..x.v..
+      .xvxvv.
+      xvbabvu
+      .xabavu
+      xvbabvu
+      .vvuvu.
+      ..v.u..`, dahlia: `.srr.
+      srqrq
+      rsrqq
+      rqrqp
+      .qqp.`, heather: `.B.
+      CA.
+      .Cz
+      BA.
+      .zA
+      Az.`, snowdrop: `.hh..
+      h..g.
+      ..w13
+      .ww12
+      .w.13`, crocus: `A.B.
+      zABA
+      zAAz
+      .xz.`, rose: `.w1B.
+      wwxwA
+      1xvxC
+      .BCCq
+      .gh..`
+  }; Object.keys(BLOOM).forEach(q => { BLOOM[q] = rows(BLOOM[q]); });
+  /* What blooms in each of the four beds, from spring to winter: the first kind stands high, the second one low. */
+  const BEDS = [['tulip daisy', 'poppy daisy', 'aster butter', 'snowdrop snowdrop'], ['squill primrose', 'foxglove butter', 'marigold marigold', 'crocus crocus'], ['daffodil violet', 'bell butter', 'sunflower aster', 'snowdrop snowdrop'], ['smock anemone', 'mallow daisy', 'dahlia heather', 'rose rose']].map(l => l.map(q => q.split(' ')));
+  /* [to the side, height, 0 the high kind or 1 the low one], the last to be picked first */
+  const SPOTS = [[[-1, 13, 0], [7, 6, 1], [-7, 9, 0], [5, 11, 0], [-3, 5, 1]], [[2, 13, 0], [-6, 6, 1], [-4, 11, 0], [8, 7, 1], [1, 5, 1]], [[-3, 12, 0], [4, 5, 1], [4, 14, 0], [-8, 6, 1], [9, 8, 1]], [[1, 11, 0], [-5, 6, 1], [6, 13, 0], [-7, 10, 1], [5, 5, 1]]];
+  /* [root, tip to the side, height, width, hanging tip, 0 behind to 2 in front] */
+  const LEAVES = [
+    [[-3, -5, 8, 3, 1, 0], [3, 5, 9, 3, 1, 0], [0, -2, 9, 3, 0, 1], [2, 1, 7, 3, 0, 1], [-2, -4, 5, 3, 0, 2], [3, 4, 5, 3, 0, 2]],
+    [[-3, -6, 6, 3, 1, 0], [3, 6, 5, 3, 1, 0], [-2, -4, 8, 3, 1, 1], [2, 4, 8, 3, 0, 1], [0, 1, 6, 3, 0, 2], [-1, -3, 4, 3, 0, 2], [3, 4, 4, 2, 0, 2]],
+    [[-3, -5, 10, 2, 1, 0], [2, 5, 11, 2, 1, 0], [-1, -2, 12, 2, 0, 0], [1, 1, 10, 2, 0, 1], [3, 5, 7, 2, 0, 1], [-3, -6, 6, 2, 1, 1], [0, -1, 7, 2, 0, 2], [2, 2, 6, 2, 0, 2], [-2, -3, 5, 2, 0, 2]],
+    [[-4, -4, 6, 3, 1, 0], [4, 5, 7, 3, 0, 0], [1, 3, 8, 3, 0, 1], [-2, -2, 8, 3, 0, 1], [-1, 1, 5, 3, 0, 2], [4, 3, 4, 3, 0, 2], [-4, -3, 4, 2, 0, 2]]];
+  G.defNode('flowers', plant(26, 24, (px, k, se, o, w) => {
+    const by = [0, 0.9, 1.8, 2.8][w], x = 13, y = 22, kinds = BEDS[k][se], left = some(SPOTS[k], o.full).filter((q, i) => se < 3 || i < 4), t = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['gghM', 'ghMR', 'hMPE'], ['gghh', 'ghhM', 'hMLj']][se];
+    LEAVES[k].forEach(([a, d, h, wide, hang, l], i) => { if (se === 3 && i % 2) return; blade(px, x + a, y - (l ? 0 : 1), d, h, wide, t[l], { by: by * h / 16, hang, root: (i + k) % 3 ? 'g' : 'f' }); });
+    left.slice().sort((p, q) => q[1] - p[1]).forEach(([d, h, low]) => {
+      const q = BLOOM[kinds[low]], tall = q.length > 8, b = by * (h + q.length) / 14, foot = tall ? Math.max(3, h - 7) : se === 3 ? Math.round(h * 0.5) + 1 : h, [u, v, at] = blade(px, x + d * 0.4, y - 1, d * 0.6, foot, 1, 'hhhh', { by: b * (tall ? 0.4 : 1) }), hw = q[0].length >> 1;
+      if (!tall && h > 7) sprig(px, at, y - 1, h - 5, 'hM');
+      if (tall) px.nod(q, u - 2, v, b * 0.6); else px.stamp(u - hw, v - q.length + 1, q);
+    });
+    if (se === 3) heap(px, x - 7, x + 7, y + 1);
+  }, { flat: true }));
+
+  /* ------------------------------------------------------------------ reeds: long blades that hang over, and brown heads on stems as high as a man */
+  const REED = { blades: [[0, -3, -8, 17, 3, 2], [0, 4, 8, 18, 3, 3], [0, 0, -4, 23, 3, 1], [1, -2, -9, 11, 3, 3], [1, 3, 3, 21, 3, 1], [1, 4, 9, 11, 3, 2], [2, -1, -5, 14, 3, 2], [2, 2, 5, 15, 3, 2], [2, 0, 1, 11, 3, 0], [2, 3, 7, 7, 3, 1]],
+    heads: [[[0, -1, 25], [3, 5, 22], [-2, -6, 19], [1, 2.5, 17]], [[1, 2, 25], [-1, -4, 23], [3, 7, 19], [0, -1, 18]], [[-1, -3, 25], [2, 3, 23], [-3, -8, 18], [3, 7, 16]], [[2, 4, 26], [0, 0, 22], [-2, -5, 21], [3, 8, 17]]],
+    club: rows(`.e.
+      .d.
+      dcb
+      dcb
+      dcb
+      dcb
+      cba
+      .b.`), plume: rows(`...1.
+      ..11.
+      .1122
+      1.12.
+      11223
+      .1223
+      1.23.
+      .223.
+      ..3..`), iris: rows(`..X..
+      .xXv.
+      XxvxX
+      xv.vx
+      .xvu.
+      ..g..`) };
+  G.defNode('reeds', plant(36, 34, (px, k, se, o, w) => {
+    const by = [0, 2.4, 5, 8][w], x = 15.5, y = 32, dry = se === 3, share = 0.5 + 0.5 * o.full, t = [['fggh', 'ghhM', 'gMLj'], ['fggh', 'fghh', 'gMLj'], ['abcc', 'bcdd', 'cdeE'], ['@TTR', 'TRRP', 'RPQE']][se], n = k === 3 ? REED.plume.map(r => r.replace(/[123]/g, c => ['Azy', 'AzV', 'QPR', 'EQP'][se][c - 1])) : REED.club;
+    foot(px, x + 1, y, 11, se, k);
+    const heads = some(REED.heads[k], o.full).map(([a, d, h]) => [a, d, h - (dry ? 1 : 0)]), stalk = ([a, d, h]) => blade(px, x + a, y - 1, d, h - 6, 2, dry ? 'TRPP' : se === 2 ? 'bcdd' : 'fghh', { by: by * h / 24 }), leaf = l => REED.blades.forEach(([q, a, d, h, wide, hang], i) => { if (q !== l || dry && i % 2) return; blade(px, x + a, y - (l ? 0 : 1), (k & 1 ? -d : d) * (0.6 + 0.4 * share), h * share * (0.88 + 0.24 * hash(i, k, 5)), wide, t[l], { by: by * (0.6 + 0.5 * hash(i, k, 6)) * h / 20, hang, root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
+    leaf(0); const tops = heads.map(stalk); leaf(1); if (se < 2 && k === 2) { const [u, v] = blade(px, x + 1, y, 1, 14, 2, 'ghhh', { by: by * 0.6 }); px.stamp(u - 2, v - 5, REED.iris); } leaf(2);
+    tops.forEach(([u, v]) => { px.nod(n, u - (n[0].length > 3 ? 2 : 1), v, by * 0.3); if (dry) px.set(u + Math.round(by * 0.3), v - n.length, 'w').set(u - 1 + Math.round(by * 0.25), v - n.length + (k === 3 ? 2 : 3), 'w'); });
+    if (dry) heap(px, x - 8, x + 9, y + 1, 2.4);
+  }));
+
+  /* ------------------------------------------------------------------ flax and wild grain: slender stems side by side, a head on each. [root, tip to the side, height], the last to be picked first */
+  const STAND = [
+    [[0, 1, 17], [-3, -6, 14], [3, 7, 14], [-1, -3, 16], [2, 4, 16], [-2, -8, 10], [3, 9, 10], [0, -1, 13]], [[1, 2, 17], [-2, -5, 15], [2, 6, 15], [-1, -2, 17], [-3, -8, 12], [3, 9, 12], [1, 4, 12], [-1, -4, 11]],
+    [[-1, -3, 17], [2, 3, 16], [-3, -7, 14], [0, 0, 15], [3, 7, 15], [-2, -5, 11], [3, 9, 11], [1, 4, 12]], [[0, -1, 18], [2, 5, 15], [-2, -6, 15], [1, 2, 16], [3, 8, 13], [-3, -9, 12], [-1, -4, 13], [2, 5, 11]]];
+  function stand(px, k, se, o, x, y, by, stalk, head) {
+    const left = Math.round(8 * o.full), dry = se === 3; foot(px, x + 0.5, y, 10, se, k);
+    const tops = STAND[k].map(([a, d, h], i) => {
+      const cut = i >= left, high = cut ? 3 + (i & 1) : Math.round(h * (dry ? 0.85 : 1)); if (dry && (cut || i > 4)) return null;
+      const lean = by * (0.75 + 0.4 * hash(i, k, 7)), t = blade(px, x + a * 1.3, y - (i & 1), d * (cut ? 0.2 : 1) - a * 0.3, high, 1, stalk[i % stalk.length], { by: cut ? 0 : lean, root: 'ggbT'[se] }); if (cut) { px.set(t[0], t[1], dry ? 'P' : 'E'); return null; }
+      if (h > 12 && !dry) sprig(px, t[2], y - (i & 1), 6 + (i % 3), stalk[i % stalk.length].slice(1, 3)); return [t[0], t[1], i, lean];
+    }).filter(Boolean);
+    [[-3, -5, 6, 2, 0], [3, 5, 6, 2, 0], [-1, -3, 7, 2, 0], [2, 3, 5, 2, 0]].forEach(([a, d, h, wide], i) => { if (!dry) blade(px, x + a, y, d, h, wide, ['ghhM', 'ghhM', 'bcde'][se], { by: by * 0.3, root: 'ggb'[se] }); });
+    tops.forEach(t => head(...t)); if (dry) heap(px, x - 7, x + 7, y + 1);
+  }
+  const FLAX = { bloom: rows(`.on.
+      oxnm
+      .nm.`), bud: rows(`.n.
+      .n.
+      .g.`), pod: rows(`.e.
+      edc
+      .c.`) };
+  G.defNode('flaxpatch', plant(30, 24, (px, k, se, o, w) => stand(px, k, se, o, 13.5, 22, [0, 1.4, 3, 4.8][w], se === 3 ? ['RRRR', 'TTRR'] : se === 2 ? ['dddd', 'cccd', 'MMdd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i) => { const q = se === 3 || se === 2 && i % 4 ? FLAX.pod : se === 0 && i % 3 === 2 ? FLAX.bud : FLAX.bloom; px.stamp(u - 1, v - 2, q); if (se === 3) px.set(u, v - 3, 'w'); })));
+  const EAR = rows(`4...4
+      .4.4.
+      ..24.
+      .123.
+      1223.
+      .1223
+      1223.
+      .1233
+      ..23.`);
+  G.defNode('wildgrain', plant(32, 28, (px, k, se, o, w) => stand(px, k, se, o, 14.5, 26, [0, 1.8, 3.8, 6][w], se === 3 ? ['RRRR', 'PPRR'] : se === 2 ? ['dddd', 'cccd', 'eedd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i, lean) => { const s = u + lean < 14 ? -1 : 1; px.nod(EAR.map(r => r.replace(/[1-4]/g, c => ['jLhM', 'xeRL', 'Xvte', 'EPRP'][se][c - 1])), u - 2, v + 2, lean * 0.35 + s * 1.4); if (se === 3) px.set(u + s, v - 5, 'w').set(u + s * 2, v - 5, 'w'); })));
+
+  /* One broad leaf from where it is held, x, y, in the direction a (0 to the right, a quarter turn up is -PI / 2), long and wide in pixels. t: [edge in the shade, darker half, lighter half, rib] */
+  function leaf(px, x, y, a, long, wide, t) {
+    const c = Math.cos(a), s = Math.sin(a), up = c * 0.6 - s * 0.75 > 0 ? 1 : -1; /* the half that looks at the sun */
+    for (let v = Math.floor(y - long - 1); v <= y + long + 1; v++) for (let u = Math.floor(x - long - 1); u <= x + long + 1; u++) {
+      const dx = u - x, dy = v - y, l = (dx * c + dy * s) / long, q = dx * s - dy * c; if (l < 0 || l > 1.02) continue; const w = wide / 2 * Math.sin(Math.PI * Math.pow(l, 0.72)) + 0.28; if (Math.abs(q) > w) continue;
+      px.set(u, v, l < 0.86 && Math.abs(q) < 0.45 && wide > 2.4 ? t[3] : q * up > 0 ? t[2] : Math.abs(q) > w - 0.9 ? t[0] : t[1]);
+    }
+    return px;
+  }
+  /* ------------------------------------------------------------------ herbs: lavender, chamomile, sage and wort. tips: [root, to the side, height], the last to be picked first */
+  const HERB = [
+    { stalk: 'NNNM', tip: `.B.
+      BA.
+      .Az
+      BAz
+      .Az
+      AAz
+      .z.`, dry: `.w.
+      Z4.
+      .Z4
+      .4.`, tips: [[0, 0, 13], [-2, -8, 8], [2, 6, 11], [-1, -4, 12], [1, 3, 13], [3, 9, 7], [-2, -6, 11], [0, -1.5, 9]] },
+    { stalk: 'hhhM', tip: `.w1.
+      wxv1
+      .12.`, dry: `.w.
+      dcb
+      .b.`, tips: [[0, 1, 14], [-2, -8, 8], [2, 6, 11], [-1, -4, 12], [2, 9, 7], [-1, -1, 9], [1, 4, 8]] },
+    { stalk: 'NNNN', tip: `.o.
+      onA
+      .nz
+      onA
+      nzz
+      .z.`, dry: `.w.
+      cb.
+      .cb
+      .b.`, tips: [[1, 1, 13], [-1, -4, 11], [2, 6, 10]] },
+    { stalk: 'WWhh', tip: `.x..
+      xXv.
+      .vxv
+      xvXu
+      .vu.`, dry: `.w.
+      WbV
+      .V.`, tips: [[0, 0, 13], [-2, -7, 9], [2, 5, 12], [2, 9, 7], [-1, -4, 11]] }]; HERB.forEach(h => { h.tip = rows(h.tip); h.dry = rows(h.dry); });
+  /* the leaves of sage: [root to the side, up, direction in turns, long, wide, 0 behind to 2 in front] */
+  const SAGE = [[-1, 4, -0.33, 8, 4, 0], [1, 4, -0.18, 8, 4, 0], [0, 4, -0.25, 9, 4, 0], [-2, 3, -0.42, 8, 4, 0], [2, 3, -0.09, 8, 4, 0], [-1, 3, -0.37, 6, 4, 1], [1, 3, -0.13, 6, 4, 1], [-2, 2, -0.47, 7, 4, 1], [2, 2, -0.03, 7, 4, 1], [0, 3, -0.27, 6, 4, 2], [-1, 2, -0.43, 5, 4, 2], [1, 2, -0.06, 5, 4, 2]];
+  /* In winter a cushion is a mound of snow, with a few leaves showing at its foot and the dry stalks sticking out. */
+  const DRIFT = (px, x, y, tips, h, by) => {
+    const stems = tips.filter((t, i) => i < 4).map(([a, d, high]) => [blade(px, x + a * 1.4, y - 2, d * 0.7, high - h.dry.length + 1, 1, 'RRRR', { by: by * 0.6 }), high]);
+    for (let u = -7; u <= 7; u++) { const top = Math.round(4.6 * Math.sqrt(1 - u * u / 60) + (hash(u >> 1, 5, 3) - 0.5)); for (let j = 0; j <= top; j++) px.set(x + u, y - j, j === 0 ? '1' : u > 3 || j < 2 ? (u > 5 ? '1' : 'O') : 'w'); }
+    [[-6, 1], [-3, 4], [3, 4], [6, 2]].forEach(([a, j], i) => px.stamp(x + a - 1, y - j - 1, i % 2 ? ['.N.', 'M2N'] : ['N.g', '2NM'])); stems.forEach(([[u, v]]) => px.stamp(u - 1, v - h.dry.length + 1, h.dry));
+  };
+  G.defNode('herbs', plant(30, 24, (px, k, se, o, w) => {
+    const h = HERB[k], by = [0, 0.8, 1.7, 2.6][w], x = 14, y = 22, picked = o.full < 0.2, dry = se === 3, tips = some(h.tips, dry ? Math.min(o.full, 0.7) : o.full), low = picked ? 0.55 : dry ? 0.75 : 1, lean = q => by * q / 12;
+    if (dry) { DRIFT(px, x, y, tips, h, by); return; }
+    foot(px, x, y, 7, se, k); const stem = ([a, d, high], i) => blade(px, x + a, y - 1, d, high - (h.tip.length > 4 ? 4 : 2) - (dry ? 3 : 0), 1, dry ? 'RRRR' : h.stalk, { by: lean(high) }), stems = tips.map(stem);
+    if (k === 0) for (let l = 0; l < 3; l++) for (let i = 0; i < 7 - l; i++) { const a = ((i + 0.5) / (7 - l) * 2 - 1) * (1 - l * 0.12) + (hash(i, l, 3) - 0.5) * 0.16, high = (9 - l * 2) * (1 - 0.35 * a * a) * low; blade(px, x + a * 3, y - (l < 2 ? 1 : 0), a * 7, high, 2, [['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMR', 'NMQQ'], ['4N33', 'N322', '321w']][se][l], { by: lean(high), root: l ? 'g' : 'f' }); }
+    if (k === 1) for (let i = 0; i < 15; i++) { const a = (i + 0.5) / 15 * 2 - 1, q = (i * 7) % 15, high = (5 + 5 * hash(q, 1, 4)) * low, t = blade(px, x + a * 3, y - 1, (a * 9 + (hash(q, 2, 4) - 0.5) * 3), high, 1, [['hhhM', 'gghh', 'MMLj'], ['gghh', 'gghh', 'hMLj'], ['hhMM', 'bccd', 'MMPQ'], ['4433', '3322', '332w']][se][q % 3], { by: lean(high) }); if (q % 3 !== 1) px.set(t[2](high >> 1) + (a < 0 ? -1 : 1), y - 2 - (high >> 1), 'MMP2'[se]); }
+    if (k === 2) SAGE.forEach(([a, up, turn, long, wide, l], i) => { if (picked && i % 2) return; const t = turn * TAU + lean(long) * 0.05; leaf(px, x + a, y - up, t, long * (0.8 + 0.2 * low), wide, [['gNNM', 'gNMH', 'NMHO'], ['gNNM', 'gNMH', 'NMHO'], ['yNNM', 'yzNH', 'NMHE'], ['4N32', '4321', '321w']][se][l]); });
+    if (k === 3) [[0, -0.5, 10], [-1, -4, 9], [1, 4, 9], [-2, -7, 6], [2, 7, 6], [-1, -2, 7], [1, 2, 6]].forEach(([a, d, high], i) => { high = Math.round(high * low); const t = blade(px, x + a, y - (i & 1), d, high, 1, dry ? 'bbbb' : 'gggh', { by: lean(high) }), c = [['ghM', 'hMLj'], ['ghM', 'hMLj'], ['VWt', 'WtJe'], ['4N3', '321w']][se][i > 3 ? 1 : 0]; for (let j = 2; j <= high; j += 2) { const u = t[2](j), v = y - (i & 1) - j; px.set(u - 1, v, c[1]).set(u - 2, v - 1, c[c.length - 1]).set(u + 1, v, c[0]).set(u + 2, v - 1, c[1]); } });
+    tips.forEach(([a, d, high], i) => { const [u, v] = stems[i], q = dry ? h.dry : h.tip; px.nod(q, u - 1, v + (q.length > 4 ? 2 : 0), lean(high) * (q.length > 4 ? 0.5 : 0)); });
+    if (dry) heap(px, x - 7, x + 7, y + 1, 1.6);
+  }, { flat: true }));
+
+  /* ------------------------------------------------------------------ wild roots: carrots, turnips, parsnips and beets, round shoulders above loose earth. Each of the three is dug out by itself and leaves a hole */
+  const ROOT = [
+    { root: `.xvu.
+      xvvut
+      vuvut
+      uvutW
+      .utW.`, leaf: 'fern', t: ['ghMj', 'ghMj', 'hMPE', 'TRP1'] }, { root: `.BAz.
+      BAAzz
+      wAzz3
+      ww123
+      .123.`, leaf: 'broad', t: ['ghMj', 'fghj', 'hMPE', 'TRP1'] }, { root: `.EEe.
+      EEeed
+      EeEdd
+      eeedR
+      .edR.`, leaf: 'broad', t: ['gNhj', 'gNhj', 'bcde', 'TRP1'] }, { root: `.srq.
+      srrqq
+      rqrqp
+      rqqpp
+      .qpp.`, leaf: 'broad', t: ['fghr', 'fghr', 'VhMr', 'TRP1'] }]; ROOT.forEach(q => { q.root = rows(q.root); });
+  G.defNode('rootpatch', plant(30, 24, (px, k, se, o, w) => {
+    const q = ROOT[k], left = Math.round(o.full * 3), by = [0, 0.7, 1.5, 2.3][w], t = q.t[se], dry = se === 3, spots = [[7, 16, 2], [21, 16, 1], [14, 19, 0]]; if (k & 1) spots.reverse();
+    for (let y = 14; y < 23; y++) for (let x = 1; x < 29; x++) { const a = (x - 14.2) / 13.2, b = (y - 18.4) / 4.2, d = a * a + b * b + (hash(x >> 1, y, 4) - 0.5) * 0.3; if (d < 1) px.set(x, y, dry && b < 0.2 + hash(x >> 2, y, 6) * 0.6 ? (hash(x >> 1, y, 5) < 0.2 ? '1' : 'w') : hash(x >> 1, y, 5) < 0.16 ? 'R' : b > 0.45 || d > 0.8 ? '@' : hash(x >> 1, y >> 1, 8) < 0.3 ? '@' : 'T'); }
+    spots.sort((m, n) => m[1] - n[1]).forEach(([x, y, n], i) => {
+      if (n >= left) { px.oval(x, y, 3, 1.3, 'a').rect(x - 2, y - 1, 4, 1, 'k').set(x - 4, y, 'R').set(x + 4, y + 1, 'P').set(x + 3, y - 1, 'R'); return; }
+      const high = dry ? 0.6 : 1; px.rect(x - 3, y + 1, 7, 1, '@').rect(x - 2, y + 2, 5, 1, 'a');
+      const fronds = [[-0.42, 7, 0], [-0.08, 7, 0], [-0.33, 9, 0], [-0.17, 9, 0], [-0.25, 10, 0], [-0.38, 6, 1], [-0.12, 6, 1], [-0.29, 7, 1], [-0.2, 6, 1]];
+      fronds.forEach(([a, long, l], j) => {
+        if (dry && j % 3 === 1) return; const r = (a + (hash(i, j, k) - 0.5) * 0.05) * TAU, L = long * high; if (q.leaf === 'broad') { leaf(px, x, y - 3, r + by * 0.06, L, 3.6 + (j % 2), l ? [t[0], t[1], t[2], t[3]] : [t[0], t[0], t[1], t[2]]); return; }
+        const p = blade(px, x, y - 3, Math.cos(r) * L, -Math.sin(r) * L, 1, l ? t[1] + t[1] + t[2] + t[3] : t[0] + t[0] + t[1] + t[1], { by: by * L / 10 }); for (let m = 2; m < -Math.sin(r) * L; m += 2) { const u = p[2](m); px.set(u - 1, y - 4 - m, l ? t[2] : t[1]).set(u + 1, y - 3 - m, t[1]); if (m < 6) px.set(u - 2, y - 5 - m, l ? t[3] : t[1]).set(u + 2, y - 4 - m, t[2]); }
+      });
+      px.stamp(x - 2, y - 3, q.root); if (dry) px.rect(x - 1, y - 3, 3, 1, 'w');
+    });
+  }, { flat: true }));
+
+  /* ------------------------------------------------------------------ mushrooms: ceps, chanterelles, parasols and russulas, in moss and old leaves. Caps: 1 (dark) to 5 (light), stalks: 6 (light) to 8, 9 the underside */
+  const CAPS = { big: rows(`...33333...
+      ..3444443..
+      .345554443.
+      23455444332
+      23444443322
+      12333333221
+      .119999911.
+      ...66778...
+      ...66778...
+      ..666778...
+      ..6667788..
+      ..6677788..
+      ...77888...`), mid: rows(`..3333..
+      .344443.
+      34554432
+      23444332
+      12333221
+      .199991.
+      ..6678..
+      ..6678..
+      .667788.
+      .677788.`), small: rows(`..33..
+      .3543.
+      344322
+      123321
+      .1991.
+      ..67..
+      ..678.
+      ..778.`), cup: rows(`3.....33.
+      4544.4543
+      244545432
+      .1344432.
+      ..23332..
+      ...333...
+      ...342...
+      ...342...
+      ..3432...`), cupling: rows(`34.443
+      .24443
+      ..232.
+      ..33..
+      ..32..
+      .332..`), high: rows(`.....33.....
+      ....3333....
+      ..33454333..
+      .3452444243.
+      245444344432
+      123432343221
+      .1199999911.
+      .....67.....
+      .....67.....
+      ....6678....
+      .....67.....
+      .....67.....
+      .....67.....
+      .....678....
+      ....6678....`), bud: rows(`..33..
+      .3443.
+      .3432.
+      .2321.
+      .1221.
+      ..67..
+      ..67..
+      ..67..
+      ..678.`) };
+  const SHROOMS = [{ t: 'bcdeEwUZY', l: [['big', 7, 5], ['mid', 0, 9], ['small', 17, 11], ['small', 13, 12]] }, { t: 'WtuvxEedt', l: [['cup', 8, 9], ['cup', 1, 11], ['cupling', 16, 13], ['cupling', 7, 14]] }, { t: 'TRPQUUYZY', l: [['high', 7, 3], ['bud', 2, 10], ['mid', 16, 9], ['small', 12, 12]] }, { t: 'pqrsSwU2Y', l: [['mid', 4, 7], ['mid', 13, 9], ['small', 1, 12], ['small', 10, 12]] }];
+  G.defNode('mushrooms', plant(28, 22, (px, k, se, o, w) => {
+    const q = SHROOMS[k], left = some(q.l, o.full), dry = se === 3;
+    left.slice().sort((a, b) => a[2] + CAPS[a[0]].length - b[2] - CAPS[b[0]].length).forEach(([n, x, y]) => { const p = new G.Px(28, 22).stamp(x + 2, y, CAPS[n].map(r => r.replace(/[1-9]/g, c => q.t[c - 1]))); if (dry) whiten(p, 2, k); px.blit(p.contour(), 0, 0); });
+    if (left.length < 4) q.l.slice(left.length).forEach(([n, x, y]) => px.stamp(x + 2 + (CAPS[n][0].length >> 1) - 1, y + CAPS[n].length - 2, ['Uw', 'YZ']));      /* cut stalks */
+    for (let i = 0; i < 16; i++) { const u = 3 + Math.round(hash(i, k, 1) * 21), v = 19 + Math.round(hash(i, k, 2) * 2), c = dry ? 'w1O' : se === 2 ? 'uvtWh' : 'hMgLh'; px.set(u, v, c[i % c.length]); if (i % 3 && !dry) px.set(u, v - 1, se === 2 && i % 2 ? 'x' : 'hML'[i % 3]); else px.set(u + 1, v, c[i % c.length]); }
+    if (w && !dry) px.set(4 + w * 2, 17 - w, se === 2 ? 'v' : 'j').set(5 + w * 2, 17 - w, se === 2 ? 'u' : 'L');
+  }, { flat: true }));
+})();
+/* What is still drawn the old way. */
 (function () {
   'use strict';
   var H = G.hash;
@@ -630,177 +1055,6 @@
   /* The same blades leaning the other way, in a picture w wide. */
   function turned(list, w) { return list.map(function (b) { return b.map(function (n, i) { return i & 1 ? n : w - n; }); }); }
 
-  /* ------------------------------------------------------------------ tall grass */
-  var GRASS = [
-    [[8, 14, 5, 9, 3, 4], [11, 14, 14, 8, 15, 3], [7, 14, 4, 11, 1, 10], [12, 14, 15, 11, 18, 10], [9, 15, 9, 7, 10, 1], [7, 15, 7, 10, 6, 7], [11, 15, 12, 11, 13, 7]],
-    [[8, 14, 6, 8, 6, 2], [11, 14, 13, 7, 12, 1], [7, 14, 3, 10, 1, 7], [12, 14, 15, 9, 17, 5], [9, 15, 8, 10, 9, 5], [12, 15, 14, 12, 16, 11], [7, 15, 5, 13, 3, 12]]];
-  var DRY = [[5, 15, 4, 10, 1, 8], [8, 15, 8, 8, 6, 4], [11, 15, 12, 9, 15, 6], [14, 15, 15, 12, 18, 11]];            // what is left of it in winter
-  G.defNode('tallgrass', plant(20, 17, function (px, k, se, o) {
-    var share = [0.35, 0.65, 0.85, 1][Math.round(o.full * 3)] * (se ? 1 : 0.85), list = se === 3 ? DRY : GRASS[k & 1];
-    if (k & 2) list = turned(list, 19);
-    if (se === 3) { tuft(px, list, k & 1 ? 'bcde' : 'bdeE', 0.55 + 0.45 * o.full); snowfoot(px, 3, 16, 16); return; }
-    tuft(px, list, BLADES[se], share);
-    soften(px, LINE[se]);
-    if (se) some([list[0], list[1], list[4]], o.full).forEach(function (b) {                         // seed heads on the tall ones
-      px.stamp(Math.round(b[0] + (b[4] - b[0]) * share) - 1, Math.round(b[1] + (b[5] - b[1]) * share), paint(['.1', '12', '12', '.2'], ['', 'Ed', 'dt'][se]));
-    });
-  }));
-
-  /* ------------------------------------------------------------------ reeds: long blades and brown heads */
-  var REEDS = {
-    heads: [[[9, 2], [14, 4], [4, 6], [17, 10]], [[12, 2], [6, 3], [9, 7], [2, 9]], [[8, 2], [13, 5], [4, 7], [16, 8]], [[10, 2], [5, 4], [15, 5], [2, 9]]],
-    back: [[9, 21, 6, 13, 2, 9], [12, 21, 15, 13, 19, 9], [8, 21, 4, 17, 1, 16], [12, 21, 16, 17, 19, 16]],
-    front: [[10, 22, 8, 14, 7, 8], [11, 22, 13, 15, 13, 10], [8, 22, 7, 18, 4, 14], [12, 22, 14, 18, 16, 14]],
-    winter: [[7, 22, 5, 15, 1, 13], [14, 22, 15, 14, 19, 11]]
-  };
-  G.defNode('reeds', plant(21, 24, function (px, k, se, o) {
-    var cols = BLADES[se], heads = some(REEDS.heads[k], o.full), share = 0.45 + 0.55 * o.full;
-    if (se === 3) {
-      tuft(px, REEDS.winter, cols, share);
-      heads.forEach(function (h) { px.line(10 + (h[0] - 9.5) * 0.8, 22, h[0] + 1, h[1] + 6, 'c'); });
-      heads.forEach(function (h) { px.stamp(h[0], h[1], ['.d', 'ww', 'dc', 'cb', 'cb', 'cb', 'ba']); });
-      snowfoot(px, 4, 17, 23);
-      return;
-    }
-    tuft(px, REEDS.back, cols, share);
-    heads.forEach(function (h) { var x = 10 + (h[0] - 9.5) * 0.45; px.line(x + 1, 21, h[0] + 1, h[1] + 6, cols[0]).line(x, 21, h[0], h[1] + 6, cols[1]); });
-    tuft(px, REEDS.front, cols, share);
-    soften(px, LINE[se]);
-    heads.forEach(function (h) { px.stamp(h[0], h[1], ['.d', '.d', 'dc', 'dc', 'cb', 'cb', 'cb', 'ba']); });
-  }));
-
-  /* ------------------------------------------------------------------ flax and wild grain: two rows of heads on a stand of stems */
-  /* [x, y] of each head. The list runs from the last to be picked to the first, so that what is left stays spread out. */
-  var ROWS = [
-    [[4, 2], [11, 2], [7, 1], [5, 5], [9, 6], [1, 6], [13, 5]], [[5, 1], [12, 1], [8, 2], [6, 6], [10, 5], [2, 5], [14, 6]],
-    [[10, 1], [4, 2], [7, 2], [12, 4], [8, 6], [2, 5], [5, 7]], [[6, 1], [12, 2], [9, 1], [7, 6], [3, 5], [11, 6], [1, 3]]];
-  /* y is the row of the ground. Returns the heads that are left. */
-  function stand(px, k, se, full, y) {
-    var heads = ROWS[k], left = some(heads, full), n = left.length, cols = BLADES[se];
-    if (n) tuft(px, [[6, y - 1, 4, y - 4, 2, y - 5], [12, y - 1, 14, y - 4, 16, y - 5]], cols);
-    heads.forEach(function (h, i) {
-      var x = h[0] + 1, foot = 9 + (x - 9) * 0.55, low = y - (Math.abs(x - 9) > 3 ? 1 : 0), cut = i >= n;
-      var tx = cut ? foot + (x - foot) * 0.3 : x, ty = cut ? y - 4 + (i & 1) : h[1] + 3;
-      px.line(foot + 1, low, tx + 1, ty + 1, cols[0]).line(foot, low, tx, ty, cols[1 + i % 2]);
-      if (cut) px.set(tx, ty, cols[3]);                                                              // the pale end of a cut stem
-    });
-    tuft(px, n ? [[8, y, 7, y - 3, 5, y - 5], [11, y, 12, y - 3, 14, y - 5]] : [[8, y, 6, y - 1, 4, y - 2], [11, y, 13, y - 1, 15, y - 3]], cols);
-    soften(px, LINE[se]);
-    return left;
-  }
-  /* The few thin stalks that outlast the winter, each with a cap of snow on its head and a dead leaf. */
-  function outlast(px, k, full, y, head) {
-    some([[6, 1], [14, 3], [10, 5], [2, 4]], full).forEach(function (h, i) {
-      var x = k & 1 ? 15 - h[0] : h[0], top = h[1] + (k >> 1), foot = 9 + (x - 8) * 0.8, side = i & 1 ? 1 : -1, low = y - 4 - i % 2;
-      px.line(foot, y, x + 1, top + 3, 'c').set(foot, low, 'c').set(foot + side, low - 1, 'd').set(foot + 2 * side, low, 'd');
-      px.stamp(x, top, head);
-    });
-    snowfoot(px, 2, 15, y + 1);
-  }
-  G.defNode('flaxpatch', plant(18, 17, function (px, k, se, o) {
-    var bud = ['.n.', '.i.', '.h.'], bloom = ['oon', 'oxn', 'nmm'], pod = ['.d.', 'dct', '.tb'];
-    if (se === 3) { outlast(px, k, o.full, 15, ['.w.', 'wdb', 'dcb', '.b.']); return; }
-    stand(px, k, se, o.full, 15).forEach(function (h, i) { px.stamp(h[0], h[1], se === 0 && i % 3 === 2 ? bud : se < 2 || i % 3 === 0 ? bloom : pod); });
-  }));
-  G.defNode('wildgrain', plant(18, 19, function (px, k, se, o) {
-    var ear = ['.1.', '122', '213', '123', '223', '.3.'];
-    if (se === 3) { outlast(px, k, o.full, 17, ['.w.', 'wed', 'edc', 'dec', 'edc', '.c.']); return; }
-    stand(px, k, se, o.full, 17).forEach(function (h) { px.stamp(h[0], h[1], paint(ear, ['xih', 'xvi', 'Xvu'][se])); });
-  }));
-
-  /* ------------------------------------------------------------------ wild roots: broad leaves, and round shoulders above the soil */
-  var ROOT = {
-    spots: [[1, 3, 1], [11, 3, 2], [6, 5, 0]],                                                       // [x, y, how many are left when this one is gone]
-    leaves: [
-      ['...33....', '.3.332.3.', '33.322.32', '332322322', '.3323221.', '..32221..', '...211...'],
-      ['..3...3..', '.332.332.', '.3323322.', '333232221', '.3232221.', '..22221..', '...211...']],
-    root: ['.123.', '11223', '12233', '.233.'], kinds: ['vut', 'Eed', 'vut', 'Azy']
-  };
-  G.defNode('rootpatch', plant(22, 17, function (px, k, se, o) {
-    var n = Math.round(o.full * 3);
-    px.oval(10.5, 14, 8, 1.4, 'b').rect(4, 13, 13, 1, 'c');
-    ROOT.spots.forEach(function (t, i) {
-      if (t[2] >= n) { px.rect(t[0] + 3, t[1] + 9, 3, 1, 'a').set(t[0] + 6, t[1] + 9, 'd'); return; }  // only a hole where it was dug
-      px.stamp(t[0], t[1] + (se === 3 ? 2 : 0), paint(ROOT.leaves[(k + i) & 1].slice(0, se === 3 ? 5 : 7), ['ghi', 'fgh', 'cdv', 'bcd'][se]));
-      px.stamp(t[0] + 2, t[1] + 7, paint(ROOT.root, ROOT.kinds[k]));
-    });
-    soften(px, LINE[se]);
-    if (se === 3) px.rect(3, 14, 4, 1, 'w').rect(13, 15, 5, 1, 'w').rect(7, 15, 3, 1, 'O');
-  }, true));
-
-  /* ------------------------------------------------------------------ mushrooms: cep, birch bolete, chanterelle, russula */
-  var CAPS = {                                                                                      // 1 to 4 the cap, 5 its underside, 6 and 7 the stalk
-    big: ['..2233..', '.2122334', '21223334', '22233344', '.544445.', '..667...', '..667...', '..6677..', '..6777..'],
-    mid: ['.223.', '21234', '22344', '.555.', '.667.', '.667.'],
-    small: ['.22.', '2134', '.55.', '.67.', '.67.'],
-    funnel: ['2.112.3', '2211233', '.21223.', '..123..', '..123..', '..223..', '..223..']
-  };
-  var FUNGI = [
-    ['EdcbaEe', ['big', 6, 3], ['mid', 1, 7], ['small', 13, 8]], ['Suttaee', ['big', 3, 3], ['mid', 11, 6], ['small', 1, 8]],
-    ['XvutuEe', ['funnel', 5, 5], ['funnel', 10, 6], ['small', 1, 8]], ['SrqpaEe', ['big', 7, 3], ['small', 3, 6], ['mid', 1, 7]]];
-  G.defNode('mushrooms', plant(18, 14, function (px, k, se, o) {
-    px.oval(8.5, 12, 7, 1, 'fgbb'[se]);
-    some(FUNGI[k].slice(1), o.full).reverse().forEach(function (m) { px.stamp(m[1], m[2], paint(CAPS[m[0]], FUNGI[k][0])); });
-    if (o.full < 0.2) px.stamp(8, 10, ['ee', 'Ee']);                                                 // only a cut stalk is left
-    px.outline('a');
-    px.set(4, 12, 'ihuw'[se]).set(5, 11, 'ihuw'[se]).set(13, 12, 'ihvw'[se]).set(12, 12, 'ihvw'[se]);
-    if (se === 3) { px.snow(1); snowfoot(px, 3, 14, 13); }
-  }, true));
-
-  /* ------------------------------------------------------------------ herbs: small cushions of leaves. Lavender, chamomile, sage, wort */
-  /* leaf: one little leaf, 1 its lit side, 2 its shaded side. cols: gaps, then shaded, middle, light and sparkling leaves, by season
-     (in winter the lit leaves carry snow). */
-  var HERBS = [
-    { leaf: ['1.', '12', '.2'], cols: ['gghij', 'gghij', 'gghde', 'gghOw'], tip: ['.B', 'BA', 'Az', 'zA', '.z'], spots: [[9, 1], [4, 2], [14, 3], [6, 4], [12, 5]] },
-    { leaf: ['1.1', '.2.'], cols: ['gghij', 'gghij', 'gghdx', 'gghOw'], tip: ['.w.', 'wxw', '.w1'], spots: [[8, 1], [3, 4], [14, 4], [6, 6], [11, 7]] },
-    { leaf: ['111', '122', '.2.'], cols: ['ghiiH', 'ghiiH', 'gFhHe', 'ghiOw'], tip: ['.B', 'oA', 'nz'], spots: [[10, 1], [5, 2], [14, 4], [2, 6], [8, 4]] },
-    { leaf: ['11', '22'], cols: ['gghij', 'gghij', 'ghtdv', 'gghOw'], tip: ['.x', 'xv', 'vu'], spots: [[7, 1], [12, 2], [3, 3], [10, 4], [16, 5]] }];
-  G.defNode('herbs', plant(20, 16, function (px, k, se, o) {
-    var herb = HERBS[k], c = herb.cols[se], picked = o.full < 0.2, low = picked ? 3 : se === 3 ? 1 : 0, wide = picked ? 5.4 : 8.4;
-    var tips = some(herb.spots, o.full), step = herb.leaf[0].length + 1, i, j, x, y, s, t, half;
-    tips.forEach(function (s) { px.line(s[0], s[1] + 2, 9.5 + (s[0] - 9) * 0.6, 11, c[1]); });
-    px.oval(9.5, 11 + low / 2, wide - 0.4, 4 - low / 2, c[0]);
-    for (j = 0, y = 5 + low; y < 13; j++, y += 2) {                                                  // rows of leaves, lit from the upper left
-      half = wide * Math.sqrt(1 - Math.pow((y - 11.5 - low / 3) / (7.4 - low), 2)); if (!(half > 1)) continue;
-      for (x = -half + (j & 1 ? step / 2 : 0), i = 0; x < half - 1; x += step, i++) {
-        s = 1.9 - x / 8 * 0.9 - (y - 5) / 7 * 0.9 + (H(i, j, k) - 0.5) * 0.9; t = s > 2.2 ? 3 : s > 1.3 ? 2 : s > 0.5 ? 1 : 0;
-        px.stamp(Math.round(9.2 + x), y + (H(j, i, k) < 0.3 ? 1 : 0), paint(herb.leaf, [c[Math.min(4, t + 2)], c[t + 1]]));
-      }
-    }
-    soften(px, LINE[se]);
-    tips.forEach(function (s) { px.stamp(s[0], s[1], se === 3 ? ['.w', 'dc', '.b'] : herb.tip); });     // in winter only dry stalks
-    if (se === 3) snowfoot(px, 3, 16, 15);
-  }, true));
-
-  /* ------------------------------------------------------------------ flowers */
-  var BLOOMS = {
-    daisy: ['.1.1.', '11111', '.1x1.', '11211', '.2.2.'],
-    poppy: ['.11.1', '11112', '11k22', '.222.'],
-    star: ['.1.', '1x2', '.2.'],
-    bell: ['.11.', '1112', '1222', '2.2.'],
-    snowdrop: ['.hh', '.w.', 'ww1', '.1.']
-  };
-  var BEDS = [                                                                                      // two kinds of flower for each look and season; winter has snowdrops
-    [['poppy', 'rq', 'daisy', 'w1'], ['poppy', 'rq', 'daisy', 'w1'], ['daisy', 'ut', 'star', 'vu']],
-    [['bell', 'CA', 'star', 'Bz'], ['daisy', 'CA', 'star', 'Bz'], ['daisy', 'Az', 'star', 'BA']],
-    [['bell', 'xv', 'star', 'w2'], ['daisy', 'vu', 'star', 'xv'], ['daisy', 'vu', 'star', 'rq']],
-    [['bell', 'nm', 'star', 'w2'], ['daisy', 'on', 'star', 'w2'], ['daisy', 'rq', 'star', 'xv']]];
-  var FLOWERS = {
-    spots: [
-      [[7, 1], [1, 5], [13, 3], [5, 8], [11, 8]], [[4, 2], [11, 1], [1, 8], [14, 6], [7, 7]],
-      [[8, 2], [2, 3], [13, 5], [4, 9], [10, 8]], [[5, 1], [12, 2], [1, 6], [8, 6], [14, 8]]],
-    leaves: [
-      [6, 14, 4, 11, 2, 9], [13, 14, 15, 11, 17, 9], [8, 14, 7, 10, 6, 7], [11, 14, 12, 10, 13, 7], [10, 15, 10, 11, 10, 9],
-      [6, 15, 4, 13, 3, 12], [13, 15, 15, 13, 16, 12], [8, 15, 7, 13, 7, 11], [12, 15, 12, 13, 13, 11]]
-  };
-  G.defNode('flowers', plant(20, 17, function (px, k, se, o) {
-    var bed = se === 3 ? ['snowdrop', '2', 'snowdrop', '2'] : BEDS[k][se], spots = some(FLOWERS.spots[k], o.full);
-    spots.forEach(function (s) { px.line(s[0] + 1, s[1] + 3, 9.5 + (s[0] - 8) * 0.7, 13, 'h'); });
-    tuft(px, FLOWERS.leaves, ['ghij', 'ghij', 'ghid', 'fghi'][se], se === 3 ? 0.7 : 1);
-    spots.forEach(function (s, i) { var b = (i & 1) * 2; px.stamp(s[0], s[1], paint(BLOOMS[bed[b]], bed[b + 1])); });
-    soften(px, 'g');
-    if (se === 3) snowfoot(px, 4, 15, 16);
-  }, true));
   /* ================================================================== plants of warm countries (design/MORE.md): cotton, coffee, and the vine that spice grows on */
   /* One thing with a dark line of its own, laid over the picture. */
   function on(px, x, y, rows, line) { var q = new G.Px(px.w, px.h).stamp(x, y, rows); px.blit(q.outline(line), 0, 0); }
