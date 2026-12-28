@@ -1025,15 +1025,26 @@
   }
   /* What lies in their hands, on their back and on their arm: when any of it changes, new pictures are needed. */
   function holds(p) { var g = p.gear, c = p.carry, a = p.armed; return (p.tool || '') + '|' + (c && c.id || '') + (c && c.parts ? '+' + Object.keys(c.parts).length : '') + (g ? '|' + g.hand + g.back + g.belt + g.feet + g.wrap + g.face : '') + (p.umbrella ? 'u' : '') + (a ? '|' + a.w + (a.s ? 's' : '') + (a.h ? 'h' : '') : ''); }
+  /* How deep the water is at a place in the picture, in dots: planks and ice carry people. */
+  function deep(x, y) {
+    var t; x = Math.floor(x / T); y = Math.floor(y / T);
+    if (x >= 0 && y >= 0 && x < M.w && y < M.h) t = G.paceAt(x, y) > 1 ? 0 : G.tileAt(x, y); else t = G.P.tile(G.P.wrap(originX() + x), originY() + y);
+    return t === G.T.SHALLOW ? 5 : t === G.T.DEEP ? 10 : 0;
+  }
+  /* How deep somebody has sunk in. Asked once for every tile they step on, and in the water a little to all sides as well, because the shore is drawn with bends. */
+  function wading(r) {
+    var k = Math.floor(r.y / T + 4096) * 65536 + Math.floor(r.x / T); if (r.tile !== k) { r.tile = k; r.wade = deep(r.x, r.y); }
+    return r.wade && deep(r.x - 6, r.y) && deep(r.x + 6, r.y) && deep(r.x, r.y - 6) && deep(r.x, r.y + 5) ? r.wade : 0;
+  }
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
-    var M = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = M[name] || M.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null;
-    if (looks) now += '?'; if (band) now += band.join(''); if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = M[name]; } }          // before the jar, or on a stump with something to say
-    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(M).indexOf(name);
-    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0);
-    if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks }); });
-    if (!r.bed && !m.wet) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
+    var l = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = l[name] || l.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null, wade = r.bed || m.wet || m.lies || r.part || name === 'skate' ? 0 : wading(r);
+    if (looks) now += '?'; if (band) now += band.join(''); if (wade) now += 'w' + wade; if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = l[name]; } }          // before the jar, or on a stump with something to say
+    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(l).indexOf(name);
+    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0) + wade;
+    if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks, wade: wade }); });
+    if (!r.bed && !m.wet && !wade) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
     put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
   }
   /* How high their head is right now: whoever sits or lies has it lower, and what stands on it or is held above it counts as well. */

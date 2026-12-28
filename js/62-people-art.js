@@ -213,6 +213,7 @@
     if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
     N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
     P.plug(); if (J.beyond) { N.wipe(); J.beyond(N, fig); P.under(N); }          /* what they hold away from us, seen past them */
+    if (o.wade && !J.wet && !sits) return waded(P, fig, z.trunk === 'k' ? Math.ceil(o.wade * 0.7) : o.wade);
     return P.cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
   /* Something with a line of its own on top of a finished picture. */
@@ -220,6 +221,11 @@
   var NIL = [0, 0, 0];
   /* Whoever stands in the water ends at the waterline, with a ring of light around them. */
   function water(P, g) { var y0 = Y0 - 3, x, y, f = g.o.frame & 3, a = X0 - 7 - (f >> 1), b = X0 + 7 + (f >> 1); for (y = y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) P.d[y * W + x] = '.'; for (x = a; x <= b; x++) { P.set(x, y0 + (x < a + 3 || x > b - 3 ? 0 : 1), (x + f) % 5 ? 'O' : 'w'); if (x > a + 3 && x < b - 3 && (x + f) % 3) P.set(x, y0, 'o'); } }
+  /* Whoever wades has sunk in by n: nothing is seen of them below the water, and a ring of light goes around what comes out of it. */
+  function waded(P, g, n) {
+    var y0 = Y0 - n, f = (g.o.frame >> 1) & 1, x, y, a = W, b = 0; for (x = P.x0; x <= P.x1; x++) if (P.d[(y0 - 1) * W + x] !== '.' && Math.abs(x - X0) < 16) { a = Math.min(a, x); b = Math.max(b, x); } for (y = y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) P.d[y * W + x] = '.'; P.y1 = y0; if (b < a) { a = X0 - 3; b = X0 + 3; }
+    a -= 2 + f; b += 2 + f; for (x = a; x <= b; x++) { P.set(x, y0 + (x < a + 2 || x > b - 2 ? 0 : 1), (x + f) % 4 ? 'O' : 'w'); if (x > a + 1 && x < b - 1) P.set(x, y0, 'o'); } return P.cut(X0, y0);
+  }
   /* Somebody who lies on the ground is the same figure, laid on its back: up becomes left, the side the light falls on becomes the upper one. right: with the head to the right. */
   function laid(P, N, g, arm, right) {
     var A = sheets[2].wipe(), C = sheets[3].wipe(), x, y, c, low = -99, tall = g.z.neck + 8; if (g.J.puff) for (y = Y0 - g.z.sho + 1; y < Y0 - g.z.hip + 1; y++) { for (x = P.x0; x < X0 && (c = P.d[y * W + x]) === '.'; x++); if (x < X0) P.set(x - 1, y, c); }
@@ -334,7 +340,7 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
   /* The same as a canvas, from the shelf of js/62-figure.js if anybody has looked like this before. */
   G._.personArt = function (p, o) {
     o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p), g = p.gear, c = p.carry, a = p.armed;
-    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? B.loads(p).slice(0, 3).join('+') + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0].join();
+    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? B.loads(p).slice(0, 3).join('+') + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0, o.wade || 0].join();
     return G._.remembered(key, function () { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; });
   };
   /* How high the head of somebody is who stands, how much lower it is in a movement (sitting, kneeling), and whether they carry something on it. */
