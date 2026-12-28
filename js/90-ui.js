@@ -143,11 +143,13 @@
   function plainFace(p) {                                                                  // only until js/62-people-art.js is there
     return cached('plainface:' + p.id, () => new G.Px(20, 20).disc(10, 9, 6, 'd').rect(5, 3, 10, 4, 'b').rect(7, 9, 1, 2, 'k').rect(12, 9, 1, 2, 'k').rect(4, 16, 12, 4, 'e').outline().canvas());
   }
-  function faceArt(p) {
-    if (!G._.faceArt) return plainFace(p);
-    try { return G._.faceArt(p.wear ? p : Object.assign({ wear: { id: 'woven_clothes', since: 0 }, pose: 'stand', dir: 0, sick: 0 }, p)); } catch (e) { return plainFace(p); }
+  /* A face, 20 x 20, and from a scale of 4 on the portrait, 48 x 48, as large as the face would have been: js/62-heads.js. Both blink and breathe by themselves (watch). */
+  function faceArt(p, scale) {
+    const draw = scale >= 4 && G._.portraitArt || G._.faceArt; if (!draw) return plainFace(p);
+    try { return draw(p.wear ? p : Object.assign({ wear: { id: 'woven_clothes', since: 0 }, pose: 'stand', dir: 0, sick: 0 }, p)); } catch (e) { return plainFace(p); }
   }
-  function face(p, scale, cls) { return pic(faceArt(p), scale || 2, 'face' + (cls ? ' ' + cls : '')); }
+  function paintFace(c, p, scale) { const art = faceArt(p, scale); return paint(c, art, art.width > 20 ? Math.max(1, Math.round(scale * 20 / art.width)) : scale); }
+  function face(p, scale, cls) { return attr(paintFace(el('canvas', 'px face' + (cls ? ' ' + cls : '')), p, scale || 2), 'aria-hidden', 'true'); }
 
   /* The picture in outline, filling with colour from the bottom as the parts come together. rows: 0 to 16 filled. */
   function ghostArt(id, rows) {
@@ -1642,7 +1644,7 @@
     const gear = UI.gearPart ? UI.gearPart(p) : null; if (gear) worn.parentNode.before(gear.node);          // what is in their hands and on their back: js/92-gear-ui.js
     const moods = every(700, () => {
       if (work) work.tell(); if (gear) gear.tell();
-      paint(portrait, faceArt(p), 5);
+      paintFace(portrait, p, 5);
       put(sub, about(p));
       put(mood, G.feeling ? G.feeling(p) : ''); put(childText, childLine(p)); show(child, !!p.preg);
       health.set(p.health, true);
@@ -2259,7 +2261,7 @@
      small notice; celebrate(id) the big moment; picture(kind, what, scale) any icon, face or building as a canvas. */
   UI.open = openTab; UI.close = closePanel; UI.item = openItem; UI.person = openPerson; UI.place = openPlace; UI.ship = openShip; UI.faith = openFaith; UI.menu = openMenu;
   UI.note = note; UI.celebrate = celebrate; UI.ask = ask;
-  UI.picture = (kind, what, scale) => pic(kind === 'face' ? faceArt(what) : kind === 'build' ? G._.buildArt(what) : G.icon(what), scale || 1);
+  UI.picture = (kind, what, scale) => kind === 'face' ? face(what, scale || 1) : pic(kind === 'build' ? G._.buildArt(what) : G.icon(what), scale || 1);
   /* The tools js/91-society-ui.js builds its cards with. It gives back UI.town(id, page), UI.side, UI.feud, UI.idol, UI.realm, UI.bloc, the parts for the cards of a person, a faith and an
      invention, UI.lists for the people tab, and the pictures and ways to go for its kinds of entries in the chronicle. Whatever is missing there is simply not shown here. */
   UI.kit = { townInView, fold, choiceRow,
