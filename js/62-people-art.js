@@ -247,7 +247,7 @@
     return P.contour().cut(X0, Y0);
   };
   /* What they carry; for a building site that is several things at once, the others peep out from behind the first. */
-  function heap(P, q, p, J, g) { var l = B.loads(p), i, m = g.m; for (i = Math.min(2, l.length - 1); i > 0; i--) B.lined(P, function (N) { B.little(N, l[i], q[0] + (g.side ? (i === 1 ? 5 : 0) * m : i === 1 ? 6 : -6), q[1] - (g.side ? (i === 1 ? 7 : 9) : i === 1 ? 5 : 4)); }); B.thing(P, l[0], q[0], q[1], J.f2 || 0); }
+  function heap(P, q, p, J, g) { var l = B.loads(p), i, m = g.m; for (i = Math.min(2, l.length - 1); i > 0; i--) B.lined(P, function (N) { B.little(N, l[i], q[0] + (g.side ? (i === 1 ? 5 : 0) * m : i === 1 ? 9 : -8), q[1] - (g.side ? (i === 1 ? 7 : 9) : 2)); });          /* beside it, where no face is */ B.thing(P, l[0], q[0], q[1], J.f2 || 0); }
   B.loads = function (p) { var c = p.carry, l; if (!c || !c.id) return []; if (!c.parts) return [c.id]; l = Object.keys(c.parts).filter(function (k) { return c.parts[k] > 0 && k !== c.id; }); return [c.id].concat(l); };
   /* Where a load is: before the belly, or standing on the head. */
   function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
