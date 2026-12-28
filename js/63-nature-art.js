@@ -127,6 +127,8 @@
     for (let x = 1; x < p.w - 1; x++) { const y = top[x], s = Math.max(top[x - 1] - y, top[x + 1] - y, 0); if (y >= p.h || s > 2) continue; const n = s > 1 ? 1 : deep - (hash(x >> 1, y, seed || 1) < 0.35 ? 1 : 0); for (let j = 0; j < n; j++) if (p.get(x, y + j) !== '.') p.set(x, y + j, 'w'); if (n > 1 && p.get(x, y + n) !== '.') p.set(x, y + n, 'O'); if (!s && p.get(x, y - 1) === '.' && y > 1) p.set(x, y - 1, 'w'); }
     return p;
   }
+  /* What already leans the way the wind blows gives in less. d: how far its tip is to the right. */
+  const ease = d => 1 - Math.max(0, d) / 15;
   /* [layer 0 behind, 1 between, 2 in front, root, tip to the side, height, width at the root, hanging tip] */
   const GRASS = [
     [[0, -2, -8, 10, 3, 2], [0, 3, 8, 11, 3, 2], [0, -1, -4, 15, 3, 1], [0, 2, 4, 16, 3, 0], [1, 0, 0.5, 17, 3, 0], [1, -2, -7, 7, 3, 1], [1, 3, 7, 8, 3, 1], [2, -1, -4, 10, 3, 0], [2, 2, 3, 11, 3, 0], [2, 0, -1, 7, 3, 0]],
@@ -136,12 +138,12 @@
   const PLUMES = [[[1, -5, 17], [2, 6, 15], [0, 1, 18]], [[-1, -3, 18], [3, 5, 16], [1, 1.5, 15]], [[0, -7, 14], [2, 2, 17], [2, 7, 12]], [[-3, -3, 15], [4, 4, 16], [3, 0, 13]]];
   const FINE = [[-1, -7, 13], [3, 7, 14], [0, -2, 16], [1, 3, 12], [-2, -9, 9], [2, 9, 8]];
   const TONES = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['bccd', 'cdde', 'cdEE'], ['TTRR', 'TRPP', 'RPQE']];
-  G.defNode('tallgrass', plant(28, 24, (px, k, se, o, w) => {
-    const by = [0, 1.3, 2.7, 4.2][w], share = 0.4 + 0.6 * o.full, x = 13, y = 22, dry = se === 3, t = TONES[se];
-    const plumes = n => { if (se) some(PLUMES[k], o.full).forEach(([a, d, h], i) => { if (i % 2 === n) return; const lean = by * h / 14, [u, v] = blade(px, x + a, y, d, h - 3, 1, se === 1 ? 'gggg' : se === 2 ? 'cccc' : 'RRRR', { by: lean }), s = d + lean < 0 ? -1 : 1; ['1', '12', '122', '.23', '.32', '..3'].forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') px.set(u + (i - 1) * s + (j < 1 ? s : 0), v - 4 + j, ['', 'QPR', 'EeP', 'EQP'][se][c - 1]); })); }); };
-    FINE.forEach(([a, d, h], i) => { if (hash(i, k, 9) < 0.66) blade(px, x + a, y, d * (0.5 + 0.5 * share), h * share * (0.85 + 0.3 * hash(i, k, 8)), 1, t[i & 1 ? 0 : 1], { by: by * h / 13 * share, hang: i & 1 }); });
+  G.defNode('tallgrass', plant(30, 24, (px, k, se, o, w) => {
+    const by = [0, 1.3, 2.7, 4.2][w], share = 0.4 + 0.6 * o.full, x = 14, y = 22, dry = se === 3, t = TONES[se];
+    const plumes = n => { if (se) some(PLUMES[k], o.full).forEach(([a, d, h], i) => { if (i % 2 === n) return; const lean = by * h / 14 * ease(d), [u, v] = blade(px, x + a, y, d, h - 3, 1, se === 1 ? 'gggg' : se === 2 ? 'cccc' : 'RRRR', { by: lean }), s = d + lean < 0 ? -1 : 1; ['1', '12', '122', '.23', '.32', '..3'].forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') px.set(u + (i - 1) * s + (j < 1 ? s : 0), v - 4 + j, ['', 'QPR', 'EeP', 'EQP'][se][c - 1]); })); }); };
+    FINE.forEach(([a, d, h], i) => { if (hash(i, k, 9) < 0.66) blade(px, x + a, y, d * (0.5 + 0.5 * share), h * share * (0.85 + 0.3 * hash(i, k, 8)), 1, t[i & 1 ? 0 : 1], { by: by * h / 13 * share * ease(d), hang: i & 1 }); });
     foot(px, x, y, 8, se, k); plumes(0);
-    GRASS[k].forEach(([l, a, d, h, wide, hang], i) => { if (dry && i % 3 === 1) return; blade(px, x + a, y - (l ? 0 : 1), d * (0.5 + 0.5 * share), Math.round(h * share * (dry ? 0.8 : 1)), wide, t[l], { by: by * (0.7 + 0.5 * hash(i, k, 4)) * h / 14 * share, hang: hang + (dry ? 1 : 0), root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
+    GRASS[k].forEach(([l, a, d, h, wide, hang], i) => { if (dry && i % 3 === 1) return; blade(px, x + a, y - (l ? 0 : 1), d * (0.5 + 0.5 * share), Math.round(h * share * (dry ? 0.8 : 1)), wide, t[l], { by: by * (0.7 + 0.5 * hash(i, k, 4)) * h / 14 * share * ease(d), hang: hang + (dry ? 1 : 0), root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
     plumes(1); if (dry) heap(px, x - 7, x + 7, y + 1);
   }, { foot: 8 }));
 
@@ -253,11 +255,11 @@
     [[-3, -6, 6, 3, 1, 0], [3, 6, 5, 3, 1, 0], [-2, -4, 8, 3, 1, 1], [2, 4, 8, 3, 0, 1], [0, 1, 6, 3, 0, 2], [-1, -3, 4, 3, 0, 2], [3, 4, 4, 2, 0, 2]],
     [[-3, -5, 10, 2, 1, 0], [2, 5, 11, 2, 1, 0], [-1, -2, 12, 2, 0, 0], [1, 1, 10, 2, 0, 1], [3, 5, 7, 2, 0, 1], [-3, -6, 6, 2, 1, 1], [0, -1, 7, 2, 0, 2], [2, 2, 6, 2, 0, 2], [-2, -3, 5, 2, 0, 2]],
     [[-4, -4, 6, 3, 1, 0], [4, 5, 7, 3, 0, 0], [1, 3, 8, 3, 0, 1], [-2, -2, 8, 3, 0, 1], [-1, 1, 5, 3, 0, 2], [4, 3, 4, 3, 0, 2], [-4, -3, 4, 2, 0, 2]]];
-  G.defNode('flowers', plant(26, 24, (px, k, se, o, w) => {
-    const by = [0, 0.9, 1.8, 2.8][w], x = 13, y = 22, kinds = BEDS[k][se], left = some(SPOTS[k], o.full).filter((q, i) => se < 3 || i < 4), t = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['gghM', 'ghMR', 'hMPE'], ['gghh', 'ghhM', 'hMLj']][se];
+  G.defNode('flowers', plant(30, 24, (px, k, se, o, w) => {
+    const by = [0, 0.9, 1.8, 2.8][w], x = 15, y = 22, kinds = BEDS[k][se], left = some(SPOTS[k], o.full).filter((q, i) => se < 3 || i < 4), t = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['gghM', 'ghMR', 'hMPE'], ['gghh', 'ghhM', 'hMLj']][se];
     LEAVES[k].forEach(([a, d, h, wide, hang, l], i) => { if (se === 3 && i % 2) return; blade(px, x + a, y - (l ? 0 : 1), d, h, wide, t[l], { by: by * h / 16, hang, root: (i + k) % 3 ? 'g' : 'f' }); });
     left.slice().sort((p, q) => q[1] - p[1]).forEach(([d, h, low]) => {
-      const q = BLOOM[kinds[low]], tall = q.length > 8, b = by * (h + q.length) / 14, foot = tall ? Math.max(3, h - 7) : se === 3 ? Math.round(h * 0.5) + 1 : h, [u, v, at] = blade(px, x + d * 0.4, y - 1, d * 0.6, foot, 1, 'hhhh', { by: b * (tall ? 0.4 : 1) }), hw = q[0].length >> 1;
+      const q = BLOOM[kinds[low]], tall = q.length > 8, b = by * (h + q.length) / 14 * ease(d), foot = tall ? Math.max(3, h - 7) : se === 3 ? Math.round(h * 0.5) + 1 : h, [u, v, at] = blade(px, x + d * 0.4, y - 1, d * 0.6, foot, 1, 'hhhh', { by: b * (tall ? 0.4 : 1) }), hw = q[0].length >> 1;
       if (!tall && h > 7) sprig(px, at, y - 1, h - 5, 'hM');
       if (tall) px.nod(q, u - 2, v, b * 0.6); else px.stamp(u - hw, v - q.length + 1, q);
     });
@@ -291,7 +293,7 @@
   G.defNode('reeds', plant(36, 34, (px, k, se, o, w) => {
     const by = [0, 2.4, 5, 8][w], x = 15.5, y = 32, dry = se === 3, share = 0.5 + 0.5 * o.full, t = [['fggh', 'ghhM', 'gMLj'], ['fggh', 'fghh', 'gMLj'], ['abcc', 'bcdd', 'cdeE'], ['@TTR', 'TRRP', 'RPQE']][se], n = k === 3 ? REED.plume.map(r => r.replace(/[123]/g, c => ['Azy', 'AzV', 'QPR', 'EQP'][se][c - 1])) : REED.club;
     foot(px, x + 1, y, 11, se, k);
-    const heads = some(REED.heads[k], o.full).map(([a, d, h]) => [a, d, h - (dry ? 1 : 0)]), stalk = ([a, d, h]) => blade(px, x + a, y - 1, d, h - 6, 2, dry ? 'TRPP' : se === 2 ? 'bcdd' : 'fghh', { by: by * h / 24 }), leaf = l => REED.blades.forEach(([q, a, d, h, wide, hang], i) => { if (q !== l || dry && i % 2) return; blade(px, x + (k & 1 ? 1 - a : a), y - (l ? 0 : 1), (k & 1 ? -d : d) * (0.6 + 0.4 * share), h * share * (0.88 + 0.24 * hash(i, k, 5)), wide, t[l], { by: by * (0.6 + 0.5 * hash(i, k, 6)) * h / 20, hang, root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
+    const heads = some(REED.heads[k], o.full).map(([a, d, h]) => [a, d, h - (dry ? 1 : 0)]), stalk = ([a, d, h]) => blade(px, x + a, y - 1, d, h - 6, 2, dry ? 'TRPP' : se === 2 ? 'bcdd' : 'fghh', { by: by * h / 24 * ease(d) }), leaf = l => REED.blades.forEach(([q, a, d, h, wide, hang], i) => { if (q !== l || dry && i % 2) return; blade(px, x + (k & 1 ? 1 - a : a), y - (l ? 0 : 1), (k & 1 ? -d : d) * (0.6 + 0.4 * share), h * share * (0.88 + 0.24 * hash(i, k, 5)), wide, t[l], { by: by * (0.6 + 0.5 * hash(i, k, 6)) * h / 20 * ease(k & 1 ? -d : d), hang, root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
     leaf(0); const tops = heads.map(stalk); leaf(1); if (se < 2 && k === 2) { const [u, v] = blade(px, x + 1, y, 1, 14, 2, 'ghhh', { by: by * 0.6 }); px.stamp(u - 2, v - 5, REED.iris); } leaf(2);
     tops.forEach(([u, v]) => { px.nod(n, u - (n[0].length > 3 ? 2 : 1), v, by * 0.3); if (dry) px.set(u + Math.round(by * 0.3), v - n.length, 'w').set(u - 1 + Math.round(by * 0.25), v - n.length + (k === 3 ? 2 : 3), 'w'); });
     if (dry) heap(px, x - 8, x + 9, y + 1, 2.4);
@@ -305,7 +307,7 @@
     const left = Math.round(8 * o.full), dry = se === 3; foot(px, x + 0.5, y, 10, se, k);
     const tops = STAND[k].map(([a, d, h], i) => {
       const cut = i >= left, high = cut ? 3 + (i & 1) : Math.round(h * (dry ? 0.85 : 1)); if (dry && (cut || i > 4)) return null;
-      const lean = by * (0.75 + 0.4 * hash(i, k, 7)), t = blade(px, x + a * 1.3, y - (i & 1), d * (cut ? 0.2 : 1) - a * 0.3, high, 1, stalk[i % stalk.length], { by: cut ? 0 : lean, root: 'ggbT'[se] }); if (cut) { px.set(t[0], t[1], dry ? 'P' : 'E'); return null; }
+      const lean = by * (0.75 + 0.4 * hash(i, k, 7)) * ease(d), t = blade(px, x + a * 1.3, y - (i & 1), d * (cut ? 0.2 : 1) - a * 0.3, high, 1, stalk[i % stalk.length], { by: cut ? 0 : lean, root: 'ggbT'[se] }); if (cut) { px.set(t[0], t[1], dry ? 'P' : 'E'); return null; }
       if (h > 12 && !dry) sprig(px, t[2], y - (i & 1), 6 + (i % 3), stalk[i % stalk.length].slice(1, 3)); return [t[0], t[1], i, lean];
     }).filter(Boolean);
     [[-3, -5, 6, 2, 0], [3, 5, 6, 2, 0], [-1, -3, 7, 2, 0], [2, 3, 5, 2, 0]].forEach(([a, d, h, wide], i) => { if (!dry) blade(px, x + a, y, d, h, wide, ['ghhM', 'ghhM', 'bcde'][se], { by: by * 0.3, root: 'ggb'[se] }); });
@@ -318,7 +320,7 @@
       .g.`), pod: rows(`.e.
       edc
       .c.`) };
-  G.defNode('flaxpatch', plant(30, 24, (px, k, se, o, w) => stand(px, k, se, o, 13.5, 22, [0, 1.4, 3, 4.8][w], se === 3 ? ['RRRR', 'TTRR'] : se === 2 ? ['dddd', 'cccd', 'MMdd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i) => { const q = se === 3 || se === 2 && i % 4 ? FLAX.pod : se === 0 && i % 3 === 2 ? FLAX.bud : FLAX.bloom; px.stamp(u - 1, v - 2, q); if (se === 3) px.set(u, v - 3, 'w'); }), { foot: 8 }));
+  G.defNode('flaxpatch', plant(32, 24, (px, k, se, o, w) => stand(px, k, se, o, 14.5, 22, [0, 1.4, 3, 4.8][w], se === 3 ? ['RRRR', 'TTRR'] : se === 2 ? ['dddd', 'cccd', 'MMdd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i) => { const q = se === 3 || se === 2 && i % 4 ? FLAX.pod : se === 0 && i % 3 === 2 ? FLAX.bud : FLAX.bloom; px.stamp(u - 1, v - 2, q); if (se === 3) px.set(u, v - 3, 'w'); }), { foot: 8 }));
   const EAR = rows(`..4.4
       .4.4.
       ..1..
@@ -330,7 +332,7 @@
       .123.
       ..23.
       ..3..`);
-  G.defNode('wildgrain', plant(32, 28, (px, k, se, o, w) => stand(px, k, se, o, 14, 26, [0, 1.6, 3.4, 5.2][w], se === 3 ? ['RRRR', 'PPRR'] : se === 2 ? ['dddd', 'cccd', 'eedd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i, lean) => { const s = u < 14 + lean ? -1 : 1; px.nod(EAR.map(r => r.replace(/[1-4]/g, c => ['jLhM', 'xeRL', 'xvte', 'EPRP'][se][c - 1])), u - 2, v + 3, lean * 0.3 + s * 1.4); if (se === 3) px.set(u + s, v - 6, 'w'); }), { foot: 8 }));
+  G.defNode('wildgrain', plant(34, 28, (px, k, se, o, w) => stand(px, k, se, o, 15, 26, [0, 1.6, 3.4, 5.2][w], se === 3 ? ['RRRR', 'PPRR'] : se === 2 ? ['dddd', 'cccd', 'eedd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i, lean) => { const s = u < 15 + lean ? -1 : 1; px.nod(EAR.map(r => r.replace(/[1-4]/g, c => ['jLhM', 'xeRL', 'xvte', 'EPRP'][se][c - 1])), u - 2, v + 3, lean * 0.3 + s * 1.4); if (se === 3) px.set(u + s, v - 6, 'w'); }), { foot: 8 }));
 
   /* One broad leaf from where it is held, x, y, in the direction a (0 to the right, a quarter turn up is -PI / 2), long and wide in pixels. t: [edge in the shade, darker half, lighter half, rib]. inner: that part of it lies in the shade of what is above. */
   function leaf(px, x, y, a, long, wide, t, inner) {
@@ -382,15 +384,15 @@
     for (let u = -7; u <= 7; u++) { const top = Math.round(4.6 * Math.sqrt(1 - u * u / 60) + (hash(u >> 1, 5, 3) - 0.5)); for (let j = 0; j <= top; j++) px.set(x + u, y - j, j === 0 ? '1' : u > 3 || j < 2 ? (u > 5 ? '1' : 'O') : 'w'); }
     [[-6, 1], [-3, 4], [3, 4], [6, 2]].forEach(([a, j], i) => px.stamp(x + a - 1, y - j - 1, i % 2 ? ['.N.', 'M2N'] : ['N.g', '2NM'])); stems.forEach(([[u, v]]) => px.stamp(u - 1, v - h.dry.length + 1, h.dry));
   };
-  G.defNode('herbs', plant(30, 24, (px, k, se, o, w) => {
-    const h = HERB[k], by = [0, 0.8, 1.7, 2.6][w], x = 14, y = 22, picked = o.full < 0.2, dry = se === 3, tips = some(h.tips, dry ? Math.min(o.full, 0.7) : o.full), low = picked ? 0.55 : dry ? 0.75 : 1, lean = q => by * q / 12;
+  G.defNode('herbs', plant(32, 24, (px, k, se, o, w) => {
+    const h = HERB[k], by = [0, 0.8, 1.7, 2.6][w], x = 15, y = 22, picked = o.full < 0.2, dry = se === 3, tips = some(h.tips, dry ? Math.min(o.full, 0.7) : o.full), low = picked ? 0.55 : dry ? 0.75 : 1, lean = q => by * q / 12;
     if (dry) { mound(px, x, y, tips, h, by); return; }
-    foot(px, x, y, k ? 7 : 5, se, k); const stem = ([a, d, high], i) => blade(px, x + a, y - 1, d, high - (h.tip.length > 4 ? 4 : 2) - (dry ? 3 : 0), 1, dry ? 'RRRR' : h.stalk, { by: lean(high) }), stems = tips.map(stem);
+    foot(px, x, y, k ? 7 : 5, se, k); const stem = ([a, d, high], i) => blade(px, x + a, y - 1, d, high - (h.tip.length > 4 ? 4 : 2) - (dry ? 3 : 0), 1, dry ? 'RRRR' : h.stalk, { by: lean(high) * ease(d) }), stems = tips.map(stem);
     if (k === 0) for (let l = 0; l < 3; l++) for (let i = 0; i < 7 - l; i++) { const a = ((i + 0.5) / (7 - l) * 2 - 1) * (1 - l * 0.12) + (hash(i, l, 3) - 0.5) * 0.16, high = (9 - l * 2) * (1 - 0.35 * a * a) * low; blade(px, x + a * 2.6, y - (l < 2 ? 1 : 0), a * 6.4, high + 1, 2, [['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMR', 'NMQQ'], ['4N33', 'N322', '321w']][se][l], { by: lean(high), root: l ? 'g' : 'f' }); }
     if (k === 1) for (let i = 0; i < 15; i++) { const a = (i + 0.5) / 15 * 2 - 1, q = (i * 7) % 15, high = (5 + 5 * hash(q, 1, 4)) * low, t = blade(px, x + a * 3, y - 1, (a * 9 + (hash(q, 2, 4) - 0.5) * 3), high, 1, [['hhhM', 'gghh', 'MMLj'], ['gghh', 'gghh', 'hMLj'], ['hhMM', 'bccd', 'MMPQ'], ['4433', '3322', '332w']][se][q % 3], { by: lean(high) }); if (q % 3 !== 1) px.set(t[2](high >> 1) + (a < 0 ? -1 : 1), y - 2 - (high >> 1), 'MMP2'[se]); }
     if (k === 2) SAGE.forEach(([a, up, turn, long, wide, l], i) => { if (picked && i % 2) return; const t = turn * TAU + lean(long) * 0.05; leaf(px, x + a, y - up, t, long * (0.8 + 0.2 * low), wide, [['gNNM', 'gNMH', 'NMHO'], ['gNNM', 'gNMH', 'NMHO'], ['yNNM', 'yzNH', 'NMHE'], ['4N32', '4321', '321w']][se][l]); });
     if (k === 3) [[0, -0.5, 10], [-1, -4, 9], [1, 4, 9], [-2, -7, 6], [2, 7, 6], [-1, -2, 7], [1, 2, 6]].forEach(([a, d, high], i) => { high = Math.round(high * low); const t = blade(px, x + a, y - (i & 1), d, high, 1, dry ? 'bbbb' : 'gggh', { by: lean(high) }), c = [['ghM', 'hMLj'], ['ghM', 'hMLj'], ['VWt', 'WtJe'], ['4N3', '321w']][se][i > 3 ? 1 : 0]; for (let j = 2; j <= high; j += 2) { const u = t[2](j), v = y - (i & 1) - j; px.set(u - 1, v, c[1]).set(u - 2, v - 1, c[c.length - 1]).set(u + 1, v, c[0]).set(u + 2, v - 1, c[1]); } });
-    tips.forEach(([a, d, high], i) => { const [u, v] = stems[i], q = dry ? h.dry : h.tip; px.nod(q, u - 1, v + (q.length > 4 ? 2 : 0), lean(high) * (q.length > 4 ? 0.5 : 0)); });
+    tips.forEach(([a, d, high], i) => { const [u, v] = stems[i], q = dry ? h.dry : h.tip; px.nod(q, u - 1, v + (q.length > 4 ? 2 : 0), lean(high) * ease(d) * (q.length > 4 ? 0.5 : 0)); });
     if (dry) heap(px, x - 7, x + 7, y + 1, 1.6);
   }, { flat: true }));
 
@@ -731,7 +733,8 @@ owl: [rows(`.Z...4.
       ...xXvvuut...
       ...tuvuut....
       .....tt......`), dull: { X: 'e', x: 'e', v: 'd', u: 'c', t: 'b' },
-    bees: [[[0, 6], [15, 1], [-3, 12], [13, 15]], [[-2, 4], [16, 4], [-1, 14], [11, 17]], [[-4, 6], [14, 7], [1, 17], [14, 13]], [[-3, 9], [15, 10], [-2, 11], [16, 16]]], bee: [['.O.', 'vkv'], ['O.', 'kv']] }, 1, 3);
+    /* where they are at each moment of a gust: most of them sit on the nest when it is still */
+    bees: [[[3, 4], [8, 12], [-3, 9]], [[4, 5], [14, 4], [-3, 12]], [[4, 4], [15, 2], [-2, 14], [11, 17]], [[3, 5], [14, 5], [1, 16], [14, 13]]], bee: [['.O.', 'vkv'], ['O.', 'kv']] }, 1, 3);
   G.defNode('hive', plant(50, 52, (px, k, se, o, w) => {
     const T = tree(px, k, se, w, HIVE), left = k & 1, x = Math.round((left ? 4 : 32) + T.lean(27) * 0.5) + (w > 1 ? 1 : 0), nest = new G.Px(50, 52).stamp(x, 27, HIVE.nest);
     if (o.full < 0.2) nest.swap(HIVE.dull); if (se === 3) nest.rect(x + 4, 27, 4, 1, 'w').rect(x + 3, 28, 4, 1, 'w'); nest.contour(); if (o.full > 0.6) [[5, 42, 3], [7, 43, 2]].forEach(([u, v, n]) => { for (let j = 0; j < n; j++) nest.set(x + u, v + j, j ? 'v' : 'x'); }); px.blit(nest, 0, 0);
@@ -798,7 +801,7 @@ owl: [rows(`.Z...4.
   }));
 
   /* ------------------------------------------------------------------ coffee: glossy dark leaves on boughs that hang over, and red cherries along them */
-  const COFFEE = { crown: [[14, 16, 9.5, 9, -0.3], [14, 6, 5, 4, 0.05], [8.5, 11, 5.5, 4, 0.05], [20, 10.5, 5.4, 4, -0.02], [14.5, 14, 5.6, 4, 0.03], [6.5, 17.6, 4.6, 3.8, 0.02], [22, 17.4, 4.6, 3.8, -0.08], [7.6, 22.8, 4.6, 3.2, -0.02], [21, 22.8, 4.4, 3.2, -0.1], [14, 21.4, 5.6, 3.4, 0]], ramp: ['fghiL', 'fghML', 'fghML', 'fghOw'],
+  const COFFEE = { crown: [[14, 16, 9.5, 9, -0.3], [14, 6, 5, 4, 0.05], [8.5, 11, 5.5, 4, 0.05], [20, 10.5, 5.4, 4, -0.02], [14.5, 14, 5.6, 4, 0.03], [6.5, 17.6, 4.6, 3.8, 0.02], [21.4, 17.4, 4.4, 3.8, -0.08], [7.6, 22.8, 4.6, 3.2, -0.02], [20.4, 22.8, 4.2, 3.2, -0.1], [14, 21.4, 5.6, 3.4, 0]], ramp: ['fghiL', 'fghML', 'fghML', 'fghOw'],
     ripe: rows(`.sr
       srq
       rqp`), half: rows(`.vu
