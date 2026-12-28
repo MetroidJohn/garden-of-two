@@ -576,31 +576,54 @@
 
   function art(rows, line) { var p = G.Px.rows(rows); return (line ? p.outline(line) : p).canvas(); }
   var tiny = null;                                  // small pictures of the display's own, drawn once
+  /* Lists of pictures: a speck plays its list once over its life, or again and again if the list has a pace of its own (.turn, in ms for each). */
   function drawTiny() {
+    function all(list, line) { return list.map(function (r) { return art(r.split(' '), line); }); }
+    function order(list, l) { return l.map(function (i) { return list[i]; }); }
+    function turning(list, ms) { list.turn = ms; return list; }
+    /* what hangs on a stalk of air: upright, leaning to one side, upright, leaning to the other */
+    function swaying(rows, line) { var r = rows.split(' '), h = r.length, lean = function (by) { return art(r.map(function (l, y) { return y < h / 2 ? by > 0 ? '.' + l : l + '.' : by > 0 ? l + '.' : '.' + l; }), line); }; return turning([art(r, line), lean(1), art(r, line), lean(-1)], 230); }
+    var hearts = all(['..... .C.r. .rrq. ..q.. .....', '....... .BC.rr. .CCrrq. .rrrrq. ..rrq.. ...q... .......', '......... ..CC.rr.. .CwBrrrr. .CBCrrrq. .rrrrrrq. ..rrrrq.. ...rrq... ....q.... .........', '........... ..CCC.rrr.. .CBBCrrrrr. .CwBCrrrrq. .CCCrrrrrq. .rrrrrrrrq. ..rrrrrrq.. ...rrrrq... ....rrq.... .....q..... ...........'], 'p');
+    var stars = all(['x', '.x. xXx .x.', '..x.. ..X.. xXwXx ..X.. ..x..', '...x... ...x... ...X... xxXwXxx ...X... ...x... ...x...', '...v... .x...x. ...X... v.XwX.v ...X... .x...x. ...v...', '..v.. ..... v.x.v ..... ..v..', 'v']);
     tiny = {
-      heart: [art(['.........', '.CC...CC.', '.CwC.CCq.', '.CwCCCCq.', '.CCCCCCq.', '..CCCCq..', '...CCq...', '....q....', '.........'], 'p')],
-      heartSmall: [art(['.......', '.CC.CC.', '.CwCCq.', '.CCCCq.', '..CCq..', '...q...', '.......'], 'p')],
-      note: [art(['.......', '...xx..', '...x.v.', '...x...', '...x...', '.vvx...', '.vvv...', '.......'], 'k')],
-      notes: [art(['.........', '..BBBBBB.', '..B....B.', '..B....B.', '..B....B.', '.AB...AB.', '.AA...AA.', '.........'], 'k')],
-      star: ['.....|.....|..x..|.....|.....', '..x..|.....|x.X.x|.....|..x..', '..x..|.xXx.|xXwXx|.xXx.|..x..', '..v..|.vxv.|vxXxv|.vxv.|..v..', '.....|..v..|.vxv.|..v..|.....'].map(function (s) { return art(s.split('|')); }),
-      zee: [art(['wwww', '..w.', '.w..', 'wwww'], null), art(['wwwww', '...w.', '..w..', '.w...', 'wwwww'], null)],
+      heart: order(hearts, [0, 1, 2, 3, 2, 2, 3, 2, 2, 1, 0]), heartSmall: order(hearts, [0, 1, 1, 1, 1, 1, 1, 0]),
+      note: swaying('........ ....x... ....xv.. ....x.v. ....x.u. ....x... ..vvx... .vxvx... .vvvu... ..uu.... ........', 'k'), notes: swaying('.......... ...BBBBBB. ...CCCCCC. ...B....C. ...B....C. .CCB..CCC. .BCC..BCC. .CCr..CCr. ..........', 'k'), noteLow: swaying('...... ...O.. ...o.. ...o.. ...o.. .oOo.. .Oon.. .onn.. ......', 'k'),
+      star: order(stars, [0, 1, 2, 3, 4, 3, 2, 5, 6]), glint: order(stars, [0, 1, 2, 1, 0]),
+      zee: all(['..... .oo.. ..o.. ..oo. .....', '...... .OOOO. ...o.. ..o... .OOOO. ......', '........ .OOOOOO. .nnnoO. ...oOn. ..oOn.. .OOOOOO. .nnnnnn. ........'], 'l'),
       arrow: art(['...........', '.xxxxxxxvu.', '..xvvvvvu..', '...xvvvu...', '....xvu....', '.....u.....', '...........'], 'k'),
-      dust: puffs('eEe', 'd'), smoke: puffs('121', '3'), soot: puffs('343', '5'), steam: puffs('1w1', '2'), cloudlet: puffs('OwO', 'o'),
+      dust: puffs('EQR'), smoke: puffs('w12'), soot: puffs('234'), steam: puffs('wOo'), cloudlet: puffs('wOo'),
+      drops: all(['.O. oOn onn .n.', '.O. oOn onn .n.', '.O. oOn onn .n.']), ring: all(['OO', '.OO. O..o .oo.', '..OOO.. O.....o ..ooo..', '.O.OO.... O........ ........o ....oo.o.']), crown: all(['.O. .O.', 'O...O .O.O.', 'o.....o ....... ..ooo..', '..o.o..']),
+      chip: turning(all(['Ed dc', 'Edc', 'E d c', 'dc Ed']), 70), stone: turning(all(['12 34', '123', '2 4', '23 14']), 80),
       say: bubble('say'), think: bubble('think'),
-      bird: [art(['K.....K', '.K...K.', '..KkK..', '...k...']), art(['.......', '..KkK..', '.K.k.K.', 'K.....K'])]
+      bird: [art(['a.......a', '.b.....b.', '.cb...bc.', '..cbkbc..', '...bkb...']), art(['....k....', '..bckcb..', '.cb.b.bc.', '.b.....b.', 'a.......a'])], flyers: {}
     };
-    tiny.leaf = leafPics('ih'); tiny.leafDark = leafPics('hg'); tiny.leafGold = leafPics('vu'); tiny.leafRed = leafPics('rt'); tiny.petal = leafPics('BC'); tiny.petalWhite = leafPics('wB');
+    tiny.leaf = leafPics('ih'); tiny.leafDark = leafPics('hg'); tiny.leafGold = leafPics('vu'); tiny.leafRed = leafPics('rt'); tiny.leafBrown = leafPics('dc'); tiny.petal = leafPics('BC', true); tiny.petalWhite = leafPics('wB', true);
+    tiny.paper = ['xv', 'Cq', 'jh', 'on', 'BA', 'w2', 'sr'].map(function (c) { return turning(all([c[0] + c[0] + ' ' + c[1] + c[1], c[0] + c[0] + c[1], c[0] + ' ' + c[1], c[1] + c[1] + ' ' + c[0] + c[0], c[1]]), 75); });
   }
-  /* Two tumbling views of a leaf or petal in two tones. */
-  function leafPics(c) { return [art([c[0] + c[0] + '.', '.' + c[1] + c[1]]), art(['.' + c[0], c[0] + c[1], c[1] + '.'])]; }
-  /* A puff growing and then coming apart into a chequerboard, in place of fading. */
-  function puffs(tones, low) {
-    return [[1.5, 0], [2.3, 0], [3.2, 0], [3.8, 0], [4.2, 2], [4.4, 3]].map(function (s) {
-      var n = Math.ceil(s[0]) * 2 + 1, p = new G.Px(n, n), c = (n - 1) / 2, x, y;
-      p.disc(c, c, s[0], low).disc(c - 0.4, c - 0.5, s[0] - 0.7, tones[0]).disc(c - 0.8, c - 0.9, Math.max(0.4, s[0] - 1.8), tones[1]);
-      if (s[1]) for (y = 0; y < n; y++) for (x = 0; x < n; x++) if (s[1] === 2 ? (x + y) % 2 : (x % 2 || y % 2)) p.set(x, y, '.');
-      return p.canvas();
-    });
+  /* A leaf that tumbles, in two tones: flat, on its edge, seen from below, upright. Petals are smaller. */
+  function leafPics(c, small) {
+    var l = (small ? ['aa ab', 'aab', '.a ab', 'a b'] : ['.aa. aaab .bb.', 'aaa. .abb', 'aabb', '..bb aab.', '.a. aab aab .b.', '.a ab b.']).map(function (r) { return art(r.replace(/a/g, c[0]).replace(/b/g, c[1]).split(' ')); }); l.turn = small ? 210 : 150; return l;
+  }
+  /* A puff, light at its upper left: it grows and shrinks again, nothing fades. .by: one picture for every width, from 1 to 10 pixels. */
+  var ROUND = ['1', '22', '333', '2442', '35553', '466664', '3577753', '46888864', '579999975', '4688aaaa8864'.slice(1, 11)];
+  function puffs(tones) {
+    function round(px, d, by, c) { ROUND[d - 1].split('').forEach(function (n, y) { n = parseInt(n, 16); px.rect(by + (d - n) / 2, by + y, n, 1, c); }); }
+    var by = ROUND.map(function (q, i) { var d = i + 1, px = new G.Px(d, d); round(px, d, 0, tones[d < 2 ? 1 : 2]); if (d > 1) round(px, d - (d > 6 ? 2 : 1), 0, tones[1]); if (d > 3) round(px, Math.max(1, Math.round(d * 0.46)), d > 6 ? 1 : 0, tones[0]); else if (d > 1) px.set(0, 0, tones[0]); if (d === 3) px.set(2, 2, '.'); return px.canvas(); }), l;
+    l = [2, 4, 6, 7, 8, 7, 6, 5, 3, 1].map(function (d) { return by[d - 1]; }); l.by = by; return l;
+  }
+  /* A bird on its way to the right, seen from above and in front of it: the wing behind it and the one on our side. Eight pictures are one beat, the ninth is for sailing. at: where the wings are joined, top and low: the wing from above and from below, from its root to the feathers at its tip. */
+  var BIRDS = {
+    goose: { body: '.........22.. .........2kuu 123333322222. .w1233321... ..wwwww......', at: [6, 3], span: 9, wide: 4, top: '3245', low: '2145', ms: 78, sails: 0.12 }, crow: { body: '........KK.. ..5KKKK5KkI4 kkKKKKKKkk.. .kkkkkkk....', at: [5, 2], span: 7, wide: 4, top: 'K5kk', low: 'IKkk', ms: 74 },
+    gull: { body: '........ww. .1wwwww1wkv 111wwww11w. ...22222...', at: [5, 2], span: 8, wide: 3, top: '132k', low: '213k', ms: 100, sails: 0.5 }, stork: { body: '...........www.. ...........wkwrr ..kwwwwwwwwww... rrrkwwwwww...... ....122.........', at: [8, 3], span: 10, wide: 5, top: 'w1kk', low: '12kk', ms: 125, sails: 0.66 }, swallow: { body: 'l....... .llmmlls l..UUU..', at: [4, 1], span: 5, wide: 2, top: 'mlll', low: 'mlll', ms: 46, sails: 0.4 }
+  };
+  function flyer(k, f, left) {
+    var key = k + f + (left ? 'l' : ''), b = BIRDS[k], body = b.body.split(' '), px, a = f / 8 * Math.PI * 2, up = f > 7 ? 0.12 : Math.sin(a), tip = f > 7 ? 0.2 : Math.sin(a - 0.75), S = b.span, c = b.wide, sx = b.at[0] + 3, sy = S + 5 + b.at[1]; if (tiny.flyers[key]) return tiny.flyers[key];
+    function wing(side, t) {
+      var wx = sx - 1 - S * 0.06, wy = sy + side + (side * 0.28 - up * 0.42) * S, tx = sx - 2 - S * 0.42 - Math.abs(tip) * 1.2, ty = sy + side + (side * 0.62 - tip * 0.95) * S;
+      px.poly([[sx + c * 0.45, sy], [wx + c * 0.5, wy], [wx - c * 0.45, wy + 0.4], [sx - c * 0.55, sy]], t[0]).poly([[wx + c * 0.5, wy], [tx + 0.6, ty], [tx, ty], [wx - c * 0.5, wy + 0.4]], t[1]);
+      px.line(wx + c * 0.45, wy, tx + 0.6, ty, t[2]).line(sx - c * 0.5, sy, wx - c * 0.5, wy, t[2]).line(tx, ty, (tx * 2 + wx - c * 0.5) / 3, (ty * 2 + wy) / 3, t[3]).set(tx, ty, t[3]);
+    }
+    px = new G.Px(body[0].length + 6, S * 2 + 12); wing(-1, up > 0 ? b.low : b.top); px.stamp(3, S + 5, body); wing(1, up > 0.2 ? b.low : b.top); px.outline('k'); return (tiny.flyers[key] = (left ? px.flip() : px).canvas());
   }
   /* Room for a 16 x 16 picture, with a pointed tail for speech and two little clouds for a thought. */
   function bubble(kind) {
@@ -1211,51 +1234,55 @@
   /* ================================================ small moving specks ================================================ */
 
   var bits = [], bitNo = 0, busy = 0;
-  (function () { for (var i = 0; i < 420; i++) bits.push({ on: false, t: 0, ms: 1, wait: 0, x: 0, y: 0, vx: 0, vy: 0, g: 0, sway: 0, off: 0, drag: 0, pics: null, cols: null, w: 1, h: 1, over: true, floor: 0 }); })();
-  /* Take the next speck, or the oldest when all are in use. pics is a list of pictures played over its life, cols a list of colours. */
+  (function () { for (var i = 0; i < 420; i++) bits.push({ on: false, t: 0, ms: 1, wait: 0, x: 0, y: 0, vx: 0, vy: 0, g: 0, sway: 0, off: 0, drag: 0, pics: null, cols: null, w: 1, h: 1, over: true, floor: 0, tail: 0, land: null }); })();
+  /* Take the next speck, or the oldest when all are in use. pics is a list of pictures played over its life (or around and around: drawTiny), cols a list of colours. tail: how long it trails behind itself,
+     in thousandths of a second. land: the pictures it turns into on the floor. */
   function bit(x, y, vx, vy, g, ms) {
     var b = bits[bitNo]; bitNo = (bitNo + 1) % bits.length;
-    b.on = true; b.t = 0; b.wait = 0; b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.g = g; b.ms = ms; b.sway = 0; b.off = dice() * 7; b.drag = 0; b.pics = b.cols = null; b.w = b.h = 1; b.over = true; b.floor = 1e9;
+    b.on = true; b.t = 0; b.wait = 0; b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.g = g; b.ms = ms; b.sway = 0; b.off = dice() * 7; b.drag = 0; b.pics = b.cols = null; b.w = b.h = 1; b.over = true; b.floor = 1e9; b.tail = 0; b.land = null; b.shaft = b.small = false;
     return b;
   }
-  var SHAFT = hex('Eedd'), GLINT = hex('wwOo'), GLIDE = hex('OBA');
-  var FIRE = hex('XxvuT'.replace('T', 't')), DROPS = hex('Oonn'), JOY = [hex('xv'), hex('Cq'), hex('jh'), hex('on'), hex('BA'), hex('wx')], WOOD = hex('edcc'), ROCK = hex('1233'), TEARS = hex('Oon');
-  function leafSort() { var s = sky.season; return s === 0 ? tiny.leaf : s === 1 ? (dice() < 0.5 ? tiny.leaf : tiny.leafDark) : s === 2 ? (dice() < 0.6 ? tiny.leafGold : tiny.leafRed) : tiny.cloudlet; }
+  var GLINT = hex('wwOo'), GLIDE = hex('OBA'), SHAFT = hex('d');
+  var FIRE = hex('XXxvuq'), DROPS = hex('OOoon'), GOLD_DUST = hex('Xxv');
+  function leafSort() { var s = sky.season, d = dice(); return s === 0 ? tiny.leaf : s === 1 ? (d < 0.5 ? tiny.leaf : tiny.leafDark) : s === 2 ? (d < 0.45 ? tiny.leafGold : d < 0.8 ? tiny.leafRed : tiny.leafBrown) : tiny.cloudlet; }
 
   /* A handful of one kind of speck around a place, in art pixels. */
   function burst(kind, x, y, n, wide) {
-    var i, b, a;
+    var i, b, a, l = tiny[kind];
     for (i = 0; i < n; i++) {
       a = dice() * Math.PI * 2;
-      if (kind === 'star') { b = bit(x + (dice() - 0.5) * 2 * wide, y - dice() * wide, 0, -6 - dice() * 8, 0, 620 + dice() * 300); b.pics = tiny.star; b.wait = dice() * 420; }
-      else { b = bit(x + (dice() - 0.5) * 2 * wide, y - dice() * 3, Math.cos(a) * 9, -5 - dice() * 9, 0, 620 + dice() * 420); b.pics = tiny[kind]; b.drag = 1.5; b.over = false; }
+      if (kind === 'star') { b = bit(x + (dice() - 0.5) * 2 * wide, y - dice() * wide, 0, -5 - dice() * 7, 0, 760 + dice() * 320); b.pics = i % 3 ? tiny.star : tiny.glint; b.wait = dice() * 520; }
+      else { b = bit(x + (dice() - 0.5) * 2 * wide, y - dice() * 3, Math.cos(a) * 10, -4 - dice() * 9, 0, 680 + dice() * 460); b.pics = l; b.small = i % 3 === 2; b.drag = 1.6; b.over = false; }
     }
   }
+  /* A flash that lasts a moment, with rays: iron on iron, powder that goes off. */
+  function flash(x, y, wait) { var b = bit(x, y, 0, 0, 0, 150); b.pics = tiny.star; b.wait = wait || 0; return b; }
   var FX = {
-    heart: function (x, y) { for (var i = 0; i < 3; i++) { var b = bit(x + (i - 1) * 6, y + 2, 0, -13 - i % 2 * 4, 0, 1500 + i * 160); b.pics = i === 1 ? tiny.heart : tiny.heartSmall; b.sway = 2.5; b.wait = i * 170; } },
-    spark: function (x, y) { for (var i = 0; i < 6; i++) { var a = -Math.PI * (0.1 + 0.8 * dice()), v = 26 + dice() * 26, b = bit(x, y, Math.cos(a) * v, Math.sin(a) * v, 95, 340 + dice() * 220); b.cols = FIRE; } },
-    note: function (x, y) { var i, b; for (i = 0; i < 2; i++) { b = bit(x + (i ? 5 : -4), y, i ? 5 : -4, -15, 0, 1500); b.pics = dice() < 0.5 ? tiny.note : tiny.notes; b.sway = 3; b.wait = i * 320; } },
+    heart: function (x, y) { for (var i = 0; i < 3; i++) { var b = bit(x + (i - 1) * 6, y + 2, 0, -13 - i % 2 * 4, 0, 1600 + i * 160); b.pics = i === 1 ? tiny.heart : tiny.heartSmall; b.sway = 2.5; b.wait = i * 170; } },
+    spark: function (x, y) { flash(x, y); for (var i = 0; i < 9; i++) { var a = -Math.PI * (0.06 + 0.88 * dice()), v = 30 + dice() * 46, b = bit(x, y, Math.cos(a) * v, Math.sin(a) * v, 150, 380 + dice() * 280); b.cols = FIRE; b.tail = 34; } },
+    note: function (x, y) { var i, b; for (i = 0; i < 2; i++) { b = bit(x + (i ? 5 : -4), y, i ? 5 : -4, -15, 0, 1700); b.pics = [tiny.note, tiny.notes, tiny.noteLow][Math.floor(dice() * 3)]; b.sway = 3; b.wait = i * 320; } },
     puff: function (x, y) { burst('dust', x, y, 4, 4); },
     /* A white cloud from the mouth of a gun. */
-    smoke: function (x, y) { burst('dust', x, y, 7, 5); for (var i = 0; i < 3; i++) { var b = bit(x, y, (dice() - 0.5) * 40, (dice() - 0.5) * 24, 0, 160); b.cols = FIRE; b.w = b.h = 2; } },
+    smoke: function (x, y) { flash(x, y); burst('smoke', x, y, 7, 4); for (var i = 0; i < 5; i++) { var b = bit(x, y, (dice() - 0.5) * 90, (dice() - 0.5) * 50, 60, 220); b.cols = FIRE; b.tail = 30; } },
     /* An arrow, from one to the other. */
-    arrow: function (x, y, to) { if (!to) return; var tx = to.x * T, ty = to.y * T, dx = tx - x, dy = ty - y, d = Math.sqrt(dx * dx + dy * dy) || 1, ms = d / 0.3, b = bit(x, y, dx / ms * 1000, dy / ms * 1000 - 14, 28000 / ms, ms); b.cols = SHAFT; b.w = Math.abs(dx) > Math.abs(dy) ? 5 : 1; b.h = b.w === 1 ? 5 : 1; },
-    leaf: function (x, y) { for (var i = 0; i < 2; i++) { var b = bit(x + (dice() - 0.5) * 12, y - 4 - dice() * 8, (dice() - 0.5) * 10, 9 + dice() * 5, 0, 1000 + dice() * 500); b.pics = leafSort(); b.sway = 3; b.over = false; b.spin = 160; } },
-    splash: function (x, y) { for (var i = 0; i < 7; i++) { var b = bit(x + (dice() - 0.5) * 6, y - 1, (dice() - 0.5) * 34, -26 - dice() * 22, 120, 520); b.cols = DROPS; b.w = 1; b.h = i % 2 ? 2 : 1; } },
-    star: function (x, y) { burst('star', x, y, 6, 8); },
+    arrow: function (x, y, to) { if (!to) return; var tx = to.x * T, ty = to.y * T, dx = tx - x, dy = ty - y, d = Math.sqrt(dx * dx + dy * dy) || 1, ms = d / 0.3, b = bit(x, y, dx / ms * 1000, dy / ms * 1000 - 14, 28000 / ms, ms); b.cols = SHAFT; b.shaft = true; },
+    leaf: function (x, y) { for (var i = 0; i < 3; i++) { var b = bit(x + (dice() - 0.5) * 14, y - 4 - dice() * 9, (dice() - 0.5) * 12, 9 + dice() * 6, 0, 1100 + dice() * 700); b.pics = leafSort(); b.sway = 3; b.over = false; } },
+    splash: function (x, y) { var i, b; for (i = 0; i < 2; i++) { b = bit(x, y + 1, 0, 0, 0, 520); b.pics = tiny.ring; b.wait = i * 210; b.over = false; } for (i = 0; i < 9; i++) { b = bit(x + (dice() - 0.5) * 6, y - 1, (dice() - 0.5) * 40, -28 - dice() * 30, 150, 640); b.cols = DROPS; b.tail = 26; b.floor = y + 1 + dice() * 3; b.land = tiny.ring; } },
+    star: function (x, y) { burst('star', x, y, 7, 8); },
     /* The light of a falling star, as it runs over the ground: bright where there is water, a breath of it on the grass. */
     shoot: function (x, y) {
       var a = 0.35 + dice() * 0.5, dx = (dice() < 0.5 ? -1 : 1) * Math.cos(a), dy = Math.sin(a), n = 26, i, b, tx, ty, k; if (sky.dark < 0.5) return;
       for (i = 0; i < n; i++) { tx = x + dx * (i - n / 2) * 7; ty = y - 6 + dy * (i - n / 2) * 7; k = M.t[Math.floor(ty / T) * M.w + Math.floor(tx / T)]; b = bit(tx, ty, 0, 0, 0, k === 5 || k === 6 ? 420 : 230); b.cols = k === 5 || k === 6 ? GLINT : GLIDE; b.w = k === 5 || k === 6 ? 5 : 4; b.h = i % 3 ? 1 : 2; b.wait = i * 15; }
     },
-    chip: function (x, y, extra) { var rock = extra && G.RAW[extra] && !/^(log|stick|bark)$/.test(extra); for (var i = 0; i < 4; i++) { var b = bit(x, y - 3, (dice() - 0.5) * 52, -24 - dice() * 22, 130, 480 + dice() * 120); b.cols = rock ? ROCK : WOOD; b.w = i % 2 ? 2 : 1; b.floor = y + 5; } },
-    tear: function (x, y) { for (var i = 0; i < 3; i++) { var b = bit(x + (i - 1) * 3, y, (i - 1) * 4, -4, 50, 700); b.cols = TEARS; b.h = 2; b.wait = i * 160; } },
+    chip: function (x, y, extra) { var rock = extra && G.RAW[extra] && !/^(log|stick|bark)$/.test(extra), i, b; for (i = 0; i < 5; i++) { b = bit(x, y - 3, (dice() - 0.5) * 56, -26 - dice() * 26, 140, 620 + dice() * 260); b.pics = rock ? tiny.stone : tiny.chip; b.floor = y + 3 + dice() * 4; } if (rock) { b = bit(x, y - 4, 0, 0, 0, 170); b.pics = tiny.glint; } b = bit(x, y - 2, 0, -5, 0, 460); b.pics = tiny.dust; b.small = true; b.over = false; },
+    tear: function (x, y) { for (var i = 0; i < 4; i++) { var b = bit(x + (i % 2 ? 4 : -4), y, (i % 2 ? 1 : -1) * (5 + dice() * 5), -10 - dice() * 6, 70, 1100); b.pics = tiny.drops; b.floor = y + 26; b.land = tiny.crown; b.wait = i * 190; } },
     /* The great moment: a ring of stars thrown wide, paper scraps in every colour, and hearts of light rising. */
     'new': function (x, y, extra) {
       var i, a, b, few = speed() >= 10 ? 0.5 : 1;
-      for (i = 0; i < 14 * few; i++) { a = i / (14 * few) * Math.PI * 2; b = bit(x + Math.cos(a) * 5, y - 10 + Math.sin(a) * 4, Math.cos(a) * 62, Math.sin(a) * 44, 0, 780); b.pics = tiny.star; b.drag = 2.6; }
-      for (i = 0; i < 30 * few; i++) { a = -Math.PI * (0.12 + 0.76 * dice()); b = bit(x, y - 10, Math.cos(a) * (40 + dice() * 52), Math.sin(a) * (58 + dice() * 58), 105, 1300 + dice() * 700); b.cols = JOY[i % JOY.length]; b.w = 1 + i % 2; b.h = 1 + (i + 1) % 2; b.drag = 0.9; b.flicker = true; b.wait = dice() * 120; }
-      for (i = 0; i < 9 * few; i++) { b = bit(x + (dice() - 0.5) * 30, y - 4 - dice() * 10, 0, -16 - dice() * 14, 0, 1100 + dice() * 500); b.pics = tiny.star; b.wait = 260 + dice() * 700; }
+      for (i = 0; i < 14 * few; i++) { a = i / (14 * few) * Math.PI * 2; b = bit(x + Math.cos(a) * 5, y - 10 + Math.sin(a) * 4, Math.cos(a) * 62, Math.sin(a) * 44, 0, 860); b.pics = tiny.star; b.drag = 2.6; }
+      for (i = 0; i < 34 * few; i++) { a = -Math.PI * (0.12 + 0.76 * dice()); b = bit(x, y - 10, Math.cos(a) * (40 + dice() * 60), Math.sin(a) * (70 + dice() * 70), 92, 1500 + dice() * 900); b.pics = tiny.paper[i % tiny.paper.length]; b.drag = 1.1; b.sway = 2; b.wait = dice() * 120; }
+      for (i = 0; i < 9 * few; i++) { b = bit(x + (dice() - 0.5) * 30, y - 4 - dice() * 10, 0, -16 - dice() * 14, 0, 1100 + dice() * 500); b.pics = i % 2 ? tiny.star : tiny.glint; b.wait = 260 + dice() * 700; }
+      for (i = 0; i < 14 * few; i++) { a = dice() * Math.PI * 2; b = bit(x, y - 10, Math.cos(a) * (50 + dice() * 50), Math.sin(a) * 50 - 30, 60, 700 + dice() * 300); b.cols = GOLD_DUST; b.tail = 40; b.drag = 1; }
       if (extra && G.item(extra)) { b = bit(x, y - 26, 0, -7, 0, 2200); b.pics = [iconOf(extra)]; }
     }
   };
@@ -1279,47 +1306,62 @@
       b.t += dt; if (b.t >= b.ms) { b.on = false; continue; }
       if (b.drag) { k = Math.exp(-b.drag * s); b.vx *= k; if (!b.g) b.vy *= k; }
       b.vy += b.g * s; b.x += b.vx * s; b.y += b.vy * s;
-      if (b.y > b.floor) { b.y = b.floor; b.vx = b.vy = b.g = 0; }
+      if (b.y > b.floor) {
+        b.y = b.floor; b.vx = b.vy = b.g = b.tail = 0;
+        if (b.land) { b.pics = b.land; b.cols = b.land = null; b.t = 0; b.ms = 420; b.sway = 0; b.floor = 1e9; }          // a drop is a ring where it falls
+      }
     }
   }
   function drawBits(over) {
-    var i, b, k, x, img;
+    var i, b, k, x, y, n, l, img, z = 1 / 1000;
     for (i = 0; i < bits.length; i++) {
       b = bits[i]; if (!b.on || b.over !== over || b.wait > 0) continue;
       k = b.t / b.ms; x = b.sway ? b.x + Math.round(Math.sin(b.t / 300 + b.off) * b.sway) : b.x;
       if (b.pics) {
-        img = b.pics.length === 2 ? b.pics[Math.floor(b.t / 170) % 2] : b.pics[Math.floor(k * b.pics.length)];
-        if (k > 0.82 && b.pics.length < 3 && Math.floor(b.t / 60) % 2) continue;                  // blink out, as in the old games
-        put(img, x - (img.width >> 1), b.y - (img.height >> 1));
-      } else { if (b.cols.length === 2 && k > 0.8 && Math.floor(b.t / 60) % 2) continue; cx.fillStyle = b.cols[Math.floor(b.cols.length === 2 ? (b.t / 130) % 2 : k * b.cols.length)]; dot(x, b.y, b.w, b.h); }
+        l = b.pics; if (!l.length || ((l.turn || l.length < 3) && k > 0.86 && Math.floor(b.t / 60) % 2)) continue;                  // blink out, as in the old games; whatever has a last picture just ends
+        img = l.turn ? l[Math.floor((b.t + b.off * 99) / l.turn) % l.length] : l[Math.floor(k * l.length)]; if (b.small && l.by) img = l.by[Math.max(0, img.width - 4)];
+        put(img, x - (img.width >> 1), b.y - (img.height >> 1)); continue;
+      }
+      if (b.shaft) { shaft(b); continue; }
+      n = b.cols[Math.floor(k * b.cols.length)]; cx.fillStyle = n;
+      if (b.tail) { y = Math.max(Math.abs(b.vx), Math.abs(b.vy)) * b.tail * z; for (n = 0; n < y && n < 5; n++) dot(Math.round(b.x - b.vx * b.tail * z * n / y), Math.round(b.y - b.vy * b.tail * z * n / y), 1, 1); if (y < 1) dot(b.x, b.y, 1, 1); } else dot(x, b.y, b.w, b.h);
     }
   }
+  /* An arrow lies in the direction it flies: feathers, the shaft, a point that catches the light. */
+  var ARROW = hex('wwddde1');
+  function shaft(b) { var v = Math.max(Math.abs(b.vx), Math.abs(b.vy)) || 1, i; for (i = 0; i < ARROW.length; i++) { cx.fillStyle = ARROW[i]; dot(Math.round(b.x + b.vx / v * (i - 6)), Math.round(b.y + b.vy / v * (i - 6)), 1, i ? 1 : 2); } }
 
-  /* Smoke needs no memory: each puff's place follows from the time alone. */
-  function drawSmoke(e) {
-    var t = sky.t, k = e.k, set, i, n = 5, ph, img, x, y, drift, late = t > 285 - e.turn * 30 || t < 40 + e.turn * 40;
-    if (k === 'campfire') { if (e.o.state) return; n = 4; set = tiny.smoke; }
-    else if (DAY_SMOKE[k]) { if (t > 340 || t < 20 || (clock.life / 9000 + e.turn * 5) % 1 > 0.7) return; set = k === 'steam_engine' || k === 'steam_train' ? tiny.steam : tiny.soot; }
-    else { if (e.home && !e.inside && !late) return; if (sky.season !== 3 && !late) return; n = 4; set = tiny.smoke; }
-    x = e.px + e.smoke[0]; y = e.py + e.smoke[1];
-    for (i = 0; i < n; i++) {
-      ph = mod(clock.life / 3600 + i / n + e.turn, 1); img = set[Math.floor(ph * set.length)];
-      drift = ph * ph * 11 + Math.sin(ph * 5 + e.turn * 9 + i) * 1.6;
-      put(img, x + drift - (img.width >> 1), y - ph * 34 - (img.height >> 1));
+  /* Smoke needs no memory: each puff's place follows from the time alone. It comes out small, grows, rises ever more slowly while the wind takes it along, and shrinks to nothing. The oldest lies behind the others. */
+  function plume(l, x, y, n, high, far, size, off, ms) {
+    var p = clock.life / (ms || 4300) * n + off * 97, c = Math.floor(p), i, a, d, id, img;
+    for (i = n - 1; i >= 0; i--) {
+      a = (p - c + i) / n; id = c - i; d = Math.round(size * (a < 0.45 ? 0.3 + 1.5 * a : 0.97 * Math.pow((1 - a) / 0.55, 0.75))); if (d < 1) continue; img = l.by[Math.min(9, d - 1)];
+      put(img, x + a * (0.35 + 0.65 * a) * far + 1.4 * Math.sin(id * 2.4 + a * 5) * Math.min(1, a * 4) - d / 2, y - high * Math.pow(a, 0.72) + 1.2 * Math.sin(id * 4.1 + a * 7) * Math.min(1, a * 3) - d / 2);
     }
   }
-  /* Little z shapes rising from where somebody sleeps. */
-  function drawSleep(x, y, off) {
-    var i, ph, img;
-    for (i = 0; i < 2; i++) { ph = mod(clock.life / 2600 + i / 2 + off, 1); if (ph > 0.86) continue; img = tiny.zee[ph > 0.45 ? 1 : 0]; put(img, x + ph * 7 + Math.sin(ph * 9) * 1.5, y - ph * 16); }
+  function drawSmoke(e) {
+    var t = sky.t, k = e.k, set, n = 12, size = 8, late = t > 285 - e.turn * 30 || t < 40 + e.turn * 40, w = V.air ? V.air.state.wind : 0;
+    if (k === 'campfire') { if (e.o.state) return; n = 8; size = 5; set = tiny.smoke; }
+    else if (DAY_SMOKE[k]) { if (t > 340 || t < 20 || (clock.life / 9000 + e.turn * 5) % 1 > 0.7) return; n = 13; size = 10; set = k === 'steam_engine' || k === 'steam_train' ? tiny.steam : tiny.soot; }
+    else { if (e.home && !e.inside && !late) return; if (sky.season !== 3 && !late) return; set = tiny.smoke; }
+    plume(set, e.px + e.smoke[0], e.py + e.smoke[1] - 1, n, (size + 20) * (1 - 0.45 * w), size * 3.4 + 34 * w, size, e.turn, 5200 - 2000 * w);
   }
-  /* Glowing dots climbing from a fire at night. */
+  /* Little z shapes rising from where somebody sleeps, the farther the larger. They are pale in the dark: so they are only noted here, and drawn when the night has been laid over everything. */
+  var asleep = [];
+  function drawSleep(x, y, off) { asleep.push(x, y, off); }
+  function sleepSigns() {
+    var i, j, ph, img, x, y, r;
+    for (j = 0; j < folk.length; j++) { r = folk[j]; if (r.out && !r.bed && r.p.pose === 'sleep' && r.x > see.x0 - 20 && r.x < see.x1 + 20 && r.y > see.y0 && r.y < see.y1 + 20) asleep.push(r.x - (r.stage === 'child' || r.stage === 'baby' ? 5 : 11), r.y - 10, G.hash(r.id, 5, 9)); }          // out of doors, their heads to the left
+    for (j = 0; j < asleep.length; j += 3) for (x = asleep[j], y = asleep[j + 1], i = 0; i < 3; i++) { ph = mod(clock.life / 3400 + i / 3 + asleep[j + 2], 1); if (ph > 0.9) continue; img = tiny.zee[ph > 0.55 ? 2 : ph > 0.25 ? 1 : 0]; put(img, x + ph * 9 + Math.sin(ph * 8 + i) * 2 - (img.width >> 1), y - ph * 20 - (img.height >> 1)); }
+    asleep.length = 0;
+  }
+  /* Glowing dots climbing from a fire at night, with a short tail, and now and then one that jumps. */
   function drawEmbers(e) {
-    var i, ph, l = e.lights[0];
-    for (i = 0; i < 4; i++) {
-      ph = mod(clock.life / 1900 + i / 4 + e.turn, 1);
-      cx.fillStyle = FIRE[Math.min(4, 1 + Math.floor(ph * 4))];
-      dot(e.px + l[0] + Math.sin(ph * 7 + i * 2.4) * 4 * ph + (i - 1.5) * 1.5, e.py + l[1] - 8 - ph * 22, 1, 1);
+    var i, a, k, x, y, l = e.lights[0], w = V.air ? V.air.state.wind : 0;
+    for (i = 0; i < 7; i++) {
+      a = mod(clock.life / (1500 + i * 130) + i * 0.37 + e.turn, 1); k = Math.floor(clock.life / (1500 + i * 130) + i * 0.37 + e.turn); if (G.hash(k, i, 31) < 0.3) continue;
+      x = Math.round(e.px + l[0] + Math.sin(a * 6 + k * 2.4 + i) * 5 * a + (G.hash(k, i, 32) - 0.5) * 9 + a * a * 22 * w); y = Math.round(e.py + l[1] - 5 - a * (18 + 16 * G.hash(k, i, 33)));
+      cx.fillStyle = FIRE[Math.min(5, 1 + Math.floor(a * 5))]; dot(x, y, 1, 1); if (a < 0.45) { cx.fillStyle = FIRE[4]; dot(x, y + 1, 1, 1); }
     }
   }
 
@@ -1342,7 +1384,7 @@
   function rainDrop(i, x, y) { cx.fillRect(x, y, size, size * 4); cx.fillRect(x - size, y + size * 4, size, size * 3); }
   function snowFlake(i, x, y) { cx.fillRect(x, y, i % 3 ? size : size * 2, i % 3 ? size : size * 2); }
   var tumbling = null;
-  function tumble(i, x, y) { var img = tumbling[i % tumbling.length][Math.floor(clock.life / 260 + R[i] * 9) % 2]; cx.drawImage(img, x, y, img.width * size, img.height * size); }
+  function tumble(i, x, y) { var l = tumbling[i % tumbling.length], img = l[Math.floor(clock.life / l.turn + R[i] * 9) % l.length]; cx.drawImage(img, x, y, img.width * size, img.height * size); }
 
   /* How strongly it rains, snows or clouds over now, easing from one to the other. */
   function readSky(alpha) {
@@ -1369,7 +1411,7 @@
     if (s === 2) { tumbling = [tiny.leafGold, tiny.leafRed, tiny.leafGold]; fall(Math.round(17 * room * few), 17, 19, 9, tumble); }
   }
   function drawFireflies() {
-    if (V.woe) V.woe.shine();                                                 // and what glows, after the night has been laid over everything
+    sleepSigns(); if (V.woe) V.woe.shine();                                                 // and what glows, after the night has been laid over everything
     if (sky.season !== 1 || sky.dark < 0.7 || sky.wet > 0.3) return;
     var i, x, y, wx, wy, k, b, z = Math.max(1, Math.round(Z)), pw = W + 40 * Z, ph = H + 40 * Z, n = calm ? 14 : 44;
     for (i = 0; i < n; i++) {
@@ -1406,21 +1448,27 @@
     }
     cx.globalAlpha = 1;
   }
-  /* Now and then a skein of birds crosses, high up, with its shadow far below. */
+  /* Now and then birds cross, high up, with their shadows far below: geese or storks in a wedge, crows in a loose heap, gulls where there is water, swallows that dart about in summer. */
+  function whoFlies() {
+    var s = sky.season, k = M.t[Math.floor((see.y0 + see.y1) / 2 / T) * M.w + Math.floor((see.x0 + see.x1) / 2 / T)], d = dice();
+    return (k === 5 || k === 6 || k === 3) && d < 0.6 ? 'gull' : s === 3 ? 'crow' : s === 1 ? d < 0.5 ? 'swallow' : 'stork' : d < 0.7 ? 'goose' : s === 0 ? 'stork' : 'crow';
+  }
   function drawFlock(dt) {
-    var b = birds, i, x, y, f, row, img;
+    var b = birds, i, x, y, f, row, q, v, a, sail;
     if (!b.on) {
       if (clock.life < b.at || sky.dark > 0.2 || sky.wet > 0.4 || calm) return;
       if (!b.at) { b.at = clock.life + 9000; return; }
-      b.on = true; b.t = 0; b.dir = dice() < 0.5 ? 1 : -1; b.n = 5 + Math.floor(dice() * 4); b.x = b.dir > 0 ? see.x0 - 30 : see.x1 + 30; b.y = see.y0 + (0.3 + 0.6 * dice()) * (see.y1 - see.y0);
+      b.on = true; b.t = 0; b.kind = whoFlies(); b.dir = dice() < 0.5 ? 1 : -1; b.n = b.kind === 'swallow' ? 4 + Math.floor(dice() * 4) : b.kind === 'stork' || b.kind === 'gull' ? 3 + Math.floor(dice() * 3) : 5 + Math.floor(dice() * 4); b.x = b.dir > 0 ? see.x0 - 30 : see.x1 + 30; b.y = see.y0 + (0.3 + 0.6 * dice()) * (see.y1 - see.y0);
     }
-    b.t += dt; b.x += b.dir * dt * 0.055; b.y -= dt * 0.012;
-    if ((b.dir > 0 ? b.x > see.x1 + 90 : b.x < see.x0 - 90) || b.t > 60000) { b.on = false; b.at = clock.life + 30000 + dice() * 45000; return; }
-    for (i = 0; i < b.n; i++) {
-      row = Math.ceil(i / 2); x = b.x - b.dir * row * 11; y = b.y + (i % 2 ? -1 : 1) * row * 6 + Math.sin(b.t / 500 + i) * 1.5;
-      f = Math.floor(b.t / 150 + i * 0.7) % 4; img = tiny.bird[f > 1 ? 1 : 0];
-      cx.globalAlpha = 0.22; cx.fillStyle = G.PAL.k; dot(x + 1, y + 52, 5, 1); dot(x + 2, y + 51, 3, 1); cx.globalAlpha = 1;
-      put(img, x, y);
+    q = BIRDS[b.kind]; v = b.kind === 'swallow' ? 0.12 : b.kind === 'stork' ? 0.042 : 0.055; b.t += dt; b.x += b.dir * dt * v; b.y -= dt * 0.012;
+    if ((b.dir > 0 ? b.x > see.x1 + 130 : b.x < see.x0 - 130) || b.t > 60000) { b.on = false; b.at = clock.life + 30000 + dice() * 45000; return; }
+    for (i = b.n - 1; i >= 0; i--) {
+      row = Math.ceil(i / 2); if (b.kind === 'goose' || b.kind === 'stork') { x = b.x - b.dir * row * 21; y = b.y + (i % 2 ? -1 : 1) * row * 12 + Math.sin(b.t / 500 + i) * 1.5; }
+      else { a = b.kind === 'swallow' ? 3 : 1; x = b.x - b.dir * (R[i + 60] * 70 + Math.sin(b.t / 900 * a + i * 2) * 9 * a); y = b.y + (R[i + 80] - 0.5) * 64 + Math.sin(b.t / 700 * a + i * 1.7) * 6 * a; }
+      sail = q.sails && mod(b.t / 2600 + R[i + 100], 1) < q.sails; f = sail ? 8 : Math.floor(b.t / q.ms + R[i + 110] * 8) % 8; img0(flyer(b.kind, f, b.dir < 0), x, y);
+    }
+    function img0(img, x, y) {
+      cx.globalAlpha = 0.24; cx.fillStyle = '#1c1a48'; dot(x - 5, y + 62, 10, 1); dot(x - 2 - (f % 4), y + 61 - (f > 3 ? 1 : 0), 4, 3 + (f > 3 ? 1 : 0)); cx.globalAlpha = 1; put(img, x - (img.width >> 1), y - (img.height >> 1));
     }
   }
   /* A leaf lets go of a tree in view, once in a while. */
@@ -1433,7 +1481,7 @@
       e = stand[i]; if (e.foot > see.y1 + 10) return;
       if (e.type !== 'node' || e.hid || e.sway < 0.55 || e.k === 'reeds' || e.o.cut || e.x > see.x1 || e.x + e.w < see.x0 || dice() < 0.7) continue;
       if (e.k === 'pine' && sky.season !== 3) return;
-      b = bit(e.mid + (dice() - 0.5) * e.pw * 0.6, e.py + e.ph * (0.35 + dice() * 0.3), 5, 11, 0, 1500 + e.ph * 14); b.pics = leafSort(); b.sway = 4; b.over = false; b.floor = e.base + 1;
+      b = bit(e.mid + (dice() - 0.5) * e.pw * 0.6, e.py + e.ph * (0.35 + dice() * 0.3), 5, 11, 0, 1500 + e.ph * 14); b.pics = leafSort(); b.sway = 4; b.over = false; b.floor = e.base + 1 + dice() * 4;
       return;
     }
   }
