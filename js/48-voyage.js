@@ -217,7 +217,7 @@
     }
   }
   /* About every half day they sit down and look at the rest of the way again. Is there a pass by now, or has it been a detour from the beginning? What saves less than a tenth is not worth the argument. At most one party looks for a way in the same moment. */
-  var asked = -1;
+  var asked = -1; G.on('loaded', function () { asked = -1; });
   function again(t) {
     var S = G.S, l = t.legs[t.leg], p, n, i, rest, x1, y1, w; if (many() > 2 || S.tick - (t.looked === undefined ? t.since : t.looked) < C.DAY / 2 || !l || l.sea || t.why === 'war' || t.why === 'dig' || (t.wrong && !t.wrong.told) || asked === S.tick) return; t.looked = S.tick;
     p = l.pts; n = p.length; i = t.i * 2 + 2; if (i >= n) return; x1 = p[n - 2]; y1 = p[n - 1]; for (rest = P.dist(t.x, t.y, p[i], p[i + 1]); i < n - 2; i += 2) rest += P.dist(p[i], p[i + 1], p[i + 2], p[i + 3]);
