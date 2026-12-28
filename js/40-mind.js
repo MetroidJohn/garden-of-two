@@ -225,7 +225,7 @@
     warm += (w && w.warm ? w.warm * 7 : 0) + (G.levelOf ? G.levelOf(p, 'warmth') : G.level('warmth')) * 1.4 + p.trait.hardy * 8;
     if (b) { f = G.item(b.k); warm += 10 + (f && f.warm ? f.warm * 9 : 0); }
     if (p.fine && p.fine.body && p.fine.body.id === p.wear.id) warm += p.fine.body.q * 3;          // sewn by somebody who knows how: js/49-trades.js
-    for (i = 0; i < fires.length; i++) if (fires[i].state !== 1 && near(p, fires[i].x + 0.5, fires[i].y + 0.5, 3.5)) { warm += fires[i].state === 2 ? 15 : fires[i].fuel < 60 ? 27 : 34; break; }
+    for (i = 0; i < fires.length; i++) if (fires[i].state !== 1 && near(p, fires[i].x + 0.5, fires[i].y + 0.5, 3.5)) { warm += G._.fireHeat ? G._.fireHeat(fires[i]) : 34; break; }
     n.warm = G.clamp(n.warm + (G.clamp(warm, 0, 100) - n.warm) * 0.08, 0, 100);
 
     if (a < 12) {                                      // somebody always looks after the young

@@ -44,6 +44,8 @@
     if (b.state === 2) { b.glow = cents((b.glow === undefined ? GLOW : b.glow) - r); if (b.glow <= 0) { b.state = 1; delete b.glow; b.fuel = 0; wentCold(b, t); } return; }
     b.fuel = cents(fuelOf(b) - r); if (b.fuel <= 0) { b.fuel = 0; b.state = 2; b.glow = GLOW; }
   }
+  /* How much it warms whoever sits close to it: embers a little, small flames more. */
+  G._.fireHeat = function (b) { return b.state === 2 ? 15 : b.state ? 0 : fuelOf(b) < LOW * pace() ? 27 : 34; };
   /* What a town can do hangs on what is lit there: js/40-mind.js adds it up again. */
   function flipped() { if (G._.levelsAgain) G._.levelsAgain(); }
   function wentCold(b, t) { flipped(); if (!G.folk().length) return; G.folk().forEach(function (p) { G.bother(p, 'warmth', 3); if (gap(p, b) < 6 && p.pose !== 'sleep' && G.age(p) > 11) feel(p, 'cold', 0.4); }); tell(t, 'out', null); }
@@ -199,8 +201,13 @@
     var c = p.carry, l, k, n = 0, id = null, all, mine = a.heat && a.heat.load, before; if (!c) { if (a.open) fill(p, b, {}); return; } l = c.parts || c; all = mine || (l === c ? {} : l); if (l === c) all[c.id] = c.n; before = Object.assign({}, all);          // mine: whoever makes something there has the parts for it in the same arms, and those are not for burning
     if (b.k !== 'campfire') { fill(p, b, all); if (mine) rest(p, all, before); else left(p, a, all); return; }
     for (k in all) while (GIVES[k] && all[k] > 0 && (b.fuel < 1 || fuelOf(b) + GIVES[k] <= MOST + 12)) { b.fuel = cents(fuelOf(b) + GIVES[k]); all[k]--; n++; id = id && GIVES[id] > GIVES[k] ? id : k; }
-    if (n) { b.fed = [p.id, id, n, Math.floor(G.S.tick)]; if (b.state === 2) { b.state = 0; delete b.glow; flipped(); feel(p, 'embers', 0.25); } if (b.state === 0) G.fx('spark', b.x + 0.5, b.y + 0.2); if (a.night) { feel(p, 'night', 0.5); tell(G.hereTown(), 'night', p); } else if (hour() > C.DUSK && id === 'log') feel(p, 'log', 0.12); }
+    if (n) { b.fed = [p.id, id, n, Math.floor(G.S.tick)]; cheer(p, b); if (b.state === 2) { b.state = 0; delete b.glow; flipped(); feel(p, 'embers', 0.25); } if (b.state === 0) G.fx('spark', b.x + 0.5, b.y + 0.2); if (a.night) { feel(p, 'night', 0.5); tell(G.hereTown(), 'night', p); } else if (hour() > C.DUSK && id === 'log') feel(p, 'log', 0.12); }
     if (mine) rest(p, all, before); else left(p, a, all);
+  }
+  /* It flares up, and everybody who sits there looks into it for a moment. */
+  function cheer(p, b) {
+    var n = pace() < 0.5 ? 3 : 1, l = G.folk(), i, q; p.need.joy = Math.min(100, p.need.joy + n); p.need.warm = Math.min(100, p.need.warm + 2 * n);
+    for (i = 0; i < l.length; i++) { q = l[i]; if (q === p || q.pose === 'sleep' || q.in || gap(q, b) > 4.5) continue; q.need.joy = Math.min(100, q.need.joy + 0.6 * n); q.need.company = Math.min(100, q.need.company + 0.6 * n); }
   }
   /* What was burned is no longer in their arms, and what was too much is back in the stores. The parts of what they are going to make stay where they are. */
   function rest(p, all, before) { var c = p.carry.parts, k; for (k in before) { c[k] -= before[k]; if (!(c[k] > 0)) delete c[k]; if (all[k] > 0) G.addStock(k, all[k]); } p.act.heat.load = undefined; for (k in c) return; p.carry = null; }
@@ -413,7 +420,7 @@
   /* For whoever draws it. A campfire: 0 a fire, 3 a small one, 2 embers, 1 ash. Everything else as it is, or 9: nothing burns in it, and nobody is working there (use) with a fire of their own. */
   G._.unlit = function (b) { var q = PLACE[b.k]; return !!b.dim || (b.k === 'campfire' ? b.state === 1 : !!q && !!q.heat && b.fuel !== undefined && b.fuel < q.heat); };
   var DARK = { oven: 1, kiln: 1, smelter: 1, forge: 1, bathhouse: 1, lighthouse: 1, torch_post: 1, steam_engine: 1, generator: 1, steam_train: 1, mine_pump: 1 };
-  G._.fireLook = function (b, use) { return b.k === 'campfire' ? (b.state ? b.state : b.fuel !== undefined && b.fuel < LOW ? 3 : 0) : DARK[b.k] && G._.unlit(b) && !(use && !b.dim) ? 9 : b.state || 0; };
+  G._.fireLook = function (b, use) { return b.k === 'campfire' ? (b.state ? b.state : b.fuel !== undefined && b.fuel < LOW * pace() ? 3 : 0) : DARK[b.k] && G._.unlit(b) && !(use && !b.dim) ? 9 : b.state || 0; };
 
   /* An old world: what runs there has run for years, and does not stop at once. */
   G.on('loaded', function () { var S = G.S, i, b, q; if (!S || !S.builds) return; for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.fuel !== undefined) continue; q = placeOf(b); if (q) b.fuel = cents(Math.min(q.most * 0.7, 640)); } });
