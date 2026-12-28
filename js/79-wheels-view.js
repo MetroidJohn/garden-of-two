@@ -36,22 +36,26 @@
   /* q: {k, id, beasts: [animals], people: [the driver first, or null], x, y: the ground under the driver, dir, go, fast, how, paint, load, cover, tools: [what they hold], hit: they strike or shoot, mark(beast, picture, x, y): called for every animal} */
   var lit = [];
   function paint(q) {
-    var d = q.dir, x = Math.round(q.x), y = Math.round(q.y), l = plan(q.k, d, q.beasts.length, q.people.length, !!q.people[0]), m = rolled(q.id, q.x, q.y, q.k, q.beasts[0], q.fast), i, e, a, s, h, w = G._.CARS[q.k], night = sky.dark > 0.45, f = q.go ? Math.floor(m.w) % 6 : 0, hand = null, late = null, pose = q.go ? m.how : 'stand', side = d > 1, t = clock.life + (q.id % 7) * 900;
+    var n = K.wading ? K.wading({ x: q.x, y: q.y }) : 0, w = G._.CARS[q.k], half; if (!n || !V.herds.inWater) { drive(q, 0); return; }          // through a ford: the wheels are half under water
+    half = q.dir > 1 ? Math.round(w.w * 0.42) : 17; V.herds.inWater(n, Math.round(q.x) + (q.dir === 3 ? Math.round(w.x - w.w / 2) : q.dir === 2 ? Math.round(w.w / 2 - w.x) : 0), Math.round(q.y), half, function () { drive(q, n); });
+  }
+  function drive(q, wade) {
+    var d = q.dir, x = Math.round(q.x), y = Math.round(q.y) + wade, l = plan(q.k, d, q.beasts.length, q.people.length, !!q.people[0]), m = rolled(q.id, q.x, q.y, q.k, q.beasts[0], q.fast), i, e, a, s, h, w = G._.CARS[q.k], night = sky.dark > 0.45, f = q.go ? Math.floor(m.w) % 6 : 0, hand = null, late = null, pose = q.go ? m.how : 'stand', side = d > 1, t = clock.life + (q.id % 7) * 900;
     var up = q.go && !K.calm() && q.k !== 'sleigh' && [0, 0, 1, 0, 0, 1, 1, 0][Math.floor(m.w / 5) & 7] ? 1 : 0, how = (q.how || '') + (night ? 'n' : '') + (up ? 'u' : '') + (q.cover ? 'c' : ''), nod = q.go ? up : 0;          // the springs give on every bump, and everybody nods
-    if (side) K.put(K.shade(Math.round(w.w * 0.42), 4), x + (d === 3 ? w.x - w.w / 2 : w.w / 2 - w.x) - Math.round(w.w * 0.42) + 2, y - 5); else K.put(K.shade(18, 4), x - 17, y - (d ? 6 : 25));
+    if (wade) d = q.dir; else if (side) K.put(K.shade(Math.round(w.w * 0.42), 4), x + (d === 3 ? w.x - w.w / 2 : w.w / 2 - w.x) - Math.round(w.w * 0.42) + 2, y - 5); else K.put(K.shade(18, 4), x - 17, y - (d ? 6 : 25));
     for (i = 0; i < l.length; i++) {
       e = l[i];
       if (e.t === 'car') { K.put(carImg(q.k, e.layer, d, f, how, q.paint || '', q.load), x + e.x, y + e.y); continue; }
       if (e.t === 'beast') {
         s = q.go ? (Math.floor(m.g * 8) + e.i * 3) & 7 : K.calm() ? 0 : night ? (Math.floor((t + e.i * 700) / 420) & 3) >> 1 : G._.beastNow('horse', 'stand', t + e.i * 2300); if (s === 5 || s === 6) s = q.go ? s : 0; a = beastImg(q.beasts[e.i], d, pose, s, q.k === 'sleigh'); if (!a) continue;
-        K.put(K.shade(side ? 12 : 8, 3), x + e.x - (side ? 11 : 7), y + e.y - 4); K.put(a.img, x + e.x - a.ax, y + e.y - a.ay); if (q.mark) q.mark(q.beasts[e.i], a, x + e.x, y + e.y); if (side && hand) dots(hand[0], hand[1], x + e.x - a.ax + a.tx, y + e.y - a.ay + a.ty, 'V', 3); continue;
+        if (!wade) K.put(K.shade(side ? 12 : 8, 3), x + e.x - (side ? 11 : 7), y + e.y - 4); K.put(a.img, x + e.x - a.ax, y + e.y - a.ay); if (q.mark) q.mark(q.beasts[e.i], a, x + e.x, y + e.y); if (side && hand) dots(hand[0], hand[1], x + e.x - a.ax + a.tx, y + e.y - a.ay + a.ty, 'V', 3); continue;
       }
       s = q.people[e.i]; if (!s) continue; h = e.how === 'stand' && e.i && q.hit ? 'slash' : e.how === 'stand' ? (e.i ? 'stand' : 'drive1') : ''; a = who(s, e, h === 'drive1' ? 'hold' : h, h === 'slash' ? q.hit * 3 : K.calm() ? 0 : e.how === 'head' || e.how === 'bench' ? [0, 0, 0, 1, 1, 3, 4, 0][Math.floor((t + e.i * 1300) / 700) & 7] : q.go && e.how === 'drive' ? Math.floor(t / 180) & 7 : 0, night); K.put(a, x + e.x - a.fx, y + e.y - a.fy - nod);
       if (!e.i && side) { h = safe(function () { return G._.handSpot(s, { move: e.how === 'stand' ? 'hold' : e.how, dir: d, frame: 0, stage: G.stage ? G.stage(s) : 'adult' }); }); hand = [x + e.x + (h ? h.fx : 0), y + e.y + (h ? h.fy : -8) - nod]; } if (q.tools && q.tools[e.i] && e.how === 'stand') { s = K.held(q.tools[e.i], q.hit === 2 ? 1 : 0); a = [x + e.x, y + e.y - nod]; if (q.hit) late = [s, a]; else K.put(d === 2 ? s : K.mirror(s), a[0] + (d === 2 ? 2 : -12), a[1] - 26); }          // over the shoulder while nothing happens
     }
     if (late && d !== 1) K.put(d === 2 ? K.mirror(late[0]) : late[0], late[1][0] + (d === 2 ? -20 : 8), late[1][1] - 24);          // and past the one who drives, as soon as it does
     if (night && (LAMPS[q.k] || q.cover)) lit.push([x + (d === 2 ? -10 : d === 3 ? 10 : 0), y - (q.k === 'wagon' ? 10 : 32), 40]);
-    if (q.go && o.speed > 0 && o.speed < 4 && !K.calm()) {
+    if (q.go && !wade && o.speed > 0 && o.speed < 4 && !K.calm()) {
       s = G.hash(q.id, clock.frame, 74); if (q.k === 'sleigh') { if (s < 0.6) { a = K.bit(x + (d === 3 ? -34 : d === 2 ? 34 : 0) + (s - 0.25) * 14, y - 1, (d === 3 ? -16 : d === 2 ? 16 : 0) + (s - 0.25) * 30, -14 - s * 22, 70, 460); a.cols = SNOW; a.w = a.h = 1 + (clock.frame & 1); } } else if (s < (q.fast ? 0.34 : 0.09)) K.burst('dust', x + (d === 3 ? w.x - w.w + 12 : d === 2 ? w.w - w.x - 12 : 0) + (s * 100 % 1 - 0.5) * 8, y - 1, 1, 7);
     }
   }

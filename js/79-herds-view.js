@@ -57,6 +57,10 @@
   function put(a, x, y) { K.put(a.img, x - a.ax, y - a.ay); }
   function mark(r, a, x, y) { r.bx = x - a.ax; r.by = y - a.ay; r.w = a.w; r.h = a.h; shown.push(r); }
   function shadow(r, x, y) { var w = Math.round((BULK[r.o.k] || 7) * (r.o.young ? 0.64 : 1) * (r.dir < 2 ? 0.6 : 1)); K.put(K.shade(w, w > 7 ? 3 : 2), x - w + 1, y - (w > 7 ? 4 : 3)); }
+  /* In shallow water it has sunk in by n, as people do: nothing is seen below the surface, and a ring of light goes around what comes out of it. draw(n) paints it so much lower; half: how wide it is to each side. */
+  function inWater(n, x, y, half, draw) { var s = K.sheet(), c = s.cx, f = Math.floor(clock.life / 260) & 1, i, a = x - half - f, b = x + half + f; c.save(); c.beginPath(); c.rect(0, 0, s.W, Math.round((y + 1) * s.Z) - s.top); c.clip(); draw(n); c.restore(); c.fillStyle = G.PAL.o; K.dot(a + 2, y, b - a - 3, 1); for (i = a; i <= b; i += 3) { c.fillStyle = G.PAL[(i + f) % 4 ? 'O' : 'w']; K.dot(i, y + (i < a + 2 || i > b - 3 ? 0 : 1), 2, 1); } }
+  function deep(r) { return K.wading ? K.wading(r) : 0; }
+  function place(r, a, x, y) { var n = deep(r); if (!n) { shadow(r, x, y); put(a, x, y); } else inWater(n, x, y, Math.round((BULK[r.o.k] || 7) * (r.o.young ? 0.6 : 0.9) * (r.dir < 2 ? 0.5 : 1)), function () { put(a, x, y + n); }); return n; }
   function dots(x0, y0, x1, y1, c, sag) { var i, n = Math.max(2, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); K.ctx().fillStyle = G.PAL[c]; for (i = 0; i <= n; i++) K.dot(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n + Math.sin(i / n * 3.14) * sag), 1, 1); }
 
   function drawBeast(r) {
@@ -64,7 +68,7 @@
     var led = r.b.st === 'led' && r.b.with, moves = r.pose === 'walk' || r.pose === 'run', pose = r.still === stamp ? 'stand' : moves ? r.how : led ? 'stand' : mood(r, r.pose), dir = r.still === stamp ? r.side : r.dir, f = frameOf(r, pose), a, x = Math.round(r.x), y = Math.round(r.y), p, h, glad = 0, late = sky.dark > 0.5;
     if (r.o.k === 'dog' && !moves && (pose === 'sit' || pose === 'stand') && !late && glads(r)) { glad = 4; f = K.calm() ? 0 : G._.beastNow('dog', 'wag', clock.life + r.off); } if (late && pose === 'stand' && r.still !== stamp && !led) f = f === 1 ? 1 : 0;
     a = pic(r, pose, f, dir, led ? 1 : late && pose === 'stand' && r.still !== stamp ? 3 : glad);
-    shadow(r, x, y); put(a, x, y); mark(r, a, x, y);
+    place(r, a, x, y); mark(r, a, x, y);
     if (r.how !== 'walk' && moves && r.pose === 'run' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 72) < 0.09) K.burst('dust', x, y - 1, 1, 8);
     if (led && (p = K.folk.get(r.b.with)) && p.out && Math.abs(p.x - x) < 84 && Math.abs(p.y - y) < 60) { h = handOf(p); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(p.x) + h[0], Math.round(p.y) + h[1], 'e', Math.max(1, 5 - Math.abs(p.x - x) / 12)); }
   }
@@ -97,11 +101,11 @@
   /* Somebody rides: one picture of both, with the reins (G._.mountedPic). What they hold in their hand is laid over it. */
   function mounted(r, m, pose, f, d) { var tack = tackOf(m), sit = pose === 'stand' ? 0 : f; return kept(r.id + '|' + r.look + '|' + m.key + tack + pose + f + d, function () { var a = G._.mountedPic(r.p, m.o, { pose: pose, frame: f, dir: d, tack: tack, sit: sit, stage: r.stage, ribbon: r.ribbon }); a.img = a.px.canvas(); a.w = a.img.width; a.h = a.img.height; a.px = null; return a; }); }
   function drawRider(r, m) {
-    var p = r.p, d = p.dir & 3, x = Math.round(r.x), y = Math.round(r.y), roams = r.rides !== stamp, far = gone(m, r), run = moves(r) && (roams || m.b.pose === 'run' || (p.px !== undefined && Math.abs(p.x - p.px) + Math.abs(p.y - p.py) > 0.17)), pose, f, a, h;
+    var p = r.p, d = p.dir & 3, x = Math.round(r.x), y = Math.round(r.y), roams = r.rides !== stamp, far = gone(m, r), run = moves(r) && (roams || m.b.pose === 'run' || (p.px !== undefined && Math.abs(p.x - p.px) + Math.abs(p.y - p.py) > 0.17)), pose, f, a, h, n;
     if (moves(r)) { step(m, far, run); pose = m.how; } else { m.v = 0; pose = 'stand'; } f = frameOf(m, pose); if (pose === 'stand' && (f === 5 || f === 6)) f = 0; a = mounted(r, m, pose, f, d);
-    m.x = r.x; m.y = r.y; m.side = d > 1 ? d : m.side; m.dir = d; shadow(m, x, y); put(a, x, y);
-    if (p.tool && d !== 1) { h = K.held(p.tool); K.put(d === 2 ? K.mirror(h) : h, x - a.ax + a.hx - (d === 2 ? 9 : 2), y - a.ay + a.hy - 9); } if (p.armed && p.armed.s && d) K.put(K.held('shield'), x - a.ax + a.sx + (d === 2 ? -1 : -10), y - a.ay + a.sy - 11);
-    mark(m, a, x, y); if (pose !== 'walk' && pose !== 'stand' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 74) < 0.16) K.burst('dust', x + (d === 2 ? 12 : d === 3 ? -12 : 0), y - 1, 1, 6);
+    m.x = r.x; m.y = r.y; m.side = d > 1 ? d : m.side; m.dir = d; n = place(m, a, x, y);
+    if (p.tool && d !== 1) { h = K.held(p.tool); K.put(d === 2 ? K.mirror(h) : h, x - a.ax + a.hx - (d === 2 ? 9 : 2), y + n - a.ay + a.hy - 9); } if (p.armed && p.armed.s && d) K.put(K.held('shield'), x - a.ax + a.sx + (d === 2 ? -1 : -10), y + n - a.ay + a.sy - 11);
+    mark(m, a, x, y); if (!n && pose !== 'walk' && pose !== 'stand' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 74) < 0.16) K.burst('dust', x + (d === 2 ? 12 : d === 3 ? -12 : 0), y - 1, 1, 6);
   }
   function has(id) { return !!((G.S.stock && G.S.stock[id] >= 1) || (G.owned && G.owned(id) >= 1)); }
   function plow(iron, right, f) { return kept('plow' + (iron ? 1 : 0) + (right ? 1 : 0) + f, function () { return flat(G._.plowPx(iron, right, f)); }); }
@@ -215,9 +219,9 @@
   function byId(id) { var r = recs.get(id); return r && r.by !== undefined && shown.indexOf(r) >= 0 ? r : null; }
 
   /* Somebody walks ahead with a rope in the hand behind them. */
-  function drawLeader(r) { var d = r.p.dir & 3, x = Math.round(r.x), y = Math.round(r.y); K.put(K.shade(8, 2), x - 6, y - 3); put(person(r, 'lead', d, o.speed === 0 ? 0 : Math.floor((r.leg || 0) / 4 * 8) % 8), x, y); return true; }
+  function drawLeader(r) { var d = r.p.dir & 3, x = Math.round(r.x), y = Math.round(r.y); if (deep(r)) return false; K.put(K.shade(8, 2), x - 6, y - 3); put(person(r, 'lead', d, o.speed === 0 ? 0 : Math.floor((r.leg || 0) / 4 * 8) % 8), x, y); return true; }
   V.herds = {
-    ms: 0, shown: shown,
+    ms: 0, shown: shown, inWater: inWater,
     /* True when this person has been drawn here, with the animal they are with. */
     person: function (r) {
       var l = hands.get(r.p.id), b, m, d, i; if (r.rides === stamp || (!l && !r.job)) { if (r.rides !== stamp) return false; } if (r.job && r.rides !== stamp) { if (r.job.k === 'brush' && r.job.ready && r.brushes === stamp) { drawBrush(r); return true; } if (r.job.k !== 'brush' && drawJob(r)) return true; if (!l) return false; } if (!l) return false; b = l[0]; m = rec(b); if (r.stage === 'baby') return false;
@@ -231,7 +235,7 @@
     nameOf: function (b) { return b.name || G.cap(G.beastTitle ? G.beastTitle(b) : b.k); }
   };
   /* On a journey: the donkey comes along behind, with a bag on each side. */
-  function trail(r, m, plain, dist) { var p = r.p, side = p.dir === 3 ? 3 : p.dir === 2 ? 2 : m.side, k = side === 2 ? 1 : -1, go = moves(r), pose = 'stand', h; m.side = m.dir = side; if (go) { step(m, gone(m, r), false); pose = m.how; } var x = Math.round(r.x) + (dist || 32) * k, y = Math.round(r.y) - 1, a = pic(m, pose, frameOf(m, pose), side, plain ? 1 : 2); h = dist > 40 ? [16 * k, -14] : handOf(r); shadow(m, x, y); put(a, x, y); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(r.x) + h[0], Math.round(r.y) + h[1], 'e', 2); mark(m, a, x, y); }
+  function trail(r, m, plain, dist) { var p = r.p, side = p.dir === 3 ? 3 : p.dir === 2 ? 2 : m.side, k = side === 2 ? 1 : -1, go = moves(r), pose = 'stand', h; m.side = m.dir = side; if (go) { step(m, gone(m, r), false); pose = m.how; } var x = Math.round(r.x) + (dist || 32) * k, y = Math.round(r.y) - 1, a = pic(m, pose, frameOf(m, pose), side, plain ? 1 : 2); h = dist > 40 ? [16 * k, -14] : handOf(r); m.x = x; m.y = y; place(m, a, x, y); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(r.x) + h[0], Math.round(r.y) + h[1], 'e', 2); mark(m, a, x, y); }
   /* For the map of the planet: somebody who rides, as a small picture, or null. js/72-far.js asks for every journey. */
   var riders = {};
   G._.riderPic = function (tripId, now) {
