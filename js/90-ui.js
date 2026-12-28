@@ -71,44 +71,6 @@
     if (seen && seen.isConnected) scroller.scrollTop += seen.getBoundingClientRect().top - was;
   }
 
-  /* ================================================================ the housing */
-
-  /* Frames are little pictures too: rows of letters, which the browser cuts in nine and stretches around a box. */
-  const SKIN = {
-    k: '#1c1326', d: '#22142a', s: '#2c1b33', r: '#41294b', m: '#54365f', b: '#6c4a78',                 // ink, shade, skin, raised, lit, bloom
-    c: '#fdf8e8', e: '#e3cfb4', p: '#f58e74', P: '#fcc4a5', q: '#c9584c', y: '#472560', z: '#7d469a', x: '#2f1a47'
-  };
-  const FRAMES = {
-    /* the big housing: an outer shell with a lit rim, then a dark line, then the skin inside */
-    panel: ['..kkkkkkkkk..', '.kbbbbbbbbbk.', 'kbrrrrrrrrrrk', 'kbrrrrrrrrrrk', 'kbrrrkkkrrrrk', 'kbrrksssmrrrk', 'kbrrksssmrrrk', 'kbrrksssmrrrk', 'kbrrrmmmrrrrk', 'kbrrrrrrrrrrk', 'krrrrrrrrrrsk', '.ksssssssssk.', '..kkkkkkkkk..'],
-    plate: ['..kkkkk..', '.kbbbbbk.', 'kbssssssk', 'kbssssssk', 'kbssssssk', 'kbssssssk', 'kssssssdk', '.kdddddk.', '..kkkkk..'],
-    tile: ['..kkkkk..', '.kbbbbbk.', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'krrrrrrsk', '.ksssssk.', '..kkkkk..'],
-    key: ['..kkkkk..', '.kbbbbbk.', 'kbrrrrrrk', 'krrrrrrrk', 'krrrrrrrk', 'krrrrrrrk', 'krrrrrrrk', 'ksssssssk', '.kkkkkkk.'],
-    keylit: ['..kkkkk..', '.kbbbbbk.', 'kbmmmmmmk', 'kmmmmmmmk', 'kmmmmmmmk', 'kmmmmmmmk', 'kmmmmmmmk', 'ksssssssk', '.kkkkkkk.'],
-    keydown: ['.........', '..kkkkk..', '.kqqqqqk.', 'kqpppppPk', 'kqpppppPk', 'kqpppppPk', 'kqpppppPk', 'kpPPPPPPk', '.kkkkkkk.'],
-    chosen: ['.........', '..kkkkk..', '.keeeeek.', 'kecccccck', 'kecccccck', 'kecccccck', 'kecccccck', 'kccccccck', '.kkkkkkk.'],
-    tabon: ['..kkkkk..', '.kbbbbbk.', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'bbrrrrrrb'],
-    taboff: ['..kkkkk..', '.kmmmmmk.', 'kmssssssk', 'kmssssssk', 'kmssssssk', 'kmssssssk', 'kmssssssk', 'kdddddddk', 'kkkkkkkkk'],
-    tablit: ['..kkkkk..', '.kbbbbbk.', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kbrrrrrrk', 'kdddddddk', 'kkkkkkkkk'],
-    main: ['..kkkkk..', '.kPPPPPk.', 'kPppppppk', 'kPppppppk', 'kPppppppk', 'kPppppppk', 'kpppppppk', 'kqqqqqqqk', '.kkkkkkk.'],
-    maindown: ['.........', '..kkkkk..', '.kPPPPPk.', 'kPppppppk', 'kPppppppk', 'kPppppppk', 'kPppppppk', 'kpppppppk', '.kkkkkkk.'],
-    well: ['..kkkkk..', '.kkkkkkk.', 'kkdddddmk', 'kkdddddmk', 'kkdddddmk', 'kkdddddmk', 'kkdddddmk', '.kmmmmmk.', '..kkkkk..'],
-    night: ['..kkkkk..', '.kzzzzzk.', 'kzyyyyyyk', 'kzyyyyyyk', 'kzyyyyyyk', 'kzyyyyyyk', 'kyyyyyyxk', '.kxxxxxk.', '..kkkkk..'],
-    bubble: ['..kkkkk..', '.kccccck.', 'kccccccck', 'kccccccck', 'kccccccck', 'kccccccck', 'kccccccek', '.keeeeek.', '..kkkkk..']
-  };
-  function frameImage(rows) {
-    const w = rows[0].length;
-    let s = '';
-    rows.forEach((row, y) => {
-      for (let x = 0, n; x < w; x += n) {
-        for (n = 1; row[x + n] === row[x];) n++;
-        if (SKIN[row[x]]) s += "<path fill='" + SKIN[row[x]] + "' d='M" + x + ' ' + y + 'h' + n + 'v1h-' + n + "z'/>";
-      }
-    });
-    return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='" + w + "' height='" + rows.length + "' shape-rendering='crispEdges'>" + s + '</svg>') + '")';
-  }
-  function dress() { Object.keys(FRAMES).forEach(k => doc.documentElement.style.setProperty('--f-' + k, frameImage(FRAMES[k]))); }
-
   /* ================================================================ pictures */
 
   /* Any small canvas at 1x, 2x, 3x... as an element of its own. */
@@ -477,7 +439,7 @@
     clock.node = el('div', 'clock plate', el('span', 'window', dial.node), el('span', 'facts', clock.date,
       el('span', 'line', clock.pic, clock.season, el('span', 'gap'), icon('ui_people', 1), clock.people), clock.age));
     clock.townPic = icon('ui_center', 1); clock.town = el('b', ''); clock.folk = el('span', 'dim');
-    clock.sign = button('sign plate', () => { const t = townInView(); if (t) openTown(t.id); }, clock.townPic, clock.town, clock.folk, pic(arrowArt('right'), 2, 'go-on')); clock.sign.title = 'The page of this town (T)';
+    clock.sign = button('sign chained', () => { const t = townInView(); if (t) openTown(t.id); }, clock.townPic, clock.town, clock.folk, pic(arrowArt('right'), 2, 'go-on')); clock.sign.title = 'The page of this town (T)';
     return [clock.node, makeJourney(), show(clock.sign, false)];
   }
   function tellClock() {
@@ -503,7 +465,7 @@
     journey.go = button('key go-key', setOff, el('span', 'word', 'Go')); journey.stop = button('key stop-key', () => { if (G.game.trip) G.game.stay(); }, el('span', 'word', 'Stop'));
     journey.every = button('key every-key', () => { journey.whole = !journey.whole; tellJourney(true); }, el('span', 'word', 'Every day')); journey.every.title = 'On: every single day of every year is lived, which takes about 45 times as long. Off: eight days of every year are lived, and the rest is passed over.';
     journey.say = attr(el('span', 'journey-say'), 'aria-live', 'polite'); journey.bar = bar('');
-    journey.node = el('div', 'journey plate', el('span', 'journey-row', el('label', 'word', 'Go to year'), f, journey.go, journey.stop, journey.every), el('span', 'journey-row low', journey.bar.node, journey.say));
+    journey.node = el('div', 'journey plate chained', el('span', 'journey-row', el('label', 'word', 'Go to year'), f, journey.go, journey.stop, journey.every), el('span', 'journey-row low', journey.bar.node, journey.say));
     return journey.node;
   }
   function setOff() {
@@ -557,7 +519,7 @@
     return cached('inked:' + key, () => {
       const c = doc.createElement('canvas'), x = c.getContext('2d');
       c.width = src.width; c.height = src.height;
-      x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = SKIN.k; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = G.PAL.k; x.fillRect(0, 0, c.width, c.height);
       return c;
     });
   }
@@ -902,7 +864,7 @@
   }
   function tellPanel() {
     TABS.forEach(t => { const on = panel.open && panel.tab === t.id; mark(panel.tabs[t.id], 'down', on); attr(panel.tabs[t.id], 'aria-selected', on); });
-    show(panel.frame, panel.open);
+    show(panel.frame, panel.open); attr(panel.frame, 'data-tab', panel.tab);
     mark(ui, 'with-panel', panel.open);
     if (!panel.open) mark(panel.frame, 'tall', false);
     const under = panel.stack[panel.stack.length - 2];
@@ -2247,7 +2209,7 @@
   UI.init = function () {
     if (UI.ready) return;
     UI.ready = true;
-    dress();
+    if (G._.uiArt) G._.uiArt.dress();                                                     // the frames, js/90-ui-art.js
     ui.textContent = '';
     add(ui, [el('div', 'hud', makeClock(), makeSpeed(), makeZoom(), makeNotes(), makeIdeas()), makePanel(), makeMoment(), makeTitle(), makeCover()]);
     tellPanel();
