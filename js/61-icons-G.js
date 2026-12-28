@@ -234,7 +234,7 @@
       '.JJtttttttWWV...',
       '.tttttttttWVV...',
       '.WtWWWWWWWWVV...',
-      '.aukua.aaaaaa...'.replace('aukua', 'auvua'),
+      '.auvua.aaaaaa...',
       '.12222333344445.',
       '.33344444455555.'
     ]);
