@@ -16,7 +16,7 @@
   "bone": "one white bone on the diagonal, knobs at both ends",
   "feather": "one pale feather on the diagonal, clear quill",
   "wool": "a fluffy cream ball of raw wool",
-  "wax": "a piece of golden honeycomb, seven six-sided cells, full, empty or with a lid, and a bee",
+  "wax": "a piece of golden honeycomb, some cells full, some empty, one with a lid, and a bee",
   "copper_ore": "a grey rock with copper-orange lumps in a bright green crust",
   "tin_ore": "a dark rock with shiny silver crystals that fan out"
  },
@@ -95,7 +95,7 @@
   "statue": "a pale stone figure of a person standing on a block"
  },
  "D": {
-  "reed_cape": "a shoulder cape of hanging straw-coloured reeds",
+  "reed_cape": "a shoulder cape of hanging straw-colored reeds in two layers, open in front, tied with a red cord at the neck",
   "sandals": "a pair of woven straw sandals from above",
   "hide_coat": "a brown hide coat with a fluffy collar and a stitched seam",
   "water_skin": "a sagging brown leather bag with a stopper and a carrying cord",

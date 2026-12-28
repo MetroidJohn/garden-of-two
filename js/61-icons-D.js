@@ -5,20 +5,20 @@
 
   /* It rustles at every breath. */
   G.defIcon('reed_cape', art(`
-    ....eEddcb....
-    ...Edaaabdc...
-    ..EeEdEcdbdb..
-    .EeEdEecdEcdb.
-    .cbbcbbcbbcbb.
-    EeEddEedcEddcb
-    EeEddEedcEddcb
-    EeEddEedcEddcb
-    cbbcbbcbbcbbcb
-    EeEdEeEdcEedcb
-    EeEdEeEdcEedcb
-    eeEdEeEdcEedcb
-    e.EdE.edc.edcb
-    ..e.e..d..e.b.`), { n: 14, ms: 130, film(px, f) { const s = sway(f, 12); lean(px, 10, 14, y => s * (y > 12 ? 1.1 : 0.7)); lean(px, 7, 8, () => s * 0.55); if (f % 3 === 1) px.set(4, 14, 'e').set(9, 14, 'd'); } });
+    .....dccb.....
+    ....EaaaadE...
+    ...EeEaaEdcb..
+    ..EeEdrrEcdcb.
+    .EeEdEaaEdcdcb
+    .eEdEeaaedcEcb
+    .cbcbcaacbcbb.
+    EeEdEeaaeEdcdb
+    EeEdEdaaeEdcdb
+    eEedEdaaeEdcdb
+    cbcbcbaacbcbcb
+    EeEdEeaaeEdEcb
+    e.Ed.daaeE.d.b
+    ..e..d..d..c..`), { n: 14, ms: 130, film(px, f) { const s = sway(f, 12); lean(px, 12, 14, y => s * (y > 13 ? 1.4 : 0.8)); lean(px, 8, 10, () => s * 0.55); } });
 
   /* Left, right. */
   G.defIcon('sandals', art(`

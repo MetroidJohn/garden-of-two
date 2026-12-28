@@ -289,20 +289,20 @@
 
   /* Honeycomb: full cells, empty ones, one with its lid on. A bee looks after them. */
   G.defIcon('wax', art(`
-    .....JJJ......
-    ....JXxvt.....
+    .....EEE......
+    ....EXxvJ.....
+    .EEEExxvJJJJ..
+    EWWtExvuJXxvJ.
+    EWtuEJJJJxxvJ.
+    EtuuJXxvJxvuJ.
+    .EEJJxxvJJJJ..
+    EXxvJxvuJEEet.
+    ExxvJJJJJEeet.
+    JxvuJXxvJeedt.
     .JJJJxxvtttt..
-    JWWtJxvutXxvt.
-    JWtuJttttxxvt.
-    JtuutEEetxvut.
-    .JJttEeetttt..
-    JXxvteedtWWtW.
-    JxxvtttttWtuW.
-    txvutXxvttuuW.
-    .ttttxxvWWWW..
-    ....txvuW.....
-    .....tWW......
-    ..............`), { n: 20, ms: 110, over(px, f) { const way = [[13, 1], [11, 2], [10, 4], [9, 5], [9, 5], [8, 6], [7, 7], [6, 8], [6, 8], [6, 8], [5, 8], [4, 7], [3, 4], [1, 2], [-1, 1]], q = way[f - 3]; if (!q) return; const [x, y] = q, fly = f < 6 || f > 14, up = fly ? f % 2 : f % 4 < 2; px.stamp(x, y, ['vkvk', '.kuk']); px.stamp(x, y - 2, up ? ['.wO.', '.Ow.'] : ['....', 'wO.O']); } });
+    JXxvJxvut.....
+    JxxvJJtt......
+    JxvuJ.........`), { n: 20, ms: 110, over(px, f) { const way = [[13, 1], [11, 2], [10, 4], [9, 5], [9, 5], [8, 6], [7, 7], [6, 8], [6, 8], [6, 8], [5, 8], [4, 7], [3, 4], [1, 2], [-1, 1]], q = way[f - 3]; if (!q) return; const [x, y] = q, fly = f < 6 || f > 14, up = fly ? f % 2 : f % 4 < 2; px.stamp(x, y, ['vkvk', '.kuk']); px.stamp(x, y - 2, up ? ['.wO.', '.Ow.'] : ['....', 'wO.O']); } });
 
   /* Green crust, and the copper under it. */
   G.defIcon('copper_ore', art(`
