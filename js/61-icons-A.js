@@ -1,235 +1,227 @@
-/* Item pictures, group A: stone, wood and fire. */
-G.defIcon('hand_axe', [
-  '................',
-  '.......w5.......',
-  '......w15.......',
-  '......1245......',
-  '.....w1245......',
-  '....w11235......',
-  '....w1123345....',
-  '...w22113345....',
-  '....333214455...',
-  '..w1122334434...',
-  '..w1112234445...',
-  '..2333112345....',
-  '...Ee22234455...',
-  '...eed334455....',
-  '.....ddc45......',
-  '................'
-]);
-G.defIcon('digging_stick', [
-  '................',
-  '...........eEd..',
-  '..........eddcb.',
-  '.........edccb..',
-  '........edccb...',
-  '.......edccb....',
-  '......edccb.....',
-  '.....eEccb......',
-  '....wEedb.......',
-  '..cbwEeb........',
-  '.dcbbEeb...i....',
-  '..babEa.i.hi.i..',
-  '.ihcbbcaachihii.',
-  '.bcbbbcbbbcbbcb.',
-  '..abbabbabbaba..',
-  '................'
-]);
-G.defIcon('wooden_spear', [
-  '................',
-  '..............w.',
-  '............wE..',
-  '...........wE...',
-  '..........wEe...',
-  '.........wEe....',
-  '........dEc.....',
-  '.......dcb......',
-  '......dcb.......',
-  '....edcb........',
-  '....cab.........',
-  '...dcb..........',
-  '...cb...........',
-  '..cb............',
-  '.cb.............',
-  '................'
-]);
-G.defIcon('fire_drill', [
-  '................',
-  '......edc...1...',
-  '......dcb..12...',
-  '......dcb..12...',
-  '......dcb...12..',
-  '......dcb....12.',
-  '......dcb....12.',
-  '......dcb...12..',
-  '......dcb..12...',
-  '......cba.12....',
-  '...EeebabxEeee..',
-  '..EeabeavXveabd.',
-  '..dddddduxudddc.',
-  '..cbccbbcrcbcbb.',
-  '................',
-  '................'
-]);
-G.defIcon('torch', [
-  '................',
-  '..........r.....',
-  '.........rr.....',
-  '......r..ruu.r..',
-  '......rr.uvurr..',
-  '.......ruvvuuur.',
-  '.......uvxxvvur.',
-  '.......uxXXXxvu.',
-  '......buxXXxu...',
-  '.....cabuxxub...',
-  '.....eacbcba....',
-  '....dcebcba.....',
-  '...dcb.eba......',
-  '..dcb...........',
-  '.dcb............',
-  '................'
-]);
-G.defIcon('pitch', [
-  '................',
-  '............ed..',
-  '...........edb..',
-  '..........edb...',
-  '.........edb....',
-  '........bab.....',
-  '.....cbbaab.....',
-  '....cwwbaaab....',
-  '...cwwbaaaaab...',
-  '...bwbaaaaaab...',
-  '.11bbbaaaaaab11.',
-  '.1121baabaab122.',
-  '.12221ba1222223.',
-  '.33343ba3334344.',
-  '..4444a4454444..',
-  '................'
-]);
-G.defIcon('stone_spear', [
-  '................',
-  '..............w.',
-  '............w1..',
-  '..........w124..',
-  '........w1223...',
-  '........12235...',
-  '.......E1234....',
-  '.......Ee345....',
-  '.....EEcdd......',
-  '.....ded........',
-  '....dcbd........',
-  '...dcb..........',
-  '..dcb...........',
-  '.dcb............',
-  '.cb.............',
-  '................'
-]);
-G.defIcon('stone_axe', [
-  '................',
-  '......w11.......',
-  '.....w112....ed.',
-  '....w11222..dcb.',
-  '...w112223.dcb..',
-  '...w12222EEcb...',
-  '...12222cEed....',
-  '.....33EEcdd....',
-  '.......dedb34...',
-  '......dcbc345...',
-  '.....dcb..455...',
-  '....dcb.........',
-  '...dcb..........',
-  '..dcb...........',
-  '..cb............',
-  '................'
-]);
-G.defIcon('stone_pick', [
-  '................',
-  '.............ed.',
-  '...ww11112..dcb.',
-  '.w11122222Edcb..',
-  '.....3332cEeb...',
-  '........EEcdd...',
-  '........dedb23..',
-  '.......dcbd234..',
-  '......dcb..234..',
-  '.....dcb...234..',
-  '....dcb....334..',
-  '...dcb......34..',
-  '..dcb.......35..',
-  '.dcb........4...',
-  '.cb.........5...',
-  '................'
-]);
-G.defIcon('bone_needle', [
-  '................',
-  '...........wE...',
-  '..........w..E..',
-  '.........w.dd...',
-  '.........EEe.d..',
-  '........wEe..c..',
-  '.......wEe...d..',
-  '......wEe...d...',
-  '.....wEe...c....',
-  '....wE....d.....',
-  '...wE....d......',
-  '..wE.....c....d.',
-  '.wE.......d..c..',
-  '.w.........dd...',
-  '................',
-  '................'
-]);
-G.defIcon('fish_hook', [
-  '................',
-  '............ec..',
-  '............d...',
-  '...........ec...',
-  '...........d....',
-  '..w.......ede...',
-  '..wE......dcd...',
-  '..wEe.....ede...',
-  '..wEEe....wEe...',
-  '..wEEed...wEe...',
-  '..wEe.....wEe...',
-  '..wEEe...wEEe...',
-  '...wEEEEEEEe....',
-  '....eEEEEEe.....',
-  '......deed......',
-  '................'
-]);
-G.defIcon('bow', [
-  '................',
-  '...........w112.',
-  '...deeedc...123.',
-  '..edccccccbed24.',
-  '...E.....bed..4.',
-  '....E....edac...',
-  '.....E..ed.cb...',
-  '......Eed...db..',
-  '......ed....db..',
-  '.....ed.E...db..',
-  '..w1ed...E..cb..',
-  '.w1ed2....E.cb..',
-  '.1ed12.....Ecb..',
-  '.ed12.......c...',
-  '..22............',
-  '................'
-]);
-G.defIcon('sledge', [
-  '................',
-  '................',
-  '...dE...........',
-  '..E..ed.........',
-  '.d..ed..........',
-  '.E..dc.EEbEEbEE.',
-  '.d..dcEEbEEbEEd.',
-  '..ed.EEbEEbEEd..',
-  '.ed.EEbEEbEEd...',
-  '.dc.ccccccccb...',
-  '.dc..cb...cb....',
-  '.ddc.cb...cb....',
-  '..deeeeeeeeeeee.',
-  '...cbbbbbbbbbbb.',
-  '................',
-  '................'
-]);
+/* Item pictures: the first tools, held with the handle at the lower left and the head at the upper right. */
+(function () {
+  'use strict';
+  const { art, drawn, sway, once, lean, bob, walk, steam, tint } = G._.small, film = G._.film;
+
+  /* A flake jumps off its edge. */
+  G.defIcon('hand_axe', art(`
+    ...........w1.
+    .........w123.
+    .......ww1234.
+    ......w1123345
+    .....w2133444.
+    ....w11213345.
+    ...w1112334455
+    ..w12211344445
+    ..11122133345.
+    .w1122213444..
+    .E1222133445..
+    .QE2213344455.
+    ..PQR3344455..
+    ...RRT4555....`), { n: 14, ms: 110, film(px, f) { if (f > 2 && f < 11) px.set(14, 5, '4').set(13, 5, '1').set(13, 4, '1'); }, over(px, f) { if (f === 3) px.star(13, 4, 2); [[14, 6], [15, 7], [15, 9], [15, 12]].forEach(([x, y], i) => { if (f === i + 4) px.set(x, y, '1').set(x - 1, y, '3'); }); } });
+
+  G.defIcon('digging_stick', art(`
+    ............E.
+    ...........EEe
+    ..........TEEe
+    .........P@Ed.
+    ........T@Td..
+    .......dd@T...
+    ......dcd@....
+    ..d..ddcb.....
+    .dcbddcb......
+    ..bddcb.......
+    ..eddcb.......
+    .eddcb........
+    .edcb.........
+    ..cb..........`), { n: 14, ms: 120, film(px, f) { if (f > 2 && f < 12) px.set(11, 6, 'd'); if (f > 6 && f < 12) px.set(11, 4, 'e'); }, over(px, f) { walk(px, f, 2, [[11, 7], [11, 8], [12, 10], [12, 13]], 'T'); walk(px, f, 6, [[12, 5], [13, 6], [13, 8], [13, 11], [13, 14]], '@'); } });
+
+  /* A curl of wood comes off where it was sharpened. */
+  G.defIcon('wooden_spear', art(`
+    ............wE
+    ...........wEe
+    ..........wEe.
+    ..........Eed.
+    .........edc..
+    ........edc...
+    .......edc....
+    ......edc.....
+    .....edc......
+    ....edc.......
+    ...edc........
+    ..edc.........
+    .edc..........
+    .dc...........`), { n: 16, ms: 120, over(px, f) { const q = [[12, 4], [12, 5], [13, 6], [13, 7], [12, 8], [12, 9], [13, 11], [13, 12]][f - 3]; if (q) px.set(q[0], q[1], 'E').set(q[0] + (f % 4 < 2 ? 1 : -1), q[1] + 1, 'e'); if (f === 2 || f === 3) px.set(12, 3, 'w').set(11, 4, 'w'); } });
+
+  /* Round and round between two hands, there and back, until the dust begins to glow. */
+  G.defIcon('fire_drill', art(`
+    ......edc.....
+    ......edc.....
+    ......Edc.....
+    ......dcb.....
+    ......edc.....
+    ......Edc.....
+    ......edc.....
+    ......dcb.....
+    ......edc.....
+    ....quuuuq....
+    EEEEEeevEeEEEe
+    eddddccucdddec
+    dccccbbbbcccdb
+    .bbbbaaaabbbb.`), { n: 12, ms: 110, film(px, f) { const k = (f < 6 ? f : 12 - f) % 3; for (let y = 1; y < 10; y++) px.stamp(7, y, [['edc', 'dec', 'cde'][(k + (y > 4 ? 1 : 0)) % 3]]); [3, 7].forEach(y => px.stamp(7, y + 1, ['dcb'])); px.set(7 + k, 3, 'E').set(9 - k, 6, 'E'); }, over(px, f) { px.stamp(5, 10, [['quuuuq', 'uuvvuu', 'uvxxvu', 'uuvvuq'][f % 4]]).set(f % 5 ? 4 : 11, 9, 'v'); steam(px, 12, 9, 8, f, 12); } });
+
+  /* The wind plays with it. */
+  G.defIcon('torch', art(`
+    ..............
+    ..............
+    ..............
+    ..............
+    ......VWtt....
+    .....VtJVtV...
+    .....WVtJVt...
+    .....tWVtJV...
+    ....dEtWVt....
+    ...edcbVV.....
+    ...dcb........
+    ..edcb........
+    .edcb.........
+    .dcb..........`), { n: 8, ms: 110, over(px, f) { const t = [['...u....', '..uu.u..', '.uvu.uu.', '.uvvuvuu', 'uuvxvvvu', 'uvxxxvvu', 'uvxXXxvu', '.uxXXxu.', '.u.xx.u.'], ['....u...', '.u..uu..', '.uu.uvu.', 'uuvuvvu.', 'uvvvxvuu', 'uvxxxxvu', 'uvxXXxvu', '.uxXXxu.', '..ux.u..'], ['..u.....', '..uu..u.', '.uvu.uu.', '.uvvuuvu', 'uuvxvvvu', 'uvxxxxvu', 'uvxXXxvu', '.uxXXxu.', '.u.xxu..'], ['.....u..', '..u.uu..', '.uu.uvu.', '.uvuvvuu', 'uvvvxvvu', 'uvxxxxvu', 'uvxXXxvu', '.uxXXxu.', '..uxx.u.']][f % 4]; px.stamp(6, 0, f > 3 ? t.map((r, j) => j < 6 ? [...r].reverse().join('') : r) : t); const s = [null, [5, 2], [4, 1], [4, 0], null, [14, 3], [14, 1], [15, 0]][f]; if (s) px.set(s[0], s[1], f % 4 === 2 ? 'u' : 'v'); } });
+
+  /* It bubbles up now and then. */
+  G.defIcon('pitch', art(`
+    ..........de..
+    .........edc..
+    ........edcb..
+    ........dcb...
+    .....II.dcb...
+    ...IIIIIcbk...
+    ..I54IIkkkkk..
+    .I42w5IkkkkkI.
+    .I5445IkIkkkk.
+    kIIIIIkkkkkIkk
+    1kkIkkkkIkkkk2
+    21kk2kkIkkk1k3
+    433k33k3kk334k
+    .5444544k4455.`), { n: 16, ms: 130, film(px, f) { const k = f - 3; if (k < 0 || k > 6) return; if (k < 2) px.set(9, 10, '5').set(10, 10, 'I'); else if (k < 5) px.stamp(8, 9, ['.54.', '542I', '5IIk', '.II.']); else if (k === 5) px.stamp(7, 8, ['5..5..', '......', '.5I5..', '5kkk5.', '.5I5..']); else px.stamp(8, 10, ['5I5']); } });
+
+  /* Drawn back, and forward it goes. */
+  G.defIcon('stone_spear', art(`
+    ............w.
+    ..........w12.
+    .........w123.
+    .........w1234
+    ........w1234.
+    ........12345.
+    .......dE345..
+    ......dEbE....
+    .....edbE.....
+    ....edcb......
+    ...edcb.......
+    ..edcb........
+    ..dcb.........
+    ..............`), { n: 16, ms: 110, film(px, f) { if (f > 2 && f < 8) px.shift(-1, 1); }, over(px, f) { if (f > 7 && f < 11) px.star(13, 1, f - 7); } });
+
+  G.defIcon('stone_axe', art(`
+    ....w11.......
+    ..w1123...cd..
+    .w122233.dcb..
+    .1212233EdEb..
+    w1221233dEb...
+    1122323EdE33..
+    .1233.EdEb343.
+    ..33.dcbE.34..
+    ....dcb.......
+    ...dcb........
+    ..dcb.........
+    .dcb..........
+    dcb...........
+    cb............`), { n: 14, ms: 110, over(px, f) { const c = 3 + f * 2, UP = { 4: '3', 3: '2', 2: '1', 1: 'w', w: 'w' }; if (f && f < 7) for (let y = 1; y < 11; y++) for (let x = 1; x < 15; x++) if ((x + y === c || x + y === c + 1) && UP[px.get(x, y)] && (x < 8 || y > 5)) px.set(x, y, x + y === c ? 'w' : UP[px.get(x, y)]); if (f === 3) px.star(3, 3, 2); if (f === 4) px.set(3, 3, 'O'); } });
+
+  /* Stone against stone: chips and a spark. */
+  G.defIcon('stone_pick', art(`
+    ....www111....
+    ..www11122234.
+    ww1122.dcb3344
+    1w2....EcbE345
+    2......dEbE344
+    .......cdEb.34
+    ......dcb...35
+    .....dcb....45
+    ....dcb......5
+    ....dcb.......
+    ...dcb........
+    ..dcb.........
+    .dcb..........
+    .cb...........`), { n: 14, ms: 110, over(px, f) { [[], [], [], [[1, 6, 'X'], [2, 7, 'x']], [[1, 6, 'x'], [0, 7, 'v'], [3, 8, 'v'], [2, 8, '3']], [[0, 9, 'u'], [4, 8, '2'], [1, 8, '3']], [[5, 9, '3'], [1, 11, '3']], [[5, 11, '3'], [0, 14, '4']], [[6, 14, '4']]].forEach((l, i) => { if (i === f) l.forEach(q => px.set(q[0], q[1], q[2])); }); } });
+
+  /* Its thread will not stay where one puts it. */
+  G.defIcon('bone_needle', art(`
+    ...........wU.
+    ..........wU.U
+    ..........U.UY
+    .........wUUY.
+    ........wUY...
+    .......wUY....
+    ..rr..wUY.....
+    .r..rwUY......
+    .r..wrY.......
+    .r.wUYr..rr...
+    ..rUY..rr..r..
+    ..wrrr......r.
+    .wU.........r.
+    wU.........r..`), { n: 14, ms: 130, film(px, f) { const s = sway(f, 12); lean(px, 12, 14, y => s * (y - 10) * 0.5, 10, 14); lean(px, 7, 10, y => -s * (y < 10 ? 0.9 : 0.4), 1, 3); }, over(px, f) { if (f > 3 && f < 7) px.star(12, 1, f - 3 === 2 ? 1 : 0); } });
+
+  G.defIcon('fish_hook', art(`
+    ......ede.....
+    .....e...d....
+    .....d...e....
+    ......edd.....
+    .......e......
+    ......eEe.....
+    ......wUUY....
+    .......wUY....
+    .w.....wUY....
+    .wU....wUY....
+    wUUY...wUY....
+    .wUUwwwUUY....
+    ..YUUUUUY.....
+    ....YYYY......`), film.swing(5, 2.6, { n: 14, ms: 130 }));
+
+  /* The string is drawn, held, and let go. */
+  const BOW = art(`
+    .eee..........
+    eccdeee.......
+    ....ccdee.....
+    .......cdd....
+    ........dcee..
+    .........cde..
+    ..........cde.
+    ..........cde.
+    ...........cde
+    ...........cde
+    ...........bcd
+    ............cd
+    ............cd
+    ............E.`);
+  drawn('bow', 20, 100, function (px, f) {
+    const pull = [0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, -1, 1, 0, 0, 0, 0, 0, 0][f], x = 7 - pull, y = 9 + pull, k = Math.max(0, pull); px.stamp(0, 0, BOW).line(2, 3, x, y, '1').line(x, y, 13, 14, '2').line(3, 4, 4, 5, 'w');
+    px.line(4 - k, 12 + k, 13 - k, 3 + k, 'e').line(12 - k, 3 + k, 9 - k, 6 + k, 'E'); px.stamp(11 - k, 1 + k, ['.w1', '122', '.2.']).set(13 - k, 0 + k, '.'); px.stamp(2 - k, 11 + k, ['.r.', 'rsr', '.r.']).set(4 - k, 13 + k, 'r').set(1 - k, 13 + k, 'r').set(2 - k, 14 + k, k ? '.' : 'r');
+  });
+
+  /* Somebody pulls at it; it starts late, and stands again. */
+  G.defIcon('sledge', art(`
+    ..............
+    ...........ee.
+    ..........e..e
+    ..........d..d
+    EeeEeeEeeE...d
+    dcddcddcddb.ed
+    .db....db...dc
+    .db....db..ed.
+    .db....db..dc.
+    .db....db.ed..
+    Eeeeeeeeeeedc.
+    dddddddddddc..
+    .bbbbbbbbbb...
+    ..............`), { n: 14, ms: 130, film(px, f) { if (f > 1 && f < 9) bob(px, 0, 11, () => (f === 2 || f === 8 ? 1 : 0), 5, 6); }, over(px, f) { [[1, 14, 'w'], [0, 13, '1'], [0, 12, '1']].forEach((q, i) => { if (f === 3 + i || f === 5 + i) px.set(q[0], q[1], q[2]).set(q[0] + 2, 14, 'w'); }); } });
+})();

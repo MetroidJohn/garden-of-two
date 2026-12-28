@@ -253,7 +253,7 @@
     ui.ownerDocument.head.append(el('style', '', STYLE)); sign = el('div', 'land-sign plate'); sign.hidden = true; legend = el('div', 'lands-legend'); legend.setAttribute('role', 'group'); legend.setAttribute('aria-label', 'Whose land is whose'); box = el('div', 'land-banner'); box.setAttribute('aria-live', 'polite'); ui.append(sign, box, legend);
     flagKey = el('button', 'key lands-key'); flagKey.type = 'button'; flagKey.title = 'Whose land is whose (B)'; flagKey.setAttribute('aria-label', 'Show whose land is whose'); flagKey.append(copy(banner(), 2)); flagKey.addEventListener('click', function () { toggle(); }); zoom.prepend(flagKey); mark(); return true;
   }
-  function banner() { return new G.Px(16, 16).rect(3, 1, 2, 14, 'c').rect(3, 1, 1, 14, 'e').rect(5, 2, 8, 3, 'r').rect(5, 5, 8, 3, 'v').rect(5, 7, 8, 1, 'u').rect(11, 4, 2, 2, '.').outline().canvas(); }
+  function banner() { return new G.Px(16, 16).rect(2, 1, 2, 14, 'c').rect(2, 1, 1, 14, 'e').outline().flag(4, 4, 10, 8, 1, 8, { r: 'qqrss', v: 'uuvxx' }, ['rrrrrrrrrr', 'rrrrrrrrrr', 'rrrrrrrrr.', 'rrrrrrrr..', 'vvvvvvvv..', 'vvvvvvvvv.', 'vvvvvvvvvv', 'vvvvvvvvvv']).canvas(); }
   function mark() { if (flagKey) { flagKey.classList.toggle('down', on); flagKey.setAttribute('aria-pressed', on); } }
   function toggle(yes) {
     var k = G.ui && G.ui.kit; turn(yes === undefined ? !on : yes); mark(); if (!on) hush(); told.legend = '';
@@ -307,12 +307,14 @@
     }
     return out;
   }
-  /* A low stone, lighter on the left, with a band around it: this side in the color of the one land, that side in the color of the other. At war there is a red rag on a stick behind it. */
-  var STONE = ['...kkkkk...', '..k21111k..', '.k2111112k.', 'k211111123k', 'kaaaaabbbbk', 'kaaaaabbbbk', 'kaaaaabbbbk', 'k211112233k', 'k221122334k', 'k222233344k', '.kkkkkkkkk.'], RAG = ['.kk.....', 'kekkkkk.', 'kerrrrsk', 'kerrrrk.', 'kerrrqrk', 'kekkkkk.', 'kek.....', 'kek.....', 'kek.....'];
-  function stonePic(o) {
-    var A = map.lands[o.a], B = o.b < 0 ? null : map.lands[o.b], key = A.key + A.color + '|' + (B ? B.key + B.color : '') + o.war, c = pics[key], g, t, u, up; if (c) return c; t = tones(A); u = B ? tones(B) : [G.rgb('w'), G.rgb('w'), G.rgb('1')]; up = o.war ? 8 : 0;
-    c = pics[key] = paper(13, 13 + up); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,.3)'; g.fillRect(2, 10 + up, 11, 2); g.fillRect(3, 12 + up, 8, 1); if (up) g.drawImage(G.Px.rows(RAG).canvas(), 4, 0); g.drawImage(G.Px.rows(STONE).canvas(), 0, up);
-    [[t, 1, 5], [u, 6, 4]].forEach(function (q) { g.fillStyle = css(blend(q[0][1], q[0][0], 0.6)); g.fillRect(q[1], 4 + up, q[2], 1); g.fillStyle = css(q[0][1]); g.fillRect(q[1], 5 + up, q[2], 1); g.fillStyle = css(blend(q[0][1], q[0][2], 0.6)); g.fillRect(q[1], 6 + up, q[2], 1); }); return c;
+  /* A hewn stone with moss at its foot and a band around it: this side in the color of the one land, that side in the color of the other. At war a torn red rag flies from a stick behind it. */
+  var STONE = ['..1111112..', '.111222223.', '11222222233', '12222222334', '12222223334', 'aaaaaabbbbb', 'aaaaaabbbbb', 'aaaaaabbbbb', '12222223344', '12232223344', '12222233444', '12222333445', '12233334455'], MOSS = ['..............', 'j.............', 'hi........i...', 'ghih....j.hi..', 'gghhg..hihghg.'], TORN = ['aaaaaaaaaa', 'aaaaaaaaaaa', 'aaaaaaaaa.', 'aaaaaaaaaaa', 'aaaaaaa.a..', 'aaaaa.....'];
+  function stonePic(o, f) {
+    var A = map.lands[o.a], B = o.b < 0 ? null : map.lands[o.b], cold = K.season() === 3, key = A.key + A.color + '|' + (B ? B.key + B.color : '') + (o.war ? f : '-') + cold, c = pics[key], g, t, u, up, p; if (c) return c; t = tones(A); u = B ? tones(B) : [G.rgb('w'), G.rgb('w'), G.rgb('1')]; up = o.war ? 12 : 0;
+    p = new G.Px(19, 17 + up).stamp(2, 1 + up, STONE); p.outline(); p.stamp(1, 11 + up, cold ? MOSS.map(function (r) { return r.replace(/[ghij]/g, function (q) { return q === 'g' ? '1' : 'w'; }); }) : MOSS); if (cold) p.rect(4, up, 7, 1, 'w').rect(3, 1 + up, 9, 1, 'w').set(2, 2 + up, 'w').set(12, 2 + up, '1');
+    if (up) { g = new G.Px(19, 17 + up); g.rect(5, 2, 2, 14, 'c').rect(5, 2, 1, 14, 'd').outline().flag(7, 3, 11, 6, f, 6, { a: 'pqrrs' }, TORN); g.blit(p, 0, 0); p = g; }
+    c = pics[key] = paper(p.w, p.h + 1); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,.3)'; g.fillRect(3, 14 + up, 14, 2); g.fillRect(5, 16 + up, 11, 1); g.drawImage(p.canvas(), 0, 0);
+    [[t, 2, 6], [u, 8, 5]].forEach(function (q) { [[blend(q[0][1], q[0][0], 0.7), 6], [q[0][1], 7], [blend(q[0][1], q[0][2], 0.6), 8]].forEach(function (r) { g.fillStyle = css(r[0]); g.fillRect(q[1], r[1] + up, q[2], 1); }); }); return c;
   }
   function drawStone(r) { K.put(r.pic, r.x, r.y); }
   function border(now) {
@@ -320,7 +322,7 @@
     ox = (m && m.cx || 0) * P.CW; oy = (m && m.cy || 0) * P.CH; x0 = Math.floor((ox + s.x0 / T - 1) / SIDE); x1 = Math.floor((ox + s.x1 / T + 1) / SIDE); y0 = Math.floor((oy + s.y0 / T - 1 - P.TOP) / SIDE); y1 = Math.floor((oy + s.y1 / T + 2 - P.TOP) / SIDE); used = 0; far.length = 0; if (!touches(map, x0 * SIDE, P.TOP + y0 * SIDE, Math.max(x1 - x0 + 1, y1 - y0 + 1) * SIDE, 20)) return;
     for (j = y0; j <= y1; j++) for (i = x0; i <= x1; i++) {
       key = mod(i, P.W / SIDE) * 4096 + j; l = posts.get(key); if (!l) { if (made > 5) continue; made++; l = stones(i, j); posts.set(key, l); }
-      for (k = 0; k < l.length; k++) { o = l[k]; e = rows[used] || (rows[used] = { type: 'prop', draw: drawStone }); used++; e.pic = stonePic(o); e.x = P.dx(P.wrap(ox), o.x) * T + 2; e.y = (o.y - oy) * T + 14 - e.pic.height; e.foot = (o.y - oy) * T + 13; if (e.x < s.x1 && e.x > s.x0 - 12 && e.y < s.y1 && e.foot > s.y0 - 4) { if (e.x >= 0 && e.foot >= 0 && e.x < m.w * T && e.foot < m.h * T) K.add(e); else far.push(e); } }
+      for (k = 0; k < l.length; k++) { o = l[k]; e = rows[used] || (rows[used] = { type: 'prop', draw: drawStone }); used++; e.pic = stonePic(o, K.calm() ? 0 : Math.floor(K.clock.life / 170 + k * 2.3) % 6); e.x = P.dx(P.wrap(ox), o.x) * T + 1; e.y = (o.y - oy) * T + 14 - e.pic.height; e.foot = (o.y - oy) * T + 13; if (e.x < s.x1 && e.x > s.x0 - 12 && e.y < s.y1 && e.foot > s.y0 - 4) { if (e.x >= 0 && e.foot >= 0 && e.x < m.w * T && e.foot < m.h * T) K.add(e); else far.push(e); } }
     }
   }
   var rows = [], used = 0, far = V.stones = [];                               // those on other land than the town’s own stand among the trees there: js/70-view.js draws them
@@ -345,7 +347,7 @@
   };
 
   /* ================================================================ a small map for the card of a country: one dot for a square of 8 x 8 tiles, made a few rows at a time */
-  var SOIL = 'ijhe2nm3iiwdg';
+  var SOIL = 'GLNQZnm3hLwPh';
   L.card = function (id) {
     var fig = el('div', 'land-map'), say = el('p', 'dim'), go = el('button'), cv = paper(8, 8), drawn = -1, timer, land = null; go.type = 'button'; go.title = 'Show it on the map'; go.setAttribute('aria-label', 'A small map of its land. Show it on the large one'); go.append(cv); go.addEventListener('click', function () { if (land) visit(land); }); fig.append(go, say); fig.hidden = true;
     function look() {

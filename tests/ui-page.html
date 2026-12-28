@@ -17,7 +17,7 @@
 <script>
   var real = /world=real/.test(location.search);
   ('00-core 10-catalog 11-recipes 12-forms ' + (real ? '20-world 30-people 35-brain 40-mind 45-talk 46-talk-1 46-talk-2 46-talk-3 47-faith 50-sim ' : '') +
-   '60-art 61-art-samples 61-icons-raw1 61-icons-raw2 61-icons-A 61-icons-B 61-icons-C 61-icons-D 61-icons-E 61-icons-F 61-icons-G 61-icons-H 61-icons-I 61-icons-ui ' +
+   '60-art 60-brush 61-art-samples 61-icons-raw1 61-icons-raw2 61-icons-A 61-icons-B 61-icons-C 61-icons-D 61-icons-E 61-icons-F 61-icons-G 61-icons-H 61-icons-I 61-icons-ui ' +
    '62-people-art 63-nature-art 64-ground 65-builds-1 65-builds-2 65-builds-3 65-builds-4 66-animal-art 70-view 90-ui 91-society-ui').split(' ').forEach(function (f) { document.write('<script src="../js/' + f + '.js"><\/script>'); });
   document.write('<script src="fixture.js"><\/script><script src="ui-stage.js"><\/script>');
 </script>

@@ -243,7 +243,7 @@
     while (parts.length) { m = parts.pop(); m.part = null; if (m.lift) { m.lift = 0; m.tall = height(m); } }
     if (l) for (i = 0; i < l.length; i++) { m = l[i]; if (m.town === G.focus && G.S.tick >= m.from && G.S.tick <= m.until && PROPS[m.kind]) PROPS[m.kind](m, (Math.floor(m.x) + 0.5) * T, (Math.floor(m.y) + 1.5) * T); }
   }
-  function height(r) { return r.stage === 'teen' ? 16 : 18; }
+  function height(r) { return G._.tallOf(r.p, r.stage); }
   /* x, y: the middle of the tile right in front of the fire. */
   var PROPS = {
     speech: function (m, x, y) {
@@ -252,7 +252,7 @@
       if (!r || !r.out) return;
       d = Math.max(Math.abs(r.x - x), Math.abs(r.y - y)); if (d > 8) return;
       if (G.sound && G.sound.near && r.p.pose === 'talk') G.sound.near('murmur', m.x, m.y);
-      r.lift = Math.round(LIFT * Math.min(1, (8 - d) / 4)); r.tall = height(r) + r.lift; r.foot = Math.max(r.y, y); r.part = MOVES; parts.push(r);       // a step up, the last half tile
+      r.lift = Math.round(LIFT * Math.min(1, (8 - d) / 4)); r.tall = height(r) + r.lift; r.foot = Math.max(r.y, y); r.part = 'speech'; parts.push(r);       // a step up, the last half tile
     },
     count: function (m, x, y) {
       var n = m.who.length, late, r, i;
@@ -287,15 +287,6 @@
   function burning(m) { for (var i = 0; i < K.works.length; i++) { var e = K.works[i]; if (e.k === 'campfire' && !e.o.state && Math.abs(e.mid - m.x * T) < 40 && Math.abs(e.base - m.y * T) < 40) return true; } return false; }
   /* In an arc from hand to jar, in half a second. */
   function toss(x, y, tx, ty) { var s = 0.5, b = K.bit(x, y, (tx - x) / s, (ty - y) / s - 190 * s / 2, 190, s * 1000); b.cols = [G.PAL[2], G.PAL[2], G.PAL[3]]; b.w = b.h = 2; }
-
-  /* How whoever stands up there moves: a hand, the other hand, both, a look to either side. Each is pose, direction and frame, as js/70-view.js counts them. */
-  var MOVES = [[[6, 0, 0], [6, 0, 1]], [[6, 0, 0], [6, 0, 1]], [[3, 0, 0], [6, 0, 1]], [[6, 2, 0], [6, 2, 1]], [[2, 0, 1], [6, 0, 1]], [[6, 3, 0], [6, 3, 1]]], now = [0, 0, 0];
-  /* Somebody with a part to play is drawn a little differently from what js/40-mind.js says. */
-  function play(r, pose, dir, frame) {
-    var t;
-    if (r.part === MOVES) { if (pose !== 6) return null; t = Math.floor((K.clock.life + r.off) / 330); return MOVES[Math.floor(G.hash(Math.floor(t / 4), r.id, 6) * MOVES.length)][t & 1]; }
-    now[0] = pose; now[1] = r.part - 10; now[2] = frame; return now;             // 10 and more: the way they look
-  }
 
   /* What somebody who does not feel like working today has put down beside them. */
   var TOOLS = ['hoe', 'stone_axe', 'sickle', 'saw', 'stone_pick', 'copper_axe', 'iron_tools', 'digging_stick', 'hand_axe'], own = [], ownAt = -9999;
@@ -409,7 +400,6 @@
   G.on('focus', function () { clouds.length = 0; post.of = null; });
   V.more = {
     move: function (dt) { used = 0; meetings(); frays(dt); flags(); idols(); },
-    play: play,
     lights: function () {
       var i, l = G.S.meets, m;
       if (l) for (i = 0; i < l.length; i++) { m = l[i]; if (m.kind === 'circle' && m.town === G.focus && G.S.tick >= m.from && G.S.tick <= m.until && !burning(m)) K.glow(m.x * T, m.y * T - 2, 46, false, true, m.id); }

@@ -243,22 +243,38 @@ Rules of life:
     }
     Events 'game' whenever any of that changes.
 
-### js/62-people-art.js — people as pictures
+### js/62-people-*.js — people as pictures
 
-    G.personPx(p, o)    a 24 x 24 G.Px, feet at (12, 22). o {dir, pose, frame, stage}; stage defaults to G.stage(p)
-    G.personArt(p, o)   the same as a cached canvas
-    G.facePx(p), G.faceArt(p)   a 20 x 20 head-and-shoulders portrait for cards
-    G.peopleSheet()     cells [{label, px: [G.Px, ...]}] for tools/sheet.js
+What the display asks for (`G._.MOVES`, `G._.moveOf`, `G._.personArt`, `G._.STRIDE`, `G._.TALL`, `G._.handSpot`) is agreed in design/ART.md, "People".
+
+    62-people-art.js      the figure: how big whom is, bones (B.bend), light on templates (B.hang) and on hanging cloth (B.bell), the four views, babies, lying down, the public functions, the contact sheet
+    62-people-clothes.js  the cuts: trunk templates by hand, skirts, coats, capes, the cloak, what lies over folded legs (B.lap)
+    62-people-gear.js     tools in the hand (B.held; tools of our own such as '_axe iron'), loads, baskets, carts, the umbrella, weapons, the shield
+    62-people-moves.js    walking, standing, sitting, talking, eating, thinking, sleeping, and which movement somebody makes right now (G._.moveOf)
+    62-people-play.js     dancing, playing, music, praying, speaking, being ill; riding, driving, rowing, benches, milking, leading for whoever draws animals, wagons and boats
+    62-people-work.js     every kind of work, and which one it is (B.workOf asks G._.soundOf, so that one sees what one hears)
+
+    G._.personPx(p, o)    a G.Px of any size with fx, fy: the spot between the feet (for bench, drive, ride and row the seat). o {move or pose, dir, frame, stage, ribbon, band, looks, wade: how many dots deep they stand in water}
+    G._.personArt(p, o)   the same as a canvas from the shelf, with fx and fy on it: put(c, x - c.fx, y - c.fy)
+    G._.handSpot(p, o)    where the hand with the tool or the rope is, fx, fy counted from the same spot
+    G._.tallOf(p, stage)  how high the head of somebody is who stands; G._.lowOf(move, stage) how much lower it is in a movement
+    G._.figureTones(p)    {skin, hair, hat, cloth, trim, legs}, each from light to dark, for whoever draws people tiny
+    G._.peopleSheet()     cells [{label, px: [G.Px, ...]}] for tools/sheet.js
+
+A movement is a function that gives the joints of picture f: `HOW.name = function (f, v, view, o) -> {hip, lean, N, F, n, f, ...}` beside `G._.MOVES.name = {n, ms, by, seq}`; the comment above `B.draw` lists everything a picture of joints may have. Space: forward, to the side of the hand with the tools, up, in pixels of a grown person.
 
 ### js/63-nature-art.js, js/66-animal-art.js, js/65-builds-*.js — nature, animals, buildings
 
     G.defNode, G.defAnimal, G.defBuild, described in js/60-art.js
 
-### js/64-ground.js — the ground itself
+### js/64-ground.js — the ground itself, js/71-land-view.js — what moves on it (how both work: design/PLANET.md)
 
-    G.ground.paint(ctx, season, x0, y0, x1, y1, ox, oy)   paints tiles x0..x1-1, y0..y1-1 at 16 px each into ctx; tile (x0, y0) lands at pixel (ox, oy), or at (x0*16, y0*16) if they are left out
-    G.ground.fog(ctx, x0, y0, x1, y1, ox, oy)     paints the cover over unseen tiles (clears what is seen) into its own layer
-    G.ground.shimmer(ctx, now, x0, y0, x1, y1)    small moving glints on water, drawn over the ground each frame
+    G.ground.paint(ctx, season, x0, y0, x1, y1, m)   paints tiles x0..x1-1, y0..y1-1 of the land m (the town's own if none is given) at 16 px each, at their place on a sheet the size of that land
+    G.ground.fog(ctx, x0, y0, x1, y1, m)          paints the mist over unseen tiles (clears what is seen) into its own layer
+    G.ground.ready(m, end)                        finds out ahead of time, until the clock says end, what has to be known before m can be painted; true when nothing is missing
+    G.ground.shimmer(ctx, now, x0, y0, x1, y1, m)    water, wind in the grass, snow that sparkles: drawn over the ground with every picture. G.ground.stir(m) is the same for a wild land next to it
+    G.ground.tend(m, x0, y0, x1, y1, n)           tiles whose path has become broader or narrower since they were painted, for js/71-land-view.js, which then says 'ground' for them
+    G._.makeGround()                              one more painter with pixels of its own
 
 ### js/70-view.js — the display
 

@@ -5,14 +5,7 @@ The world is seen from the front and a little above, like a classic 8-bit role-p
 its roof above it. A sprite's bottom edge sits on the bottom edge of its footprint and it is centred on it, so tall things rise
 over the tiles behind them. Leave one free pixel at every edge for the outline. On screen everything is shown at 2x to 4x.
 
-People stand about 17 pixels tall (children 13, babies 8). A doorway is 7 wide and 11 high. Keep that scale.
-
-Draw with the `G.Px` helpers (rect, line, poly, oval, stamp, speckle...) and small shared functions of your own for walls,
-thatch, bricks, planks and tiles, so buildings look related. Textures come from `speckle`, `stamp` and `G.hash`, never from randomness that
-changes between frames. `o.v` (0..1) gives gentle variety between two buildings of a kind: door side, a patch on the roof, wear.
-Winter snow is added by the helper on top edges when `o.season === 3`; set `snow: false` for flat things (fields, channels, water).
-`o.night` true means windows may glow. List `lights` for everything that shines at night and `smoke` for everything that smokes.
-Animation frames (`frames`, `o.frame`) are for things that truly move: fire, sails, wheels, water, animals.
+**Sizes, style and brushes are in `design/ART.md` and `design/MOVING.md`.** Since the redesign of December 28, 2026 people are about 30 pixels tall and buildings higher; the sizes below are those of the first drawings and only say which footprint each thing has. What each picture shows still holds.
 
 ## Buildings: `G.defBuild(id, {sw, sh, frames, lights, smoke, draw(px, o)})`
 
@@ -35,34 +28,34 @@ js/65-builds-2.js, food and craft
 - standing_stones 4x2 (64x46) · lamp 1x1 (16x30), state 0 a lantern on a wooden post, state 1 an electric street lamp
 
 js/65-builds-3.js, the later ages
-- school 3x2 (48x46) · library 3x2 (48x52) · bridge 4x2 (64x32): a wooden bridge seen from above and in front, running left to right, people walk over it
-- canoe 2x1 on water (32x16, 2 frames) · sailboat 3x2 on water (48x56, 2 frames) · windmill 2x2 (48x74, 4 frames, turning sails)
-- clock_tower 2x2 (34x84) · star_tower 2x2 (40x72) · printing_press 3x2 (48x44): a workshop with sheets hanging to dry · steam_engine 3x2 (56x52, 4 frames)
+- school 3x2 (48x46) · library 3x2 (48x52) · bridge 4x2 (64x32): a wooden bridge seen from above and in front, running left to right, people walk over it, so nothing in front stands higher than an ankle
+- canoe 2x1 on water (32x16, 4 frames) · sailboat 3x2 on water (48x56, 4 frames), both: state 0 at rest (paddle inside, sail furled), 2 under way with people in it, placed by LOOK in js/77-boats-view.js · windmill 2x2 (48x74), turning sails
+- clock_tower 2x2 (34x84): it shows the true time, six in the morning at tick 60, noon at 190, six in the evening at 320 · star_tower 2x2 (40x72): the dome turns at night · printing_press 3x2 (48x44): a workshop with sheets hanging to dry · steam_engine 3x2 (56x52, 4 frames)
 - balloon 2x2 (48x78, 2 frames), state 0 resting at its ropes, 1 flying
 
+js/65-builds-6.js, at the sea
+- ship 4x2 on water, 4 frames: state 0 at its posts with furled sails, 1 away (only the posts are left), 2 at sea under full sail with its crew
+- harbor 3x2 on the coast: a hut, a crane whose load goes down and up while somebody works here · lighthouse 2x2 on the coast: two beams that turn at night
+
+What is drawn as a moving part is not in the still picture when the display asks for it (`o.live`, js/60-art.js); lists, cards and the horizon get the whole thing.
+
 js/65-builds-4.js, the electric and modern ages, and buildings Claude dreams up
-- steam_train 4x2 (64x34, 2 frames) on a short piece of track · generator 3x2 (48x56, 2 frames): the power house, brick, a tall chimney, a glowing coil
+- steam_train 4x2 (64x34) on a short piece of track, state 1 rolls to its end and back · generator 3x2 (48x56, 2 frames): the power house, brick, a tall chimney, a glowing coil
 - car 2x1 (28x18, 2 frames, facing left, body in the two letters of o.paint, default 'rs') · airplane 4x2 (64x34, 2 frames, facing left; state 1 flying)
 - cinema 3x2 (48x48, 2 frames of marquee lights, no letters) · hospital 4x2 (64x52), a red heart on the front · solar_panel 2x1 (32x20)
-- wind_turbine 1x1 (44x82, 4 frames) · rocket 2x2 (32x92, 2 frames, state 0 standing, 1 lifting off on flame) · pole 1x1 (16x40): a telegraph and power pole
+- wind_turbine 1x1 (44x82, 4 frames) · rocket 2x2 (32x92, 4 frames, state 0 standing, 1 lifting off on flame, 2 the empty pad with its tower) · pole 1x1 (16x40): a telegraph and power pole
 - Ten all-purpose designs for buildings Claude invents, ids any_hut, any_house, any_tower, any_dome, any_shed, any_stall, any_monument,
   any_garden, any_machine, any_pool, each 2x2 (32x40): main surfaces in the first letter of o.paint, details in the second, so that every
   pair of palette letters gives a new look. Add their light and shadow with a small table of lighter and darker neighbours for each letter.
 
-## People: js/62-people-art.js
+## People: js/62-people-*.js
 
-`G.personPx(p, o)` gives a 24 x 24 picture with the feet at (12, 22). o.dir 0 down, 1 up, 2 left, 3 right (right is left flipped).
-Big round heads, sturdy little bodies, a face with two eyes and no more: friendly, alert, easy to tell apart. These two people are what
-everybody will look at, so this is the most important picture in the game.
-- Ages (o.stage or G.stage(p)): baby (wrapped bundle; crawling when walking), child (about 13 high), teen (15), adult (17), elder (grey hair, a little stooped, a
-  walking stick when walking). Women and men differ by hair, a little by shape, and by cut of clothes.
-- p.look: skin 0..5 (from very light to very dark, each with a shade), hair 0..7 (black, dark brown, brown, auburn, copper, blond, grey, white), style 0..5 (clearly different
-  shapes for women and for men), beard 0|1 for grown men, dye 0..7 (the colour of their dyed clothes)
-- p.wear.id: leaf (green leaf clothes that cover well: a leaf dress for her, a leaf tunic for him), reed_cape (straw cape over leaves), hide_coat (brown, fluffy
-  collar), woven_clothes (cream tunic or dress with a belt), dyed_clothes (the same in their dye colour with trim), wool_cloak (long cloak in the dye colour),
-  modern_clothes (T-shirt in the dye colour and blue jeans, sneakers). Anything else that is worn: a tunic in item.paint's two letters.
-- o.pose with o.frame: stand (2 frames, a slow breath), walk (4), carry (4, arms up in front; the display draws the load), work (2, arms raised then down; the display draws the tool), sit, sleep
-  (lying down, seen from above, eyes closed, a blanket colour if they own clothes), talk (2), think (hand at chin), dance (4), eat (2)
+How they are drawn is in design/ART.md, "People"; how the figure is built in design/ENGINE.md. What a picture is made from:
+- Ages (o.stage or G.stage(p)): baby (sits, waves, crawls, sleeps wrapped up), child (three sizes, they grow), teen, adult (three builds, three heights), elder (gray hair, a little stooped, shorter steps).
+- p.look: skin 0..5 (from very light to very dark), hair 0..7 (black, dark brown, brown, chestnut, ginger, blond, gray, white), style 0..5, beard 0|1 for grown men, dye 0..7 (the color of their dyed clothes).
+- p.wear.id: leaf (leaves around the hips, and over the chest for her), reed_cape (a cape of reeds over the shoulders, a skirt of reeds), hide_coat (brown, with a collar and a hem of fur), woven_clothes (cream dress with pleats, or shirt and
+  short trousers, trimmed in their color), dyed_clothes (blouse, bodice and long skirt, or shirt, vest and trousers), wool_cloak (a cloak in their color over linen), modern_clothes (T-shirt, blue jeans, sneakers). Anything else that is worn:
+  a tunic in item.paint's two letters with one of four patterns.
 `G.facePx(p)` is a 20 x 20 portrait, head and shoulders, with a calm face and a little more detail than the sprite: brows, mouth, cheeks.
 `G.peopleSheet()` returns rows that show all of this for tools/sheet.js: every skin and hair, both sexes, every age, every garment, every pose and direction.
 Cache canvases by what is visible, not by person. The palette has no
@@ -84,6 +77,8 @@ is deep green, autumn turns oak, hazel and fruit trees orange, red and gold whil
   duck (12x11), hen (11x11), bird (10x8, wings up and down), butterfly (7x7, wings open and closed, o.state 0..3 for colour)
 
 ## The ground: js/64-ground.js
+
+**Since the new style of December 28, 2026** the page for this is `design/PLANET.md`. What follows is what was asked for in the beginning.
 
 `G.ground.paint(ctx, season, x0, y0, x1, y1)` paints the land itself from G.S.map, pixel by pixel, in the palette. The borders between ground kinds must not look like
 square tiles: bend them with noise at pixel level (look up the tile at a position nudged by a smooth noise), and give each border its own edge: foam and wet sand at the

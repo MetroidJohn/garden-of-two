@@ -11,7 +11,7 @@
   var T = 16;                                       // art pixels in a tile
   var ZOOMS = [1, 2, 3, 4, 5];                      // CSS pixels per art pixel
   var VOID = '#12262c';                             // the colour of the mist, and of what lies beyond the land
-  var TALL = 100;                                   // no picture is taller than this, in art pixels
+  var TALL = 120;                                   // no picture is taller than this, in art pixels
   var WALKED_ON = { field: 1, leaf_bed: 1, story_circle: 1, bridge: 1, water_channel: 1 };
   var OPEN_BEDS = { leaf_bed: 1, lean_to: 1 };      // people asleep in these stay in plain sight
   var dice = G.seeded(9041);                        // for looks only; the world's own randomness is never touched
@@ -33,6 +33,7 @@
 
   /* A picture with its top left corner at art pixel x, y, on whole device pixels. */
   function put(img, x, y) {
+    if (img.film) img = G._.nowOf(img, clock.life);                          // an item that moves: js/60-art.js
     cx.drawImage(img, Math.round(x * Z) - left, Math.round(y * Z) - top, Math.round(img.width * Z), Math.round(img.height * Z));
   }
   /* A block of art pixels in the current fill colour. */
@@ -158,7 +159,7 @@
     for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) if (!M.seen[y * M.w + x]) ctx.fillRect(x * T, y * T, T, T);
   }
   /* Something plain to stand on until js/64-ground.js is there. */
-  var PLAIN = ['iheO', 'jjew', 'hgcO', 'EEEw', '222O', 'nnnn', 'mmmm', '333O', 'gggf', 'iiiO', 'OwOO', 'eedw', 'hhhh'];
+  var PLAIN = ['GGM1', 'LLQ1', 'NNN1', 'QQQ1', 'ZZZ1', 'nnnn', 'mmmm', '3331', 'ggWg', 'GGM1', '1111', 'PPP1', 'hhhh'];
   function plainLand(ctx, season, x0, y0, x1, y1) {
     var x, y, k, n;
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
@@ -466,6 +467,7 @@
       cx.drawImage(w.tiny, -left, -top, Math.round(M.w * T * Z), Math.round(M.h * T * Z)); if (w.old) putSheet(w.old.cv, 0, 0, M.w, M.h);
     }
     putSheet(sheet.cv, 0, 0, M.w, M.h);
+    if (G.ground && G.ground.stir) G.ground.stir(w.land);          // what moves on it: js/71-land-view.js
   }
   function drawWildThings(south) {
     for (var i = 0; i < around.length; i++) {
@@ -534,16 +536,13 @@
   }
   function iconOf(id) { return safely(id, 16, 16, function () { return G.icon(id); }); }
 
-  /* A soft pixel shadow: a flat oval whose rim is a chequerboard. */
-  var shades = {};
+  /* A shadow on the ground: a flat oval with a hard edge, cool, never black. */
+  var shades = {}, UMBRA = 'rgba(24,26,72,0.3)';
   function shade(rx, ry) {
-    var key = rx + 'x' + ry, c = shades[key], g, x, y, d;
+    var key = rx + 'x' + ry, c = shades[key], g, x, y;
     if (c) return c;
-    c = shades[key] = paper(rx * 2 + 1, ry * 2 + 1); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,0.3)';
-    for (y = -ry; y <= ry; y++) for (x = -rx; x <= rx; x++) {
-      d = Math.sqrt(x * x / (rx + 0.4) / (rx + 0.4) + y * y / (ry + 0.4) / (ry + 0.4));
-      if (d < 0.78 || (d <= 1 && (x + y) % 2 === 0)) g.fillRect(x + rx, y + ry, 1, 1);
-    }
+    c = shades[key] = paper(rx * 2 + 1, ry * 2 + 1); g = c.getContext('2d'); g.fillStyle = UMBRA;
+    for (y = -ry; y <= ry; y++) for (x = -rx; x <= rx; x++) if (x * x / (rx + 0.35) / (rx + 0.35) + y * y / (ry + 0.35) / (ry + 0.35) <= 1) g.fillRect(x + rx, y + ry, 1, 1);
     return c;
   }
   /* A picture and its shadow on one canvas, so each thing is drawn in one go. Returns {img, ox, oy}: where the picture's own corner is. */
@@ -558,15 +557,19 @@
     got = { img: c, ox: ox, oy: oy }; grounded.set(img, got);
     return got;
   }
-  /* A building throws a short shadow to the right and a thin one at its foot. */
+  /* A building stands in the morning sun: its shadow lies on the ground to the right, slanted, as long as the building is high, and a thin one along its foot. */
   function withWallShade(img, w) {
-    var got = grounded.get(img), c, g, x0, y, i, len;
+    var got = grounded.get(img), c, g, d, x, y, r = 0, l = 0, H = img.height, top = H, far, from, to, m, q;
     if (got) return got;
-    c = paper(img.width + 6, img.height + 2); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,0.26)';
-    x0 = Math.round((img.width - w) / 2) + 2;
-    for (y = 0; y < 12; y++) { len = Math.min(6, 2 + Math.floor((11 - y) / 2)); for (i = 0; i < len; i++) if (i < len - 1 || y % 2) g.fillRect(x0 + w - 4 + i, img.height - 11 + y, 1, 1); }
-    for (i = 0; i < w - 4; i++) { g.fillRect(x0 + i, img.height, 1, 1); if (i % 2) g.fillRect(x0 + i, img.height + 1, 1, 1); }
-    g.drawImage(img, 0, 0);
+    d = img.getContext('2d').getImageData(0, 0, img.width, H).data;
+    for (y = 0; y < H && top === H; y++) for (x = 0; x < img.width; x += 2) if (d[(y * img.width + x) * 4 + 3]) { top = y; break; }
+    l = img.width; for (y = Math.max(0, H - 9); y < H - 1; y++) { for (x = img.width - 1; x > r; x--) if (d[(y * img.width + x) * 4 + 3]) { r = x; break; } for (x = 0; x < l; x++) if (d[(y * img.width + x) * 4 + 3]) { l = x; break; } }          // where it touches the ground, on the right and on the left
+    q = Math.min(1, (H - top) / 76); far = Math.round(3 + 14 * q); m = Math.round((H - top) * 0.4);
+    c = paper(Math.max(img.width, r + far + 2), H + 2); g = c.getContext('2d'); g.fillStyle = UMBRA;
+    for (x = Math.max(l, r - 14); x <= r + far; x++) { to = H - (x <= r ? 2 : 3 + Math.round((x - r) / far * 4 * q)); from = H - m + (x <= r ? 0 : Math.round((x - r) * 0.62)); if (from < to) g.fillRect(x, from, 1, to - from); }
+    if (r - l > 4) { g.fillRect(l + 2, H - 2, r - l - 1, 3); g.fillRect(l + 4, H + 1, r - l - 5, 1); }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (y = Math.max(0, H - m); y < H; y++) for (x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3]) g.fillRect(x, y, 1, 1);
+    g.globalCompositeOperation = 'source-over'; g.drawImage(img, 0, 0);
     got = { img: c, ox: 0, oy: 0 }; grounded.set(img, got);
     return got;
   }
@@ -618,9 +621,11 @@
     var key = id + (turned ? '>' : ''), p, q, x, y;
     if (held[key]) return held[key];
     return (held[key] = safely(id, 12, 12, function () {
-      p = shrink(G._.iconPx(id), 10);
-      if (turned) { q = new G.Px(p.h, p.w); for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) q.set(p.h - 1 - y, x, p.get(x, y)); p = q; }   // a clean quarter turn
-      return p.canvas();
+      function small(f) {
+        p = shrink(G._.iconPx(id, f), 10); if (!turned) return p.canvas();
+        q = new G.Px(p.h, p.w); for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) q.set(p.h - 1 - y, x, p.get(x, y)); return q.canvas();          // a clean quarter turn
+      }
+      var c = small(0), def = G.art.icons[id]; if (def && def.film && def.n > 1) c.film = { n: def.n, ms: def.ms, at: 0, all: [c], draw: small }; return c;          // a torch flickers in the hand as well
     }));
   }
   function shrink(src, n) {
@@ -696,10 +701,10 @@
     img = safely(n.k, 16, 16, function () { return G._.nodeArt(look, { season: e.season, v: n.v, full: full, cut: !!n.cut }); });
     if (e.flat) pic = { img: img, ox: 0, oy: 0 };
     else {
-      rx = Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
-      pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.42 : 0.3))), img.height > 24 ? 2 : 1, -2);
+      rx = !n.cut && G.art.nodes[look] && G.art.nodes[look].foot || Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
+      pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.36 : 0.26))), img.height > 24 ? 4 : 1, -2);
     }
-    e.sway = n.cut ? 0 : SWAYS[n.k] || 0;
+    e.gusts = n.cut || !G.art.nodes[look] ? 1 : G.art.nodes[look].gusts || 1; e.sway = n.cut ? 0 : e.gusts > 1 ? 0.5 : look === n.k ? SWAYS[n.k] || 0 : 0; e.winds = null;
     settle(e, img, pic);
   }
   function settle(e, img, pic) {
@@ -720,23 +725,25 @@
     if (lateNow()) return;
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
     e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G._.liesFlat && G._.liesFlat(b)); e.home = HOME.test(k);
-    e.frames = (def && def.frames) || 1; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
+    e.frames = (def && def.frames) || 1; e.ms = (def && def.ms) || 0; e.parts = def && def.parts && (!b.look || def.keep) && b.k !== 'site' && !b.wreck && !b.hurt ? def.parts : null;          /* keep: its parts fit whatever it looks like (a mine) */ e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
     e.pics = []; e.state = state; e.kind = k;
     if (b.look && G._.idolLights) e.lights = G._.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
-    e.look = dig ? dig.look : null; if (dig) { if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
+    e.look = dig ? dig.look : null; if (dig) { if (!(def && def.keep)) e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
+  var AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };          // what lies on the water throws no shadow like a wall
+  function paintOf(e) { var b = e.o; return b.k === 'car' ? G._.carPaint(b) : e.kind !== b.k && G.item ? (G.item(b.k) || {}).paint : undefined; }          // the two colors of a place somebody has thought up, for its moving parts as well
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
   function buildPic(e, frame) {
     var b = e.o, img, pic;
     if (e.pics[frame]) return e.pics[frame];
     img = safely(b.k, b.w * T, b.h * T, function () { return drawBuild(e, frame); });
-    pic = e.flat || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
+    pic = e.flat || AFLOAT[e.kind] || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
     return (e.pics[frame] = { img: pic.img, ox: pic.ox, oy: pic.oy, art: img });
   }
 
   function drawBuild(e, frame) {
-    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0 };
+    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0, live: !!e.parts };          // live: its parts are drawn in front of it, so sails and wheels are not in the still picture
     if (e.look && !b.look) o.look = e.look;
     if (b.look || e.look) return G._.placePx(b, o).canvas();
     if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G._.buildArt(e.kind, o);
@@ -809,19 +816,52 @@
   /* A gust crosses the land from the left every quarter minute; where it passes, crowns and grasses lean over by one pixel. */
   function gust(e) {
     if (calm) return 0;
-    var d = mod(sky.blow || 0, 80) - 6 - (e.mid / T - see.x0 / T) - e.base / T * 0.25 + see.y0 / T * 0.25 - e.turn * 2.5;
+    var d = mod(sky.blow || 0, 80) - 6 - (e.mid / T - see.x0 / T) - e.base / T * 0.25 + see.y0 / T * 0.25 - e.turn * 2.5; if (e.gusts > 1) return d > 0 && d < 2.4 ? Math.sin(d / 2.4 * Math.PI) : d > 3.2 && d < 4.8 ? Math.sin((d - 3.2) / 1.6 * Math.PI) * 0.6 : 0;
     return (d > 0 && d < 1.7) || (d > 3.4 && d < 4.4) ? 1 : 0;
+  }
+  /* The same plant, bent by the wind. */
+  function windy(e, g) {
+    var f = Math.min(e.gusts - 1, 1 + Math.floor(g * (e.gusts - 1))), l = e.winds || (e.winds = []), n = e.o, img, rx; if (l[f]) return l[f]; if (lateNow()) return e.img;
+    img = safely(n.k, 16, 16, function () { return G._.nodeArt(e.look, { season: e.season, v: n.v, full: fullness(n), cut: false, wind: f }); }); if (e.flat) return (l[f] = img); rx = G.art.nodes[e.look] && G.art.nodes[e.look].foot || Math.round(img.width * (img.height > 24 ? 0.42 : 0.4));
+    return (l[f] = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.36 : 0.26))), img.height > 24 ? 4 : 1, -2).img);
+  }
+  /* Who works in or beside which building: looked at a few times in a second. And whenever somebody goes in or comes out, a door opens and falls shut again. */
+  var usedAt = -1e9;
+  function whoWorks() {
+    var i, j, r, p, e; if (clock.now - usedAt < 380) return; usedAt = clock.now; for (i = 0; i < works.length; i++) works[i].use = 0;
+    for (i = 0; i < folk.length; i++) {
+      r = folk[i]; p = r.p; if (p.pose !== 'work' && !p.in) continue; if (p.in) { e = things.get(p.in); if (e && p.pose !== 'sleep') e.use = (e.use || 0) + 1; continue; }
+      for (j = 0; j < works.length; j++) { e = works[j]; if (r.x > e.o.x * T - 14 && r.x < (e.o.x + e.o.w) * T + 14 && r.y > e.o.y * T - 10 && r.y < (e.o.y + e.o.h) * T + 16) { e.use++; break; } }
+    }
+  }
+  function knock(id) { var e = things.get(id); if (e) e.openAt = clock.life; }
+  /* What moves by itself in front of a building: G.defBuild in js/60-art.js says how. */
+  var DOOR = { swing: 260, open: 900, shut: 340 }, asked = { use: 0, inside: 0, asleep: 0, night: false, season: 1, speed: 1 }, howNow = { season: 1, night: false, state: 0, v: 0 };
+  function drawParts(e) {
+    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0; howNow.paint = paintOf(e);
+    for (i = 0; i < l.length; i++) {
+      q = l[i]; w = q.when; n = q.n || 1; f = 0;
+      if (w === 'door') { t = e.openAt === undefined ? 1e9 : clock.life - e.openAt; if (t >= 0 && t < DOOR.swing + DOOR.open + DOOR.shut) f = Math.min(n - 1, Math.floor((t < DOOR.swing ? t / DOOR.swing : t < DOOR.swing + DOOR.open ? 1 : (DOOR.swing + DOOR.open + DOOR.shut - t) / DOOR.shut) * n)); }
+      else {
+        if (w) {
+          if (typeof w === 'function') { asked.use = e.use || 0; asked.inside = e.inside; asked.asleep = e.asleep; asked.night = sky.dark > 0.5; asked.season = e.season; asked.speed = speed(); if (!w(asked)) continue; }
+          else if (w === 'use' ? !e.use : w === 'home' ? !e.inside : w === 'night' ? sky.dark <= 0.5 : w === 'day' ? sky.dark > 0.5 : w === 'warm' ? e.season === 3 : false) continue;
+        }
+        if (!calm || q.fast) f = Math.floor((q.fast ? beat(q.ms || 150) : clock.life / (q.ms || 150)) + e.turn * 97) % n;          // fast: wheels and beams go as fast as time does, flags and curtains only as fast as an eye can follow
+      }
+      put(G._.partArt(e.kind, i, f, howNow), e.px + q.x, e.py + q.y);
+    }
   }
   function drawThing(e) {
     var img, f, cut, x, y, w, pic;
     if (!e.img) { f = artUntil; artUntil = 0; if (e.type === 'build') lookBuild(e); else lookNode(e); artUntil = f; if (e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1) return; }
     img = e.img;
-    if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
+    if (V.woe && V.woe.thing && V.woe.thing(e)) { if (e.parts && e.type === 'build') { f = e.o.up && !e.flat ? 7 : 0; e.py -= f; drawParts(e); e.py += f; } return; }                       // under ash, burning, burnt, on posts: js/74-disaster-view.js. Its sails, hands and doors belong to it as well
     if (e.frames > 1) {
-      f = BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
+      f = e.ms || BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
       pic = buildPic(e, f); img = pic.img;
     }
-    if (!e.sway || !gust(e)) { put(img, e.x, e.y); return; }
+    f = e.sway ? gust(e) : 0; if (!f || e.gusts > 1) { put(f ? windy(e, f) : img, e.x, e.y); if (e.parts) drawParts(e); return; }
     cut = Math.round(e.ph * e.sway); w = Math.round(e.w * Z); x = Math.round(e.x * Z) - left; y = Math.round(e.y * Z) - top;
     cx.drawImage(img, 0, cut, e.w, e.h - cut, x, y + Math.round(cut * Z), w, Math.round((e.h - cut) * Z));
     cx.drawImage(img, 0, 0, e.w, cut, x + Math.round(Z), y, w, Math.round(cut * Z));
@@ -831,8 +871,6 @@
 
   var folk = [], folkBy = new Map(), beasts = [], beastBy = new Map();
   var movers = [], moving = 0;                      // what moves and is in view this frame, sorted by its feet
-  var POSE = { stand: 0, walk: 1, carry: 2, work: 3, sit: 4, sleep: 5, talk: 6, think: 7, dance: 8, eat: 9 };
-  var FRAMES = [2, 4, 4, 2, 1, 1, 2, 1, 4, 2], STEP = [950, 135, 145, 0, 1, 1, 0, 1, 190, 300];
 
   function newFolk(p) {
     return { type: 'person', p: p, id: p.id, x: p.x * T, y: p.y * T, foot: 0, out: true, bed: false, arts: [], look: '', off: G.hash(p.id, 5, 12) * 4000, tall: 17, sayId: null, sayText: '', sayAt: 0, sayPic: null, sayKind: 'say', lean: 0.5, rise: 0, leanTo: 0.5, riseTo: 0, fresh: true, place: null };
@@ -859,11 +897,11 @@
   function beat(ms, least) { var b = beats[ms] || (beats[ms] = { n: 0, least: least || 27 }); return b.n; }
   function beatAll(dt) { for (var k in beats) { beats[k].n += dt * Math.min(clock.n / k, 1 / beats[k].least); if (beats[k].n > 1e6) beats[k].n -= 1e6; } }
   /* The feet go by the way that was walked, so that nobody glides. Whoever is faster takes longer steps and more of them; with three times the speed everybody's feet are three times
-     as quick. More than about thirty pictures of them in a second nobody could tell apart. */
+     as quick.  */
   function gait(r, x0, y0) {
-    var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v; if (!n || !dt || d > 9) return;
+    var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v, q; if (!n || !dt || d > 9) return;
     v = d / (dt / 1000 * G.C.TPS * n) / 0.27; r.v = r.v === undefined ? v : r.v + (v - r.v) * 0.14;          // 1: how they walked in the first year
-    r.leg = (r.leg || 0) + Math.min(dt / 27, dt / STEP[1] * n * Math.pow(G.clamp(r.v, 0.4, 5), 0.36) * (r.stage === 'child' ? 1.15 : 1)); if (r.leg > 4000) r.leg -= 4000;
+    q = d * T / G._.STRIDE[r.stage] / Math.pow(Math.max(1, r.v), 0.35); r.leg = (r.leg || 0) + 4 * Math.min(q, dt / 134); if (r.leg > 4000) r.leg -= 4000;          // four to a loop of two steps: as far as the feet reach in the picture, so nobody glides, and never more than one picture of them in one of the screen
   }
 
   /* The people at home in the town in view. */
@@ -900,7 +938,7 @@
         post = t.battle && V.fieldPose ? V.fieldPose(t, j, p) : null; if (post) { r.p.pose = post.pose; r.p.dir = post.dir; if (post.idle) r.p.tool = null; }          // they stand across from somebody: js/77-meeting-view.js
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
+        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x + (t.camp ? (j % 2 ? 26 : -26) + (j >> 1 & 1) * 5 : t.up ? 8 - (j % 2) * 17 : -t.face * j * 19) - r.x) * k; r.y += (y + (t.camp ? (j >> 1) * 13 - 3 : (t.up ? -t.up * j * 13 : 0) + (j % 2) * 6) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
       if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G._.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
@@ -916,7 +954,7 @@
   var fires = [];                                   // travelers' fires this frame, for the night light
   function drawBoat(r) {
     if (V.boats && V.boats.voyage(r)) return;                                // with everybody in it: js/77-boats-view.js
-    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
+    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(210)) % 4 : 0, season: 1, night: sky.dark > 0.5, state: 2, v: G.hash(t.home || 0, 3, 5) }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
     cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
     for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
     cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
@@ -928,6 +966,7 @@
     for (i = 0; i < works.length; i++) works[i].inside = works[i].asleep = 0;
     for (i = 0; i < folk.length; i++) {
       r = folk[i]; p = r.p; x0 = r.x; y0 = r.y; slide(r, alpha); if (p.pose === 'walk' || p.pose === 'carry') gait(r, x0, y0);
+      if (r.within !== p.in) { if (r.within) knock(r.within); if (p.in && r.within !== undefined) knock(p.in); r.within = p.in || null; }
       e = p.in ? things.get(p.in) : null; r.place = e; r.bed = !!e && !!OPEN_BEDS[e.k]; r.out = (!e || r.bed) && !(G.under && G.under(p.x, p.y, G.town(G.focus))) && !(p.beyond && p.act && p.act.type === 'dig');
       if (e) { n = e.inside++; if (p.pose === 'sleep') e.asleep++; if (r.bed) lieDown(r, e, n); }
       r.foot = r.bed ? e.foot + 0.5 + n * 0.1 : r.y;
@@ -939,12 +978,12 @@
   /* Side by side in the bed: how many fit is the building's own business (item.beds). */
   function lieDown(r, e, n) {
     var beds = Math.max(2, (G.item(e.k) && G.item(e.k).beds) || 2), wide = e.o.w * T, slot = wide / beds;
-    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 3 : 5);
+    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 9 : 7);
   }
   /* Forget cached pictures when clothes, hat, shoes or age change. */
   function dressed(r) {
-    var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair + (p.umbrella && !p.carry ? 'u' : '') + (p.gear ? (p.gear.face || '') + (p.gear.wrap || '') : '');
-    r.stage = stage; r.tall = stage === 'baby' ? 9 : stage === 'child' ? 14 : stage === 'teen' ? 16 : 18;
+    var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + (stage === 'child' ? Math.floor(G.age(p) / 2) : '') + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair;
+    r.stage = stage; r.tall = G._.tallOf(p, stage);
     look += r.ribbon = G._.ribbonOf && Z > dpr * 1.4 ? G._.ribbonOf(p, stage) : '';              // the colors of their group, too small to see from far away
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
@@ -978,82 +1017,48 @@
     for (i = 1; i < moving; i++) { r = movers[i]; for (j = i - 1; j >= 0 && movers[j].foot > r.foot; j--) movers[j + 1] = movers[j]; movers[j + 1] = r; }
   }
 
-  function frameOf(r, pose) {
-    var t = clock.life + r.off, n = FRAMES[pose];
-    if (n === 1) return 0; if ((pose === 1 || pose === 2) && r.leg !== undefined) return Math.floor(r.leg) % n;
-    if (pose === 3) return (beat(560, 54) + r.off / 560) % 1 < 0.607 ? 0 : 1;           // a slow lift and a quick stroke
-    if (pose === 6) return G.hash(Math.floor(t / 260), r.id, 4) < 0.5 ? 0 : 1;          // nobody talks in time with a clock
-    return Math.floor(beat(STEP[pose]) + r.off / STEP[pose]) % n;
+  /* ---- people with any number of pictures for whatever they do ----
+     js/62-people-art.js says which movements there are (G._.MOVES), which one somebody makes right now (G._.moveOf) and draws them with everything they wear, hold and carry (G._.personArt). All of it is described in design/ART.md. */
+  function pictureOf(r, m) {
+    var n = m.seq ? m.seq.length : m.n || 1, ms = m.ms || 120, f; if (n < 2) return 0;
+    if (m.by === 'feet') f = Math.floor((r.leg || 0) / 4 * n) % n;
+    else if (m.by === 'blow') f = Math.floor((beat(ms, ms / n * 0.75) + r.off / ms + 0.393) % 1 * n);          // picture 0 is the moment it lands, when it is heard: 0.607 of the way through the beat
+    else if (m.by === 'life') f = calm ? 0 : Math.floor((clock.life + r.off) / ms) % n;                       // only as fast as an eye can follow, however fast time runs
+    else f = Math.floor(beat(ms) + r.off / ms) % n;
+    return m.seq ? m.seq[f] : f;
   }
-  function personPic(r, pose, dir, frame) {
-    var i = (pose * 4 + dir) * 4 + frame, img = r.arts[i], o;
-    if (img) return img;
-    o = { dir: dir, pose: r.p.pose in POSE ? r.p.pose : 'stand', frame: frame, stage: r.stage };
-    if (POSE[o.pose] !== pose) o.pose = Object.keys(POSE)[pose]; if (pose !== 5) o.ribbon = r.ribbon;
-    return (r.arts[i] = safely('person ' + o.pose, 24, 24, function () { return G._.personArt ? G._.personArt(r.p, o) : plainPerson(r, o); }));
+  /* What lies in their hands, on their back and on their arm: when any of it changes, new pictures are needed. */
+  function holds(p) { var g = p.gear, c = p.carry, a = p.armed; return (p.tool || '') + '|' + (c && c.id || '') + (c && c.parts ? '+' + Object.keys(c.parts).length : '') + (g ? '|' + g.hand + g.back + g.belt + g.feet + g.wrap + g.face : '') + (p.umbrella ? 'u' : '') + (a ? '|' + a.w + (a.s ? 's' : '') + (a.h ? 'h' : '') : ''); }
+  /* How deep the water is at a place in the picture, in dots: planks and ice carry people. */
+  function deep(x, y) {
+    var t; x = Math.floor(x / T); y = Math.floor(y / T);
+    if (x >= 0 && y >= 0 && x < M.w && y < M.h) t = G.paceAt(x, y) > 1 ? 0 : G.tileAt(x, y); else t = G.P.tile(G.P.wrap(originX() + x), originY() + y);
+    return t === G.T.SHALLOW ? 5 : t === G.T.DEEP ? 10 : 0;
   }
-  /* Somebody plain, until js/62-people-art.js is there. */
-  function plainPerson(r, o) {
-    var p = r.p, s = r.stage === 'baby' ? 0.5 : r.stage === 'child' ? 0.75 : 1, px = new G.Px(24, 24), skin = 'SedccbaS'[p.look.skin] || 'S', hair = 'KabtudE1'[p.look.hair] || 'a';
-    if (o.pose === 'sleep') return px.rect(4, 15, 14, 6, 'q').disc(18, 17, 3, skin).rect(18, 13, 4, 3, hair).outline().canvas();
-    var h = Math.round(7 * s), y = 22 - 3 - h, w = Math.round(6 * s), a = o.frame % 2;
-    px.rect(12 - w / 2, 22 - 3 + (a && o.pose === 'walk' ? -1 : 0), 2, 3, skin).rect(12 + w / 2 - 2, 22 - 3 + (a && o.pose === 'walk' ? 0 : -1), 2, 3, skin);
-    px.rect(12 - w / 2, y, w, h, 'h').rect(12 - w / 2 - 1, y + (o.pose === 'work' ? (a ? 2 : -2) : 1), 1, 4, skin).rect(12 + w / 2, y + (o.pose === 'work' ? (a ? 2 : -2) : 1), 1, 4, skin);
-    px.disc(12, y - 3 * s, 4 * s, skin).rect(12 - 4 * s, y - 7 * s, 8 * s + 1, 3 * s, hair);
-    if (o.dir === 1) px.disc(12, y - 3 * s, 4 * s, hair); else px.set(o.dir === 2 ? 9 : 10, y - 3 * s, 'k').set(o.dir === 3 ? 15 : 14, y - 3 * s, 'k');
-    return px.outline().canvas();
-  }
-
-  /* Where a hand is, in the 24 x 24 picture. The people artist knows best; otherwise this will do. */
-  var spot = { x: 12, y: 12 };
-  function hand0(r, pose, dir, frame) {
-    var s, o;
-    if (G._.handSpot) { o = { dir: dir, pose: r.p.pose, frame: frame, stage: r.stage }; s = G._.handSpot(r.p, o); if (s) return s; }
-    spot.x = dir === 2 ? 5 : dir === 3 ? 19 : dir === 1 ? 7 : 17; spot.y = pose === 3 && frame === 0 ? 9 : pose === 9 ? 12 : 15;
-    return spot;
+  /* How deep somebody has sunk in. Asked once for every tile they step on, and in the water a little to all sides as well, because the shore is drawn with bends. */
+  function wading(r) {
+    var k = Math.floor(r.y / T + 4096) * 65536 + Math.floor(r.x / T); if (r.tile !== k) { r.tile = k; r.wade = deep(r.x, r.y); }
+    return r.wade && deep(r.x - 6, r.y) && deep(r.x + 6, r.y) && deep(r.x, r.y - 6) && deep(r.x, r.y + 5) ? r.wade : 0;
   }
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
-    var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
-    if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
-    if (r.part) { y -= r.lift; h = V.more.play(r, pose, dir, frame); if (h) { pose = h[0]; dir = h[1]; frame = h[2]; } }        // on a stump with something to say, or in front of the jar
-    var bears = p.gear && V.more && V.more.gear ? 1 : 0; if (bears && V.more.bears(p)) { bears = 2; if (pose === 2) { pose = 1; frame = frame % FRAMES[1]; } }          // it lies in the basket: js/78-gear-view.js
-    img = personPic(r, pose, dir, frame);
-    if (pose === 5) { if (!r.bed) put(shade(9, 3), x - 9, y - 4); } else put(shade(r.stage === 'baby' ? 4 : r.stage === 'child' ? 5 : 6, 2), x - (r.stage === 'baby' ? 4 : r.stage === 'child' ? 5 : 6), y - 3);
-    if (bears) V.more.gear(r, pose, dir, frame, x, y, true);
-    load = p.carry && p.carry.id && pose !== 5 && bears < 2 ? heldPic(p.carry.id) : null;
-    bob = (pose === 1 || pose === 2) && frame % 2 ? 1 : 0;
-    if (load && dir === 1) put(load, x - 6, y - r.tall - 1 - bob);
-    put(img, x - (img.width >> 1), y - img.height + 2);                                  // taller and wider under an umbrella
-    if (load && dir !== 1) {
-      put(load, x - 6 + (dir === 2 ? -6 : dir === 3 ? 6 : 0), y - (dir === 0 ? 12 : 14) - bob);
-    }
-    if (p.tool && !load && pose !== 5 && dir !== 1 && !(p.umbrella && G._.umbrellaOpen && G._.umbrellaOpen(p, p.pose))) {
-      tool = pose === 3 && frame === 1; h = hand0(r, pose, dir, frame);
-      drawTool(p.tool, tool, dir === 2, x - 12 + h.x, y - 22 + h.y);
-    }
-    if (bears) V.more.gear(r, pose, dir, frame, x, y, false);
-    if (p.armed && p.armed.s && pose !== 5) drawShield(dir, x, y - bob, pose === 3 && frame === 1);
-    if (V.more && V.more.brow) V.more.brow(r, pose, dir, x, y);                             // a hand above the eyes: js/78-ways-view.js
-    if (p.armed && V.more && V.more.armed) V.more.armed(r, pose, dir, frame, x, y - bob, load);          // the colors of their town around the arm: js/71-attack-view.js
+    var l = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = l[name] || l.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null, wade = r.bed || m.wet || m.lies || r.part || name === 'skate' ? 0 : wading(r);
+    if (looks) now += '?'; if (band) now += band.join(''); if (wade) now += 'w' + wade; if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = l[name]; } }          // before the jar, or on a stump with something to say
+    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(l).indexOf(name);
+    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0) + wade;
+    if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks, wade: wade }); });
+    if (!r.bed && !m.wet && !wade) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
+    put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
   }
-  /* On the arm that holds no spear: before them from the side, half hidden from behind. */
-  function drawShield(dir, x, y, low) {
-    var img = heldPic('shield');
-    if (dir === 1) put(img, x + 1, y - 14); else put(img, dir === 0 ? x - 12 : dir === 2 ? x - 11 : x - 1, y - (low ? 12 : 13));
-  }
-  /* Tools are drawn with the grip at the lower left. Held to the right as they are, to the left mirrored, and turned a quarter on the stroke. */
+  /* How high their head is right now: whoever sits or lies has it lower, and what stands on it or is held above it counts as well. */
+  function headAt(r) { return r.tall - (r.low || 0); }
+  /* The same picture, looking the other way. */
   var mirrored = new Map();
   function mirror(img) {
     var c = mirrored.get(img), g;
-    if (!c) { c = paper(img.width, img.height); g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); mirrored.set(img, c); }
+    if (img.film) return mirror(G._.nowOf(img, clock.life)); if (!c) { c = paper(img.width, img.height); g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); mirrored.set(img, c); }
     return c;
-  }
-  function drawTool(id, down, toLeft, x, y) {
-    var img = heldPic(id, down);
-    if (toLeft) img = mirror(img);
-    put(img, toLeft ? x - 10 : x - 1, down ? y - 1 : y - 10);
   }
 
   function beastPic(r, frame, right) {
@@ -1256,9 +1261,10 @@
       if (extra && G.item(extra)) { b = bit(x, y - 26, 0, -7, 0, 2200); b.pics = [iconOf(extra)]; }
     }
   };
+  var ABOVE = { heart: 12, note: 12, tear: 6 };      // whatever rises from a head: the world says a tile above the feet, and people are two tiles tall
   function onFx(d) {
     if (!world || !tiny || !cv) return;
-    var x = d.x * T, y = d.y * T, many = d.type === 'new' ? 1 : speed() >= 30 ? 0.25 : speed() >= 10 ? 0.5 : 1;
+    var x = d.x * T, y = d.y * T - (ABOVE[d.type] || 0), many = d.type === 'new' ? 1 : speed() >= 30 ? 0.25 : speed() >= 10 ? 0.5 : 1;
     if (x < see.x0 - 40 || x > see.x1 + 40 || y < see.y0 - 40 || y > see.y1 + 60) return;
     if (many < 1 && dice() > many || (busy > 300 && d.type !== 'new')) return;
     (FX[d.type] || FX.puff)(x, y, d.extra);
@@ -1494,7 +1500,7 @@
       else if (!(b.k === 'campfire' && b.state) && e.lit && !LAP[b.k]) for (j = 0; j < e.lights.length; j++) { l = e.lights[j]; glow(e.px + l[0], e.py + l[1], l[2] * T, cool, !cool && !e.home, e.id * 7 + j); }
     }
     for (i = 0; i < fires.length; i++) glow(fires[i].x, fires[i].y, 46, false, true, fires[i].id);
-    for (i = 0; i < folk.length; i++) if (folk[i].out && /^(torch|oil_lamp|candle|lantern)$/.test(folk[i].p.tool)) glow(folk[i].x, folk[i].y - 10, 34, false, true, folk[i].id);
+    for (i = 0; i < folk.length; i++) if (folk[i].out && /^(torch|oil_lamp|candle|lantern)$/.test(folk[i].p.tool)) glow(folk[i].x + (folk[i].p.dir === 3 ? 7 : -7), folk[i].y - Math.max(8, headAt(folk[i]) - 8), 38, false, true, folk[i].id);
     if (V.more) V.more.lights();
   }
   function vehicleLight(e, t) {
@@ -1621,7 +1627,7 @@
   /* Where a bubble goes for a given lean (how far along its foot the speaker is) and rise (how much higher it is hung), in device pixels. */
   function wordSpot(r, lean, rise) {
     var b = balloon(r.sayText, r.sayKind), o = spotAt, lo = margin.left * dpr + 3, hi = W - margin.right * dpr - 3 - b.width, edge = 14 * dpr;
-    o.w = b.width; o.h = b.height; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - (r.p.pose === 'sleep' ? 12 : r.tall)) * Z) - top - Math.round(2 * dpr);
+    o.w = b.width; o.h = b.height; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - headAt(r)) * Z) - top - Math.round(2 * dpr);
     o.x = Math.round(o.hx - edge - (b.width - edge * 2) * lean); o.y = Math.round(o.hy - b.height - 9 * dpr - rise);
     o.out = Math.max(0, lo - o.x) + Math.max(0, o.x - hi) + Math.max(0, 3 - o.y);
     o.x = Math.round(G.clamp(o.x, lo, Math.max(lo, hi))); o.y = Math.max(Math.round(margin.top * dpr) + 3, o.y);
@@ -1640,7 +1646,7 @@
         o = wordSpot(r, LEANS[k], l * lift * dpr);
         cost = o.out * 60 * dpr + behind(o) * (r.soft ? 200 : 6) + Math.abs(LEANS[k] - (r.way === undefined ? 0.5 : r.way)) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
         for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * (r.soft ? 200 : 14) + (l ? overlap(laid[j], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 30 : 0);          // and its tail does not go through somebody else's words
-        for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z) * 5; }
+        for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - headAt(q)) * Z - top, 14 * Z, 11 * Z) * 5; }
         if (cost < best) { best = cost; r.leanTo = LEANS[k]; r.riseTo = l * lift * dpr; }
       }
       if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
@@ -1653,7 +1659,7 @@
     var was = [r.sayText, r.sayKind], best = 1e9, i, k, l, o, n, q, gap = 4 * dpr; r.sayText = text; r.sayKind = 'say';
     for (l = 0; l < 4 && best > 0; l++) for (k = 0; k < LEANS.length; k++) {
       o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h + behind(o) * 4; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4 + (l ? overlap(laid[i], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 4 : 0);
-      for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
+      for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - headAt(q)) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
     }
     r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;
   }
@@ -1687,8 +1693,7 @@
     cx.drawImage(c, px, py);
   }
   function drawBubble(r) {
-    var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - (r.p.pose === 'sleep' ? 14 : r.tall) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
-    if (r.p.carry) y -= 4; else if (r.p.umbrella) y -= 9;
+    var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - headAt(r) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
     if (r.sayKind !== 'think') y += 4;
     if (age < 70 && !calm) { cx.fillStyle = G.PAL.k; dot(x + 8, y + 12, 8, 8); cx.fillStyle = G.PAL.w; dot(x + 9, y + 13, 6, 6); return; }   // it pops up in two steps
     if (age < 140 && !calm) y += 2;
@@ -1704,7 +1709,7 @@
     if (what.type === 'person') {
       r = folkBy.get(what.id); if (!r) return null;
       box.person = r; box.name = r.p.name; e = r.out ? null : r.place;
-      if (e) { box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph; } else { box.x = r.x - 8; box.y = r.y - r.tall; box.w = 16; box.h = r.tall; }
+      if (e) { box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph; } else { box.x = r.x - 8; box.y = r.y - headAt(r); box.w = 16; box.h = headAt(r); }
       return box;
     }
     if (what.type === 'animal') { r = beastBy.get(what.id); if (!r) return null; box.x = r.x - r.w / 2; box.y = r.y - r.h - r.up; box.w = r.w; box.h = r.h; box.name = G.cap(r.p.k); return box; }
@@ -1794,8 +1799,9 @@
     for (; i < stand.length; i++) {
       e = stand[i];
       if (e.foot > see.y1 + TALL) break;
-      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || away(e)) continue;
+      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || (away(e) && e.k !== 'rocket')) continue;
       while (j < moving && movers[j].foot <= e.foot) oneMover(movers[j++]);
+      if (away(e)) put(G._.buildArt('rocket', { frame: Math.floor(clock.life / 500) % 4, season: e.season, night: e.lit, state: 2, v: e.o.v || 0 }), e.px, e.py); else          // it is gone, but its tower and the pad are not
       oneThing(e);
     }
     while (j < moving) oneMover(movers[j++]);
@@ -1836,7 +1842,7 @@
     if (G.sky && G.sky.on && (readSky(alpha), apart(function () { return G.sky.frame(W, H, dpr, dt, margin, sky, calm); }, false))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
     if (G.far && G.far.on && (readSky(alpha), apart(function () { return G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm); }, true))) { V.stats.frames++; if (G.far.landing && G.far.landing()) landingWork(Math.max(performance.now() + 3, began + 10)); else if (performance.now() - began < 7) spare(began, true); return; }
     V.stats.drawn = moving = 0;
-    readSky(alpha); layer(tendThings); layer(moveFolk, alpha); moveCamera(dt); layer(moveBeasts, alpha); layer(moveVehicles, dt); sortMovers(); layer(moveBits, dt * Math.min(2.4, clock.pace)); layer(shedLeaf);
+    readSky(alpha); layer(tendThings); layer(moveFolk, alpha); layer(whoWorks); moveCamera(dt); layer(moveBeasts, alpha); layer(moveVehicles, dt); sortMovers(); layer(moveBits, dt * Math.min(2.4, clock.pace)); layer(shedLeaf);
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
     cx.imageSmoothingEnabled = false;
     if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;
@@ -1981,7 +1987,7 @@
     var x = (sx + left) / Z, y = (sy + top) / Z, pad = Math.max(3, (touch ? 14 : 7) * dpr / Z), best = null, near = 1e9, i, r, d, e, soft = null;
     for (i = 0; i < moving; i++) {
       r = movers[i]; if (r.type !== 'person') continue;
-      d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - r.tall - y, y - r.y);
+      d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - headAt(r) - y, y - r.y);
       if (d <= pad && d + Math.abs(x - r.x) * 0.1 < near) { near = d + Math.abs(x - r.x) * 0.1; best = r; }
     }
     if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }

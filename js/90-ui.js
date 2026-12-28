@@ -114,12 +114,23 @@
   /* Any small canvas at 1x, 2x, 3x... as an element of its own. */
   function paint(c, src, scale) {
     if (c._src === src && c._scale === scale) return c;
-    c._src = src; c._scale = scale;
+    c._src = src; c._scale = scale; c._now = null;
     c.width = src.width; c.height = src.height;
     c.getContext('2d').drawImage(src, 0, 0);
     c.style.width = src.width * scale + 'px';
     c.style.height = src.height * scale + 'px';
+    if (src.film) watch(c);
     return c;
+  }
+  /* Items move in the panels as well (js/60-art.js). Only what can be seen right now is drawn again, a few times in a second, and nothing at all for whoever has asked their computer for less motion. */
+  const films = new Set(), eyes = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(q => { q.target._seen = q.isIntersecting; }), { rootMargin: '30px' }) : null; let filmAt = 0;
+  function watch(c) { if (films.has(c)) return; films.add(c); c._seen = !eyes; c._since = performance.now(); if (eyes) eyes.observe(c); }
+  function playFilms(now) {
+    if (now - filmAt < 60 || calm.matches) return; filmAt = now;
+    films.forEach(c => {
+      const src = c._src; if (!src.film || !c._seen) { if (!src.film || (!c.isConnected && now - c._since > 5000)) { films.delete(c); if (eyes) eyes.unobserve(c); } return; }
+      const f = G._.nowOf(src, now); if (c._now === f) return; c._now = f; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(f, 0, 0);
+    });
   }
   function pic(src, scale, cls) { return attr(paint(el('canvas', 'px' + (cls ? ' ' + cls : '')), src, scale), 'aria-hidden', 'true'); }
   function icon(id, scale, cls) { return pic(G.icon(id), scale || 2, cls); }
@@ -132,11 +143,13 @@
   function plainFace(p) {                                                                  // only until js/62-people-art.js is there
     return cached('plainface:' + p.id, () => new G.Px(20, 20).disc(10, 9, 6, 'd').rect(5, 3, 10, 4, 'b').rect(7, 9, 1, 2, 'k').rect(12, 9, 1, 2, 'k').rect(4, 16, 12, 4, 'e').outline().canvas());
   }
-  function faceArt(p) {
-    if (!G._.faceArt) return plainFace(p);
-    try { return G._.faceArt(p.wear ? p : Object.assign({ wear: { id: 'woven_clothes', since: 0 }, pose: 'stand', dir: 0, sick: 0 }, p)); } catch (e) { return plainFace(p); }
+  /* A face, 20 x 20, and from a scale of 4 on the portrait, 48 x 48, as large as the face would have been: js/62-heads.js. Both blink and breathe by themselves (watch). */
+  function faceArt(p, scale) {
+    const draw = scale >= 4 && G._.portraitArt || G._.faceArt; if (!draw) return plainFace(p);
+    try { return draw(p.wear ? p : Object.assign({ wear: { id: 'woven_clothes', since: 0 }, pose: 'stand', dir: 0, sick: 0 }, p)); } catch (e) { return plainFace(p); }
   }
-  function face(p, scale, cls) { return pic(faceArt(p), scale || 2, 'face' + (cls ? ' ' + cls : '')); }
+  function paintFace(c, p, scale) { const art = faceArt(p, scale); return paint(c, art, art.width > 20 ? Math.max(1, Math.round(scale * 20 / art.width)) : scale); }
+  function face(p, scale, cls) { return attr(paintFace(el('canvas', 'px face' + (cls ? ' ' + cls : '')), p, scale || 2), 'aria-hidden', 'true'); }
 
   /* The picture in outline, filling with colour from the bottom as the parts come together. rows: 0 to 16 filled. */
   function ghostArt(id, rows) {
@@ -1631,7 +1644,7 @@
     const gear = UI.gearPart ? UI.gearPart(p) : null; if (gear) worn.parentNode.before(gear.node);          // what is in their hands and on their back: js/92-gear-ui.js
     const moods = every(700, () => {
       if (work) work.tell(); if (gear) gear.tell();
-      paint(portrait, faceArt(p), 5);
+      paintFace(portrait, p, 5);
       put(sub, about(p));
       put(mood, G.feeling ? G.feeling(p) : ''); put(childText, childLine(p)); show(child, !!p.preg);
       health.set(p.health, true);
@@ -1802,7 +1815,7 @@
   }
   function shipName(q) { return G.tripName ? G.tripName(q) : 'Travelers'; }
   function shipDoing(q) { return G.tripDoing ? G.tripDoing(q) : ''; }
-  function shipPicture(q) { const car = G._.wheelPic && G._.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G._.animalArt(q.k) : G.art.builds[q.k] ? G._.buildArt(q.k) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
+  function shipPicture(q) { const car = G._.wheelPic && G._.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G._.animalArt(q.k) : G.art.builds[q.k] ? G._.buildArt(q.k, { state: 2 }) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
   function openShip(id) {
     const q = G.byId(ships(), id);
     if (!q) return;
@@ -2153,7 +2166,7 @@
   let last = 0, beatAt = 0, drawAt = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    const ms = Math.min(100, now - last); last = now;
+    const ms = Math.min(100, now - last); last = now; playFilms(now);
     if (!playing()) { held.clear(); return; }
     pan(ms);
     if (now - drawAt >= 80) {
@@ -2248,7 +2261,7 @@
      small notice; celebrate(id) the big moment; picture(kind, what, scale) any icon, face or building as a canvas. */
   UI.open = openTab; UI.close = closePanel; UI.item = openItem; UI.person = openPerson; UI.place = openPlace; UI.ship = openShip; UI.faith = openFaith; UI.menu = openMenu;
   UI.note = note; UI.celebrate = celebrate; UI.ask = ask;
-  UI.picture = (kind, what, scale) => pic(kind === 'face' ? faceArt(what) : kind === 'build' ? G._.buildArt(what) : G.icon(what), scale || 1);
+  UI.picture = (kind, what, scale) => kind === 'face' ? face(what, scale || 1) : pic(kind === 'build' ? G._.buildArt(what) : G.icon(what), scale || 1);
   /* The tools js/91-society-ui.js builds its cards with. It gives back UI.town(id, page), UI.side, UI.feud, UI.idol, UI.realm, UI.bloc, the parts for the cards of a person, a faith and an
      invention, UI.lists for the people tab, and the pictures and ways to go for its kinds of entries in the chronicle. Whatever is missing there is simply not shown here. */
   UI.kit = { townInView, fold, choiceRow,
