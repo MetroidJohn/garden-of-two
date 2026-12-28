@@ -94,5 +94,12 @@ catalog|node tools/check-catalog.js
 tree|node tools/tree-check.js
 brain|node tests/brain-test.js
 room|node tests/room-test.js
+twice|node tests/twice-test.js
+fault|node tests/fault-test.js part=healthy,feast,step
+fault2|node tests/fault-test.js part=choose,down,journey,listener
+fault3|node tests/fault-test.js part=chore,animal,storm,list,strict
+fault-page|node tests/fault-page.js shot=$E/fault.png
+damage|node tests/damage-test.js seed=1 times=120
+damage2|node tests/damage-test.js seed=2 times=60 world=$W/y91b.txt
 LIST
 wait; n=$(wc -l < "$E/done"); bad=$(grep -vc "exit 0 " "$E/done"); grep -v "exit 0 " "$E/done"; echo "$((n - bad)) of $n passed. The logs are in $E"; [ "$bad" = 0 ]

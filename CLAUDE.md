@@ -17,16 +17,22 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 - The order in `index.html` is the order of loading. `js/00` to `js/50` are logic and also run in Node, where the tests load them by name (`/^([0-4]\d|50)-.*\.js$/`). So a file that needs another one while loading must come later in the alphabet as well. `js/60` and up draw and need a page.
 - `G.S` is the whole world as plain data. Caches stay outside of it and are rebuilt on `loaded`. In logic files only `G.rnd()` and its relatives, never `Math.random` or `Date.now`.
 - `G` has fixed places for about a thousand names. Above that every look at it takes longer, and every moment of the game costs an eighth more. What only one file and the tests need goes on `G._` (`G._.name`). `tests/room-test.js` watches over that, and `python3 tools/room.py` makes room.
+- Nobody stops because somebody else has stumbled (`js/05-faults.js`). Whoever runs what other files have written, for one person, one chore, one listener or one thing in the picture after the other, catches what goes wrong, hands it to `G.fault(error, who)` and goes on; `G.each(list, fn, gone)` does that for a list. In tests `G.strict` is true and a fault is thrown as ever. In the game it is one line in the menu, under "Behind the scenes".
 - Parts extend each other by wrapping: `var old = G.x; G.x = function () { ... old.apply(this, arguments) ... };` and by events, `G.emit` and `G.on`. Guard what may be missing: `if (G.x)`.
 - Time: 480 ticks are a day, 365 days a year. While days are lived one after the other, each tick has several steps (`G.steps()`: 8 in the app, 1 in the tests unless they set `G.C.STEPS`), and `S.tick` is no whole number in between. Feet, hands, words, animals and blows go by steps (`G.soon(n)`, `G.stepsSince(t)`, `G.beat()`); hunger, sleep, meetings and everything that belongs to a day go by whole ticks. When years fly by, a day that is lived stands for many (`S.flow`) and a tick is one step. Anything that takes months goes by `G.cal()` and `G.inYears()`, never by ticks.
 
 ## Traps we have already fallen into
 
 - Lines are long. A `//` comment in the middle of one switches off everything after it. Use `/* */`.
+- Two functions of the same name in one file: the second one silently wins, and two thirds of the people stood around hungry. `node tests/twice-test.js` finds those.
 - Two parts gave different functions the same name on `G`. `python3 tools/twice.py` finds those, `python3 tools/loose.py` finds names nobody defined.
 - What is meant for one town must run inside that town: `G.enterTown(t)`, and back.
 - One wrong link in the tree of inventions moves everything behind it. `node tools/tree-check.js list=1` shows all of them with their real dates, and what needs something that came later.
 - Measure over several worlds, not one: births, food, inventions and people should stay within a few percent. `node tools/history-run.js js <seed> <years> <seconds>`.
+
+## When the player pastes a report
+
+It begins with "Garden of Two, update N" and comes from the menu, "Behind the scenes". Every entry has how often, from when to when, the message, what somebody was doing, and the places it came through, the innermost first: `free 43-gear.js:98:12` is line 98, column 12 of `js/43-gear.js` as it was in that update (`git log --oneline main` shows which commit that was). Lines are long, so the column matters. `node tests/damage-test.js` breaks saved worlds in random places and is a good way to find something similar.
 
 ## Rules of this world, given by the person who plays it
 

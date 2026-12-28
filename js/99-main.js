@@ -75,7 +75,7 @@
     /* At once, as when the page is closed. While everybody goes on living it is written a few milliseconds at a time instead: see keepOn. */
     save: function (packed) {
       if (game.state !== 'playing' || !G.S) return Promise.resolve(false);
-      var text = typeof packed === 'string' ? packed : G.pack(), s; keeping = null; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
+      var text, s; try { text = typeof packed === 'string' ? packed : G.pack(); } catch (e) { return Promise.resolve(notKept(e)); } keeping = null; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
       return Promise.resolve(G.claude && G.claude.keep ? G.claude.keep(text, s) : keepHere(text, s)).then(function (r) { game.savedAt = Date.now(); G.emit('saved'); return r; }, function () { return false; });
     },
     /* The same without anybody having to stop for it: done within a few pictures from now. */
@@ -95,10 +95,12 @@
   var keeping = null;
   function keepOn() {
     if (!keeping) return false; if (keeping.world !== G.S || keeping.tick !== G.S.tick) { keeping = null; return false; }
-    if (keeping.go(performance.now() + 6)) game.save(keeping.text);
+    try { if (keeping.go(performance.now() + 6)) game.save(keeping.text); } catch (e) { return notKept(e); }
     return true;
   }
-  function keepSoon() { if (G.cores && !G.cores.whole()) { if (!asked) { asked = true; G.cores.whenWhole(function () { asked = false; keepSoon(); }); } return; } if (G.packing) keeping = keeping || G.packing(); else game.save(); }
+  /* It could not be written down: life goes on, and in a minute or two it is tried again, not in every picture. */
+  function notKept(e) { keeping = null; saveSoon = 0; savedAt = performance.now(); G.fault(e, 'saving the world'); return false; }
+  function keepSoon() { if (G.cores && !G.cores.whole()) { if (!asked) { asked = true; G.cores.whenWhole(function () { asked = false; keepSoon(); }); } return; } try { if (G.packing) keeping = keeping || G.packing(); else game.save(); } catch (e) { notKept(e); } }
   var asked = false;
   function saveWhole() { if (G.cores) G.cores.whenWhole(function () { game.save(); }); else game.save(); }          // with several cores at work: as soon as everybody has told what has happened
   function nameOf(s) { s = clean(s); return /^\d*$/.test(s) ? '' : s; }                 // what they have typed, if it was a word

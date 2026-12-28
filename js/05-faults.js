@@ -47,8 +47,8 @@
 
   G.fault = function (e, who) { if (G.strict) throw e; try { note(e, who); } catch (x) { /* nothing may go wrong in here */ } };
   G.each = function (l, fn, gone) {
-    var i, x, n; for (i = l.length - 1; i >= 0; i--) {
-      x = l[i]; if (!x) continue; try { fn(x, i); if (often.has(x)) often.delete(x); } catch (e) {
+    var i, x, n; if (Array.isArray(l)) for (i = l.length - 1; i >= 0; i--) {
+      x = l[i]; if (!x || typeof x !== 'object') continue; try { fn(x, i); if (often.has(x)) often.delete(x); } catch (e) {
         G.fault(e, x); G.enterTown(G.town(G.focus)); n = (often.get(x) || 0) + 1; often.set(x, n); if (n < 40) continue;
         often.delete(x); if (gone) try { gone(x); } catch (e2) { G.fault(e2, x); } n = l.indexOf(x); if (n >= 0) l.splice(n, 1); i = Math.min(i, l.length);
       }
