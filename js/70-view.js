@@ -731,12 +731,13 @@
     e.look = dig ? dig.look : null; if (dig) { e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
+  var AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };          // what lies on the water throws no shadow like a wall
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
   function buildPic(e, frame) {
     var b = e.o, img, pic;
     if (e.pics[frame]) return e.pics[frame];
     img = safely(b.k, b.w * T, b.h * T, function () { return drawBuild(e, frame); });
-    pic = e.flat || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
+    pic = e.flat || AFLOAT[e.kind] || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
     return (e.pics[frame] = { img: pic.img, ox: pic.ox, oy: pic.oy, art: img });
   }
 
@@ -854,7 +855,7 @@
     var img, f, cut, x, y, w, pic;
     if (!e.img) { f = artUntil; artUntil = 0; if (e.type === 'build') lookBuild(e); else lookNode(e); artUntil = f; if (e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1) return; }
     img = e.img;
-    if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
+    if (V.woe && V.woe.thing && V.woe.thing(e)) { if (e.parts && e.type === 'build') { f = e.o.up && !e.flat ? 7 : 0; e.py -= f; drawParts(e); e.py += f; } return; }                       // under ash, burning, burnt, on posts: js/74-disaster-view.js. Its sails, hands and doors belong to it as well
     if (e.frames > 1) {
       f = e.ms || BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
       pic = buildPic(e, f); img = pic.img;
