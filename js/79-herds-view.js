@@ -29,11 +29,13 @@
     var n = Math.floor((clock.life + r.off * 3) / 7000), q = hash(r.id, n, 71), k = r.b.k; if (sky.dark > 0.62) return q < 0.8 ? 'lie' : 'stand';
     return k === 'dog' ? (q < 0.45 ? 'lie' : q < 0.6 ? 'graze' : 'stand') : q < 0.56 ? 'graze' : q < 0.84 ? 'stand' : 'lie';
   }
+  var REACH = { horse: 14, donkey: 11, cow: 14, aurochs: 14, sheep: 9, goat: 9, pig: 10, boar: 11, dog: 6, wolf: 10 };          // how close the water has to be, a little less than their mouth is away
   var PLAYS = { horse: 1, donkey: 1, cow: 1, sheep: 1, goat: 1, pig: 1, dog: 1 }, dogs = [];
   /* And how exactly: the young ones jump about, a dog sits and wags its tail when somebody it knows is near, wolves howl at the night, a horse sleeps on its feet; dogs and wolves have an eye on everything. */
   function mood(r, pose) {
-    var k = r.o.k, n = Math.floor((clock.life + r.off * 3) / 6500), q = hash(r.id, n, 79), late = sky.dark > 0.5;
+    var k = r.o.k, n = Math.floor((clock.life + r.off * 3) / 6500), q = hash(r.id, n, 79), late = sky.dark > 0.5, w;
     if (pose === 'lie') return late || (q < 0.24 && !r.o.young) ? 'sleep' : 'lie'; if (late) return k === 'wolf' && q < 0.4 ? 'howl' : k === 'dog' && q < 0.7 ? 'sit' : 'stand';
+    if (q > 0.38 && REACH[k] && (w = K.shore(r, REACH[k] * (r.o.young ? 0.62 : 1)))) { r.dir = r.side = w; return 'drink'; }          // it stands at the water
     if (r.o.young && PLAYS[k] && q < 0.4) return 'play'; if (k === 'dog' && pose === 'stand' && q < 0.6) return 'sit'; return pose;
   }
   function follow(r, alpha) {
@@ -75,6 +77,7 @@
     var led = r.b.st === 'led' && r.b.with, moves = r.pose === 'walk' || r.pose === 'run', pose = r.still === stamp ? 'stand' : moves ? r.how : led ? 'stand' : mood(r, r.pose), dir = r.still === stamp ? r.side : r.dir, f = frameOf(r, pose), a, x = Math.round(r.x), y = Math.round(r.y), p, h, glad = 0, late = sky.dark > 0.5, doze;
     if (r.o.k === 'dog' && !moves && (pose === 'sit' || pose === 'stand') && !late && glads(r)) { glad = 4; f = K.calm() ? 0 : G._.beastNow('dog', 'wag', clock.life + r.off); } doze = late && pose === 'stand' && r.still !== stamp && r.b.k !== 'dog'; if (doze && !led) f = f === 1 ? 1 : 0;
     a = pic(r, pose, f, dir, led ? 1 : doze ? 3 : glad);
+    if (pose === 'drink' && f < 4) K.sip(x + (dir === 3 ? 2 : -2) + a.tx - a.ax, y, r.off);
     place(r, a, x, y); mark(r, a, x, y);
     if (r.how !== 'walk' && moves && r.pose === 'run' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 72) < 0.09) K.burst('dust', x, y - 1, 1, 8);
     if (led && (p = K.folk.get(r.b.with)) && p.out && Math.abs(p.x - x) < 84 && Math.abs(p.y - y) < 60) { h = handOf(p); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(p.x) + h[0], Math.round(p.y) + h[1], 'e', Math.max(1, 5 - Math.abs(p.x - x) / 12)); }

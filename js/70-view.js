@@ -997,8 +997,14 @@
 
   /* The wild ones that nobody knows by name. js/67-beast-art.js has all their pictures, from both sides and in every movement; here is only decided which of them is shown. */
   var MOOD = { deer: ['graze', 0.5, 'stand', 0.86, 'lie'], boar: ['graze', 0.6, 'stand', 0.86, 'lie'], goat: ['graze', 0.5, 'stand', 0.9, 'lie'], rabbit: ['graze', 0.42, 'stand', 0.76, 'sit'], hen: ['graze', 0.62, 'stand', 0.92, 'lie'], duck: ['stand', 0.5, 'graze', 0.7, 'lie'] };
+  /* On which side there is water right before the nose of whoever stands here: 2 left, 3 right, 0 nowhere. reach: how close the water has to be, a little less than its mouth is away. Asked again only when it has moved. */
+  function shore(r, reach) { var k = Math.round(r.x) + Math.round(r.y) * 16384; if (r.spot !== k) { r.spot = k; r.shore = deep(r.x, r.y) ? 0 : deep(r.x - reach, r.y) ? 2 : deep(r.x + reach, r.y) ? 3 : 0; } return r.shore; }
+  /* Rings on the water around a mouth that drinks. */
+  function sip(x, y, off) { var i, t, w; for (i = 0; i < 2; i++) { t = calm ? 0.3 + i * 0.4 : ((clock.life + off) / 1300 + i * 0.5) % 1; w = 2 + Math.round(t * 6); cx.globalAlpha = 1 - t * 0.8; cx.fillStyle = G.PAL[i ? 'O' : 'o']; dot(x - w, y, 2, 1); dot(x + w - 1, y, 2, 1); dot(x - (w >> 1), y + Math.round(w * 0.34), w, 1); dot(x - (w >> 1), y - Math.round(w * 0.34), w, 1); } cx.globalAlpha = 1; }
+  var DRINKS = { deer: 11, boar: 11, goat: 9, rabbit: 4 };
   function moodOf(r) {
     var k = r.p.k, n = Math.floor((clock.life + r.off * 3) / 8000), q = G.hash(r.id, n, 71), l = MOOD[k] || MOOD.deer, late = sky.dark > 0.62; if (k === 'duck' && r.swims) return late ? 'sleep' : q < 0.7 ? 'swim' : 'dive';
+    if (!late && q < 0.55 && DRINKS[k] && (r.turn = shore(r, DRINKS[k]))) return 'drink';
     return late ? (q < 0.8 ? 'sleep' : 'stand') : q < l[1] ? l[0] : q < l[3] ? l[2] : l[4];
   }
   function moveBeasts(alpha) {
@@ -1070,7 +1076,7 @@
 
   function beastArt(r, how, frame, dir) {
     var key = how + frame + dir, img; if (r.season !== shown) { r.season = shown; r.arts = {}; r.look = null; } img = r.arts[key]; if (img) return img;
-    r.look = r.look || G._.wildLook(r.p, shown); img = safely(r.p.k, 12, 10, function () { var a = G._.beastArt(r.p.k, Object.assign({}, r.look, { pose: how, frame: frame, dir: dir })), c = a.img; c.ax = a.ax; c.ay = a.ay; return c; }); return (r.arts[key] = img);
+    r.look = r.look || G._.wildLook(r.p, shown); img = safely(r.p.k, 12, 10, function () { var a = G._.beastArt(r.p.k, Object.assign({}, r.look, { pose: how, frame: frame, dir: dir })), c = a.img; c.ax = a.ax; c.ay = a.ay; c.tx = a.tx; return c; }); return (r.arts[key] = img);
   }
   function drawBeast(r) {
     var a = r.p, k = a.k, how = r.how || 'stand', t = clock.life + r.off, dir = a.face === 1 ? 3 : 2, flies = k === 'bird' || k === 'butterfly', frame, img, w, x = r.x, y = r.y;
@@ -1078,7 +1084,7 @@
     else if (k === 'bird') { how = r.up > 3 ? 'fly' : 'sit'; frame = how === 'fly' ? Math.floor(beat(70) + r.off / 70) % 6 : calm ? 0 : G._.beastNow(k, 'sit', t); }
     else if (r.goes && !r.swims) frame = Math.floor(r.leg * 8) & 7; else frame = calm ? 0 : G._.beastNow(k, how, t);
     if (r.swims && how === 'sleep') { how = 'swim'; frame = calm ? 4 : [4, 4, 4, 4, 9, 9, 9, 9][Math.floor(t / 420) & 7]; } if (r.swims && r.goes) frame = Math.floor(t / 200) & 1;
-    img = beastArt(r, how, frame, dir); r.w = img.width; r.h = img.height; w = flies ? (r.up > 6 ? 2 : 3) : Math.max(3, Math.round(img.width * (k === 'deer' || k === 'goat' ? 0.3 : 0.36)));
+    if (how === 'drink') dir = r.turn; img = beastArt(r, how, frame, dir); r.w = img.width; r.h = img.height; if (how === 'drink' && frame < 4) sip(Math.round(x) + (dir === 3 ? 2 : -2) + img.tx - img.ax, Math.round(y), r.off); w = flies ? (r.up > 6 ? 2 : 3) : Math.max(3, Math.round(img.width * (k === 'deer' || k === 'goat' ? 0.3 : 0.36)));
     if (!r.swims) put(shade(w, w > 5 ? 2 : 1), x - w + (flies ? 0 : 1), y - (w > 5 ? 3 : 2)); put(img, x - (img.ax === undefined ? img.width >> 1 : img.ax), y - (img.ay === undefined ? img.height - 1 : img.ay) - r.up);
   }
 
@@ -2119,6 +2125,6 @@
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
   V.kit.dice = dice; V.kit.held = heldPic; V.kit.beat = beat; V.kit.probe = function () { return { beats: beats, beasts: beasts, cars: works.filter(function (e) { return e.trip; }).map(function (e) { return { id: e.id, on: e.trip.on, t: e.trip.t }; }) }; };          // for tests/speeds-page.js
-  V.kit.room = room; V.kit.margin = margin; V.kit.wading = wading;
+  V.kit.room = room; V.kit.margin = margin; V.kit.wading = wading; V.kit.shore = shore; V.kit.sip = sip;
   V.kit.words = function () { return talkers.slice(0, talking).map(function (r, i) { var l = laid[i]; return { id: r.id, soft: !!r.soft, text: r.sayText, x: l.x, y: l.y, w: l.w, h: l.h, over: r.over || 0 }; }); };          // the bubbles in view, in device pixels, for tests
 })();

@@ -565,7 +565,7 @@
   }
   const GAIT = { walk: { at: [0.25, 0.75, 0, 0.5], duty: 0.625 }, trot: { at: [0, 0.5, 0.5, 0], duty: 0.42 }, gallop: { at: [0.56, 0.42, 0.12, 0], duty: 0.28 }, hop: { at: [0.52, 0.46, 0.04, 0], duty: 0.34 } }, going = (g, ph, stride, lift, hind) => GAIT[g].at.map((a, i) => foot(ph - a, GAIT[g].duty, stride * GAIT[g].duty / 2, lift * (i > 1 ? hind || 1 : 1)));
   const MOVES = {
-    stand: { n: 8 }, walk: { n: 8, by: 'feet' }, trot: { n: 8, by: 'feet' }, canter: { n: 8, by: 'feet' }, run: { n: 8, by: 'feet' }, graze: { n: 8 }, lie: { n: 5 }, sleep: { n: 3 }, play: { n: 8 }, sit: { n: 6 }, howl: { n: 4 }, crow: { n: 6 }, flap: { n: 8 }, swim: { n: 8 }, dive: { n: 6 }, fly: { n: 6 }
+    stand: { n: 8 }, walk: { n: 8, by: 'feet' }, trot: { n: 8, by: 'feet' }, canter: { n: 8, by: 'feet' }, run: { n: 8, by: 'feet' }, graze: { n: 8 }, drink: { n: 6 }, lie: { n: 5 }, sleep: { n: 3 }, play: { n: 8 }, sit: { n: 6 }, howl: { n: 4 }, crow: { n: 6 }, flap: { n: 8 }, swim: { n: 8 }, dive: { n: 6 }, fly: { n: 6 }
   };
   const DO = {
     stand(J, f, S) { J.feet = [[-0.2, 0, 0], [1.7, 0, 0], [-0.7, 0, 0], [1.6, 0, 0]].map(q => [q[0] * Math.max(0.6, S.size), 0, 0]); if (f === 1) J.breath = 1; if (f === 2 || f === 6) J.ear = 34; if (f === 3) J.tail = 0.8; if (f === 4) J.tail = -0.8; if (f === 5 || f === 6) J.us = 1; if (f === 7) { J.head = [0.4, -1]; J.eyes = 0; } },
@@ -576,6 +576,8 @@
     graze(J, f, S) {
       const k = S.stride.walk / 20; J.low = 1; J.feet[0] = [2.2 * k, 0, 0]; J.feet[1] = [-1.8 * k, 0, 0]; J.feet[3] = [1.6 * k, 0, 0]; if (f === 1) { J.jaw = 1; J.head = [0, 0]; } if (f === 2) J.head = [1, 0.6]; if (f === 3) J.ear = 34; if (f === 4) J.tail = 0.9; if (f === 5) J.tail = -0.9; if (f > 5) { J.low = 0.42; J.jaw = f === 7 ? 1 : 0; }
     },
+    /* The mouth in the water, both forelegs a little ahead; now and then the head comes up, and the last drops fall. */
+    drink(J, f, S) { const k = S.stride.walk / 20; J.low = f > 3 ? 0.42 : 1; J.head = f > 3 ? [0, 0] : [1.2 * k, f === 1 ? -0.2 : -0.7]; J.feet = [[2.6 * k, 0, 0], [1.4 * k, 0, 0], [0, 0, 0], [1.6 * k, 0, 0]]; J.jaw = f === 1 || f === 4 ? 1 : 0; if (f === 2) J.ear = 34; if (f === 3) J.tail = 0.9; },
     lie(J, f) { J.lie = 1; if (f === 1) J.breath = 1; if (f === 2) J.ear = 34; if (f === 3) J.jaw = 1; if (f === 4) J.us = 1; },
     sleep(J, f) { J.lie = 1; J.sleep = 1; J.eyes = 0; if (f === 1) J.breath = 1; if (f === 2) J.ear = 26; },
     /* The young: down in front, up with all four feet, a kick in the air, and down again. */
@@ -1012,6 +1014,7 @@
   /* At how many pictures a second an eye sees them, and in which order: standing they breathe, flick an ear, swing the tail, look at us; grazing they pull, chew, and look up now and then. [ms for each, order] */
   const TIMES = {
     stand: [210, [0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 2, 0, 0, 1, 1, 0, 0, 0, 3, 4, 3, 0, 0, 1, 1, 1, 0, 0, 0, 5, 5, 5, 5, 6, 5, 5, 5, 5, 0, 0, 1, 1, 0, 0, 7, 0, 0, 1, 1]], graze: [190, [0, 0, 1, 0, 1, 0, 0, 2, 2, 0, 1, 0, 1, 0, 0, 3, 0, 1, 0, 1, 0, 4, 5, 4, 0, 0, 1, 0, 1, 2, 2, 0, 6, 6, 6, 7, 6, 7, 6, 7, 6, 7, 6, 6, 0, 0]],
+    drink: [230, [0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 2, 0, 1, 0, 1, 3, 0, 1, 0, 4, 4, 5, 5, 5, 4, 5, 5]],
     lie: [240, [0, 0, 0, 1, 1, 1, 0, 0, 3, 0, 3, 0, 3, 0, 1, 1, 1, 0, 0, 2, 0, 0, 1, 1, 0, 0, 4, 4, 4, 4, 4, 0, 0, 1, 1]], sleep: [420, [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 2, 1, 1]], play: [95, [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5, 6, 7, 7, 0, 0, 0, 0, 7, 7, 7, 7, 7, 7]], sit: [200, [0, 0, 1, 1, 0, 0, 1, 1, 2, 0, 3, 4, 3, 4, 0, 0, 1, 1, 5, 5, 5, 5, 0, 0, 1, 1]], howl: [260, [0, 1, 2, 2, 2, 3, 2, 2, 1, 0, 0, 0, 0, 0]],
     crow: [130, [0, 0, 1, 2, 3, 2, 3, 2, 1, 4, 5]], flap: [80, [0, 1, 2, 3, 4, 5, 6, 7]], swim: [260, [0, 0, 1, 1, 0, 0, 1, 1, 2, 2, 0, 1, 5, 5, 5, 5, 0, 0, 1, 1, 0, 6, 7, 6, 7, 0, 0, 1, 1]], dive: [170, [0, 1, 2, 3, 4, 3, 2, 3, 4, 3, 5, 0]], fly: [70, [0, 1, 2, 3, 4, 5]], wag: [90, [3, 0, 4, 0]]
   };
