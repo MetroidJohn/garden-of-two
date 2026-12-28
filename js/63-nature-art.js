@@ -42,13 +42,13 @@
   function foliage(px, blobs, seed, ramp, kind, sway, crease) {
     const deeper = {}, L = kind.l, half = L.length >> 1, W = px.w, H = px.h, d = px.d, deep = new Uint8Array(W * H * 2), many = typeof ramp !== 'string' && ramp; (many || [ramp]).forEach(r => { for (let i = 1; i < 5; i++) if (r[i] !== r[i - 1]) deeper[r[i]] = r[i - 1]; if (r === 'fghij') Object.assign(deeper, DEEPER); });
     blobs.forEach(([cx, cy, rx, ry, li, own], b) => {
-      if (many) ramp = many[own || 0];
+      if (many) ramp = many[own || 0]; const back = rx > 15;      /* the dark mass at the back of a huge crown: only its edge ever shows */
       const X = rx * rx, Y = ry * ry, inside = (x, y) => x * x / X + y * y / Y <= 1, light = (x, y) => { const a = x / rx, c = y / ry; return (0.5 * Math.sqrt(Math.max(0, 1 - a * a - c * c)) - 0.45 * a - 0.78 * c + 0.4) / 1.42 + (li || 0); }, t = Math.ceil(ry), x0 = Math.round(cx), y0 = Math.round(cy);
       for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y; if (r < 0) continue; const l = Math.floor(rx * Math.sqrt(r)); for (let n = 0; n < 2; n++) { const v = y0 + y + n + 1 + (crease || 0); if (v < 0 || v >= H) continue; for (let x = -l; x <= l; x++) { const u = x0 + x + n; if (u < 0 || u >= W) continue; const i = v * W + u, c = deeper[d[i]]; if (c && deep[i * 2 + n] !== b + 1) { d[i] = c; deep[i * 2 + n] = b + 1; } } } }
-      for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y, v = y0 + y; if (r < 0 || v < 0 || v >= H) continue; const l = Math.floor(rx * Math.sqrt(r)); let c = ''; for (let x = -l; x <= l; x++) { if (!c || rx < 7 || (x + y) % 2) c = ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]; if (x0 + x >= 0 && x0 + x < W) d[v * W + x0 + x] = c; } }
+      for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y, v = y0 + y; if (r < 0 || v < 0 || v >= H) continue; const l = Math.floor(rx * Math.sqrt(r)); let c = ''; for (let x = -l; x <= l; x++) { if (back) c = ramp[0]; else if (!c || rx < 7 || (x + y) % 2) c = ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]; if (x0 + x >= 0 && x0 + x < W) d[v * W + x0 + x] = c; } }
       const list = [];
       for (let v = -ry + 0.5, n = 0; v <= ry; v += kind.dy, n++) for (let u = -rx + 0.5 + (n % 2) * kind.dx / 2; u <= rx; u += kind.dx) {
-        const x = u + (hash(u * 9, v * 7, seed + b) - 0.5) * 1.5, y = v + (hash(u * 5, v * 11, seed + b + 20) - 0.5) * 1.2; if (!inside(x * 0.96, y * 0.96)) continue; const w = hash(u * 7, v * 3, seed + b + 60);
+        const x = u + (hash(u * 9, v * 7, seed + b) - 0.5) * 1.5, y = v + (hash(u * 5, v * 11, seed + b + 20) - 0.5) * 1.2; if (!inside(x * 0.96, y * 0.96) || back && inside(x * 1.5, y * 1.5)) continue; const w = hash(u * 7, v * 3, seed + b + 60);
         list.push([x + cx, y + cy, light(x, y) + (hash(u * 3, v * 13, seed + b + 40) - 0.5) * 0.12, L[kind.side ? (x < 0 ? 0 : half) + ((w * half) | 0) : (w * L.length) | 0], hash(u * 11, v * 5, seed + b + 80)]);
       }
       list.sort((m, n) => m[2] - n[2]).forEach(([x, y, l, q, luck]) => {
@@ -505,6 +505,8 @@
     if (w && !dry) px.set(4 + w * 2, 17 - w, se === 2 ? 'v' : 'j').set(5 + w * 2, 17 - w, se === 2 ? 'u' : 'L');
   }, { flat: true }));
 
+  /* No single pixels of daylight between stems and boughs. */
+  const mend = (px, y0, y1, c) => { for (let y = y0; y < y1; y++) for (let x = 1; x < px.w - 1; x++) if (px.get(x, y) === '.' && (px.get(x - 1, y) !== '.') + (px.get(x + 1, y) !== '.') + (px.get(x, y - 1) !== '.') + (px.get(x, y + 1) !== '.') > 2) px.set(x, y, c); };
   /* ================================================================== the old tree */
   /* The landmark of the garden, and older than everybody: a trunk that has turned around itself like a rope, roots that snake over the ground, a hollow somebody lives in, boughs as thick as other trees, and vines that hang to the ground. */
   const OLD = { x: 51, base: 99,
@@ -549,8 +551,8 @@ owl: [rows(`.Z...4.
       foot(); bare(px, m(OLD.boughs.concat(OLD.bare)), 'abcde', ['b', 'T', 'Z', 'c'], 40 + k, { long: 13, each: 9, up: 0.014, waver: 0.34, snow: 0.6, floor: 69, deep: 2, forks: [0.34, 0.58, 0.82], less: 0.62, within: (x, y) => Math.pow((x - X) / 47, 2) + Math.pow((y - 41) / 36, 2) < 1, lean });
       [[6, 26, 100], [32, 48, 104], [56, 72, 104], [76, 97, 100]].forEach(([a, b, y]) => heap(px, a, b, y, 2.6)); return;
     }
-    const crown = swayed(OLD.crown.map(b => [at(b[0]), b[1] + 3, ...b.slice(2)]), lean); px.oval(X, 57, 15, 8, dark); wood(px, m(OLD.boughs), 'abcde', 6); foot(); for (let y = 47; y < 69; y++) for (let x = 0; x < 104; x++) if (y < 59 + (x * 7) % 4 - Math.abs(x - X) * 0.06) px.shadeAt(x, y); px.dim = null;
-    foliage(px, crown, 21 + k * 5, OLD.ramps[se], LEAF.oak, B.wind(w, 61), 2); px.contour();
+    const crown = swayed(OLD.crown.map(b => [at(b[0]), b[1] + 3, ...b.slice(2)]), lean); px.oval(X, 56, 17, 10, dark); wood(px, m(OLD.boughs), 'abcde', 6); foot(); for (let y = 47; y < 69; y++) for (let x = 0; x < 104; x++) if (y < 59 + (x * 7) % 4 - Math.abs(x - X) * 0.06) px.shadeAt(x, y); px.dim = null;
+    foliage(px, crown, 21 + k * 5, OLD.ramps[se], LEAF.oak, B.wind(w, 61), 2); mend(px, 46, 72, dark); px.contour();
     OLD.vines.forEach(([u, v0, long], i) => { const v = v0 + 3; for (let j = 0; j < long; j++) { const x = Math.round(at(u) + lean(v) + [0, 0.8, 1.7, 2.8][w] * Math.pow(j / long, 1.3) + Math.sin(j * 0.5 + i) * 0.6), c = ['hhW', 'ghW', 'WWV'][se]; px.set(x, v + j, j % 5 === 4 ? c[2] === 'W' && se < 2 ? 'g' : 'V' : c[0]); if (j % 3 === 1) px.set(x + (i + j & 1 ? 1 : -1), v + j, 'iiu'[se]).set(x + (i + j & 1 ? 1 : -1), v + j + 1, 'hht'[se]); if (j === long - 1) px.set(x, v + j + 1, 'jiv'[se]); } });
     turf(px, [[14, 100], [29, 103, 1], [42, 104], [61, 104, 1], [75, 103], [90, 100, 1]], se); if (se < 2) [[19, 101], [48, 103], [70, 103], [85, 101], [7, 100]].forEach(([u, v], i) => px.stamp(u - 1, v - 2, se ? ['.w.', 'wx1', '.1.'] : i % 2 ? ['.B.', 'BxC', '.C.'] : ['.w.', 'wx1', '.1.'])); if (se === 2) litter(px, X, 100, 44, 34, 'vuxrvt', k, w);
     sticks(px, some([[90, 95], [5, 93, 1], [81, 102]], o.full));
@@ -651,7 +653,7 @@ owl: [rows(`.Z...4.
       heap(px, T.mid - (T.heap || 10), T.mid + (T.heap || 10), T.base + 2, 2.2); return { lean, spots: (n, gap, edge, seed) => spread(got.filter(p => p[1] > 5 && p[0] > 4 && p[0] < px.w - 5), n, gap, seed || k) };
     }
     wood(px, limbs(T.trunk), T.tones, 3 + k, T.many); if (T.nook) px.oval(at(T.nook)[0], at(T.nook)[1], T.nook[2] * T.flat[k], T.nook[3], se === 2 ? 'a' : 'f');
-    for (let y = T.eaves[0]; y < T.base; y++) for (let x = 1; x < px.w - 1; x++) if (px.get(x, y) === '.' && (px.get(x - 1, y) !== '.') + (px.get(x + 1, y) !== '.') + (px.get(x, y - 1) !== '.') + (px.get(x, y + 1) !== '.') > 2) px.set(x, y, 'k');      /* no single pixels of daylight between the stems */
+    mend(px, T.eaves[0], T.base, 'k');
     for (let y = T.eaves[0]; y < T.eaves[1] + 3; y++) for (let x = 0; x < px.w; x++) if (y < T.eaves[1] + x % 3) px.shadeAt(x, y); px.dim = null;
     foliage(px, swayed(crown, lean), T.seed + k * 7, Array.isArray(T.ramps[se]) ? T.ramps[se][k] : T.ramps[se], LEAF[T.leaf], B.wind(w, 61)); if (se === 3) whiten(px, 2, k); rim(px); return { lean, spots: (n, gap, edge, seed) => places(crown.slice(1), n, gap, (seed || 30) + k * 3, edge || 0.72) };
   }
