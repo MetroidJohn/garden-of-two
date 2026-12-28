@@ -3,7 +3,7 @@
    js/79-herds-view.js puts the animals in between. The pen of js/65-builds-2.js is made of the same two pictures. */
 (function () {
   'use strict';
-  const B = G._.brush, TAU = B.TAU, hash = G.hash, kind = o => Math.max(0, Math.min(3, Math.floor(o.v * 4)));
+  const B = G._.brush, hash = G.hash, kind = o => Math.max(0, Math.min(3, Math.floor(o.v * 4)));
   const TUFTS = [['..i...j.', 'i.hi.ih.', '.ihgihg.', '..ghgg..'], ['.j..i..', '..ihi.i', 'i.hgih.', '..ggg..'], ['..j.', 'i.i.', '.hhi', '.gg.']], DRY = [null, null, { j: 'E', i: 'e', h: 'd', g: 'c' }, { j: 'w', i: 'w', h: '1', g: '2' }];
   /* A tuft of grass; x, y: the middle of its lowest row. */
   function grass(px, o, x, y, n) { const m = DRY[o.season], t = TUFTS[(n === undefined ? Math.abs(x + y) : n) % 3]; t.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') px.set(x - (l.length >> 1) + i, y - t.length + 1 + j, m ? m[l[i]] : l[i]); }); return px; }

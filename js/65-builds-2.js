@@ -136,6 +136,8 @@
   function upright(px, x, y0, y1, w, t) { t = t || 'dcb'; for (let y = y0; y <= y1; y++) for (let i = 0; i < w; i++) px.set(x + i, y, i === 0 ? t[0] : i === w - 1 && w > 1 ? t[2] : hash(x + i, y >> 2, 71) < 0.18 ? t[2] : t[1]); return px.rect(x, y0, w, 1, t === 'cba' ? 'c' : 'e').set(x + w - 1, y0, t === 'cba' ? 'b' : 'd'); }
   /* A round pole that lies across, with its cut end to the left, and snow on it in winter. */
   function pole(px, x0, x1, y, o, t) { t = t || 'edcb'; for (let x = x0; x <= x1; x++) { const k = hash(x >> 2, y, 72) < 0.25; px.set(x, y, t[k ? 1 : 0]).set(x, y + 1, t[1]).set(x, y + 2, t[k ? 3 : 2]).set(x, y + 3, t[3]); } px.rect(x0, y, 1, 3, 'E').rect(x0 + 1, y + 1, 1, 2, 'e').set(x0, y + 3, 'c'); if (o && o.season === 3) for (let x = x0; x <= x1; x++) px.set(x, y - 1, 'w').set(x, y, hash(x >> 1, y, 73) < 0.6 ? 'w' : 'O'); return px; }
+  /* Rope around a crossing, w by h. */
+  const lash = (px, x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px.set(x + i, y + j, 'Eed'[(i + j + (j > h / 2 ? 1 : 0)) % 3]); return px.rect(x + w - 1, y, 1, h, 'c'); };
   /* What every one of the n pictures of a part covers, in the colors of the first one: that much of it can stand in the still picture without showing behind the moving one. */
   function core(px, x, y, w, h, n, draw) { const a = new G.Px(w, h); draw(a, 0); for (let f = 1; f < n; f++) { const b = new G.Px(w, h); draw(b, f); for (let i = 0; i < a.d.length; i++) if (b.d[i] === '.') a.d[i] = '.'; } return px.blit(a, x, y); }
 
@@ -153,7 +155,7 @@
     upright(q, 9, 3, 38, 2, 'cba'); upright(q, 36, 3, 38, 2, 'cba'); pole(q, 6, 40, 5, o, 'dcba'); px.blit(q.contour(), 0, 0);
     REAR.forEach(([what, x]) => px.blit(new G.Px(9, 17).stamp(1, 1, HUNG[what]).contour(), x, 7)); px.shade(12, 7, 24, 17);
     px.shadeOval(22, 42, 9, 2); q.clear(); [[13, 40], [17, 42], [22, 43], [27, 42], [30, 40]].forEach(([x, y]) => q.stamp(x, y - 2, ['.22.', '2334', '3445'])); px.blit(q.contour(), 0, 0); px.rect(17, 39, 12, 3, 'K').line(18, 41, 27, 38, 'b').line(19, 38, 28, 41, 'a').coals(19, 40, 8, 0);
-    q.clear(); upright(q, 3, 6, 43, 3); upright(q, 39, 6, 43, 3); pole(q, 1, 43, 9, o); [[1, 43], [5, 44], [37, 44], [41, 43]].forEach(([x, y]) => q.stamp(x, y - 3, ['.22.', '2233', '2334', '.44.'])); [[2, 8], [38, 8]].forEach(([x, y]) => q.stamp(x, y, ['EeEdE', 'eEdEd', 'EdEeE', 'dEeEb'])); px.blit(q.contour(), 0, 0);
+    q.clear(); upright(q, 3, 6, 43, 3); upright(q, 39, 6, 43, 3); pole(q, 1, 43, 9, o); [[1, 43], [5, 44], [37, 44], [41, 43]].forEach(([x, y]) => q.stamp(x, y - 3, ['.22.', '2233', '2334', '.44.'])); [2, 38].forEach(x => lash(q, x, 8, 5, 5)); px.blit(q.contour(), 0, 0);
     core(px, 0, 12, 46, 20, 12, (p, f) => hung(p, k, f));
     grass(px, o, 4, 45, 2); grass(px, o, 41, 45, 0); grass(px, o, 12, 44, 2);
   }, parts: [
@@ -166,7 +168,7 @@
   function cone(px, cx, top, eave, wide, sag, o, seed) {
     const H = eave - top, ramp = B.RAMP.straw, cold = o.season === 3;
     for (let y = top; y <= eave + sag + 1; y++) for (let x = Math.floor(cx - wide - 1); x <= cx + wide + 1; x++) {
-      let t = 0.5, u = 0; for (let i = 0; i < 8; i++) { u = (x - cx) / Math.max(1.4, wide * t); t = (y - top + 0.5) / (H + sag * Math.sqrt(Math.max(0, 1 - u * u))); } if (Math.abs(u) > 1 || t > 1.02) continue;
+      let t = 0.5, u = 0; for (let i = 0; i < 6; i++) { u = (x - cx) / Math.max(1.4, wide * t); t = (y - top + 0.5) / (H + sag * Math.sqrt(Math.max(0, 1 - u * u))); } if (Math.abs(u) > 1 || t > 1.02) continue;
       const s = Math.round(u * wide * 0.62), len = t * (H + sag), jag = Math.round(hash(s >> 1, 3, seed) * 2 + hash(s, 4, seed)), j = len + jag, row = Math.floor(j / 7), ry = Math.floor(j) % 7, a = hash(s, row, seed), b = hash(s, y >> 1, seed + 9); if (t > 0.94 && hash(s, 7, seed) < 0.35 && len > H + sag * Math.sqrt(1 - u * u) - 1.4) continue;
       let i = (a < 0.28 ? 2 : a > 0.72 ? 4 : 3) + (u < -0.45 ? 1 : u > 0.62 ? -2 : u > 0.2 ? -1 : 0); if (ry === 0) i = a < 0.5 ? 0 : 1; else if (ry === 1) i = Math.max(1, i - 1); else if (ry === 6) i++; else if (ry > 3 && b > 0.78) i++; else if (ry < 4 && b < 0.2) i--;
       const bare = 2.5 + B.noise(s / 4, 2, seed) * 6; px.set(x, y, cold && t * (H + sag) < H + sag * Math.sqrt(1 - u * u) - bare ? (u > 0.6 ? '2' : u > 0.3 ? 'O' : B.noise(x / 7, y / 4, seed) > 0.66 ? '1' : 'w') : ramp[Math.max(0, Math.min(5, i))]);
@@ -309,7 +311,7 @@
     for (x = 5; x < 29; x++) { const s = Math.abs(x - 16.5) / 11.4; if (s > 1) continue; const m = 38 + Math.round(1.6 * Math.sqrt(1 - s * s)); for (let j = 0; j < 4; j++) q.set(x, m + j, j === 3 ? 'a' : (x + j) % 3 === 0 ? 'c' : x > 22 ? 'd' : j ? 'e' : 'E'); }                                             // rope around the joint
     maw(q, 11, 75, 12, 13, '2345'); px.blit(q.contour(), 0, 0); px.glow(17, 74, o.night ? 9 : 6); for (y = 68; y < 76; y++) for (x = 11; x < 23; x++) if (Math.abs(x - 16.5) < 4 + (y - 67) * 0.4) px.set(x, y, y < 70 ? 'q' : y < 72 ? 'r' : 'u');
     /* ore and charcoal, ingots */
-    q.clear().stamp(1, 70, ['..5II5..', '.5I4kI5.', '5kI5Ik4I', 'I4kIkI5k', '.kIkkIk.']); px.blit(q.contour(), 0, 0);
+    q.clear().stamp(1, 67, ['..4I.5I..', '.5kI4kIk.', '5I4kI5kI4', 'eEeEeEeed', 'dbdbdbdbb', 'edcedcdcb', 'bdbdbdbdb', '.dcdcdcb.', '..bbbbb..']); px.blit(q.contour(), 0, 0);
     /* the frame of the bellows and its pipe */
     q.clear().rect(27, 71, 19, 2, 'c').rect(27, 71, 19, 1, 'e').rect(28, 73, 3, 3, 'c').rect(42, 73, 3, 3, 'c').rect(43, 58, 2, 14, 'c').rect(43, 58, 1, 14, 'd').rect(43, 57, 2, 1, 'e').rect(24, 66, 5, 3, 't').rect(24, 66, 5, 1, 'J').rect(24, 68, 5, 1, 'V'); px.blit(q.contour(), 0, 0);
     q.clear(); bellows(q, 0); px.blit(q.contour(), 27, 48);
@@ -331,6 +333,7 @@
 
   /* The lamp: state 0 a lantern on a wooden post, state 1 an electric one on a post of cast iron. The light hangs in the same place in both, and at night the moths come to it. */
   const GLOBE = { on: ['.xXXx.', 'xXwwXx', 'XwwwwX', 'xXwwXx', '.vXXv.'], off: ['.OOoo.', 'OwOoon', 'OOoonn', 'oooonm', '.nnnm.'] };
+  function swinging(px, f, night) { const s = [0, 0, 1, 1, 0, 0, -1, -1][f], q = new G.Px(11, 15); q.set(5, 1, '4').stamp(2 + s, 2, ['..4I...', '.I33I..', '.44445.', '4333345', ...(night ? ['IxXXxI.', 'IXwwXI.', 'IXwwxI.', 'IvxxvI.'] : ['I1oonI.', 'IOoonI.', 'IoonnI.', 'InnmmI.']), '4333445', '.45555.']); px.blit(q.contour(), 0, 0); }
   G.defBuild('lamp', { sw: 26, sh: 48, line: false, snow: false, lights: [[18, 15, 3.2]], draw(px, o) {
     const n = kind(o), cold = o.season === 3, q = new G.Px(26, 48);
     if (o.state) {
@@ -338,13 +341,14 @@
       [[7, 9], [7, 8], [7, 7], [8, 6], [8, 5], [9, 4], [10, 4], [11, 3], [12, 3], [13, 3], [14, 3], [15, 4], [16, 4], [17, 5], [17, 6], [18, 7]].forEach(([a, b]) => q.set(a, b, '2').set(a, b + 1, '4')); q.stamp(9, 8, ['.34.', '3..4', '4..4', '.44.']).rect(6, 7, 1, 2, '3');
       q.stamp(13, 8, ['...23....', '..23345..', '.2333455.', '222334445']); if (cold) q.rect(15, 7, 5, 1, 'w').rect(14, 8, 7, 1, 'w').rect(11, 2, 4, 1, 'w'); px.blit(q.contour(), 0, 0); q.clear().stamp(14, 12, GLOBE[o.night ? 'on' : 'off']); px.blit(o.night ? q : q.contour(), 0, 0);
     } else {
-      upright(q, 6, 5, 45, 3); pole(q, 3, 21, 7, o); q.line(9, 18, 15, 12, 'd').line(9, 19, 16, 12, 'c').line(9, 20, 16, 13, 'a').stamp(5, 7, ['EeEdE', 'eEdEd', 'EdEeE', 'dEeEb']); [[2, 45], [6, 46], [9, 45]].forEach(([a, b]) => q.stamp(a, b - 3, ['.22.', '2233', '2334', '.44.'])); px.blit(q.contour(), 0, 0);
+      upright(q, 6, 5, 45, 3); pole(q, 3, 21, 7, o); q.line(9, 18, 15, 12, 'd').line(9, 19, 16, 12, 'c').line(9, 20, 16, 13, 'a'); lash(q, 5, 7, 5, 4); [[2, 45], [6, 46], [9, 45]].forEach(([a, b]) => q.stamp(a, b - 3, ['.22.', '2233', '2334', '.44.'])); px.blit(q.contour(), 0, 0);
       if (n === 1) { q.clear().stamp(9, 28, ['hi.i', '.ghi', 'hh.g']); [22, 27, 33, 38].forEach((y, i) => q.stamp(5 + i % 2, y, i % 2 ? ['.hi', 'ihg', 'gh.'] : ['ih.', 'ghi', '.g.'])); if (!cold) px.blit(q, 0, 0); }          // ivy
       if (n === 2) { q.clear().stamp(1, 38, ['.rq', 'rsr', 'qrq']); if (o.season < 2) px.blit(q, 0, 0); }
+      core(px, 13, 9, 11, 15, 8, (p, f) => swinging(p, f, o.night));
     }
     grass(px, o, 12, 47, 2); grass(px, o, 3, 47, 1);
   }, parts: [
-    { x: 13, y: 9, w: 11, h: 15, n: 8, ms: 230, draw(px, f, o) { if (o.state) return; const s = [0, 0, 1, 1, 0, 0, -1, -1][f], q = new G.Px(11, 15); q.set(5, 1, '4').stamp(2 + (s > 0 ? 1 : s < 0 ? -1 : 0), 2, ['..4I...', '.I33I..', '.44445.', '4333345', o.night ? 'IxXXxI.' : 'I1oonI.', o.night ? 'IXwwXI.' : 'IOoonI.', o.night ? 'IXwwxI.' : 'IoonnI.', o.night ? 'IvxxvI.' : 'InnmmI.', '4333445', '.45555.']); px.blit(q.contour(), 0, 0); } },
+    { x: 13, y: 9, w: 11, h: 15, n: 8, ms: 230, draw(px, f, o) { if (!o.state) swinging(px, f, o.night); } },
     { x: 4, y: 2, w: 22, h: 26, n: 16, ms: 110, when: 'night', draw(px, f) { [[14, 13, 8, 6, 0], [14, 13, 6, 8, 2.1], [14, 13, 9, 4, 4.2]].forEach(([a, b, u, v, p], i) => { const t = TAU * f / 16 * (i === 1 ? -1 : 1) + p, x = Math.round(a + u * Math.cos(t)), y = Math.round(b + v * Math.sin(t + i * 0.7)); px.set(x, y, i ? 'X' : 'w'); if ((f + i) % 2) px.set(x + 1, y - 1, 'E').set(x - 1, y - 1, 'E'); else px.set(x + 1, y, 'e').set(x - 1, y, 'e'); }); } },
     /* a bird on the electric one, by day */
     { x: 9, y: -5, w: 9, h: 9, n: 14, ms: 240, when: q => !q.night && q.season !== 3, draw(px, f, o) { if (!o.state || kind(o) > 1) return; bird(px, 0, 0, f === 5 || f === 6 || f === 9); } }
@@ -419,7 +423,7 @@
     if (o.season === 3) for (let x = 14; x < 65; x++) { const d = 4 + Math.round(B.noise(x / 6, 3, 12) * 2.4); for (let j = -1; j < d; j++) if (j > 1 || q.get(x, 4) !== '.') q.set(x, 3 + j, j === d - 1 ? 'O' : 'w'); } else [[45, 3], [46, 3], [47, 3], [48, 3], [44, 4], [45, 4], [46, 4], [47, 4], [48, 4], [49, 4], [45, 5], [47, 5], [48, 5], [48, 6], [45, 6], [48, 7]].forEach(([a, b], i) => q.set(a, b, i < 4 ? 'i' : i < 10 ? 'h' : 'g')); lay();
     /* the flat stone and what lies on it */
     q.rect(29, 66, 4, 5, '4').rect(46, 66, 4, 5, '5'); lay(); for (let y = 61; y < 68; y++) { const a = 25 + (y === 61 ? 2 : y === 67 ? 1 : 0), b = 53 - (y === 61 ? 1 : y === 67 ? 2 : 0); for (let x = a; x <= b; x++) q.set(x, y, y < 64 ? (B.noise(x / 5, y / 2, 13) < 0.36 ? '2' : '1') : y === 64 ? '3' : x > 46 || y === 67 ? '5' : '4'); } if (o.season === 3) q.rect(26, 60, 26, 2, 'w').rect(25, 62, 10, 1, 'w'); lay();
-    px.blit(new G.Px(10, 6).stamp(1, 1, GIFTS[o.season]).contour(), 31, 57); foot(27, 51, 72);
+    px.blit(new G.Px(10, 6).stamp(1, 1, GIFTS[o.season]).contour(), 31, 57); if (o.night) px.rect(43, 59, 3, 1, 'E').set(44, 58, 'x').set(44, 57, 'v'); foot(27, 51, 72);
     slab(q, 47, 72, [9, 7, 6], [15, 18, 19], 14, o).line(12, 52, 11, 58, '4'); lay(); foot(7, 19, 73); slab(q, 55, 72, [62, 61, 60], [68, 71, 72], 15, o).line(66, 60, 68, 64, '5'); lay(); foot(61, 72, 73);
   }, parts: [
     /* somebody has tied a cord around a stone, and their wishes to the cord */

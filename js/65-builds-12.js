@@ -2,7 +2,7 @@
    state: 0 the way leads up the picture into the rock, 1 down into it, 2 to the right, 3 to the left. A pass needs no picture of its own: js/64-ground.js paints the rock on both sides of it. */
 (function () {
   'use strict';
-  const B = G._.brush, hash = G.hash, noise = B.noise, S = G.Px.prototype;
+  const B = G._.brush, hash = G.hash, noise = B.noise;
   const lay = (px, draw) => { const q = new G.Px(px.w, px.h); draw(q); return px.blit(q.contour(), 0, 0); };
   const TUFTS = [['..i...j.', 'i.hi.ih.', '.ihgihg.', '..ghgg..'], ['.j..i..', '..ihi.i', 'i.hgih.', '..ggg..'], ['..j.', 'i.i.', '.hhi', '.gg.']], DRY = [null, null, { j: 'E', i: 'e', h: 'd', g: 'c' }, { j: 'w', i: 'w', h: '1', g: '2' }];
   const grass = (px, o, list) => list.forEach(([x, y, n]) => { const m = DRY[o.season], t = TUFTS[n % 3]; t.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') px.set(x - (l.length >> 1) + i, y - t.length + 1 + j, m ? m[l[i]] : l[i]); }); });
@@ -90,7 +90,6 @@
     peak(p, 8, 1, 17, '1234'); for (let y = 5; y < 15; y++) for (let x = 2; x < 14; x++) { const u = Math.abs(x - 7.5), r = i && y < 9 ? Math.sqrt(Math.max(0, 12 - (9 - y) * (9 - y))) : 3.4; if (i ? u <= r + 2 && (y > 5 || u < 3) : y < 8 ? u < 6 : u <= r + 2) p.set(x, y, u <= r && (i || y > 7) ? 'k' : i ? (x < 7 ? 'w' : (x + y) % 3 === 0 ? '4' : '2') : y < 8 ? (y === 5 ? 'e' : y === 6 ? 'd' : 'b') : x < 7 ? (u > r + 1 ? 'e' : 'd') : u > r + 1 ? 'b' : 'c'); }
     p.contour(); const l = [0, 0, 1, 1, 2, 1, 1, 0][f]; p.set(7, 11, 'x').set(8, 11, l ? 'x' : 'v').set(7, 12, 'v').set(8, 12, 'u').set(7, 10, l > 0 ? 'v' : 'u').rect(6, 13, 4, 1, l > 1 ? 'W' : 'V').set(7, 13, 'u').set(6, 11, l > 1 ? 'q' : 'k').set(9, 11, l ? 'q' : 'k'); if (l > 1) p.set(7, 11, 'X');          // a light, far in
   }));
-  const PICK = ['..111.......', '.12..32.....', '12....33....', '2......3.d..', '........d...', '.......dc3..', '......dc..4.', '.....dc.....', '....dc......', '...dc.......', '..dc........'];
   small('dig', 8, 110, (p, f) => {                                               // a pick, a face of rock, and what flies off it
     for (let y = 6; y < 15; y++) for (let x = 7; x < 15; x++) { const e = 13 - y * 0.42 + (hash(y >> 1, 1, 4) - 0.5) * 1.6; if (x >= e) p.set(x, y, x < e + 1 ? 'w' : y < 9 ? '1' : (x * 2 + y) % 7 === 0 ? '5' : x > 12 ? '4' : x + y > 22 ? '3' : '2'); }
     const lift = [0, 0, 1, 3, 4, 4, 3, 1][f], q = new G.Px(16, 16); q.stamp(1, 2, ['....w1......', '...1322.....', '..12..d3....', '.12..dc.33..', '.1..dc...4..', '...dc.......', '..dc........', '.dc.........', 'dc..........']); const t = q.turned(-lift * 0.022, 2, 10); p.contour(); p.blit(t.contour(), 0, 0);

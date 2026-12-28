@@ -1,7 +1,7 @@
 /* Garden of Two — buildings, part 7: what stands at the edge of a town that has been afraid: sharpened trunks, a tower to look out from, a cannon. */
 (function () {
   'use strict';
-  const B = G._.brush, TAU = B.TAU, hash = G.hash, kind = o => Math.min(3, Math.floor(o.v * 4)), S = G.Px.prototype;
+  const B = G._.brush, hash = G.hash, kind = o => Math.min(3, Math.floor(o.v * 4)), S = G.Px.prototype;
   /* One thing on its own sheet, with its line, laid over the picture. x, y, w, h: the part of the picture it lies in, which is quicker than a sheet as large as all of it; the numbers in draw stay the same. */
   const lay = (px, draw, x, y, w, h) => { const q = new G.Px(w || px.w, h || px.h); if (w) { q.set = (a, b, c) => S.set.call(q, Math.round(a) - x, Math.round(b) - y, c); q.get = (a, b) => S.get.call(q, a - x, b - y); } draw(q); return px.blit(q.contour(), x || 0, y || 0); };
   const TUFTS = [['..i...j.', 'i.hi.ih.', '.ihgihg.', '..ghgg..'], ['.j..i..', '..ihi.i', 'i.hgih.', '..ggg..'], ['..j.', 'i.i.', '.hhi', '.gg.']], DRY = [null, null, { j: 'E', i: 'e', h: 'd', g: 'c' }, { j: 'w', i: 'w', h: '1', g: '2' }];
@@ -46,10 +46,10 @@
     const n = kind(o), cold = o.season === 3, straw = n % 2 === 0, ramp = straw ? B.RAMP.straw : B.RAMP[n === 1 ? 'shingle' : 'tile'], roof = (x, y) => x >= rim(y) && x <= 47 - rim(y); let x, y;
     lay(px, q => { strut(q, 16, 58, 13, 100, 2, 'baa'); strut(q, 30, 58, 33, 100, 2, 'baa'); strut(q, 16, 64, 31, 82, 2, 'baa'); strut(q, 30, 64, 15, 82, 2, 'baa'); beam(q, 14, 33, 84, 2, 'cbba'); });
     lay(px, q => { for (y = 58; y < 110; y++) [[LEAN(y, 9, 4), 0], [LEAN(y, 35, 40), 1]].forEach(([a, k]) => { for (let i = 0; i < 4; i++) q.set(a + i, y, i === 0 ? (hash(y >> 2, k, 3) < 0.4 ? 'e' : 'd') : i === 3 ? 'b' : hash(a + i, y >> 2, 5) < 0.16 ? 'b' : 'c'); }); });
-    lay(px, q => { strut(q, 9, 74, 38, 100, 2, 'db'); strut(q, 38, 74, 8, 100, 2, 'db'); beam(q, 5, 42, 72, 3); beam(q, 3, 44, 98, 3); [[8, 71], [37, 71], [6, 97], [39, 97]].forEach(([a, b]) => q.stamp(a, b, ['EeE', 'eEd', 'EdE', 'dEb', 'EdE'])); });
+    lay(px, q => { strut(q, 9, 74, 38, 100, 2, 'db'); strut(q, 38, 74, 8, 100, 2, 'db'); beam(q, 5, 42, 72, 3); beam(q, 3, 44, 98, 3); [[8, 71], [37, 71], [6, 97], [39, 97]].forEach(([a, b]) => { for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) q.set(a + i, b + j, i === 3 ? 'c' : 'Eed'[(i + j) % 3]); }); });
     lay(px, q => { for (y = 60; y < 111; y++) q.set(20, y, 'e').set(21, y, 'c').set(27, y, 'd').set(28, y, 'b'); for (y = 63; y < 110; y += 5) q.rect(22, y, 5, 1, 'E').rect(22, y + 1, 5, 1, 'b'); });
     /* the room up there: the far rail, posts, the roof from inside, a shield and a horn */
-    for (y = 26; y < 58; y++) for (x = 9; x < 39; x++) if (y < 33) px.set(x, y, y < 30 ? 'k' : 'a'); if (o.night) { for (y = 26; y < 34; y++) for (x = 14; x < 35; x++) if (Math.hypot(x - 24, (y - 34) * 1.4) < 10) px.set(x, y, y < 29 ? 'V' : 'W'); }
+    for (y = 26; y < 58; y++) for (x = 9; x < 39; x++) if (y < 33) px.set(x, y, y < 30 ? 'k' : 'a'); if (o.night) { for (y = 26; y < 34; y++) for (x = 14; x < 35; x++) if (Math.hypot(x - 24, (y - 34) * 1.4) < 10) px.set(x, y, y < 29 ? 'V' : 'W'); px.rect(13, 37, 2, 2, 'x').set(13, 37, 'X'); }
     lay(px, q => { beam(q, 10, 37, 47, 2, 'cbba'); [9, 36].forEach(a => { for (y = 26; y < 58; y++) q.set(a, y, 'd').set(a + 1, y, 'c').set(a + 2, y, 'b'); }); });
     lay(px, q => { beam(q, 5, 42, 57, 5); for (x = 5; x < 43; x++) if (x % 7 === 0) q.set(x, 58, 'b').set(x, 59, 'b').set(x, 60, 'b'); });
     lay(px, q => { for (x = 6; x < 42; x += 5) q.rect(x, 46, 2, 11, 'c').rect(x, 46, 1, 11, 'd'); beam(q, 4, 43, 45, 3); beam(q, 5, 42, 51, 2, 'dccb'); if (cold) q.rect(4, 44, 40, 1, 'w').rect(6, 45, 9, 1, 'w').rect(24, 45, 7, 1, 'O'); });
@@ -62,10 +62,10 @@
     { x: 24, y: -4, w: 15, h: 12, n: 8, ms: 140, draw(px, f, o) { px.rect(0, 1, 1, 10, 'c').flag(1, 3, 11, 5, f, 8, ['pqrsS', 'lmnoO', 'DFFHO', 'yzABB'][kind(o)]); } },
     /* whoever is on watch: a hood, a spear, eyes on the hills */
     { x: 12, y: 27, w: 24, h: 18, n: 16, ms: 280, when: 'home', draw(px, f, o) {
-      const look = f < 5 ? 0 : f < 8 ? 1 : f < 13 ? 2 : 1, x = 7 + (f > 4 && f < 13 ? 1 : 0), q = new G.Px(24, 24), c = [['q', 'r', 'p'], ['m', 'n', 'l'], ['F', 'H', 'D'], ['z', 'A', 'y']][kind(o)]; q.rect(18, 0, 1, 20, 'd').stamp(17, 0, ['.1.', '132', '.4.']);
+      const look = f < 5 ? 0 : f < 8 ? 1 : f < 13 ? 2 : 1, x = 8 + (f > 4 && f < 13 ? 1 : 0), q = new G.Px(24, 24), c = [['q', 'r', 'p'], ['m', 'n', 'l'], ['F', 'H', 'D'], ['z', 'A', 'y']][kind(o)]; q.rect(18, 0, 1, 20, 'd').stamp(17, 0, ['.1.', '132', '.4.']);
       q.stamp(x - 1, 5, ['..hhhhh..', '.hHhhhhd.', '.hhhhhhd.', 'hh77777hd', 'hd77777hd', 'hd77777hd', '.d88888d.', '.hhhhhhd.', 'hHhhhhhhd', 'hHhhhhhhd', 'hHhhhhhhd', 'hHhhhhhhd'].map(l => l.replace(/[hHd]/g, m => m === 'h' ? c[0] : m === 'H' ? c[1] : c[2])));
       const e = x + [1, 2, 4][look]; q.set(e, 9, 'k').set(e, 10, 'k').set(e + 2, 9, 'k').set(e + 2, 10, 'k'); if (look === 0) q.stamp(x + 6, 12, ['.87', '877']); else q.stamp(x + 8, 13, ['87', '77']); q.contour(); for (let y = 0; y < 18; y++) for (let a = 0; a < 24; a++) if (q.get(a, y) !== '.') px.set(a, y, q.get(a, y)); } },
-    { x: 13, y: 33, w: 8, h: 12, n: 8, ms: 210, when: 'night', draw(px, f) { px.set(4, 0, 'I').lantern([2, 2, 3, 3, 2, 2, 1, 1][f], 1, true); } }
+    { x: 10, y: 33, w: 8, h: 12, n: 8, ms: 210, when: 'night', draw(px, f) { px.set(4, 0, 'I').lantern([2, 2, 3, 3, 2, 2, 1, 1][f], 1, true); } }
   ] });
 
   /* ---- the cannon: a bronze barrel on a carriage with two wheels, balls, powder, a bucket to cool it. When somebody serves it, it fires, jumps back and is pushed forward again ---- */
