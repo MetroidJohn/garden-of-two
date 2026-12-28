@@ -56,20 +56,20 @@
 
   /* Full to the brim; one drop finds its way out. */
   G.defIcon('water_skin', art(`
-    ....cc........
-    ...dEdb..ee...
-    ....db..e..d..
-    ...dccbe....d.
-    ..JttWWd....d.
-    .JJtttWWb..c..
-    JJwttttWWb.c..
-    JwJttttWWWbc..
-    JJtttttWWWV...
-    JttttttWWWVb..
-    tttttttWWVVb..
-    .tttttWWWVV...
-    ..tWWWWVVV....
-    ....VVVVV.....`), { n: 16, ms: 120, film(px, f) { if (f > 6 && f < 10) px.set(3, 7, 'J').set(4, 7, 'J').set(2, 8, 'J').set(4, 6, 'w').set(5, 6, 'J').set(3, 8, 'w').set(3, 7, 'w'); }, over(px, f) { walk(px, f, 1, [[4, 3], [3, 4], [3, 4], [2, 6], [1, 8], [0, 11], [0, 14]], 'o'); if (f > 1 && f < 4) px.set(4, 3, 'O'); } });
+    ..cc..........
+    .dEdb.........
+    ..dbeeee......
+    ..EeE...ee....
+    .eddcb....d...
+    .edddcb....d..
+    eddddccb...d..
+    ewdddddccb.c..
+    edwdddddcccc..
+    eddddddddcccb.
+    .dddddddccccba
+    .cdddddccccbba
+    ..ccddcccccba.
+    ....cbbbbbaa..`), { n: 16, ms: 120, film(px, f) { if (f > 6 && f < 10) px.set(2, 8, 'e').set(3, 9, 'd').set(3, 8, 'w').set(4, 9, 'w'); }, over(px, f) { walk(px, f, 1, [[2, 3], [1, 4], [1, 4], [1, 6], [0, 8], [0, 11], [0, 14]], 'o'); if (f > 1 && f < 4) px.set(2, 3, 'O'); } });
 
   /* It wants to roll up again. */
   G.defIcon('leather', art(`
@@ -273,7 +273,7 @@
     wUUYYYYYYUUUYZ
     wUUUUUUUUUUUYZ
     UUUUUUUUUUUYZ.
-    .ZZZZZZZZZZZ..`), { n: 16, ms: 130, over(px, f) { [[4, 0], [10, 6], [7, 11]].forEach(([x, late], i) => { const t = mod(f + 7 + late, 16), size = t < 3 ? 0 : t < 6 ? 1 : i === 1 ? 3 : 2, y = 9 - Math.floor(t * 0.62), wob = Math.round(Math.sin(t * 0.9)); if (t < 13) px.stamp(x + wob, y - (size > 1 ? 1 : 0), BUBBLE[size]); else if (t === 13) [[-1, -1], [size + 1, -1], [-1, size], [size + 1, size]].forEach(([u, v]) => px.set(x + u, y + v - 1, 'O')); }); } });
+    .ZZZZZZZZZZZ..`), { n: 16, ms: 130, over(px, f) { [[4, 0], [10, 4], [7, 11]].forEach(([x, late], i) => { const t = mod(f + 7 + late, 16), size = t < 3 ? 0 : t < 6 ? 1 : i === 1 ? 3 : 2, y = 9 - Math.floor(t * 0.62), wob = Math.round(Math.sin(t * 0.9)); if (t < 13) px.stamp(x + wob, y - (size > 1 ? 1 : 0), BUBBLE[size]); else if (t === 13) [[-1, -1], [size + 1, -1], [-1, size], [size + 1, size]].forEach(([u, v]) => px.set(x + u, y + v - 1, 'O')); }); } });
 
   /* Its hem flies. */
   G.defIcon('wool_cloak', art(`

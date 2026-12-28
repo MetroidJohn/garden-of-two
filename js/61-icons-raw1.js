@@ -1,7 +1,7 @@
 /* Item pictures: wood and leaf, stems, earth, what animals give, and the first two ores. */
 (function () {
   'use strict';
-  const { art, sway, once, lean, bob, walk, steam, tint } = G._.small, film = G._.film;
+  const { art, sway, once, lean, bob, walk, steam, tint } = G._.small, { mod } = G._.brush, film = G._.film;
 
   /* One leaf is still on it, and trembles. */
   G.defIcon('stick', art(`
@@ -203,21 +203,22 @@
     ....cb.tut....
     ..............`), { n: 16, ms: 140, film(px, f) { if (f > 1) px.set(9, 13, 'v'); if (f > 3 && f < 10) px.set(9, 14, f < 6 ? 'u' : 'v'); if (f > 5 && f < 10) px.set(8, 14, 'u'); if (f > 9 && f < 12) px.set(9, 13, 'u'); } });
 
+  /* Nobody should reach into it yet. */
   G.defIcon('ash', art(`
     ..............
     ..............
     ..............
-    .........kI...
-    .....w1.kI5...
-    ....w11kI5....
-    ...w1112I2....
-    ..w111211223..
-    .w1112111223..
-    .111rv12112233
-    11211ur1122I33
-    1I12112221kI33
-    2222223333Ik44
-    ..............`), { n: 12, ms: 150, film(px, f) { const k = Math.round(once(f, 12) * 2); if (k) tint(px, k > 1 ? { u: 'x', r: 'u', v: 'X' } : { u: 'v', r: 'u', v: 'x' }, 4, 9, 9, 12); }, over(px, f) { if (f) steam(px, 7, 4, 5, f, 12, 2); } });
+    ..............
+    ....www.......
+    ...w11122.....
+    ..w1111122w1..
+    .w112111121122
+    .1111112111122
+    w1111111211223
+    11121111112233
+    w1ruv1121ur223
+    2uvxvu2ruvu233
+    .333333334444.`), { n: 14, ms: 140, film(px, f) { const k = Math.round(once(f, 14) * 2), q = Math.round(once(mod(f + 5, 14), 14) * 2) - 1; if (k) tint(px, k > 1 ? { v: 'u', u: 'r', r: 'q', x: 'v' } : { v: 'u', x: 'v' }, 2, 12, 6, 13); if (q) tint(px, q > 0 ? { u: 'v', r: 'u', v: 'x' } : { u: 'r', v: 'u', r: 'q' }, 8, 12, 12, 13); }, over(px, f) { if (f) steam(px, 6, 4, 5, f, 14, 2); } });
 
   /* The wind gets under one edge. */
   G.defIcon('hide', art(`
