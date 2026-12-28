@@ -242,12 +242,20 @@
   /* {w: [...], m: [...]} for what sounds different from a woman (or a child) and a man */
   function recorded(id, how) { var r = G._.RECORDED && G._.RECORDED[id], l; if (!r || !real || !io || !io.decode) return null; if (!Array.isArray(r) && typeof r === 'object') r = (how && how.w ? r.w : r.m) || []; l = Array.isArray(r) ? r : [r]; return l[0] && (l[0].slice(0, 5) === 'data:' || reachable()) ? l : null; }
   function reachable() { var l = typeof location !== 'undefined' && location; return !!l && typeof fetch === 'function' && gaveUp < 3 && l.protocol !== 'file:' && (!/^(localhost|127\.|\[?::1)/.test(l.hostname) || /[?&]sounds/.test(l.search)); }
+  /* 'sounds/pack_3.bin#chop_1' is one recording out of a pack with many: four bytes with the length of the list, the list {name: [from, bytes]}, and then all of them, one after the other. A pack is fetched once. */
+  var packs = {};
+  function bytes(url) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }); }
+  G._.recording = function (url) {
+    var c = url.indexOf('#'), file, p; if (c < 0) return bytes(url); file = url.slice(0, c);
+    p = packs[file] || (packs[file] = bytes(file).then(function (b) { var n = new DataView(b).getUint32(0, true); return { b: b, at: 4 + n, list: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) }; })); p.catch(function () { delete packs[file]; });
+    return p.then(function (q) { var l = q.list[url.slice(c + 1)]; if (!l) throw 0; return q.b.slice(q.at + l[0], q.at + l[0] + l[1]); });
+  };
   function fetchOne(j) {
     function no() { j.e.loading = false; if (j.url.slice(0, 5) !== 'data:' && !found) gaveUp++; if (j.e.hunt < (recorded(j.e.id, j.e.how) || []).length) { ask(j.e); rest(); } }
     function yes(data) { found++; io.decode(data, function (a) { jobs.unshift({ e: j.e, raw: a }); rest(); }, no); }
     try {
       if (j.url.slice(0, 5) === 'data:') { var c = j.url.indexOf(','), t = atob(j.url.slice(c + 1)), n = t.length, u = new Uint8Array(n), i; for (i = 0; i < n; i++) u[i] = t.charCodeAt(i); yes(u.buffer); }
-      else fetch(j.url).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(yes).catch(no);
+      else G._.recording(j.url).then(yes).catch(no);
     } catch (e) { no(); }
   }
   /* From whatever it was to one ear at 22050 Hz, and, unless it says clean, held to eleven thousand steps a second and 128 of loudness, so that it belongs to this world. Then the same last touch as for all others. */

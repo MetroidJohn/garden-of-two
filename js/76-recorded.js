@@ -1,4 +1,4 @@
-/* Garden of Two — which places in js/76-life-sounds*.js have real recordings. The files lie next to the page in sounds/ and not in the repository: they come from a collection that may be used in a
+/* Garden of Two — which places in js/76-life-sounds*.js have real recordings. They lie next to the page in sounds/, one pack for each row of the table (tools/pack-sounds.js), and not in the repository: they come from a collection that may be used in a
    finished game, but not handed on as sounds. Without them, in every test and in the offline copy, one hears the calculated sound, and the menu can choose that as well.
    tools/recordings.py cuts them from the tapes and writes the table below: name:one letter for each take, m for mp3, w for wav; name/w and name/m are for the voice of a woman and of a man. */
 (function () {
@@ -16,16 +16,16 @@
     'clock_strike:m clock:m knock_glass:ww pour:mm winch:mm steam:m steam_whistle:m motor:mm generator:m bulb:ww beep:ww television:m fridge:m siren_test:m quake:m volcano:m',
     'blast:mmm twister:m blizzard:mm flood:m bigfire:m rocks:mm battle:mmm applause:mm fire:w river:w sea:w trees:w rain:w crickets:w frogs:w waterwheel:w mill:w forge:w',
     'market:w factory:w street:w'
-  ].join(' ').split(' '), R = G._.RECORDED = {}, S = G._.SOUNDS, NEWS = G._.EVENT_SOUNDS || {};
+  ], R = G._.RECORDED = {}, S = G._.SOUNDS, NEWS = G._.EVENT_SOUNDS || {};
   /* Disasters and battles only had simple voices of their own: js/74-disaster-view.js. These have no calculated twin. */
   function only(id, group, len, o) { S[id] = Object.assign({ group: group, len: len, foreign: true, make: function (s) { s.add(0, 0.01, function () {}); } }, o); }
   only('quake', 'big', 4, { say: 'the ground itself', gap: 2700, max: 2, db: 2 }); only('volcano', 'big', 4, { say: 'a mountain that throws fire', gap: 3000, max: 2, db: 2 }); only('blast', 'big', 2.6, { say: 'an explosion', gap: 900, max: 2, db: 2 });
   only('twister', 'big', 4, { say: 'a wind that turns', gap: 2900, max: 2 }); only('blizzard', 'big', 4, { say: 'snow and wind against everything', gap: 3000, max: 2, db: -2 }); only('flood', 'big', 4, { say: 'more water than there is room for', gap: 2900, max: 2, db: -1 });
   only('bigfire', 'big', 3.9, { say: 'a house on fire', gap: 2900, max: 2, db: -3 }); only('rocks', 'big', 2.5, { say: 'a slope comes down', gap: 900, max: 2, db: -1 }); only('battle', 'big', 2.4, { say: 'many people who run and shout', gap: 1500, max: 2 }); only('applause', 'big', 2.7, { say: 'many hands', gap: 1500, max: 1, db: -4 });
-  TABLE.forEach(function (q) {
-    var a = q.split(':'), k = a[0].split('/'), l = a[1].split('').map(function (c, i) { return 'sounds/' + a[0].replace('/', '-') + '_' + (i + 1) + (c === 'm' ? '.mp3' : '.wav'); }); if (!S[k[0]]) return;
+  TABLE.forEach(function (row, n) { row.split(' ').forEach(function (q) {
+    var a = q.split(':'), k = a[0].split('/'), l = a[1].split('').map(function (c, i) { return 'sounds/pack_' + (n + 1) + '.bin#' + a[0].replace('/', '-') + '_' + (i + 1); }); if (!S[k[0]]) return;
     if (k[1]) (R[k[0]] = R[k[0]] || {})[k[1]] = l; else R[k[0]] = l; S[k[0]].clean = true;          // as they were recorded
-  });
+  }); });
   /* The voices of disasters: the recording if it lies ready, and until then the old one. */
   function going(k) { return !!(G.S && G.S.woe || []).filter(function (w) { return w.k === k && w.st === 'on' && (w.town === null || w.town === G.focus); }).length; }
   var WOE = {
