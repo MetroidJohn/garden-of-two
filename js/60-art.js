@@ -270,7 +270,7 @@ G._.nodePx = function (id, o) {
   return def.line ? p.outline() : p;
 };
 G._.nodeArt = function (id, o) {
-  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false, wind: 0 }, o);
+  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false, wind: 0 }, o); o.full = Math.max(0, Math.min(1, o.full));          // a tree that is resting owes itself something: js/28-gone.js
   var key = 'n:' + id + ':' + [o.season, Math.floor(o.v * 4), Math.round(o.full * 3), o.cut ? 1 : 0, o.wind].join();
   return G.art._c[key] || (G.art._c[key] = G._.nodePx(id, Object.assign({}, o, { v: Math.floor(o.v * 4) / 4 + 0.125, full: Math.round(o.full * 3) / 3 })).canvas());
 };

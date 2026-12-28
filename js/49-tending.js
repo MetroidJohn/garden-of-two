@@ -11,7 +11,7 @@
      town.tend   {was: {kind: how many stood near the houses when they began to count}, now: {kind}, gone: [{id, k, x, y, t, n: how many were taken there, who: [ids of those who have stood there]}], took, bare: how often something was taken to the
                   last piece, and how often a tree was picked bare, left: how often somebody left a few, sown: how many they have put back, stage: 0 they take everything, 1 some have noticed, 2 they leave a few,
                   3 they sow, 4 it is a custom, share: how many of them leave some, 0..1, mean: the same over the last years, keen: how many would sow, since: tick of the last stage, first: {key: 1} what has been told, next: when somebody may
-                  propose something again, miss: {item: tick} what they could not make something without}
+                  propose something again, said: which sentences were last, miss: {item: tick} what they could not make something without}
    A custom of its own: 'leave' {x: item, n: how many are left standing} and 'back' {x: item}: a handful goes back into the ground (js/49-ways.js).
 
    To ask: G._.leaves(p, item) how many this one leaves, G._.leaving(p, item, busy) what to pass by when they look for some, G._.takesLast(p, item), G._.landWords(t) for the card of a town, G._.tendingOf(t). */
@@ -49,7 +49,8 @@
     var m = /^#([a-z,|]+) /.exec(s), q = KIND[k]; return !m || m[1].split(',').every(function (a) { return a.split('|').some(function (b) {
       return b === 'fire' ? !!t && inTown(t, function () { return G.built('campfire').length > 0; }) : b === 'many' ? !!t && here(t).length > 5 : b === 'born' ? !!t && !!p && p.born >= t.founded && G.age(p) > 17 : b === 'plant' ? !!q && (q.g === 'tall' || q.g === 'low') : b === 'tree' ? !q : !!q && q.g === b; }); });
   }
-  function one(key, l, t, k, p) { var S = G.S, m = S.saidLast || (S.saidLast = {}), i; l = l.filter(function (s) { return fit(s, t, k, p); }); if (!l.length) return ''; i = Math.floor(G.rnd() * l.length); if (l.length > 1 && m[key] === i) i = (i + 1) % l.length; m[key] = i; return l[i].replace(/^#[a-z,|]+ /, ''); }
+  /* Never the same one twice in a row. Every town remembers for itself what was said last, because each of them may be lived on another core. */
+  function one(key, l, t, k, p) { var d = t && t.tend, m = d ? d.said || (d.said = {}) : {}, i; l = l.filter(function (s) { return fit(s, t, k, p); }); if (!l.length) return ''; i = Math.floor(G.rnd() * l.length); if (l.length > 1 && m[key] === i) i = (i + 1) % l.length; m[key] = i; return l[i].replace(/^#[a-z,|]+ /, ''); }
   function tell(t, key, o, who, big) { var s = one('tend' + key, STORY[key], t, o.k, (who || NONE)[0]); if (s) G.log('nature', G.cap(fill(s, o)), { who: (who || NONE).filter(Boolean).map(function (p) { return p.id; }), what: o.item || null, big: !!big }); }
   function note(p, key, o, icon) { var s = G.noteFeeling && G.age(p) >= 5 && one('own' + key, OWN[key], G.townOf(p), o.k, p); if (s) G.noteFeeling(p, 'tend' + key, icon || o.item, G.cap(fill(s, o))); }
   var STORY = {
@@ -83,7 +84,7 @@
     sowed: ['Put {x} into the ground and patted it. Nothing happened, which is how it should be.', 'Planted {x} where there {was} none left. Told {them} not to hurry.', 'Knelt in the mud half of the morning, for {x} that somebody else will {do}. Slept well.'],
     told: ['#fire {q} told it by the fire: how the {x} went. Has been counting things ever since.', 'Heard from {q} about the place where the {x} {was}. Went to look. It is true.', 'Asked {q} why one leaves the last ones. Got a long answer, and then a short one: because of last time.'],
     child: ['#plant Showed {q} how many to leave: as many as one has fingers on the hand that is not holding the knife.', 'Took {q} along for {x}, and explained what one does not take, and why. {q} wanted to know who counts them. We do.'],
-    away: ['In {o} there {is} {x} right beside the path, and nobody even looks. Did.', 'Walked behind somebody in {o} who was getting {x}, and saw how they stopped before the end. Asked why. They thought it was a joke.']
+    away: ['In {o} there {is} {x} right beside the path, and nobody even looks. Stood there and looked.', 'Walked behind somebody in {o} who had come for {x}, and saw how they stopped before the end. Asked why. They thought that it was a joke.']
   };
   /* What somebody says while they stand there. */
   var SAYS = ['There was always some here.', 'I only came for an armful.', 'It was here. I am sure of it.', 'Who took the last one?', 'I think that was me.', 'Nothing. Not even one.'];
@@ -100,7 +101,7 @@
      thinks that everybody looks after their own is harder to win for it, and in a new country, where there is so much of everything, all of them forget it for some years. */
   function will(p, t, item) {
     var d = t && t.tend, l = G.custom && t ? G.customs('leave', t) : NONE, v = (p.tends || 0) + (d ? (d.share || 0) * 16 : 0) + (faithful(p) ? 25 : 0) - Math.max(0, G.idealsOf(p).own || 0) * 0.12, i;
-    if (l.length) { v += 14; for (i = 0; i < l.length; i++) if (l[i].x === item) v += 45; } if (t && t.from && G.since(t.founded) < 12) v -= 12; return v;
+    if (l.length) { v += 14; for (i = 0; i < l.length; i++) if (l[i].x === item) v += 45; } if (t && t.from && !BEARS[item] && G.since(t.founded) < 12) v -= 12; return v;
   }
   /* A tree that has been picked bare stands beside the door and says so every day: that is learned sooner. */
   var CARES = 42, TREES = 24; function enough(item) { return BEARS[item] ? TREES : CARES; }
@@ -156,7 +157,7 @@
   };
   function stood(p, t, g) {
     var d = t.tend, k = g.k, n = p.sawBare ? p.sawBare.n + 1 : 1, o, first = d.stage < 1;
-    p.sawBare = { k: k, t: G.S.tick, n: n }; learn(p, n === 1 ? 15 : 8, k); p.say = { icon: 'ui_question', until: G.soon(56), kind: 'say', text: G.pick(SAYS) }; p.need.joy = Math.max(6, p.need.joy - 4); G.bother(p, 'gather', 8); if (G.wonder) G.wonder(p, 'bare', 7 + 6 * (p.trait.curious || 0));
+    p.sawBare = { k: k, t: G.S.tick, n: n }; learn(p, n === 1 ? 15 : 8, k); p.say = { icon: 'ui_question', until: G.soon(56), kind: 'say', text: G.pick(SAYS) }; p.need.joy = Math.max(6, p.need.joy - 4); G.bother(p, 'gather', 8); if (G.wonder) G.wonder(p, 'bare', (n === 1 ? 12 : 7) + 8 * (p.trait.curious || 0));
     o = slots(t, k, p, { n: G.politics.count(n) }); if (n === 1 || G.chance(0.3)) note(p, n > 2 ? 'again' : 'stood', o); if (!first) return;
     if (here(t).length > 1 && G.age(p) >= 14) { stage(t, d, 1); tell(t, 'noticed', o, [p], true); }
   }
@@ -186,7 +187,7 @@
     d.share = grown ? Math.round(some / grown * 100) / 100 : 0; d.mean = Math.round(((d.mean || 0) + (d.share - (d.mean || 0)) * (1 - Math.exp(-dt * 0.45))) * 1000) / 1000; d.keen = grown ? Math.round(keen / grown * 100) / 100 : 0;
     d.gone = d.gone.filter(function (g) { return G.since(g.t) < 7 && !t.nodes.some(function (q) { return q.k === g.k && !q.young && Math.abs(q.x - g.x) < 3 && Math.abs(q.y - g.y) < 3; }); });
     for (k in d.miss) { if (S.tick - d.miss[k][0] > DAY * 2) { delete d.miss[k]; continue; } if (G.often(0.4) && (p = G.pick(here(t)))) { o = G.item(d.miss[k][1]); learn(p, 5, OF[k]); if (o && d.miss[k][1] !== k) note(p, 'miss', slots(t, OF[k], p, { a: G.an(o.id), thing: G.nameOf(o.id).toLowerCase().replace(/^the /, '') })); G.bother(p, 'gather', 8); } }
-    if (grown < 2) return; turns(t, d, w); if (d.stage >= 2) propose(t, d, w);
+    if (grown < 2) return; turns(t, d, w); if (d.stage >= 2) propose(t, d, w); if (d.stage >= 1) preach(t, d); if (G.S.towns.length > 1) beg(t, d);
   }
   function tendsOf(id) { var p = person(id); return (p && p.tends) || 0; }
   /* What has become of all that, told when it has changed. */
@@ -210,10 +211,13 @@
   /* ================================================================ telling the others, and the children */
   var natureTalk = G.natureTalk;
   G.natureTalk = function (p, q) {
-    var f = natureTalk ? natureTalk(p, q) : null, t = G.hereTown(), d = t && t.tend, mine = p.tends || 0, gap = mine - (q.tends || 0), k, w; if (!d || p.guest || q.guest || (f && G.chance(0.5))) return f; if (mine < 9 || G.age(p) < 9 || !G.chance(p.sawBare && G.since(p.sawBare.t) < 1 ? 0.5 : 0.22)) return f;
+    var f = natureTalk ? natureTalk(p, q) : null, t = G.hereTown(), d = t && t.tend, mine = p.tends || 0, gap = mine - (q.tends || 0), k, w, o; if (!d || p.guest || q.guest || (f && G.chance(0.5))) return f; if (mine < 9 || G.age(p) < 9 || !G.chance(p.sawBare && G.since(p.sawBare.t) < 1 ? 0.5 : 0.22)) return f;
     w = worst(t); k = p.sawBare && G.since(p.sawBare.t) < 4 ? p.sawBare.k : w && w.s > 0.3 ? w.k : p.sawBare ? p.sawBare.k : null; if (!k) return f;
+    if (w && w.s > 0.5 && G.S.towns.length > 1 && G.TALK.greener && G.chance(0.3) && (o = greener(t, w.k))) return { topic: 'greener', w: 7, slots: { x: KIND[w.k].w, town: low(o) }, after: function () { heard(t, p, q, k, gap); G.bother(q, 'travel', 5); } };
     return { topic: G.TALK.sowing && mine >= 56 && d.sown > 0 && G.chance(0.45) ? 'sowing' : G.TALK.leavesome && mine >= CARES && G.chance(0.55) ? 'leavesome' : 'bare', w: 6.5 + Math.min(3, mine / 30), slots: { x: KIND[k].w }, after: function () { heard(t, p, q, k, gap); } };
   };
+  /* A town they know in which there is still plenty of it. */
+  function greener(t, k) { var S = G.S, l = S.towns.filter(function (o) { var q = o !== t && o.tend && (S.ties || {})[Math.min(o.id, t.id) + '|' + Math.max(o.id, t.id)]; return q && q.met && !q.war && o.tend.now[k] >= 5 && scarce(o, k) < 0.35; }); return l.length ? l[Math.floor(G.rnd() * l.length)] : null; }
   function heard(t, p, q, k, gap) {
     if (gap < 4 || q.toldDay === G.date().days) return; q.toldDay = G.date().days; learn(q, Math.min(11, 1.5 + gap * 0.17), k); if (G.chance(0.16)) { if (G.age(q) < 14 && G.age(p) > 17) note(p, 'child', slots(t, k, p, { q: q.name })); else note(q, 'told', slots(t, k, q, { q: p.name })); }
   }
@@ -239,11 +243,13 @@
     var src = seedOf(t, k, p), steps = [], i, s, at = p, tool = G.toolFor('dig').id || (k === 'reeds' ? 'reed' : 'digging_stick'); if (!src) return null; if (src.node) steps.push(['go', src.node.x, src.node.y, 1, 1, 1], ['pose', 'work', 16]); else steps.push(G.acts.toPile(), ['do', 'land', 'seed', src.stock]);
     for (i = 0; i < n; i++) { s = bed(t, k, at); if (!s) break; steps.push(['go', s.x, s.y, 1, 1, 1], ['craft', 26, tool], ['do', 'replanted', k, s.x, s.y]); at = s; } return i ? steps : null;
   }
+  function plant(t, p, k, x, y) {
+    var come, i, a, b, now = Math.max(1, Math.round(G.S.tick)); if (!suits(k, x, y)) return false; come = [{ k: k, x: x, y: y, young: now, planted: p.id }]; for (i = 0; i < 6 && come.length < 2; i++) { a = x + G.int(-1, 1); b = y + G.int(-1, 1); if ((a !== x || b !== y) && suits(k, a, b)) come.push({ k: k, x: a, y: b, young: now, planted: p.id }); }          // a handful is more than one
+    G.changeNodes(come, []); G._.torn(t, k, x, y, -1.5); (t.tend || begin(t)).sown += come.length; G.fx('leaf', x + 0.5, y + 0.5); return true;
+  }
   G.replantAct = function (p, j, make) { var t = G.hereTown(), steps; if (!j.sow) return replantAct ? replantAct(p, j, make) : null; if ((p.tends || 0) < (G.custom && G.custom('back', t) ? 30 : 48)) return null; steps = sowSteps(t, p, j.sow, j.n || 1); j.done = true; return steps && make('plant', KIND[j.sow].sow, steps, { skill: 'farm' }); };
   G.replanted = function (p, k, x, y) {
-    var t, d, come, o, i, a, b; if (!SOWN[k]) return replanted ? replanted.apply(this, arguments) : false; t = G.hereTown(); d = t.tend || begin(t); if (!suits(k, x, y)) return false; come = [{ k: k, x: x, y: y, young: Math.max(1, Math.round(G.S.tick)), planted: p.id }];
-    for (i = 0; i < 6 && come.length < 2; i++) { a = x + G.int(-1, 1); b = y + G.int(-1, 1); if ((a !== x || b !== y) && suits(k, a, b)) come.push({ k: k, x: a, y: b, young: Math.max(1, Math.round(G.S.tick)), planted: p.id }); }          // a handful is more than one
-    G.changeNodes(come, []); G._.torn(t, k, x, y, -1.5); d.sown += come.length; learn(p, 1.5, k); G.fx('leaf', x + 0.5, y + 0.5); o = slots(t, k, p); if (G.chance(0.2)) note(p, 'sowed', o); if (d.stage === 2 || d.stage < 2 && d.share > 0.3) { stage(t, d, 3); tell(t, 'sows', o, [p], true); } else if (d.stage < 2 && once(t, 'sows', 9)) tell(t, 'sows', o, [p]); return true;
+    var t, d, o; if (!SOWN[k]) return replanted ? replanted.apply(this, arguments) : false; t = G.hereTown(); d = t.tend || begin(t); if (!plant(t, p, k, x, y)) return false; learn(p, 1.5, k); o = slots(t, k, p); if (G.chance(0.2)) note(p, 'sowed', o); if (d.stage === 2 || d.stage < 2 && d.share > 0.3) { stage(t, d, 3); tell(t, 'sows', o, [p], true); } else if (d.stage < 2 && once(t, 'sows', 9)) tell(t, 'sows', o, [p]); return true;
   };
 
   /* ================================================================ a custom, and in some places the law */
@@ -253,6 +259,12 @@
     v = K.put(t, by, l, 1, 'gather'); q = fill(l.own ? l.why : G.LAW[l.id].why, { p: by.name }) + ' ' + v.how;
     if (v.ok) { n = K.enact(t, l, by); G.log('law', G.cap(q) + (l.own ? 'It is a custom in ' : 'It is a law in ') + low(t) + ' now: ' + K.lawName(n) + '.', { who: [by.id], big: true }); if (l.own && d.stage < 4) stage(t, d, 4); G.emit('law', { town: t, law: G.lawOf(n), by: by }); }
     else G.log('law', G.cap(q) + 'So everybody goes on as they think is right, and some of them do think.', { who: [by.id] });
+  }
+  /* Where most of them believe in something, it can also become a line of that. f.land: this faith asks people to leave something, whatever it began with. js/47-faith.js, G._.landFaith. */
+  var LINES = ['Leave three standing.', 'The last one is never yours.', 'What you leave is also a prayer.', 'Take as if somebody were coming after you. Somebody is.', 'A handful goes back.'], PREACHED = ['{p} said it at the gathering of {f} in {t}, between two old sentences, and nobody noticed at first that it was new: {l} Now they say it every time.', 'There is a new line in what {f} say to each other, and it comes from {p} of {t}: {l}', 'Somebody asked {p} of {t} what {f} have to say about the bare ground behind the houses. {He} thought about it for three days. {l}'];
+  function preach(t, d) {
+    var l = here(t, 18).filter(function (p) { return p.faith && p.faith.depth > 40 && (p.tends || 0) >= 55 && !faithful(p); }), p, f, n, line; if (!l.length || d.share < 0.3 || !G.rare(0.03)) return; p = l.sort(function (a, b) { return b.faith.depth - a.faith.depth; })[0]; f = G.byId(G.S.faiths || NONE, p.faith.id); if (!f || !f.tenets) return;
+    n = G.S.people.filter(function (q) { return q.faith && q.faith.id === f.id; }).length; if (n < 4) return; line = G.pick(LINES); f.land = 1; f.tenets = f.tenets.slice(0, 4).concat([line]); G.log('faith', G.cap(fill(G.pick(PREACHED), Object.assign(slots(t, p.sawBare ? p.sawBare.k : 'reeds', p), { f: String(f.name).replace(/^The /, 'the '), l: line }))), { who: [p.id], big: true });
   }
   var HANDS = { 2: 'two', 3: 'three', 4: 'four' };
   /* js/49-ways.js: laws that only this world has. t.tend knows what is missing. */
@@ -271,6 +283,44 @@
   }
   G.on('day', function () { if (!G.WAYS || G.WAYS.leave) return; G.WAYS.leave = LEAVE; G.WAYS.back = BACK; });
   var spiritOf = G.spiritOf, SPIRIT = { leave: { earth: 0.8, own: -0.4 }, back: { earth: 0.9, new: 0.2 } }; if (spiritOf) G.spiritOf = function (l) { return (l && l.own && SPIRIT[l.own]) || spiritOf(l); };
+
+  /* ================================================================ from town to town
+     Whoever comes from a place where they leave the last few tells about it, and whoever has been there has seen it. Traders bring what does not grow here anymore, and now and then something with the root on. */
+  function known(a, b) { return a !== b && (G.S.ties || {})[Math.min(a.id, b.id) + '|' + Math.max(a.id, b.id)] || null; }
+  function crewOf(trip) { return (trip.crew || NONE).map(person).filter(Boolean); }
+  var rareGoods = G.rareGoods; G.rareGoods = function (from, to, out) {
+    var k, h, n; if (rareGoods) rareGoods(from, to, out); if (to.tend) for (k in SOWN) { h = from.stock[KIND[k].item] || 0; if (scarce(to, k) < 0.55 || h < 6 || out[KIND[k].item]) continue; n = Math.min(10, Math.floor(h * 0.4)); out[KIND[k].item] = n; from.stock[KIND[k].item] -= n; }
+  };
+  var guestsAt = G.guestsAt; G.guestsAt = function (trip, t, got) {
+    var home, c, l, k, q, g; if (guestsAt) guestsAt(trip, t, got); home = town(trip.home); if (!home || !home.tend || !t.tend || home === t || trip.why === 'war') return; c = crewOf(trip).sort(function (a, b) { return (b.tends || 0) - (a.tends || 0); })[0]; if (!c) return;
+    if ((c.tends || 0) >= CARES || home.tend.stage > 1) { l = here(t).filter(function (p) { return (p.tends || 0) < 60; }).sort(function (a, b) { return b.trait.curious - a.trait.curious; }).slice(0, 2); l.forEach(function (p) { learn(p, 5, 'reeds'); }); }
+    if (!/^(trade|envoy)$/.test(trip.why)) return; g = Object.keys(SOWN).filter(function (k) { return scarce(t, k) > 0.7 && (home.tend.now[k] || 0) >= 4; }); if (!g.length || !G.rare(0.3) || G.seasonOf && G.seasonOf(t) === 3) return; k = G.pick(g);          // something with the root on
+    q = here(t).sort(function (a, b) { return (b.tends || 0) + b.trait.curious * 20 - (a.tends || 0) - a.trait.curious * 20; })[0]; if (!q) return; inTown(t, function () { var i, s, n = 0; for (i = 0; i < 2; i++) { s = bed(t, k, t.camp); if (s && plant(t, q, k, s.x, s.y)) n++; } if (!n) return; learn(q, 10, k); if (once(t, 'seeds', 9)) tell(t, 'seeds', slots(t, k, q, { o: low(home) }), [q, c], !t.tend.first.brought); t.tend.first.brought = 1; });
+  };
+  var backHome = G.backHome; G.backHome = function (trip, home) {
+    var from, l, k, w; if (backHome) backHome(trip, home); from = trip.to ? town(trip.to) : null; if (!from || !from.tend || !home.tend || trip.why === 'war' || from.tend.stage < 2) return; w = worst(home); k = w && w.s > 0.3 && (from.tend.now[w.k] || 0) >= 4 ? w.k : null; if (!k) return;
+    l = crewOf(trip); l.forEach(function (p) { learn(p, 9, k); }); if (!l[0]) return; if (G.chance(0.4)) note(l[0], 'away', slots(home, k, l[0], { o: low(from) })); if (home.tend.stage < 2 && once(home, 'heard', 12)) tell(home, 'heard', slots(home, k, l[0], { o: low(from) }), [l[0]]);
+  };
+  /* What they cannot make something without, and what still grows behind the houses of somebody they know: the traders are asked for it. */
+  function beg(t, d) {
+    var k, i, o, q, p; for (i in d.miss) { k = OF[i]; if (!k || scarce(t, k) < 0.6 || !G.rare(0.25)) continue; o = greener(t, k); q = o && known(t, o); if (!q || q.closed) continue; q.next = Math.min(q.next || 0, G.S.tick + DAY); p = G.politics.trusted(t)[0]; if (p && once(t, 'begged', 14)) tell(t, 'begged', slots(t, k, p), [p]); return; }
+  }
+
+  /* ================================================================ what they fall out over: two of them, and two towns (js/49-feuds.js, js/49-laws.js) */
+  var FALL = {
+    lastofit: { why: 'work', w: 1.6, about: 'the last of the {x}', how: ['{a} had left a few of the {x} for later. {b} came by with a basket, and now there is a view.', '{b} took the last of the {x}, says {a}. It was the last but one, says {b}, and {a} knows who took the other.', '{a} counts the {x} every morning. This morning it was done quickly, and {b} had a full basket.', '\u201cSomebody would have taken it,\u201d said {b} about the last of the {x}. \u201cSomebody did,\u201d said {a}.'], fit: function (a, b, t) { var w = t.tend && worst(t, SOWN); return w && w.s > 0.45 && (a.tends || 0) > (b.tends || 0) && G.chance(0.7) ? { x: KIND[w.k].w } : null; } },
+    sower: { why: 'work', w: 1.2, about: 'who may pick what somebody has sown', how: ['{a} sowed, and {b} picked. Both of them call it work.', '{a} had put {x} into the ground, with both hands and a good word. {b} thought that it had grown there by itself.', '{b} walked across the place where {a} had planted {x}, twice, once in each direction.'], fit: function (a, b, t) { var w = t.tend && t.tend.sown > 3 && (a.tends || 0) > 48 ? worst(t, SOWN) : null; return w && w.s > 0.2 && G.chance(0.6) ? { x: KIND[w.k].w } : null; } }
+  };
+  if (G.FALLOUT) Object.assign(G.FALLOUT.over, FALL);
+  var BANK = {
+    text: ['There is no {x} left around {a}, and so its people come to {b} for some, before sunrise. {b} gets up early, too.', 'People from {a} have been taking {x} from a place that {b} calls its own. {a} says that the place did not object.', '{b} has left a strip of {x} standing all these years. Somebody from {a} took it for a present.', '{a} asked {b} for {x}. {b} said that {a} had had some of its own once. That is true, and it did not help.'],
+    end: ['{b} brings some {x} over to {a} now, and {a} sends back the baskets with something in them.', 'They walked along it together, {b} in front, and {b} showed {a} where one stops.', 'Somebody from {b} came to {a} with a bundle of roots and a digging stick. Nobody had ever brought anything so useful to a quarrel.', '{a} may take some in autumn, {b} in spring, and the last three belong to nobody.']
+  }, rows = G.politics && G.politics.rows; if (rows) { rows.bank = { deep: 0.06, when: function () { return false; } }; Object.defineProperty(rows.bank, 'text', { enumerable: true, get: function () { return G.pick(BANK.text); } }); Object.defineProperty(rows.bank, 'end', { enumerable: true, get: function () { return G.pick(BANK.end); } }); }
+  var scarceRow = G.scarceRow; G.scarceRow = function (tie) {
+    var r = scarceRow ? scarceRow(tie) : null, a, b, best = null, top = 0.5, P = G.P; if (r || tie.lastRow === 'bank') return r; a = town(tie.a); b = town(tie.b); if (!a || !b || !a.tend || !b.tend || P.dist((a.cx || 0) * P.CW, (a.cy || 0) * P.CH, (b.cx || 0) * P.CW, (b.cy || 0) * P.CH) > 700) return null;
+    [[a, b], [b, a]].forEach(function (p) { Object.keys(SOWN).forEach(function (k) { var s = scarce(p[0], k); if (s > top && (p[1].tend.now[k] || 0) >= 5) { top = s; best = [p[0], p[1], k]; } }); }); return best && G.chance(0.4 * top) ? { id: 'bank', n: { a: low(best[0]), b: low(best[1]), x: KIND[best[2]].w, k: best[2], by: best[0].id, of: best[1].id } } : null;
+  };
+  G.on('row', function (e) { var r = e && e.tie && e.tie.row; if (r && r.id === 'bank') { var t = town(r.n.by); if (t) here(t).forEach(function (p) { learn(p, 4, r.n.k); }); } });          // one does not like to be told so, and thinks about it all the same
 
   /* ================================================================ what one could whisper to somebody here: js/44-hints.js */
   var ideas = G.herdIdeas; G.herdIdeas = function (p, add) {
@@ -291,5 +341,5 @@
   /* The card of a town asks how the woods are doing (js/27-woods.js), and gets the rest of it in the same breath. */
   var woodWords = G.woodWords; G.woodWords = function (t) { return [woodWords ? woodWords(t) : '', G._.landWords(t)].filter(Boolean).join(' '); };
   G._.tendingOf = function (t) { var d = t && t.tend; return d ? { stage: d.stage, share: d.share, keen: d.keen, sown: d.sown, took: d.took, words: G._.landWords(t) } : null; };
-  G._.tending = { day: day, learn: learn, will: will, stood: stood, scarce: scarce, worst: worst, begin: begin, count: count, sowSteps: sowSteps, bed: bed, sowJob: sowJob, propose: propose, heard: heard, slots: slots, kinds: KIND, of: OF, story: STORY, own: OWN, says: SAYS, tell: tell, note: note, fit: fit, leave: LEAVE, back: BACK, gift: gift, here: here, seedOf: seedOf, sown: SOWN };
+  G._.tending = { day: day, learn: learn, will: will, stood: stood, scarce: scarce, worst: worst, begin: begin, count: count, sowSteps: sowSteps, bed: bed, sowJob: sowJob, heard: heard, slots: slots, kinds: KIND, of: OF, story: STORY, own: OWN, says: SAYS, tell: tell, note: note, fit: fit, fall: FALL, bank: BANK, preached: PREACHED, lines: LINES, greener: greener, beg: beg, plant: plant, propose: propose, preach: preach, leave: LEAVE, back: BACK, gift: gift, here: here, seedOf: seedOf, sown: SOWN };
 })();

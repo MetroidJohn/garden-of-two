@@ -100,8 +100,17 @@
   G._.leftWords = function (n) {
     var d = G.NODE[n.k], v, k; if (!d || n.cut || n.young || n.out) return ''; if (n.empty) return 'Somebody took all of the eggs, and the birds have not come back. In spring they build somewhere else.'; v = left(n);
     if (n.k === 'fishing') return v < 1 ? 'There is hardly a fish left here, and it takes a long time until there are more.' : v < 3 ? 'Only ' + COUNT[v] + (v === 1 ? ' is' : ' are') + ' left. The fewer there are, the longer it takes until there are more, and after the last one there are none.' : '';
-    if (d.whole) return v < 1 ? 'Hardly anything is left of it. If it is left alone, it may recover.' : v < 3 ? 'Only ' + COUNT[v] + (v === 1 ? ' is' : ' are') + ' left. Whoever takes the last one takes the root as well, and then it is gone.' : '';
+    if (d.whole) return v < 1 ? 'Hardly anything is left of it. If it is left alone, it may recover.' : v < 3 ? 'Only ' + COUNT[v] + (v === 1 ? ' is' : ' are') + ' left. ' + (n.k === 'shells' ? 'After the last one the tide will bring others, but not here.' : n.k === 'mushrooms' ? 'Whoever takes the last one tears the thread as well, and then it is gone.' : 'Whoever takes the last one takes the root as well, and then it is gone.') : '';
     if (d.once) return !d.vein && !d.below && v < full(n) * 0.25 ? 'There is not much left of it.' : ''; for (k in d.gives) if (RESTS[k] && !(n.have[k] >= 1)) return (n.have[k] || 0) < 0 ? 'It has been picked bare, and is resting. It will carry again, but not tomorrow.' : ''; return '';
+  };
+  /* What there is to say about a rock, a bank, a beach, a place with fish or a nest: what one may expect of it, and how much is left. For the card in js/90-ui.js; for plants it is G.plantWords. */
+  var ABOUT = {
+    claybank: 'The river has put this clay here, and it takes its time with that. What is dug out is gone. Now and then, in spring, there is another bank somewhere else.', sandbar: 'The water has carried this sand here. What is taken is gone, and one day there is a new bar somewhere else.',
+    shells: 'The tide has brought them, and it was in no hurry.', fishing: 'Fish like it here. As long as enough of them are left there will be more, and others swim over from here to places that are empty.', nest: 'Somebody lives here, and is usually out. Whoever leaves an egg in it will find more of them.'
+  };
+  G._.nodeWords = function (n) {
+    var d = G.NODE[n.k] || {}, l = G._.leftWords(n); if (n.cut) return 'Only a stump now. Nothing grows again from it.'; if (n.out) return 'Empty. What was in here is in pots and knives now, and it does not grow back.'; if (n.empty) return l;
+    return [ABOUT[n.k] || (d.once ? 'What is taken from here is gone for good. It does not grow back.' : d.solid ? 'It grows back what they take, a little every day, as long as something is left on it.' : 'Free for anybody who walks by.'), l].filter(Boolean).join(' ');
   };
   G._.gone = { moves: moves, bring: bring, vanish: vanish, swim: swim, somewhere: somewhere, rests: RESTS, left: left, words: [CLAY, SANDS, FISH] };
 })();

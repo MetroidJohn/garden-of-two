@@ -560,7 +560,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
         if (!g.grow || n.have[k] >= g.max) continue; kept = rest && G.custom('spare', undefined, k) ? 1.6 : 1;      // what is left alone for a season is there in plenty afterward
         f = ANY_SEASON[k] ? 1 : k === 'fish' ? fish : inGarden(n.x, n.y) ? walled : open;
         if (fill) f *= fill[n.y * W + n.x];                                       // good soil, and bees
-        if (def.whole) f *= def.stock ? 0.1 + 0.9 * G.clamp((n.have[k] || 0) / g.max, 0, 1) : 0.4 + 0.6 * G.clamp((n.have[k] || 0) / g.max, 0, 1);          // the less is left, the longer it takes
+        if (def.whole) f *= def.stock ? 0.1 + 0.9 * G.clamp((n.have[k] || 0) / g.max, 0, 1) : 0.4 + 0.6 * G.clamp((n.have[k] || 0) / g.max, 0, 1); else if (def.solid && n.have[k] >= 1) f *= 1.15;          // the less is left, the longer it takes; and a tree that has not been picked bare carries a little more
         was = n.have[k] || 0; n.have[k] = cents(Math.min(g.max, was + (g.year ? g.year * G.today().passed / C.YEAR : g.grow * f * kept))); showsNew(n.x, n.y);
         if (was < 0 && n.have[k] >= 0) n.have[k] = Math.max(n.have[k], cents(g.max * 0.7));          // it has rested long enough, and carries again: js/28-gone.js
       }
