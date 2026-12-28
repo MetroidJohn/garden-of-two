@@ -1,1981 +1,304 @@
-/* Garden of Two — the people, drawn in layers from small hand-made pixel templates.
-   From back to front: hair that falls behind, legs, garment, arms, head, face, beard, hair, hat, hands that reach up.
-   Every template is written as rows of letters, three views side by side: front, back, and side (facing left).
-   Facing right is the side view flipped. The letters in the templates are parts, not colours; they get their colours last. */
+/* Garden of Two — the people: one jointed figure that does everything people do.
+   A movement (js/62-people-moves.js) says for every picture where the hip, the hands and the feet are. The bones in between are worked out here, clothes (js/62-people-clothes.js) are laid over them, what
+   somebody holds, wears and carries comes from js/62-people-gear.js, the head from js/62-heads.js.
+   Space: f forward, s to the side of the hand that holds the tools (their right one), u up from the ground, all in art pixels of a grown person and made smaller for the young. Seen from the side that hand is
+   the near one, always. Nothing is ever flipped as a finished picture: joints and templates are mirrored, and then lit from the top left again. */
 (function () {
-  /* ---- tones the palette does not have: six skins (light side, shadow side) and a few hair colours ---- */
-  Object.assign(G.PAL, {
-    α: '#ffdfc8', β: '#ebae8e', γ: '#f7c999', δ: '#d5966c', ε: '#dea271', ζ: '#b3734c',
-    η: '#ba7d4e', θ: '#885436', ι: '#94603f', κ: '#673d2d', λ: '#714536', μ: '#4a2a28',
-    ν: '#2a2136', ξ: '#4b4766', ο: '#7c3225', π: '#c4601f', ρ: '#efc05c'
-  });
-  G._.rgb = {};
-  var SKIN = ['αβζ', 'γδζ', 'εζθ', 'ηθb', 'ικμ', 'λμa'];                       // base, shade, deep line
-  var HAIR = ['νkξ', 'akb', 'bac', 'οat', 'πtu', 'ρdx', '342', '12w'];         // base, shade, light
-  var DYE = ['srqp', 'onml', 'xvut', 'BAzy', 'BCqp', 'HFDf', 'vutb', 'OHFD'];  // light, base, shade, deep
-  var EYE = ['b', 'c', 'g', 'm'];
+  'use strict';
+  var BR = G._.brush, LINE = BR.LINE, SHADE = BR.SHADE, LIT = BR.LIT, B = G._.body = {}, W = 88, H = 84, X0 = 44, Y0 = 66, DEEP = 0.2;          // the sheet everything is drawn on, and the ground between the feet on it; DEEP: how much lower on the screen something lies that is nearer to us
 
-  /* ---- templates ---- */
-  /* Three pictures side by side, separated by spaces, become [front, back, side]. */
-  function cut(text) {
-    return text.trim().split('\n').reduce(function (views, line) {
-      line.trim().split(/\s+/).forEach(function (row, i) { (views[i] = views[i] || []).push(row); });
-      return views;
-    }, []);
-  }
-  function part(x, y, text) { return { x: x, y: y, v: cut(text) }; }
-
-  /* Heads, 20 wide from column 2. s skin, S its shadow. */
-  var HEAD = {
-    big: part(2, 5, `
-      .......ssssss....... .......ssssss....... .......ssssss.......
-      .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-      .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-      .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-      .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-      .....sssssssssS..... .....sssssssssS..... ....sssssssssss.....
-      ....sssssssssssS.... ....sssssssssssS.... ....sssssssSsss.....
-      ....SssssssssSSS.... ....SssssssssSSS.... ....sssssssSSss.....
-      .....sssssssssS..... .....sssssssssS..... .....sssssssss......
-      ......sssssSSS...... ......sssssSSS...... ......ssssSSS.......`)
-  };
-
-  /* Hair for grown heads, 20 wide from column 2. h hair, H its shadow, i its shine, T a cord that ties it.
-     b and B fall behind the body. */
-  var HAIRS = { f: [], m: [] };
-  function hair(sex, y, text) { HAIRS[sex].push(part(2, y, text)); }
-  // her 0: a bob with a fringe
-  hair('f', 5, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiiihhhhh..... .....hhiiihhhhh..... .....hhiiihhhhh.....
-    ....hhiihhhhhhhH.... ....hhiihhhhhhhH.... ....hhiihhhhhhhH....
-    ...hhiihhhhhhhhhH... ...hhiihhhhhhhhhH... ....hiihhhhhhhhhH...
-    ...hhihhhhhhhhhhH... ...hhihhhhhihhhhH... ....hihhhhhihhhhH...
-    ...hhHhhHhhhHhhHH... ...hhhhhhhhhihhhH... ....hHhhHhHhihhhH...
-    ...hhH........HhH... ...hhhhhhhhhhhhhH... ..........Hhhhhhh...
-    ...hhH........HhH... ...hhhhhhHhhhhhHH... ..........Hhhhhhh...
-    ...hhhH......HhhH... ...hhhhhhHhhhHhHH... ..........HhhhhhH...
-    ...HhhH......HhHH... ...HhhHhhhHhhHhHH... .........HhhhHhhH...
-    ....HHH......HHH.... ....HHhhHhhHhHHH.... .........HHHhhHH....
-    .................... .......HHHHHH....... ....................`);
-  // her 1: long and loose, parted in the middle
-  hair('f', 5, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiihhhhhh..... .....hhiihHihhh..... .....hhiiihhhhh.....
-    ....hhiihHhhihhH.... ....hhiihhHhihhH.... ....hhiihhhhhhhH....
-    ...hhiihhHhhhihhH... ...hhiihhhHhhihhH... ....hiihhhhhhhhhH...
-    ...hhihhH..HhhhhH... ...hhihhhhHhhhihH... ....hihHHhhhihhhH...
-    ...hhhhH....HhhhH... ...hhhhhhhHhhhhhH... ....hH...Hhhihhhh...
-    ...hhH........HhH... ...hhhhhhhHhhhhhH... ..........Hhhihhh...
-    ...hhH........HhH... ...hhihhhhhhhihhH... ..........Hhhihhh...
-    ...hhH........HhH... ...hhihhhhhhhihhH... ..........hhhhihh...
-    ...bhhH......HhhB... ...hhhihhhhhhihhH... ..........hhhhihhH..
-    ..bbbbBBBBBBBBbbbB.. ....hhihhhhhhhhH.... ...........hhhihhH..
-    ..bbbbBBBBBBBBbbbB.. .....hhihhhhihH..... ...........Hhhihhh..
-    ..BbbBBBBBBBBBBbbB.. .....HhhhhhhhhH..... ............hhhhhH..
-    ...BbB........BBB... ......HhhHhhHH...... ............HhhhH...
-    .................... ........HH.H........ .............HH.....`);
-  // her 2: two braids
-  hair('f', 5, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiihHihhh..... .....hhiihHihhh..... .....hhiiihhhhh.....
-    ....hhiihhHhihhH.... ....hhiihhHhihhH.... ....hhiihhhhhhhH....
-    ....hiihhHhhhihH.... ....hiihhhHhhihH.... ....hiihhhhihhhH....
-    ....hhhhH..HhhhH.... ....hhhhhhHhhhhH.... ....hihHHhhhihhH....
-    ....hhhH....HhhH.... ....hhhhhhHhhhhH.... ....hHH...HhhhhH....
-    ....hH........HH.... ....hhhhhhHhhhhH.... ..........HhhhhH....
-    ....hH........HH.... ....hhhhhhHhhhhH.... ...........HhhhH....
-    ..hhhH........HhhH.. ..hhhhhhH..HhhhhH... ............hhhH....
-    ..ihH..........hiH.. ..ihHHH......HHhiH.. ............hihH....
-    ..hiH..........ihH.. ..hiH..........ihH.. ............ihiH....
-    ..ihH..........hiH.. ..ihH..........hiH.. ............hihH....
-    ..hiH..........ihH.. ..hiH..........ihH.. ............ihiH....
-    ...TT..........TT... ...TT..........TT... .............TT.....
-    ...hH..........hH... ...hH..........hH... .............hH.....`);
-  // her 3: a high bun
-  hair('f', 2, `
-    ........hhhh........ ........hhhh........ .........hhhh.......
-    .......hiihhH....... .......hiihhH....... ........hiihhH......
-    .......HhhhHH....... .......HhhhHH....... ........HhhhHH......
-    .......hTTTTh....... .......hTTTTh....... .......hhTTTTh......
-    .....hhihhihhhh..... .....hhihhihhhh..... .....hhihhihhhh.....
-    ....hhihhihhhihH.... ....hhihhihhihhH.... ....hhihhihhihhH....
-    ....hihhihhhhhhH.... ....hihhihhihhhH.... ....hihhihhihhhH....
-    ....hhhhhhhhhhhH.... ....hhhhhhhhhhhH.... ....hhhhhhhihhhH....
-    ....hhHHH..HHHhH.... ....hhhhhhhhhhhH.... ....hHHHHhhhhhhH....
-    .....H........H..... ....hhhhhhhhhhhH.... .....H....HhhhH.....
-    .....h........H..... .....HhhhhhhhhH..... ...........HhH......
-    .................... ......HhH..HhH...... ............H.......`);
-  // her 4: a high ponytail
-  hair('f', 3, `
-    .............hhh.... .........hhh........ ............hhhh....
-    ............hiihh... ........hiihh....... ...........hiihhh...
-    .......hhhhhTTihhH.. ......hhTTTTh....... .......hhhhTThhhhH..
-    .....hhiiihhhTHhhH.. .....hhhihhHhhh..... .....hhiiihhTH.hhhH.
-    ....hhiihhhhhhHhhhH. ....hhihhihhHhhH.... ....hhiihhhhhhH.hhH.
-    ....hiihhhhhhhhHhhH. ....hihhhihhHhhH.... ....hihhhhhhhhH.hhhH
-    ....hhhhhhhhhHhHhhH. ....hhhhhihhHhhH.... ....hhhhhhihhhH.hhhH
-    ....hhhhHHHH...HhhH. ....hhhhhihhHhhH.... ....HhhHHhhhhhH..hhH
-    ....hH.........H.hH. ....hhhhhihhHhhH.... .....H....HhhhH..hhH
-    .....H...........hH. .....HhhhihhHhH..... ...........HhH...hH.
-    .................H.. ......HHhihhHH...... ............H....H..
-    .................... ........hihH........ ....................
-    .................... ........hhhH........ ....................
-    .................... .........hhH........ ....................
-    .................... .........hH......... ....................`);
-  // her 5: a big cloud of curls
-  hair('f', 2, `
-    .......hhhh.hh...... .......hhhh.hh...... .......hhhh.hh......
-    .....hhhiihhhhh..... .....hhhiihhhhh..... .....hhhiihhhhh.....
-    ...hhiihhhhhihhhh... ...hhiihhhhhihhhh... ...hhiihhhhhihhhh...
-    ..hhihhhihhhhhhhhH.. ..hhihhhihhhhhhhhH.. ..hhihhhihhhhhhhhH..
-    ..hihhhhhhhihhhhhH.. ..hihhhhhhhihhhhhH.. ..hihhhhhhhihhhhhH..
-    .hhhhhihhhhhhhihhhH. .hhhhhihhhhhhhihhhH. .hhhhhihhhhhhhihhhH.
-    .hihhhhhhihhhhhhhhH. .hihhhhhhihhhhhhhhH. .hihhhhhhhhihhhhhhH.
-    .hhhhHhHHhHHhHhihhH. .hhhhihhhhhhihhihhH. .HhhHhHHhhhhhhihhhH.
-    .hihhH........HhhHH. .hhhhhhhhihhhhhhhHH. ..HH......Hihhhhhh..
-    ..HhhH........HhhH.. .HhhihhhhhhhihhhhH.. ..........hhhhhihhH.
-    ..hhhH........HihH.. ..hhhhhihhhhhhhhHH.. ..........hihhhhhhH.
-    ..HhhH........HhHH.. ..HhhhhhhhihhhHhH... .........HhhhhhihH..
-    ...HHH........HHH... ...HHhHhhhhhhHHH.... ..........HhhHhHH...
-    .................... .....HH.HHH.HH...... ...........HH.HH....`);
-  // his 0: short and tousled
-  hair('m', 3, `
-    ..........h......... ..........h......... ............h.......
-    .......hh.hh.h...... .......hh.hh.h...... .......hh.hh.h......
-    .....hhihhihhhh..... .....hhihhihhhh..... .....hhihhihhhh.....
-    ....hhiihhhihhhH.... ....hhiihhhihhhH.... ....hhiihhhihhhH....
-    ....hiihhhhhhhhhH... ....hiihhhhhhhhhH... ....hiihhhhhhhhhH...
-    ...hhihhhhhhhhhhH... ...hhihhhhihhhhhH... ...hhihhhhhihhhhH...
-    ....hhhHhhhHhhhH.... ....hhhhhhhhihhhH... ....hhhHhhhhhhhhH...
-    ....hHhH.hH.HhhH.... ....hhhhihhhhhhH.... ....hHH.HHhhhhhH....
-    .....H........H..... ....HhhhhhhhhHhH.... ..........HhhhhH....
-    .................... .....hhHhhhHhhH..... ...........HhhH.....
-    .................... .....HH.HhH.HH...... ............HH......`);
-  // his 1: a side parting swept up into a wave
-  hair('m', 3, `
-    ..........hhhh...... ......hhhh.......... ......hhhh..........
-    .......hhiiihhhh.... ....hhhiiihhhh...... ....hhiiihhhhh......
-    .....hhiiihhhhhhH... ...hhhiihhhhhhhH.... ...hhiihhhhhhhhH....
-    ....HhiihhhhihhhhH.. ..hhhhihhhhhhhhH.... ...hiihhhhhhhhhH....
-    ....HHhhhhhihhhhhH.. ..hhhihhhhhhhihH.... ...HhhhhihhhhihhH...
-    ....hHHhhhihhhhhHH.. ..HhhhhhhhhhihhH.... ....HHHhhhhhhhhhH...
-    ....hhHHhhhhhhhHH... ...HHhhhhhhihhhH.... .....h.HHHhhhhhH....
-    ....hH..HHHHHH.HH... ....hhhhhhihhhhH.... .........HhhihhH....
-    ....H..........H.... ....HhhhhihhhhHH.... ..........HhhhH.....
-    .................... .....HhhhhhhhHH..... ...........HhH......
-    .................... .......HHhhHH....... ....................`);
-  // his 2: a loose mane to the shoulders
-  hair('m', 4, `
-    ........hhhhh....... .......hhhhh........ .......hhhhh........
-    .....hhhiiihhhh..... .....hhhiiihhhh..... .....hhhiiihhh......
-    ....hhiihhhhhihH.... ....hhiihhHhihhH.... ....hhiihhhhhhhH....
-    ....hiihhHhhhhiH.... ....hiihhhHhhihH.... ....hiihhhhhihhhH...
-    ...hhihhH.HhhhhhH... ...hhihhhhHhhhihH... ....hihHHhhhhihhH...
-    ...hhhhH...HHhhhH... ...hhhhhhhHhhhhhH... ....hH...Hhhhihhh...
-    ...hhH.......HhhH... ...hhihhhhhhhihhH... .....H....Hhhihhh...
-    ...hhH........HhH... ...hhihhhhhhhihhH... ..........Hhhihhh...
-    ...hhH........HhH... ...hhhihhhhhihhhH... ..........hhhhihh...
-    ...hhH........HhH... ...hhhihhhhhihhhH... ..........Hhhhihh...
-    ...bhhB......BhhB... ...HhhhihhhihhhHH... ...........hhhhhhh..
-    ..hhhB........BhhH.. ....HhhhhhhhhhHH.... ...........HhhhhH...
-    ...HH..........HH... .....HH.HHhH.HH..... ............HHHH....`);
-  // his 3: a mop of curls
-  hair('m', 3, `
-    .......hhh.hhh...... .......hhh.hhh...... .......hhh.hhh......
-    .....hhiihhhiihh.... .....hhiihhhiihh.... .....hhiihhhiihh....
-    ....hhihhhhihhhhH... ....hhihhhhihhhhH... ....hhihhhhihhhhH...
-    ...hiihhhihhhhihhH.. ...hiihhhihhhhihhH.. ...hiihhhihhhhihhH..
-    ...hihhhhhhhihhhhH.. ...hihhhhhhhihhhhH.. ...hihhhhhhhihhhhH..
-    ...hhhhihhhhhhhhhH.. ...hhhhihhhhhhhhhH.. ...hhhhihhhhhhihhH..
-    ...HhhHhHhhHhHhhH... ...hhhhhhhihhhihhH.. ...HhhHhHHhihhhhhH..
-    ....hH.H.HH.H.hhH... ...hihhihhhhhhhhH... ....H.....Hhhhhhh...
-    ....H..........H.... ...hhhhhhhhihhhhH... ..........HhihhhH...
-    .................... ....HhhHhhHhhHhH.... ...........HhhhH....
-    .................... .....HH.HH.HH.H..... ............HH.H....`);
-  // his 4: a topknot over short sides
-  hair('m', 1, `
-    ........hhhh........ ........hhhh........ .........hhhh.......
-    .......hiihhH....... .......hiihhH....... ........hiihhH......
-    .......HhhhHH....... .......HhhhHH....... ........HhhhHH......
-    ........TTTT........ ........TTTT........ .........TTTT.......
-    .......hihhih....... .......hihhih....... .......hihhihh......
-    .....hhihhihhih..... .....hhihhihhih..... .....hhihhihhhh.....
-    ....hhihhihhhihH.... ....hhihhihhhihH.... ....hhihhihhihhH....
-    ....HhihhihhhhHH.... ....HhihhihhhhHH.... ....hihhihhhhhHH....
-    ....HHhHhhHhHHHH.... ....HHhhhihhhHHH.... ....HHhHhhhhHHHH....
-    ....HH........HH.... ....HHHhhhhhHHHH.... .....H...HHHHHHH....
-    .....H........H..... ....HHHHhhhHHHHH.... .........H..HHHH....
-    .................... .....HHHHHHHHHH..... ............HHH.....
-    .................... .......HHHHHH....... ....................`);
-  // his 5: cropped close
-  hair('m', 5, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiiihhhhh..... .....hhiiihhhhh..... .....hhiiihhhhh.....
-    ....HhhhhhhhhhhH.... ....hhihhhhhhhhH.... ....HhhhhhhhhhhH....
-    ....HHHHHHHHHHHH.... ....HhhhhhhhhhhH.... ....HHHHHhhhhhhH....
-    ....HH........HH.... ....HhhhhhhhhhHH.... .........HhhhhHH....
-    ....H..........H.... ....HHhhhhhhhHHH.... .........HHhhhHH....
-    .................... ....HHHhhhhhHHHH.... ............HHHH....
-    .................... .....HHHHHHHHHH..... ............HHH.....`);
-
-  /* Young heads: smaller, rounder, with their own hair. The same letters as above; children stand with the top of the head on row 9,
-     teenagers two rows higher. */
-  HEAD.small = part(2, 9, `
-    .......ssssss....... .......ssssss....... .......ssssss.......
-    .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-    .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-    .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-    .....ssssssssss..... .....ssssssssss..... .....ssssssssss.....
-    .....ssssssssss..... .....sssssssssS..... ....sssssssssss.....
-    .....sssssssssS..... .....sssssssssS..... ....sssssssSsss.....
-    .....ssssssssSS..... .....ssssssssSS..... ....ssssssssss......
-    ......sssssSSS...... ......sssssSSS...... .....ssssssSS.......`);
-  var YOUNG = { f: [], m: [] };
-  function young(sex, y, text) { YOUNG[sex].push(part(2, y, text)); }
-  // girls 0: a bob
-  young('f', 9, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiiihhhhh..... .....hhiiihhhhh..... .....hhiiihhhhh.....
-    ....hhiihhhhhhhH.... ....hhiihhhhhhhH.... ....hhiihhhhhhhH....
-    ....hiihhhhhhhhH.... ....hiihhhhhihhH.... ....hiihhhhhihhH....
-    ....hhHhhHhhHhhH.... ....hhhhhhhhihhH.... ....hHhhHhHhhihH....
-    ....hH........HH.... ....hhhhhhhhhhhH.... ..........HhhhhH....
-    ....hH........HH.... ....hhhhhhhHhhhH.... ..........HhhhhH....
-    ....hhH......HhH.... ....hhhHhhhHhhHH.... ..........HhhhhH....
-    ....HhH......HHH.... ....HhhHhhhHhHHH.... .........HhhhhHH....
-    .....HH......HH..... .....HHHhhhHHHH..... .........HHHhHH.....`);
-  // girls 1: long and loose
-  young('f', 9, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiihhhhhh..... .....hhiihHihhh..... .....hhiiihhhhh.....
-    ....hhiihHhihhhH.... ....hhiihhHhihhH.... ....hhiihhhhhhhH....
-    ....hiihH.HhhihH.... ....hiihhhHhhihH.... ....hiihhhhhihhH....
-    ....hhhH...HhhhH.... ....hhhhhhHhhhhH.... ....hihHHhhhhihH....
-    ....hH........HH.... ....hhihhhhhhihH.... ....hH....HhhhiH....
-    ....hH........HH.... ....hhihhhhhhihH.... ..........HhhhiH....
-    ....hH........HH.... ....hhhihhhhihhH.... ...........hhhihH...
-    ....bhH......HhB.... ....hhhihhhhhhhH.... ...........hhhihH...
-    ...bbbBBBBBBBBbbB... ....hhhhhhhhhhHH.... ...........Hhhhih...
-    ...bbBBBBBBBBBBbB... ....HhhHhhHhhHHH.... ............hhhhH...
-    ....BB.B....B.BB.... .....HH.HHH.HH...... ............HHhH....`);
-  // girls 2: two short braids that stick out
-  young('f', 9, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiihHihhh..... .....hhiihHihhh..... .....hhiiihhhhh.....
-    ....hhiihHhiihhH.... ....hhiihhHhihhH.... ....hhiihhhhhhhH....
-    ....hihhH..HhhhH.... ....hiihhhHhhihH.... ....hiihhhhihhhH....
-    ....hhhH....HhhH.... ....hhhhhhHhhhhH.... ....hihHHhhhihhH....
-    ....hH........HH.... ....hhhhhhHhhhhH.... ....hH....HhhhhH....
-    ....hT........TH.... ....hhhhhhHhhhhH.... ...........HhhTH....
-    ..ihhT........Thhi.. ..ihhTHHH.HHHThhi... ............hhiH....
-    .hihH..........hihH. .hihH..........hihH. ............hihhH...
-    .ihH............ihH. .ihH............ihH. .............hihH...
-    .HH..............HH. .HH..............HH. ..............HH....`);
-  // girls 3: two little buns
-  young('f', 6, `
-    .....hh......hh..... .....hh......hh..... .......hhh..........
-    ....hihH....hihH.... ....hihH....hihH.... ......hihhH.hh......
-    ....hhhH....hhhH.... ....hhhH....hhhH.... ......hhhhHhihH.....
-    ....HhHhhhhhHhHH.... ....HhHhhhhhHhHH.... .......HHHhhhhH.....
-    .....hhiiihhhhh..... .....hhiihHihhh..... .....hhiiihhHHh.....
-    ....hhiihhhhhhhH.... ....hhihhhHhihhH.... ....hhiihhhhhhhH....
-    ....hihhhhhhhhhH.... ....hihhhhHhhihH.... ....hihhhhihhhhH....
-    ....hhHHH..HHHhH.... ....hhhhhhHhhhhH.... ....hHHHHhhihhhH....
-    ....HH........HH.... ....hhhhhhHhhhhH.... .....H....HhhhhH....
-    .....h........H..... ....HhhhhHHHhhHH.... ...........HhhHH....
-    .................... .....HHHH..HHHH..... ............HHH.....`);
-  // girls 4: a bouncy ponytail
-  young('f', 7, `
-    .............hhh.... .........hhh........ ...........hhhh.....
-    ............hiihH... ........hiihh....... ..........hiihhh....
-    .......hhhhTTihhH... ......hhTTTTh....... .......hhhTThhhhH...
-    .....hhiiihhThhhH... .....hhhihhHhhh..... .....hhiiihTH.hhhH..
-    ....hhiihhhhhHhhH... ....hhihhihhHhhH.... ....hhiihhhhhH.hhH..
-    ....hiihhhhhhhHhH... ....hihhhihhHhhH.... ....hihhhhhihhH.hhH.
-    ....hhhHHHH..HHhH... ....hhhhhihhHhhH.... ....HhhHHhhhhhH.hhH.
-    ....hH........HhH... ....hhhhhihhHhhH.... .....H....HhhhH..hH.
-    .....H.........H.... ....HhhhhihhHhHH.... ...........HhH...H..
-    .................... .....HHHhihhHHH..... ............H.......
-    .................... .........hhH........ ....................
-    .................... .........hH......... ....................`);
-  // girls 5: two puffs
-  young('f', 6, `
-    ...hhhh......hhh.... ...hhhh......hhh.... ........hhhh........
-    ..hihhhh....hihhh... ..hihhhh....hihhh... .......hihhhhhh.....
-    ..hhhihH....hhhihH.. ..hhhihH....hhhihH.. ......hhhhihhhih....
-    ..hihhhHhhhhhihhhH.. ..hihhhHhhhhhihhhH.. ......hihhhhhhhhH...
-    ..HhhhHiihhhhHhhHH.. ..HhhhHhhhhhhHhhHH.. .....hHhhhihhihhH...
-    ...HHhiihhhhhhHHH... ...HHhihhhihhhHHH... ....hhiHHHhhhhHH....
-    ....hihhhhhhhhhH.... ....hihhhihhhihH.... ....hihhhhHHHHhH....
-    ....hhHHHHHHHHhH.... ....hhhihhhihhhH.... ....hHHHhhhhihhH....
-    ....HH........HH.... ....hihhhihhhihH.... .....H....HhhhhH....
-    .....H........H..... ....HhhihhhihhHH.... ..........HhihHH....
-    .................... .....HHHHHHHHHH..... ............HHH.....`);
-  // boys 0: tousled
-  young('m', 7, `
-    ..........h......... ..........h......... ............h.......
-    .......hh.hh.h...... .......hh.hh.h...... .......hh.hh.h......
-    .....hhihhihhhh..... .....hhihhihhhh..... .....hhihhihhhh.....
-    ....hhiihhhihhhH.... ....hhiihhhihhhH.... ....hhiihhhihhhH....
-    ....hiihhhhhhhhhH... ....hiihhhhhhhhhH... ....hiihhhhhhhhhH...
-    ...hhihhhhhhhhhH.... ...hhihhhhihhhhH.... ...hhihhhhhihhhH....
-    ....hhhHhhhHhhhH.... ....hhhhhihhhhhH.... ....hhHhHhhhhhhhH...
-    ....HhH..H..HHhH.... ....hhhhhhhhhhhH.... ....HH..HHhhhhH.....
-    .....H........H..... ....HhhhHhhhHhH..... ..........HhhhH.....
-    .................... .....HH.HhH.HH...... ...........HHH......`);
-  // boys 1: a side parting
-  young('m', 8, `
-    ..........hhhh...... ......hhhh.......... .....hhhh...........
-    ......hhiiihhhhh.... ....hhiiihhhhh...... ...hhiiihhhhh.......
-    .....hiiihhhhhhhH... ...hhiihhhhhhhh..... ...hiihhhhhhhhh.....
-    ....HhihhhhhhhhhH... ...hhihhhhhihhhH.... ...hhhhhhhhhihhH....
-    ....hHhhhhhhhhhhH... ...hhhhhhhhihhhH.... ....HHhhhhhhihhH....
-    ....hH.HHhhhHHhhH... ...HhhhhhhhhhhhH.... .......HHhhhhhhH....
-    ....H.....HH..HhH... ....hhhhhhhhhhhH.... .........HHhhhhH....
-    ....H..........H.... ....HhhhhhhhhHHH.... ...........HhhH.....
-    .................... .....HHHhhhHHHH..... ............HH......`);
-  // boys 2: shaggy
-  young('m', 8, `
-    .......hhhh.h....... .......hhhh.h....... .......hhhh.h.......
-    .....hhhiihhhhh..... .....hhhiihhhhh..... .....hhhiihhhhh.....
-    ....hhiihhhhihhH.... ....hhiihhhhihhH.... ....hhiihhhhhhhH....
-    ...hhiihhHhhhhihH... ...hhiihhhhhhhihH... ....hiihhhhhihhhH...
-    ...hihhhH.HhhhhhH... ...hihhhihhhihhhH... ....hihhhhhihhihH...
-    ...hhhhH...HHhhhH... ...hhhhhihhhihhhH... ....HhHHhhhhhihhH...
-    ...hhH........HhH... ...hhihhhhhhhhihH... .....H....Hhhhhh....
-    ...hhH........HhH... ...hhihhhhhhhhihH... ..........HhhhihH...
-    ...hhhH......HhhH... ...hhhhhihhhihhhH... ..........Hhhhihh...
-    ...HhhB......BhHH... ...HhhihhhHhihhHH... ...........hhhhHH...
-    ....H.H......H.H.... ....HH.HHh.HHH.H.... ............HH.H....`);
-  // boys 3: curls
-  young('m', 8, `
-    ......hhh.hhhh...... ......hhh.hhhh...... ......hhh.hhhh......
-    ....hhiihhhiihhh.... ....hhiihhhiihhh.... ....hhiihhhiihhh....
-    ...hhihhhihhhhihH... ...hhihhhihhhhihH... ...hhihhhihhhhihH...
-    ...hihhhhhhhihhhH... ...hihhhhhhhihhhH... ...hihhhhhhhihhhH...
-    ...hhhhihhhhhhhhH... ...hhhhihhhihhhhH... ...hhhhihhhhhhihH...
-    ...HhHhhHhhHhhHhH... ...hhhhhhhhhhihhH... ...HhHhHHhhihhhhH...
-    ....H.H......H.H.... ...hihhihhihhhhhH... ....H.....Hhhhhh....
-    ....H..........H.... ...HhhhhhhhhihhH.... ..........HhihhH....
-    .................... ....HHhHhhHhHHH..... ...........HhHH.....`);
-  // boys 4: a tuft tied on top
-  young('m', 6, `
-    .........hh......... .........hh......... ..........hh........
-    ........hihH........ ........hihH........ .........hihH.......
-    ........HTTH........ ........HTTH........ .........HTTH.......
-    .......hihhih....... .......hihhih....... .......hihhihh......
-    .....hhihhihhih..... .....hhihhihhih..... .....hhihhihhhh.....
-    ....hhihhihhhihH.... ....hhihhihhhihH.... ....hhihhihhihhH....
-    ....HhhihhihhhHH.... ....HhhihhihhhHH.... ....hihhihhhhhHH....
-    ....HHhHhhHhHHHH.... ....HHhhhihhHHHH.... ....HHhHhhhHHHHH....
-    ....HH........HH.... ....HHHhhhhhHHHH.... .....H....HHHHHH....
-    .....H........H..... ....HHHHHhhHHHHH.... ..........H.HHHH....
-    .................... .....HHHHHHHHHH..... ............HHH.....`);
-  // boys 5: cropped close
-  young('m', 9, `
-    .......hhhhhh....... .......hhhhhh....... .......hhhhhh.......
-    .....hhiiihhhhh..... .....hhiiihhhhh..... .....hhiiihhhhh.....
-    ....HhhhhhhhhhhH.... ....hhhhhhhhhhhH.... ....HhhhhhhhhhhH....
-    ....HHHHHHHHHHHH.... ....HhhhhhhhhhhH.... ....HHHHHhhhhhhH....
-    ....HH........HH.... ....HhhhhhhhhhHH.... .........HhhhhHH....
-    ....H..........H.... ....HHhhhhhhhHHH.... .........HHhhhHH....
-    .................... ....HHHhhhhHHHHH.... ............HHHH....
-    .................... .....HHHHHHHHHH..... ............HHH.....`);
-
-  /* Hats sit on top of the hair. 1 light 2 main 3 shade 4 band. Hair above row `cut` goes under them. */
-  function hat(cut, y, text) { var p = part(2, y, text); p.cut = cut; return p; }
-  var HAT = {
-    hat: {
-      big: hat(8, 2, `
-        .......112222....... .......112222....... .......112222.......
-        ......11222223...... ......11222223...... ......11222223......
-        .....1122222223..... .....1122222223..... .....1122222223.....
-        .....1222222233..... .....1222222233..... .....1222222233.....
-        ...11444444444423... ...11444444444423... ...11444444444423...
-        .111222222222222233. .111222222222222233. .111222222222222233.
-        .122222222222222333. .122222222222222333. .122222222222222333.
-        ...33333333333333... ...33333333333333... ...33333333333333...`),
-      small: hat(11, 6, `
-        .......112222....... .......112222....... .......112222.......
-        ......11222223...... ......11222223...... ......11222223......
-        ......12222233...... ......12222233...... ......12222233......
-        ...11144444444223... ...11144444444223... ...11144444444223...
-        ..1122222222222233.. ..1122222222222233.. ..1122222222222233..
-        ..1222222222222333.. ..1222222222222333.. ..1222222222222333..
-        ....333333333333.... ....333333333333.... ....333333333333....`)
-    },
-    cap: {
-      big: hat(9, 2, `
-        .........23......... .........23......... ..........23........
-        .......112222....... .......112222....... .......112222.......
-        .....1123222232..... .....1122322322..... .....1123222232.....
-        ....112322222332.... ....112232232233.... ....112322223223....
-        ....123222222233.... ....122232232233.... ....123222232233....
-        ...12121213131333... ...12121213131333... ...12121213131333...
-        ...43434343434344... ...43434343434344... ...43434343434344...`),
-      small: hat(12, 6, `
-        .........23......... .........23......... ..........23........
-        .......112222....... .......112222....... .......112222.......
-        .....1123222232..... .....1122322322..... .....1123222232.....
-        ....112322222332.... ....112232232233.... ....112322223223....
-        ....123222222233.... ....122232232233.... ....123222232233....
-        ....121213131333.... ....121213131333.... ....121213131333....
-        ....434343434344.... ....434343434344.... ....434343434344....`)
-    },
-    /* A bronze cap with a crest, a riveted band and flaps over the ears: worn while there is fighting, never at supper. */
-    helmet: {
-      big: hat(9, 1, `
-        .........23......... .........23......... ........123.........
-        ........1123........ ........1123........ ......112233........
-        ......11122233...... ......11222233...... .....1122222333.....
-        .....1112222233..... .....1122222233..... ....112222222333....
-        ....111222222333.... ....112222222333.... ....112222222333....
-        ....112222222333.... ....122222222333.... ....122222222333....
-        ....444144414443.... ....444144414443.... ....444144414443....
-        ....12........33.... ....122222222333.... ........222333......
-        ....12........33.... ....122222223333.... .........22333......
-        .....2........3..... .....2222223333..... ..........233.......`),
-      small: hat(12, 5, `
-        .........23......... .........23......... ........123.........
-        ........1123........ ........1123........ ......112233........
-        ......11122233...... ......11222233...... .....1122222333.....
-        .....1112222233..... .....1122222233..... ....112222222333....
-        ....112222222333.... ....122222222333.... ....122222222333....
-        ....444144414443.... ....444144414443.... ....444144414443....
-        ....12........33.... ....122222222333.... ........222333......
-        ....12........33.... ....122222223333.... .........22333......`)
-    }
-  };
-  /* What is on somebody's head right now: in a fight a helmet, if they have one, otherwise whatever they wear. */
-  var HELMET = { form: 'helmet', paint: 'vc' };
-  function headwear(p) { return p.armed && p.armed.h ? HELMET : p.head ? itemOf(p.head) : null; }
-
-  /* A beard. Elders wear it longer. */
-  var BEARD = {
-    adult: part(2, 12, `
-      .....h........h..... .................... ..........h.........
-      .....hh.HHHH.hh..... .................... .....HHH.hh.........
-      ......hhhSShhH...... .................... ......SShhh.........
-      .......hhhhhH....... .................... ......hhhH..........
-      ........HHHH........ .................... .......HH...........`),
-    elder: part(2, 12, `
-      .....h........h..... .................... ..........h.........
-      .....hhhhhhhhhh..... .................... .....hhhhhh.........
-      ......hhhSShhH...... .................... .....SShhhH.........
-      ......hihhhhHH...... .................... .....hhhhH..........
-      .......hihhhH....... .................... .....hihhH..........
-      .......hhhhH........ .................... ......hhH...........
-      ........HH.......... .................... ......HH............`)
-  };
-
-  /* Babies, 16 wide from column 4, down to row 21. 1 2 3 are the wrap, s skin, h hair. A bundle that lies and looks about,
-     the same from every side; and four steps of crawling, front, back and side. */
-  var BABY = {
-    bundle: [part(4, 13, `
-      ....hH..........
-      ..1122223.......
-      .112222223......
-      .12hhhhh23122...
-      112ssssss31223..
-      12sssssss322322.
-      12sssssss3232223
-      .2ssssSSS3223233
-      ..2sSSS33.32333.`), part(4, 13, `
-      .....h..........
-      ..11222H3.......
-      .112222223..12..
-      .12hhhhh2312223.
-      112ssssss3122322
-      12sssssss3223223
-      12sssssss3222233
-      .2ssssSSS322333.
-      ..2sSSS33.333...`)],
-    crawl: [part(4, 13, `
-      ......hhhh...... ................ ...hhhh.........
-      ....hhiihhhh.... ......hhhh...... ..hhiihh........
-      ....hihhhhhH.... .....hhihhH..... ..hihhhhH.......
-      ....hssssssH.... .....hihhhH..... ..sshhhhH.......
-      ....ssssssss.... ....11222223.... ..sssshhH122....
-      ....ssssssss.... ...1122222223... ..ssssssS12223..
-      .....ssssSS23... ...1222222233... ...ssssS1222223.
-      ...12....33..... ...1233..3223... ..ss122..222233.
-      ...ss....SS..... ...sS......ss... ..ss.....33.sS..`), part(4, 13, `
-      ................ ................ ................
-      ......hhhh...... ......hhhh...... ...hhhh.........
-      ....hhiihhhh.... .....hhihhH..... ..hhiihh........
-      ....hihhhhhH.... .....hihhhH..... ..hihhhhH.......
-      ....hssssssH.... ....11222223.... ..sshhhhH122....
-      ....ssssssss.... ...1122222223... ..sssshhH12223..
-      ....ssssssss.... ...1222222233... ..ssssssS122233.
-      ....2ssssSS3.... ....123..323.... ...sssS12.22233.
-      ....ss....ss.... ....sS....ss.... .....ss...33sS..`), part(4, 13, `
-      ......hhhh...... ................ ...hhhh.........
-      ....hhiihhhh.... ......hhhh...... ..hhiihh........
-      ....hihhhhhH.... .....hhihhH..... ..hihhhhH.......
-      ....hssssssH.... .....hihhhH..... ..sshhhhH.......
-      ....ssssssss.... ....11222223.... ..sssshhH122....
-      ....ssssssss.... ...1122222223... ..ssssssS12223..
-      ...12ssssSS..... ...1222222233... ...ssssS1222223.
-      .....33....23... ...1223..2233... ...33122.2.2233.
-      .....SS....ss... ...ss......sS... ...SS.ss..33..sS`)]
-  };
-
-  /* Garments for grown bodies, 16 wide from column 4, seven rows from row 14, first his cut, then hers.
-     1 2 3 4 cloth from light to deep · 5 6 7 trim · 8 9 0 skin, its shadow, its deep line · letters are palette colours.
-     arm: what covers the shoulder, elbow, wrist and hand, each as light side and shadow side. leg: thigh and shin. */
-  var GARB = {};
-  function garb(id, arm, leg, his, hers, more) { GARB[id] = Object.assign({ arm: arm, leg: leg, m: part(4, 14, his), f: part(4, 14, hers) }, more); }
-  garb('leaf', '89898989', '8989', `
-    ................ ................ ................
-    ...ihhg998889... ...8888988hhg... .....ihhhg8.....
-    ....ihhhhg89.... ....88ihhhhg.... ....ihihhgg9....
-    ....fhhghihf.... ....fhihghhf.... ....hhghihhg....
-    ....fcbbcbbf.... ....fbcbbcbf.... ....bcbbcbba....
-    ....hgihgihg.... ....hgihgihg.... ....hgihgihg....
-    ....h.ih.ihg.... ....h.ih.ihg.... ....h.ihgih.....`, `
-    ................ ................ ................
-    ....ih8998hg.... ....ih8888hg.... .....ih88hg.....
-    ....ihihhihg.... ....ihihhihg.... ....ihihhihg....
-    ....fhghhghf.... ....fhghhghf.... ....hhghhghg....
-    .....bcbbcb..... .....bcbbcb..... .....bcbbcb.....
-    ....hgihgihg.... ....hgihgihg.... ....hgihgihg....
-    ...ihgihgihgh... ...ihgihgihgh... ...ihgihgihgg...`);
-  garb('reed_cape', '89898989', '8989', `
-    ................ ................ ................
-    ...EedbccbeEd... ...EedEedEedd... .....EdEedE.....
-    ..EedEegbeeEdEd. ..EedEedEedEdd.. ....EedEedEed...
-    .EedEedghEedEedd .EedEedEedEeddd. ...EedEedEeddd..
-    .EdeEdehgEdeEddc .EdeEdeEdeEddcc. ...EdeEdeEdedd..
-    .d.d.ihgihg.d.d. .d.dihgihgid.d.. ...d.dhgihg.dc..
-    ....h.gh.g.h.... ....h.gh.g.h.... .....h.gh.g.....`, `
-    ................ ................ ................
-    ...EedbccbeEd... ...EedEedEedd... .....EdEedE.....
-    ..EedEegbeeEdEd. ..EedEedEedEdd.. ....EedEedEed...
-    .EedEedghEedEedd .EedEedEedEeddd. ...EedEedEeddd..
-    .EdeEdehgEdeEddc .EdeEdeEdeEddcc. ...EdeEdeEdedd..
-    .d.dihgihgih.d.. .d.dihgihgid.d.. ...d.dhgihg.dc..
-    ...ihgihgihgh... ...ihgihgihgh... ....hgihgihgg...`, { cape: true });
-  garb('hide_coat', 'cccbEe89', 'baba', `
-    ..wE........Ee.. ..wE........Ee.. .....wE...Ee....
-    ..EwwEwEEwEEee.. ..EwwEwwEwEEee.. ....wEwEEwEee...
-    ....cEwEEeEb.... ....cdccccbb.... ....dcEwccbb....
-    ....adcdEcba.... ....adccccba.... ....dcdcccbb....
-    ....accaccba.... ....acccccba.... ....ccaccccb....
-    ....EwEEwEEe.... ....EwEEwEEe.... ....EwEEwEEe....
-    ................ ................ ................`, `
-    ..wE........Ee.. ..wE........Ee.. .....wE...Ee....
-    ..EwwEwEEwEEee.. ..EwwEwwEwEEee.. ....wEwEEwEee...
-    ....cEwEEeEb.... ....cdccccbb.... ....dcEwccbb....
-    ....adcdEcba.... ....adccccba.... ....dcdcccb.....
-    .....cdacbb..... .....cccccb..... .....caccbb.....
-    ....dccEccbb.... ....dccccbbb.... ....dcccccbb....
-    ...EwEEwEEwEe... ...EwEEwEEwEe... ...EwEEwEEwEe...`);
-  garb('woven_clothes', 'wEEe8989', 'cbcb', `
-    ................ ................ ................
-    ...wwEd99dEEe... ...wwEEEEEEEe... .....wEEEEe.....
-    ....wEEddEEe.... ....wEEEEEEe.... ....wEEEEEee....
-    ....dwEEEEed.... ....dwEEEEed.... ....wEEEEEEe....
-    ....dcbbdbbd.... ....dcbbbbbd.... ....cbbbbbba....
-    ....wEEEeEEe.... ....wEEEeEEe.... ....wEEeEEee....
-    ................ ................ ................`, `
-    ................ ................ ................
-    ....wEd99dEe.... ....wEEEEEEe.... .....wEEEEe.....
-    ....wEEEEEEe.... ....wEEEEEEe.... ....wEEEEEe.....
-    ....dwEEEEed.... ....dwEEEEed.... ....wEEEEEe.....
-    .....cbbdbb..... .....cbbbba..... .....cbbbbb.....
-    ....wEEeEEEe.... ....wEEeEEEe.... ....wEEeEEee....
-    ...wEEeEEEeEe... ...wEEeEEEeEe... ...wEEeEEEeEe...`);
-  garb('dyed_clothes', '12236789', 'baba', `
-    ................ ................ ................
-    ...1256996223... ...1222222223... .....122223.....
-    ....12266223.... ....12222223.... ....12222233....
-    ....41222234.... ....41222234.... ....12222223....
-    ....46656674.... ....46666674.... ....66666667....
-    ....12232223.... ....12232223.... ....12232233....
-    ....56666667.... ....56666667.... ....56666667....`, `
-    ................ ................ ................
-    ....12699623.... ....12222223.... .....122223.....
-    ....12266223.... ....12222223.... ....1222223.....
-    ....41222234.... ....41222234.... ....1222233.....
-    .....656667..... .....666667..... .....666667.....
-    ....12232223.... ....12232223.... ....12232233....
-    ...5666666667... ...5666666667... ...5666666667...`);
-  garb('wool_cloak', '1223Ee89', 'baba', `
-    ..12........23.. ..122222222233.. ....12....233...
-    ..122222222233.. ..133333333334.. ....122222223...
-    .12222vx3222233. .12222222222233. ....v2222222233.
-    .122223ee322223. .12222322222233. ....12222322233.
-    .122223EE322233. .12222322232233. ...122223222233.
-    .12223eEEe32233. .12223222232233. ...122223222233.
-    .1223eEEEEe3233. .13223222322333. ...122232222233.`, `
-    ..12........23.. ..122222222233.. ....12....233...
-    ..122222222233.. ..133333333334.. ....122222223...
-    .12222vx3222233. .12222222222233. ....v2222222233.
-    .122223ee322223. .12222322222233. ....12222322233.
-    .122223EE322233. .12222322232233. ...122223222233.
-    .12223eEEe32233. .12223222232233. ...122223222233.
-    .1223eEEEEe3233. .13223222322333. ...122232222233.`, { cape: true });
-  garb('modern_clothes', '12w28989', 'mlml', `
-    ................ ................ ................
-    ...12w99w2223... ...1222222223... .....122223.....
-    ....122ww223.... ....12222223.... ....12222233....
-    ....41222234.... ....41222234.... ....12222233....
-    ....42222234.... ....42222234.... ....22222233....
-    ....nmmmmmml.... ....nmmmmmml.... ....nmmmmmll....
-    ................ ................ ................`, `
-    ................ ................ ................
-    ....1w99w223.... ....12222223.... .....122223.....
-    ....12ww2223.... ....12222223.... ....1222223.....
-    ....41222234.... ....41222234.... .....12223......
-    .....nmmmml..... .....nmmmml..... .....nmmml......
-    ....nmmmmmml.... ....nmmmmmml.... ....nmmmmml.....
-    ................ ................ ................`);
-  garb('tunic', '12236789', 'baba', `
-    ................ ................ ................
-    ...1256996223... ...1222222223... .....122223.....
-    ....12266223.... ....12222223.... ....12222233....
-    ....41266234.... ....41222234.... ....12222223....
-    ....46666674.... ....46666674.... ....66666667....
-    ....12222223.... ....12222223.... ....12222233....
-    ................ ................ ................`, `
-    ................ ................ ................
-    ....12699623.... ....12222223.... .....122223.....
-    ....12266223.... ....12222223.... ....1222223.....
-    ....41266234.... ....41222234.... ....1222233.....
-    .....666667..... .....666667..... .....666667.....
-    ....12222223.... ....12222223.... ....12222233....
-    ...5666666667... ...5666666667... ...5666666667...`);
-
-  /* The same garments cut for children: 16 wide from column 4, four rows from row 17, first his, then hers. */
-  function kidgarb(id, his, hers) { GARB[id].km = part(4, 17, his); GARB[id].kf = part(4, 17, hers || his); }
-  kidgarb('leaf', `
-    ................ ................ ................
-    .....ihg998..... .....888hhg..... .....ihhgh......
-    .....gbcbbg..... .....gbbcbg..... .....bcbbh......
-    .....ihgihg..... .....ihgihg..... .....ihgihg.....`, `
-    ................ ................ ................
-    .....ih99hg..... .....ih88hg..... .....ihhgh......
-    .....gbcbbg..... .....gbbcbg..... .....bcbbh......
-    ....ihgihgih.... ....ihgihgih.... ....ihgihgih....`);
-  kidgarb('reed_cape', `
-    ................ ................ ................
-    ...EedbbeEdd.... ...EedEedEdd.... .....EdEedd.....
-    ..EedEedEedEdd.. ..EedEedEedEdd.. ....EedEeddd....
-    ..d.dihgihgd.d.. ..d.dihgihgd.d.. ....d.hgih.d....`, `
-    ................ ................ ................
-    ...EedbbeEdd.... ...EedEedEdd.... .....EdEedd.....
-    ..EedEedEedEdd.. ..EedEedEedEdd.. ....EedEeddd....
-    ..d.ihgihgihd... ..d.ihgihgihd... ....dihgihgd....`);
-  GARB.reed_cape.km.v[0][1] = '...EedEbbEdEd...'; GARB.reed_cape.kf.v[0][1] = '...EedEbbEdEd...';
-  GARB.reed_cape.km.v[1][1] = '...EedEedEedd...'; GARB.reed_cape.kf.v[1][1] = '...EedEedEedd...';
-  kidgarb('hide_coat', `
-    ...wE......Ee... ...wE......Ee... .....wE..Ee.....
-    ...EwwEwEEEee... ...EwwEwwEEee... ....EwEwEEee....
-    .....cdacbb..... .....dccccb..... .....dccccb.....
-    .....cdacbb..... .....cccccb..... .....cccccb.....`, `
-    ...wE......Ee... ...wE......Ee... .....wE..Ee.....
-    ...EwwEwEEEee... ...EwwEwwEEee... ....EwEwEEee....
-    .....cdacbb..... .....dccccb..... .....dccccb.....
-    ....EwEEwEEe.... ....EwEEwEEe.... ....EwEEwEEe....`);
-  kidgarb('woven_clothes', `
-    ................ ................ ................
-    .....wE99Ee..... .....wEEEEe..... .....wEEEe......
-    .....cbdbba..... .....cbbbba..... .....cbbba......
-    .....wEEEee..... .....wEEEee..... .....wEEEe......`, `
-    ................ ................ ................
-    .....wE99Ee..... .....wEEEEe..... .....wEEEe......
-    .....cbbdba..... .....cbbbba..... .....cbbba......
-    ....wEEeEEee.... ....wEEeEEee.... ....wEEeEEe.....`);
-  kidgarb('dyed_clothes', `
-    ................ ................ ................
-    .....126623..... .....122223..... .....12223......
-    .....122223..... .....122223..... .....12223......
-    .....566667..... .....566667..... .....56667......`, `
-    ................ ................ ................
-    .....126623..... .....122223..... .....12223......
-    .....122223..... .....122223..... .....12223......
-    ....56666667.... ....56666667.... ....5666667.....`);
-  kidgarb('wool_cloak', `
-    ...12......23... ...1222222233... .....12..233....
-    ...1222222233... ...1333333334... ....12222233....
-    ..12222vx32233.. ..122223222233.. ....v22232233...
-    ..12223EE32233.. ..122232223233.. ...12232223333..`);
-  kidgarb('modern_clothes', `
-    ................ ................ ................
-    .....12ww23..... .....122223..... .....12223......
-    .....122223..... .....122223..... .....12223......
-    .....nmmmml..... .....nmmmml..... .....nmmml......`, `
-    ................ ................ ................
-    .....1m99m3..... .....1m22m3..... .....1m2m3......
-    .....nmmmml..... .....2mmmm3..... .....2mmm3......
-    .....nmmmml..... .....nmmmml..... .....nmmml......`);
-  kidgarb('tunic', `
-    ................ ................ ................
-    .....126623..... .....122223..... .....12223......
-    .....666667..... .....666667..... .....66667......
-    .....122223..... .....122223..... .....12223......`, `
-    ................ ................ ................
-    .....126623..... .....122223..... .....12223......
-    .....666667..... .....666667..... .....66667......
-    ....12222223.... ....12222223.... ....1222233.....`);
-
-  /* Arms. A B C D run from shoulder to hand on the light side, a b c d on the shadow side; x is a dark line, drawn only over the body,
-     n m M are a fig. */
-  var ARM = { front: {}, side: {} };
-  function arm(view, name, x, y, rows) { ARM[view][name] = { x: x, y: y, rows: rows.trim().split(/\s+/) }; }
-  // front and back: L is the arm on the left of the picture, R the one on the right
-  arm('front', 'L.down', 6, 16, 'AA Bb CC Dd');
-  arm('front', 'R.down', 16, 16, 'Aa bb Cc dd');
-  arm('front', 'L.fwd', 6, 16, 'AA.. BBx. .CCx .DDx');
-  arm('front', 'R.fwd', 14, 16, '..Aa .xBb xCc. xDd.');
-  arm('front', 'L.back', 6, 16, 'Aa bb dd');
-  arm('front', 'R.back', 16, 16, 'aa bb dd');
-  arm('front', 'L.up', 3, 9, '.DD.. .DD.. .CC.. CCx.. BBx.. BBB.. .BAA. ..AAA');
-  arm('front', 'R.up', 16, 9, '..Dd. ..Dd. ..Cc. ..xCc ..xBb ..BBb .AAb. AAa..');
-  arm('front', 'R.raise', 16, 6, '..Dd. ..Dd. ..Cc. ..xCc ..xCc ..xBb ..xBb ..BBb .AAb. AAa..');
-  arm('front', 'L.strike', 6, 16, 'AA.... BBBx.. .xCCC. ...xDD');
-  arm('front', 'R.strike', 12, 16, '....Aa ..xBBb .CCCx. DDx...');
-  arm('front', 'L.out', 3, 15, '..AA. .BBA. CCb.. DD...');
-  arm('front', 'R.out', 16, 15, '.Aa.. .ABb. ..BCc ...Dd');
-  arm('front', 'R.talk', 15, 14, '...Dd ..xDd xAaCc .Bbx.');
-  arm('front', 'R.talk2', 15, 15, '....Dd xAaCDd .BbCx.');
-  arm('front', 'L.fold', 6, 16, 'AA..... BBCCCDD .xxxxx.');
-  arm('front', 'R.chin', 12, 13, '.DD... .Dd... .xCcAa .xCcBb .xxBBb');
-  arm('front', 'L.chin', 6, 13, '...DD. ...Dd. AACCx. BBCCx. BBBx..');
-  arm('front', 'L.sup', 6, 13, '....DD ....Dd AACCx. BBCx.. BBx...');
-  arm('front', 'R.hold', 15, 16, '.Aa.. xBCDd .xcdd');
-  arm('front', 'L.joy', 2, 9, 'DD.... DDx... .CC... .CCx.. ..BB.. ..BBx. ...AAx ....AA');
-  arm('front', 'R.joy', 16, 9, '....Dd ...xDd ...Cc. ..xCc. ..Bb.. .xBb.. xAa... Aa....');
-  arm('front', 'L.eat', 6, 13, '.....n ....nm AADDmm BBCDmm .....m');
-  arm('front', 'R.eat', 12, 13, 'm..... mM.... mMDDAa mMDCbb M.....');
-  arm('front', 'L.chew', 6, 14, '...... AA.... BBCDnm ..xDDm');
-  arm('front', 'R.chew', 12, 14, '...... ....Aa mMDCbb MDDx..');
-  // side, facing left: N is the near arm, F the far one
-  arm('side', 'N.down', 10, 16, 'xAAx xBbx xCCx .Dd.');
-  arm('side', 'N.fwd', 6, 16, '...xAAx .xBBBx. CCCx... DD.....');
-  arm('side', 'N.back', 10, 16, 'xAAx.... .xBBBx.. ...xCCC. ......DD');
-  arm('side', 'F.fwd', 5, 16, '....aaa. ..bbb... ccc..... dd......');
-  arm('side', 'F.back', 11, 16, 'aaa..... ..bbb... ....ccc. ......dd');
-  arm('side', 'N.up', 3, 9, '.DD...... .DD...... .CC...... CC....... BB....... BBB...... .BBAAA... ...xAAx..');
-  arm('side', 'N.raise', 3, 6, '.DD...... .DD...... .CC...... .CC...... CC....... BB....... BBB...... .BBAAA... ...xAAx..');
-  arm('side', 'N.strike', 2, 15, '......xxx. DDx.xxAAx. DCCBBBBAx. .xxxxxxx..');
-  arm('side', 'F.strike', 3, 14, '........ dd...... .ccbb...');
-  arm('side', 'N.talk', 5, 15, '........ .Dd..AAx .DCCBBx. ...xxx..');
-  arm('side', 'N.talk2', 3, 14, 'DD........ DDC....... ..CBx.AAx. ...BBBBx..');
-  arm('side', 'N.chin', 6, 13, '....... DD..... DDxxAAx .CCBBx. ..xxx..');
-  arm('side', 'N.eat', 3, 13, '.nm...... nmmM..... mmMDDx... .MDDCAAx. ...xBBx..');
-  arm('side', 'F.sup', 4, 13, '.dd..... .dcbb...');
-  arm('side', 'N.chew', 4, 14, '......... .nm...... mmMDD.AAx .MDDCBBx. ....xxx..');
-  arm('side', 'N.joy', 2, 7, 'DD........ DD........ .CC....... .CC....... ..BB...... ..BBB..... ...BBBAA.. .....xAAx. ');
-  arm('side', 'F.joy', 14, 9, '....dd ....dd ...cc. ...cc. ..bb.. .bb... aa....');
-
-  /* Legs, 12 wide from column 6, four rows from row 18. A thigh, B shin, C foot; small letters in shadow. */
-  var LEG = { front: {}, side: {} };
-  function leg(view, name, his, hers) { LEG[view][name] = { m: his.trim().split(/\s+/), f: (hers || his).trim().split(/\s+/) }; }
-  leg('front', 'stand', '..AAAAAAAa.. ..AAAaAAAa.. ..BBb..BBb.. .CCCc..CCCc.', '..AAAAAAAa.. ..AAAaAAAa.. ..BBb..BBb.. ..CCc..CCc..');
-  leg('front', 'pass', '..AAAAAAAa.. ..AAAaAAAa.. ..BBb..BBb.. ..CCc..CCc..');
-  leg('front', 'stepL', '..AAAAAAAa.. ..AAAaAaaa.. ..BBb..ccc.. .CCCc.......', '..AAAAAAAa.. ..AAAaAaaa.. ..BBb..ccc.. ..CCc.......');
-  leg('front', 'stepR', '..AAAAAAAa.. ..AaaaAAAa.. ..ccc..BBb.. .......CCCc.', '..AAAAAAAa.. ..AaaaAAAa.. ..ccc..BBb.. .......CCc..');
-  leg('front', 'wide', '..AAAAAAAa.. ..AAAaAAAa.. .BBb....BBb. CCCc....CCCc');
-  leg('front', 'kickL', '..AAAAAAAa.. ..AAAaAAAa.. CCBB...BBb.. .......CCCc.');
-  leg('front', 'kickR', '..AAAAAAAa.. ..AAAaAAAa.. ..BBb...BbCc .CCCc.......');
-  leg('side', 'stand', '...AAAAAa... ...AAAAAa... ...BBBbb.... ..CCCCcc....', '...AAAAAa... ...AAAAa.... ...BBBb..... ..CCCcc.....');
-  leg('side', 'stepN', '...AAAAAa... ..AAAAaaa... .BBB...bbb.. CCCC....ccc.');
-  leg('side', 'stepF', '...AAAAAa... ..aaaAAAAa.. .bbb...BBB.. cccc....CCC.');
-  leg('side', 'passN', '...AAAAAa... ...AAAAAa... ....BBBbb.cc ...CCCC..c..');
-  leg('side', 'passF', '...AAAAAa... ...AAAAAa... ....bbbBB.CC ...cccc..C..');
-  leg('side', 'wide', '...AAAAAa... ..AAAAaaa... .BBB...bbb.. CCCC...cccc.');
-
-  /* Shorter arms and legs for the young. Same names, same letters. */
-  var ARM2 = { front: {}, side: {} };
-  function arm2(view, name, x, y, rows) { ARM2[view][name] = { x: x, y: y, rows: rows.trim().split(/\s+/) }; }
-  arm2('front', 'L.down', 7, 18, 'AA CC Dd');
-  arm2('front', 'R.down', 15, 18, 'Aa Cc dd');
-  arm2('front', 'L.fwd', 7, 18, 'AA. CCx .DDx');
-  arm2('front', 'R.fwd', 14, 18, '.Aa xCc xDd');
-  arm2('front', 'L.back', 7, 18, 'Aa dd');
-  arm2('front', 'R.back', 15, 18, 'aa dd');
-  arm2('front', 'L.up', 4, 12, '.DD.. .DD.. CCx.. BBx.. BBB.. .BAA. ..AA.');
-  arm2('front', 'R.up', 15, 12, '..Dd. ..Dd. ..xCc ..xBb ..BBb .AAb. .Aa..');
-  arm2('front', 'R.raise', 15, 10, '..Dd. ..Dd. ..Cc. ..xCc ..xBb ..xBb .ABb. .Aa..');
-  arm2('front', 'L.strike', 7, 18, 'AAx.. CCCx. .xxDD');
-  arm2('front', 'R.strike', 12, 18, '..xAa .CCCc DDxx.');
-  arm2('front', 'L.out', 4, 17, '..AA. .CCA. DD...');
-  arm2('front', 'R.out', 15, 17, '.Aa.. .ACc. ...Dd');
-  arm2('front', 'R.talk', 14, 16, '...Dd ..xDd xAaCc .xBx.');
-  arm2('front', 'R.talk2', 14, 17, '....Dd xAaCDd .BbCx.');
-  arm2('front', 'L.fold', 7, 18, 'AA.... CCCDDx .xxxx.');
-  arm2('front', 'R.chin', 12, 16, '.DD.. .Dd.. .xCAa .xxBb');
-  arm2('front', 'L.chin', 7, 16, '..DD. ..dD. AACx. BBxx.');
-  arm2('front', 'L.sup', 7, 16, '...DD ...Dd AACx. BBx..');
-  arm2('front', 'R.hold', 14, 18, '.Aa.. xBCDd .xcdd');
-  arm2('front', 'L.joy', 3, 13, 'DD... DDx.. .CCx. ..BBx ...AA ...AA');
-  arm2('front', 'R.joy', 16, 13, '...Dd ..xDd .xCc. xBb.. Aa... Aa...');
-  arm2('front', 'L.eat', 7, 16, '....n ...nm AADmm CCDmm ....m');
-  arm2('front', 'R.eat', 12, 16, 'm.... mM... mMDAa mMDcc M....');
-  arm2('front', 'L.chew', 7, 18, 'AA... CCDnm ..DDm');
-  arm2('front', 'R.chew', 12, 18, '...Aa mMDcc MDD..');
-  arm2('side', 'N.down', 10, 18, 'xAAx xCCx .Dd.');
-  arm2('side', 'N.fwd', 7, 18, '..xAAx .CCBx. DD....');
-  arm2('side', 'N.back', 10, 18, 'xAAx... .xBCC.. ....DD.');
-  arm2('side', 'F.fwd', 6, 18, '...aa .cbb. dd...');
-  arm2('side', 'F.back', 12, 18, 'aa... .bbc. ...dd');
-  arm2('side', 'N.up', 4, 12, '.DD.... .DD.... CC..... BB..... BBB.... .BBAAx. ...xAx.');
-  arm2('side', 'N.raise', 4, 9, '.DD.... .DD.... .CC.... CC..... BB..... BBB.... .BBAAx. ...xAx.');
-  arm2('side', 'N.strike', 3, 17, '.....xxx. DDx.xAAx. DCCBBBx.. .xxxxx...');
-  arm2('side', 'F.strike', 4, 17, 'dd...... .ccbb...');
-  arm2('side', 'N.talk', 6, 17, '....... DD.xAAx DCCBBx. ..xxx..');
-  arm2('side', 'N.talk2', 3, 16, 'DD........ DDC....... ..CBAAx... ...xBx....');
-  arm2('side', 'N.chin', 7, 16, '...... DD.... DDxAAx .CCBx.');
-  arm2('side', 'N.eat', 4, 16, '.nm..... nmmM.... mmMDCAx. .MDDCAx.');
-  arm2('side', 'F.sup', 5, 16, 'dd... .cbb.');
-  arm2('side', 'N.chew', 5, 17, '........ .nm.xAx. mmMDCAx. .MDDx...');
-  arm2('side', 'N.joy', 3, 10, 'DD...... DD...... .CC..... .BB..... .BBB.... ..BBAA.. ....xAx.');
-  arm2('side', 'F.joy', 14, 12, '...dd ...dd ..cc. ..bb. .bb.. aa...');
-  var LEG2 = { front: {}, side: {} };
-  function leg2(view, name, rows) { LEG2[view][name] = rows.trim().split(/\s+/); }
-  leg2('front', 'stand', '...AAAAAa... ...AAaAAa... ...BBbBBb... ..CCc..CCc..');
-  leg2('front', 'pass', '...AAAAAa... ...AAaAAa... ...BB..Bb... ..CCc..CCc..');
-  leg2('front', 'stepL', '...AAAAAa... ...AAaAaa... ...BB..cc... ..CCc.......');
-  leg2('front', 'stepR', '...AAAAAa... ...AaaAAa... ...cc..Bb... .......CCc..');
-  leg2('front', 'wide', '...AAAAAa... ...AAaAAa... ..BBb..BBb.. .CCc....CCc.');
-  leg2('front', 'kickL', '...AAAAAa... ...AAaAAa... .CCB...Bb... .......CCc..');
-  leg2('front', 'kickR', '...AAAAAa... ...AAaAAa... ...BB...BCc. ..CCc.......');
-  leg2('side', 'stand', '...AAAAa.... ...AAAAa.... ...BBBb..... ..CCCcc.....');
-  leg2('side', 'stepN', '...AAAAa.... ...AAAaa.... ..BB...bb... .CCC....cc..');
-  leg2('side', 'stepF', '...AAAAa.... ...aaAAA.... ..bb...BB... .ccc....CC..');
-  leg2('side', 'passN', '...AAAAa.... ...AAAAa.... ...BBBb.cc.. ...CCC.c....');
-  leg2('side', 'passF', '...AAAAa.... ...AAAAa.... ...bbBB.CC.. ...ccc.C....');
-  leg2('side', 'wide', '...AAAAa.... ...AAAaa.... ..BB...bb... .CCC...ccc..');
-
-  /* Sitting on the ground, 16 wide from column 4. Trousers and bare legs cross in front, leaves lie over the thighs, skirts and long
-     coats spread out. From the side the knees are drawn up. */
-  function lap(y, text) { var p = part(4, 20, text.split('|')[0]), s = part(4, y, text.split('|')[1]); return { front: { x: 4, y: 20, rows: p.v[0] }, back: { x: 4, y: 20, rows: p.v[1] }, side: { x: 4, y: y, rows: s.v[0] } }; }
-  var LAP = {
-    big: {
-      legs: lap(17, `
-        ..AAAAaxxAAAaa.. ...AAAAAAAAAa...
-        .AABBCCcCCcbbaa. ..AAAaAAAAaaaa..|
-        ....AAa.........
-        ...BAAAAa.......
-        ...BBxAAAAa.....
-        ..BBb.xAAAAAa...
-        .CCCc..xAAAAa...`),
-      leaves: lap(17, `
-        ..hgihgihgihgh.. ...ihgihgihgh...
-        .AABBCCcCCcbbaa. ..hgihgihgihgh..|
-        ....hgi.........
-        ...Bihgih.......
-        ...BBhgihgi.....
-        ..BBb.ihgihgh...
-        .CCCc..gihgih...`),
-      skirt: lap(17, `
-        ...1222222223... ...1222222223...
-        ..122322232233.. ..122322232233..|
-        ....122.........
-        ...122223.......
-        ..12222223......
-        ..122322222223..
-        CC222232222333..`)
-    },
-    small: {
-      legs: lap(18, `
-        ...AAAaxAAAa.... ....AAAAAAAa....
-        ..ABBCCCCbbaa... ...AAaAAAaaaa...|
-        ....AAa.........
-        ...BAAAAa.......
-        ..BBbxAAAAa.....
-        .CCCc.xAAAAa....`),
-      leaves: lap(18, `
-        ...hgihgihgih... ....ihgihgih....
-        ..ABBCCCCbbaa... ...ihgihgihgh...|
-        ....hgi.........
-        ...Bihgih.......
-        ..BBbhgihgi.....
-        .CCCc.ihgihg....`),
-      skirt: lap(18, `
-        ....12222223.... ....12222223....
-        ...1223222233... ...1223222233...|
-        ....122.........
-        ...1222223......
-        ..122222223.....
-        .CC2232222333...`)
-    }
-  };
-  /* What each garment does when they sit, his and hers: legs, leaves, or a skirt in three tones. */
-  var SEAT = {
-    leaf: { m: 'leaves', f: 'leaves' }, reed_cape: { m: 'leaves', f: 'leaves' }, hide_coat: { m: 'dcb', f: 'dcb' }, woven_clothes: { m: 'legs', f: 'wEe' },
-    dyed_clothes: { m: '123', f: '123' }, wool_cloak: { m: '123', f: '123' }, modern_clothes: { m: 'legs', f: 'legs' }, tunic: { m: 'legs', f: '123' }
-  };
-  arm('front', 'L.lap', 6, 19, 'AA. xCD');
-  arm('front', 'R.lap', 15, 19, '.Aa dcx');
-  arm('side', 'N.lap', 7, 18, '....... ...xAAx DDCCBx.');
-  arm2('front', 'L.lap', 7, 19, 'AA. xCD');
-  arm2('front', 'R.lap', 14, 19, '.Aa dcx');
-  arm2('side', 'N.lap', 7, 18, '...xAAx DDCCx..');
-  /* An elder's hand on the walking stick. */
-  arm('front', 'L.stick', 4, 16, '..AA .BBA DDC. dD..');
-  arm('front', 'R.stick', 16, 16, 'Aa.. ABb. .cDd ..dd');
-  arm('side', 'N.stick', 4, 16, '.....xAAx DD.BBBBx. dDCCBx... .xxx.....');
-
-  /* Asleep, seen from above. Facing up or down the picture they lie in bed with the head at the top, tucked in; facing left or right
-     they lie on the ground, the body stretched out behind the head. 1 light 2 base 3 shade 4 deep, 5 6 the turned-down
-     edge, 8 9 a hand. */
-  function rows(x, y, text) { return { x: x, y: y, rows: text.trim().split(/\s+/) }; }
-  var BED = {
-    adult: {
-      top: 4, floor: 14,
-      cover: rows(5, 13, `
-        .558855558966.
-        55666666666666
-        12222222222223
-        12222222222233
-        12222122212233
-        .122221222333.
-        .122222122333.
-        .122222222333.
-        ..2333443333..`),
-      ground: rows(9, 12, `
-        ...55111......
-        ..551222211...
-        .55122222221..
-        55122222222221
-        55122222122223
-        55122221222223
-        55122222222233
-        55222222222333
-        56222222333333
-        66333333333334`)
-    },
-    teen: {
-      top: 7, floor: 16,
-      cover: rows(6, 15, `
-        .5588558966.
-        556666666666
-        122222222223
-        122212221233
-        .1222122333.
-        .1222222333.
-        ..23344333..`),
-      ground: rows(10, 13, `
-        ...5511......
-        ..5512221....
-        .55122222221.
-        5512222222223
-        5512221222233
-        5512222222233
-        5522222222333
-        5622222333333
-        6633333333334`)
-    },
-    child: {
-      top: 9, floor: 18,
-      cover: rows(6, 17, `
-        .5588558966.
-        556666666666
-        122222221233
-        .1222122333.
-        ..23344333..`),
-      ground: rows(10, 14, `
-        ...5511.....
-        ..55122211..
-        .5512222222.
-        551222122223
-        551222222233
-        552222222333
-        562222333333
-        663333333334`)
-    }
-  };
-  /* Covers and baby wraps by what they wear; dyed things take the dye. Light, base, shade, deep, then the two of the edge. */
-  var COVER = { leaf: 'ihgfji', reed_cape: 'EedcEe', hide_coat: 'dcbawE', woven_clothes: 'wEedcb' };
-
-  /* ---- sizes ---- */
-  /* Teenagers wear the grown cut with one row and two columns taken out. */
-  function slim(p) {
-    return { x: p.x, y: 15, v: p.v.map(function (view) {
-      return view.filter(function (r, i) { return i !== 3; }).map(function (r) { return '.' + r.slice(0, 5) + r.slice(6, 10) + r.slice(11) + '.'; });
-    }) };
-  }
-  Object.keys(GARB).forEach(function (id) { GARB[id].tm = slim(GARB[id].m); GARB[id].tf = slim(GARB[id].f); });
-
-  /* cut: first letter of the garment templates. dy: how far the head stands above or below where its template was drawn.
-     arms: the same for the arms. eye: row of the eyes. sit: how far they sink down when sitting. */
-  var SIZE = {
-    adult: { head: HEAD.big, hair: HAIRS, hat: 'big', arm: ARM, leg: LEG, cut: '', dy: 0, arms: 0, eye: 11, sit: 3 },
-    teen: { head: HEAD.small, hair: YOUNG, hat: 'small', arm: ARM2, leg: LEG2, cut: 't', dy: -2, arms: -1, eye: 13, sit: 2 },
-    child: { head: HEAD.small, hair: YOUNG, hat: 'small', arm: ARM2, leg: LEG2, cut: 'k', dy: 0, arms: 0, eye: 15, sit: 1 }
-  };
-  SIZE.elder = SIZE.adult;
-
-  /* ---- poses ----
-     A frame is: legs, left arm, right arm (from the side: near arm, far arm), then what else changes: up (the body rises), hx hy (the head
-     moves), eyes, say (the mouth is open), hop (feet leave the ground). A pose seen from behind uses its front frames. */
-  function f(legs, left, right, more) { return Object.assign({ legs: legs, left: left, right: right, up: 0, hx: 0, hy: 0, eyes: 'open', say: 0, hop: 0 }, more); }
-  var RISE = { up: 1 }, SINK = { hy: 1 }, HAPPY = { eyes: 'happy' }, JUMP = { eyes: 'happy', hop: 3 };
-  var POSE = {
-    stand: { front: [f('stand', 'down', 'down'), f('stand', 'down', 'down', SINK)], side: [f('stand', 'down'), f('stand', 'down', '', SINK)] },
-    walk: {
-      front: [f('stepL', 'back', 'fwd'), f('pass', 'down', 'down', RISE), f('stepR', 'fwd', 'back'), f('pass', 'down', 'down', RISE)],
-      side: [f('stepN', 'back', 'fwd'), f('passN', 'down', '', RISE), f('stepF', 'fwd', 'back'), f('passF', 'down', '', RISE)]
-    },
-    carry: {
-      front: [f('stepL', 'up', 'up'), f('pass', 'up', 'up', RISE), f('stepR', 'up', 'up'), f('pass', 'up', 'up', RISE)],
-      side: [f('stepN', 'up'), f('passN', 'up', '', RISE), f('stepF', 'up'), f('passF', 'up', '', RISE)]
-    },
-    work: { front: [f('wide', 'out', 'raise'), f('wide', 'strike', 'strike', { up: -1, hy: 1 })], side: [f('wide', 'raise', '', { hx: 1 }), f('wide', 'strike', 'strike', { hx: -1, hy: 1 })] },
-    sit: { front: [f('sit', 'lap', 'lap'), f('sit', 'lap', 'lap', SINK)], side: [f('sit', 'lap'), f('sit', 'lap', '', SINK)] },
-    talk: { front: [f('stand', 'down', 'talk'), f('stand', 'down', 'talk2', { say: 1 })], side: [f('stand', 'talk'), f('stand', 'talk2', '', { say: 1 })] },
-    think: { front: [f('stand', 'fold', 'chin', { eyes: 'up' })], side: [f('stand', 'chin', '', { eyes: 'up' })] },
-    dance: {
-      front: [f('kickR', 'joy', 'out', { hx: -1, eyes: 'happy' }), f('wide', 'joy', 'joy', JUMP), f('kickL', 'out', 'joy', { hx: 1, eyes: 'happy' }), f('wide', 'joy', 'joy', JUMP)],
-      side: [f('stepN', 'joy', 'joy', { hx: -1, eyes: 'happy' }), f('passN', 'joy', 'joy', JUMP), f('stepF', 'joy', 'joy', { hx: 1, eyes: 'happy' }), f('passF', 'joy', 'joy', JUMP)]
-    },
-    eat: { front: [f('stand', 'eat', 'eat'), f('stand', 'chew', 'chew', HAPPY)], side: [f('stand', 'eat'), f('stand', 'chew', '', HAPPY)] }
-  };
-  /* With something in the hand (p.tool, drawn by the display) they hold it out to one side while they think or eat. */
-  var HOLDS = {
-    think: { front: [f('stand', 'chin', 'hold', { eyes: 'up' })], side: [f('stand', 'talk', '', { eyes: 'up' })] },
-    eat: { front: [f('stand', 'sup', 'hold'), f('stand', 'fold', 'hold', HAPPY)], side: [f('stand', 'talk', 'sup'), f('stand', 'talk', '', HAPPY)] }
-  };
-  G._.poseFrames = { stand: 2, walk: 4, carry: 4, work: 2, sit: 2, sleep: 2, talk: 2, think: 1, dance: 4, eat: 2 };
-  /* Arms that reach up before the head are drawn after it. Seen from behind, arms held before the body are hidden by it. */
-  var OVER = { up: 1, joy: 1, raise: 1, chin: 1, sup: 1, eat: 1, talk2: 1 }, BEFORE = { up: 1, chin: 1, sup: 1, eat: 1, chew: 1, fold: 1, strike: 1, lap: 1 };
-  var AT_FACE = { chin: 1, sup: 1, eat: 1 };
-  var HANGING = { down: 1, fwd: 1, back: 1, stick: 1 };
-
-  /* ---- colour tables ---- */
-  /* A lighter and a darker neighbour for every palette letter, so that any two letters make a shaded hat or tunic. */
-  var LIGHTER = {}, DARKER = {};
-  ['kK54321w', 'abcdeEw', 'fghijX', 'lmnoOw', 'DFHO', 'pqrsSw', 'tuvxXw', 'yzABw', 'qCBw'].forEach(function (run) {
-    for (var i = 0; i < run.length; i++) {
-      if (i + 1 < run.length && !LIGHTER[run[i]]) LIGHTER[run[i]] = run[i + 1];
-      if (i > 0 && !DARKER[run[i]]) DARKER[run[i]] = run[i - 1];
-    }
-  });
-  function lighter(c) { return LIGHTER[c] || c; }
-  function darker(c) { return DARKER[c] || 'k'; }
-  function ramp(c) { return lighter(c) + c + darker(c) + darker(darker(c)); }      // light base shade deep
-
-  /* The numbers 1 to 9 and 0 in garments, for one person. */
-  function clothTones(v) {
-    var sk = SKIN[v.skin], c = v.paint ? ramp(v.paint[0]) : DYE[v.dye], t = v.paint ? ramp(v.paint[1]) : 'xvd';
-    return { 1: c[0], 2: c[1], 3: c[2], 4: c[3], 5: t[0], 6: t[1], 7: t[2], 8: sk[0], 9: sk[1], 0: sk[2] };
-  }
-  function hairTones(v, behind) {
-    var h = HAIR[v.hair];
-    return behind ? { h: '.', H: '.', i: '.', T: '.', b: h[0], B: h[1] } : { h: h[0], H: h[1], i: h[2], T: v.hair < 5 ? 'e' : v.hair === 5 ? 't' : 'z', b: '.', B: '.' };
-  }
-  /* Garments nobody drew by hand get one of four patterns in their second colour, always the same for the same garment. */
-  function patterned(v, view, x0) {
-    if (!v.pattern) return view;
-    return view.map(function (r, j) {
-      return r.split('').map(function (c, i) {
-        if (c < '1' || c > '3') return c;
-        var x = i + x0, hit = v.pattern === 1 ? x === 11 || x === 12 : v.pattern === 2 ? j % 2 === 1 : (x * 2 + j * 3) % 5 === 0;
-        return hit ? '6' : c;
-      }).join('');
-    });
-  }
-
-  /* ---- drawing ---- */
-  /* Draw a template: every letter through the colour table, '.' left out. x is drawn only on top of something. floor: first row not drawn. */
-  function put(px, x, y, rows, tones, from, floor) {
-    for (var j = from || 0; j < rows.length && !(y + j >= floor); j++) for (var i = 0; i < rows[j].length; i++) {
-      var c = rows[j][i];
-      if (c === '.' || (c === 'x' && tones.x && px.get(x + i, y + j) === '.')) continue;
-      if (tones[c] !== undefined) c = tones[c];
-      if (c !== '.') px.set(x + i, y + j, c);
-    }
-  }
-  /* Two dark eyes, white on the outer side. x is the pupil of the left eye (the only one from the side), y its upper row,
-     gap how far the right one is from it. */
-  function drawEyes(px, view, x, y, mood, gap) {
-    (view === 2 ? [[x, 1]] : [[x, -1], [x + (gap || 5), 1]]).forEach(function (e) {
-      var p = e[0], out = p + e[1];
-      if (mood === 'happy') px.set(p, y, 'k').set(p - 1, y + 1, 'k').set(p + 1, y + 1, 'k');
-      else if (mood === 'shut') px.rect(Math.min(p, out), y + 1, 2, 1, 'k');
-      else {
-        px.rect(p, y, 1, 2, 'k').rect(out, y, 1, 2, 'w');
-        if (mood === 'up') px.set(p, y + 1, 'w');
+  /* ---- a sheet that knows where something has been drawn, so that clearing it and the line around everything cost little ---- */
+  class Sheet extends G.Px {
+    constructor(w, h) { super(w, h); this.rec = null; this.x0 = w; this.y0 = h; this.x1 = this.y1 = -1; }
+    set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 1 || y < 1 || x > this.w - 2 || y > this.h - 2) return this; this.d[y * this.w + x] = c; if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; if (this.rec) this.rec.push(y * this.w + x); return this; }
+    wipe() { for (var y = this.y0 - 1; y <= this.y1 + 1; y++) if (y >= 0) this.d.fill('.', y * this.w + Math.max(0, this.x0 - 1), y * this.w + Math.min(this.w, this.x1 + 2)); this.x0 = this.w; this.y0 = this.h; this.x1 = this.y1 = -1; return this; }
+    /* The colored line of js/60-brush.js, looked for only where something is. */
+    contour() {
+      var w = this.w, d = this.d, x0 = this.x0 - 1, x1 = this.x1 + 1, y0 = this.y0 - 1, y1 = this.y1 + 1, x, y, i, t, l, b, r, c, at = [], ink = [], n, k; if (x1 < x0) return this;
+      for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+        i = y * w + x; if (d[i] !== '.') continue; t = y ? d[i - w] : '.'; l = d[i - 1]; b = d[i + w]; r = d[i + 1]; if (t === '.' && l === '.' && b === '.' && r === '.') continue;
+        c = t !== '.' ? (LINE[t] || 'kk')[1] : l !== '.' ? (LINE[l] || 'kk')[1] : b !== '.' ? (LINE[b] || 'kk')[0] : (LINE[r] || 'kk')[0]; if (c !== '.') { at.push(i); ink.push(c); }
       }
-    });
+      for (n = 0; n < at.length; n++) mark[at[n]] = 1;
+      for (n = 0; n < at.length; n++) { i = at[n]; k = mark[i - 1] || mark[i + 1] || mark[i - w] || mark[i + w] || mark[i - w - 1] || mark[i - w + 1] || mark[i + w - 1] || mark[i + w + 1]; if (k) d[i] = ink[n]; }
+      for (n = 0; n < at.length; n++) mark[at[n]] = 0;
+      if (at.length) { this.x0 = Math.max(0, x0); this.y0 = Math.max(0, y0); this.x1 = Math.min(w - 1, x1); this.y1 = Math.min(this.h - 1, y1); } return this;
+    }
+    over(q) { for (var y = Math.max(0, q.y0); y <= q.y1; y++) for (var x = Math.max(0, q.x0); x <= q.x1; x++) { var c = q.d[y * q.w + x]; if (c !== '.') this.d[y * this.w + x] = c; } if (q.x1 >= 0) { this.x0 = Math.min(this.x0, Math.max(0, q.x0)); this.y0 = Math.min(this.y0, Math.max(0, q.y0)); this.x1 = Math.max(this.x1, q.x1); this.y1 = Math.max(this.y1, q.y1); } return this; }
+    /* What is there, as a picture of its own without empty edges; fx, fy: the spot on the ground. */
+    cut(fx, fy) { var w = Math.max(1, this.x1 - this.x0 + 1), h = Math.max(1, this.y1 - this.y0 + 1), p = new G.Px(w, h), x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) p.d[y * w + x] = this.d[(y + this.y0) * this.w + x + this.x0] || '.'; p.fx = fx - this.x0; p.fy = fy - this.y0; return p; }
+  }
+  var mark = new Uint8Array(W * H + W * 2), sheets = [0, 1, 2, 3].map(function () { return new Sheet(W, H); });
+
+  /* ---- light ----
+     Templates and cloth are written in signs, one letter for what it is and how deep it lies: 1 2 3 4 the first cloth (raised, plain, in a fold, deep), a b c d the second, x y z what trims them, l m n leather or cord,
+     S s t skin. Light is added when the part hangs where it belongs, so it always comes from the top left. */
+  var SIGN = { 0: ['M', -2], 1: ['M', -1], 2: ['M', 0], 3: ['M', 1], 4: ['M', 2], a: ['N', -1], b: ['N', 0], c: ['N', 1], d: ['N', 2], x: ['T', -1], y: ['T', 0], z: ['T', 1], l: ['L', -1], m: ['L', 0], n: ['L', 1], o: ['L', 2], S: ['S', -1], s: ['S', 0], t: ['S', 1], u: ['S', 2], F: ['F', -1], f: ['F', 0], g: ['F', 1], h: ['F', 2] };
+  /* Five tones from light to deep around one letter of the paint box. */
+  var CLOTH = {}; 'XxvtV wXxvt xvutV XEedc Eedcb edcba dcbak Ssrqp srqpk XSsrq wOonm Oonml onmlk nmlIk jihgf Xjihg ihgfk wBAzy BAzyk wwBAz AzyIk wBCrq wOHFD OHFDf HFDfk eJtWV EeJtW JtWVa tWVak ww123 w1234 12345 2345I 345Ik 45Ikk'.split(' ').forEach(function (r) { if (!CLOTH[r[2]]) CLOTH[r[2]] = r.split(''); });
+  function ramp(c) { if (CLOTH[c]) return CLOTH[c]; var a = LIT[c] || c, b = SHADE[c] || c; return (CLOTH[c] = [LIT[a] || a, a, c, b, SHADE[b] || b]); }
+  B.ramp = ramp;
+  /* How a round thing takes the light, from its lit side to the other one: -1 lighter, 1 darker. */
+  function round(i, n) { if (n < 2) return 0; if (n < 5) return i === 0 ? -1 : i === n - 1 ? 1 : 0; if (i === 0) return 0; var u = (i + 0.5) / n; return u < 0.35 ? -1 : u > 0.76 ? 1 : 0; }
+  /* A template (ox, oy its joint, r rows of signs) the way it hangs: mirrored, leaning (every row a little farther than the one below), a row longer when they breathe in, or turned by degrees. Worked out once: [x, y, sign, light]. */
+  function shaped(q, flip, lean, rise, turn) {
+    var key = (flip ? 'm' : '') + lean + ',' + rise + ',' + turn, kept = q.kept || (q.kept = {}), out = kept[key], rows, i, j, l, by, n, g, w, h, a, m, L, R, T, U, cx, cy, px, k; if (out) return out;
+    rows = q.r.slice(); if (rise) rows.splice(q.mid || 5, 0, rows[q.mid || 5]); n = rows.length; k = q.oy + (rise ? 1 : 0); w = 45; g = new Array(w * w).fill('.');
+    if (turn) {
+      px = new G.Px(33, 33); for (j = 0; j < n; j++) for (i = 0; i < rows[j].length; i++) if (rows[j][i] !== '.') px.set(flip ? 16 - (i - q.ox) : 16 + i - q.ox, 16 + j - k, rows[j][i]);
+      px = px.turned((flip ? -turn : turn) / 360, 16, 16); for (j = 0; j < 33; j++) for (i = 0; i < 33; i++) if (px.d[j * 33 + i] !== '.') g[(j + 6) * w + i + 6] = px.d[j * 33 + i];
+    } else for (j = 0; j < n; j++) { by = lean ? Math.round(lean * (k - j) / Math.max(1, k)) : 0; if (flip) by = -by; for (i = 0; i < rows[j].length; i++) if (rows[j][i] !== '.') g[(22 + j - k) * w + (flip ? 22 - (i - q.ox) : 22 + i - q.ox) + by] = rows[j][i]; }
+    out = []; a = Math.abs(turn) * Math.PI / 180; cx = Math.cos(a); cy = Math.sin(a);
+    for (j = 1; j < w - 1; j++) for (i = 1; i < w - 1; i++) {
+      m = g[j * w + i]; if (m === '.') continue; for (L = 0; g[j * w + i - L - 1] !== '.'; L++); for (R = 0; g[j * w + i + R + 1] !== '.'; R++);
+      if (turn) { for (T = 0; g[(j - T - 1) * w + i] !== '.'; T++); for (U = 0; g[(j + U + 1) * w + i] !== '.'; U++); l = round(Math.floor(L * cx + T * cy + 0.5), Math.max(1, Math.round((L + R) * cx + (T + U) * cy + 1))); } else l = round(L, L + R + 1);
+      out.push([i - 22, j - 22, m, l]);
+    }
+    return (kept[key] = out);
+  }
+  function marked(n, x, y, wide) { return n === 1 ? Math.abs(x) < wide : n === 2 ? ((y % 4) + 4) % 4 < 1 : (((x + (y >> 1 & 1) * 2) % 4) + 4) % 4 === 0 && !(y & 1); }
+  function toneOf(c, light, tones) { var s = SIGN[c], r; if (!s) return c; r = tones[s[0]]; return r[Math.max(0, Math.min(4, 2 + s[1] + light))]; }
+  /* Hangs a template at x, y. tones: a ramp for each of M N T L S F. */
+  B.hang = function (P, q, x, y, tones, o) {
+    /* o.dots: the pattern of a tunic in its second color, 1 a band down the front, 2 across, 3 dots */
+    o = o || {}; if (!q) return; var k, l = shaped(q, !!o.flip, Math.round(o.lean || 0), o.rise ? 1 : 0, Math.round((o.turn || 0) / 15) * 15), i, c; for (i = 0; i < l.length; i++) { c = l[i]; k = o.dots && c[2] >= '1' && c[2] <= '4' && c[1] < 0 && marked(o.dots, c[0] - (o.mid || 0), c[1], 1.4); P.set(x + c[0], y + c[1], k ? tones.T[Math.max(1, Math.min(3, 2 + SIGN[c[2]][1] + c[3]))] : toneOf(c[2], o.flat ? 0 : c[3], tones)); }
+  };
+  B.part = function (ox, oy, rows, mid) { var q = BR.part(ox, oy, rows); q.mid = mid; return q; };
+
+  /* An arm or a leg: a bone from joint to joint with flesh around it, w thick, lit from the top left. t: five tones. */
+  var bone = new Uint8Array(W * H), cells = [];
+  B.limb = function (P, pts, w, t) {
+    var R = w / 2, i, k, n, ax, ay, bx, by, x, y, u, v, c, q, dark, light; cells.length = 0;
+    for (i = 0; i + 1 < pts.length; i++) {
+      ax = pts[i][0]; ay = pts[i][1]; bx = pts[i + 1][0]; by = pts[i + 1][1]; n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1) * 2;
+      for (k = 0; k <= n; k++) {
+        x = ax + (bx - ax) * k / n; y = ay + (by - ay) * k / n;
+        for (v = Math.ceil(y - R - 0.01); v < y + R - 0.01; v++) for (u = Math.ceil(x - R - 0.01); u < x + R - 0.01; u++) if (u > 0 && v > 0 && u < W - 1 && v < H - 1 && (w < 3 || (u - x) * (u - x) + (v - y) * (v - y) <= R * R + 0.3)) { q = v * W + u; if (!bone[q]) { bone[q] = 1; cells.push(q); } }
+      }
+    }
+    for (i = 0; i < cells.length; i++) { q = cells[i]; dark = !bone[q + 1] || !bone[q + W]; light = !bone[q - 1] || !bone[q - W]; c = dark ? (light ? t[2] : t[3]) : light ? t[1] : t[2]; P.set(q % W, (q / W) | 0, c); }
+    for (i = 0; i < cells.length; i++) bone[cells[i]] = 0;
+  };
+
+  /* ---- cloth that hangs in a bell: skirts, robes, coats, cloaks ----
+     x, y the middle of its upper edge; o: w half as wide as it is up there, l and r how far the hem reaches to the left and to the right, h rows, sag how deep the oval of the hem is (one looks at it from slightly above),
+     folds [[where from 0 to 1, how deep 1 to 3], ...]: they begin as a line and open toward the hem, ridges [where, ...]: a fold that catches the light, hem rows of the trim, first the row where folds begin, curve how soon it widens. */
+  B.bell = function (P, x, y, tones, o) {
+    var h = o.h, sag = o.sag === undefined ? 3 : o.sag, body = Math.max(1, h - 1 - sag), hem = o.hem || 0, trim = tones[o.trim || 'T'], cloth = tones[o.sign || 'M'], from = o.first === undefined ? 2 : o.first, curve = o.curve || 0.85, folds = o.folds || [], ridges = o.ridges || [], w0 = o.w, w1 = o.w2 === undefined ? o.w : o.w2, i, j, k, t, a, b, u, w, c, d, f, m, ra, rb, up = [], s;
+    for (i = -40; i <= 40; i++) up[i + 40] = -1;
+    for (j = 0; j < h; j++) {
+      t = Math.min(1, j / body); k = Math.pow(body > 3 ? Math.min(1, j / (body - 1)) : t, curve); a = -w0 + (o.l + w0) * k; b = w1 + (o.r - w1) * k; f = 1; if (j > body && sag) { u = (j - body) / (sag + 0.7); f = Math.sqrt(1 - u * u); }
+      m = (a + b) / 2; ra = Math.round(a); rb = Math.round(b); w = rb - ra + 1;
+      for (i = Math.round(m + (a - m) * f); i <= Math.round(m + (b - m) * f); i++) {
+        u = (i - ra + 0.5) / w; c = 2 + (i === ra ? (w > 6 ? 0 : -1) : i === rb ? 1 : u < 0.3 ? -1 : u > 0.9 && w > 11 ? 1 : 0);
+        if (j >= from) {
+          for (k = 0; k < ridges.length; k++) if (Math.abs(u - ridges[k]) * w < 0.55 && c === 2) c = 1;
+          for (k = 0; k < folds.length; k++) { d = Math.abs(u - folds[k][0]) * w; s = folds[k][1]; if (s > 1 && t > 0.3 && d < (s - 1) * 0.62 * t + 0.12) c = 4; else if (d < (s > 1 ? 0.5 + s * 0.5 * t : 0.4 + 0.45 * t)) c = Math.max(c, 3); }
+        }
+        k = o.dots && marked(o.dots, o.dots === 3 ? i - ra - 1 : (u - 0.5) * w - (o.mid || 0) * (0.6 + t * 0.4), j + 1, 1.4 + t * 0.8); P.set(x + i, y + j, (k ? trim : cloth)[Math.max(k ? 1 : 0, Math.min(k ? 3 : 4, c))]); up[i + 40] = j;
+      }
+    }
+    if (hem) for (i = Math.floor(o.l) - 1; i <= Math.ceil(o.r) + 1; i++) { j = up[i + 40]; u = (i - o.l) / (o.r - o.l + 0.01); for (k = 0; k < hem; k++) if (j - k > 1) P.set(x + i, y + j - k, trim[u < 0.45 ? 1 : u < 0.86 ? 2 : 3]); }
+  };
+
+  /* ---- bones ---- */
+  /* From a to h with two bones of the lengths p and q, bent toward the pole. If h is out of reach, the hand stops short. Gives [elbow, hand]. */
+  function bend(a, h, p, q, pole) {
+    var d = [h[0] - a[0], h[1] - a[1], h[2] - a[2]], n = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 0.01, far = p + q - 0.05, k, r, e, o; if (n > far) { k = far / n; d = [d[0] * k, d[1] * k, d[2] * k]; n = far; }
+    k = (n * n + p * p - q * q) / (2 * n); r = Math.sqrt(Math.max(0, p * p - k * k)); e = [d[0] / n, d[1] / n, d[2] / n]; o = pole[0] * e[0] + pole[1] * e[1] + pole[2] * e[2]; pole = [pole[0] - e[0] * o, pole[1] - e[1] * o, pole[2] - e[2] * o]; o = Math.sqrt(pole[0] * pole[0] + pole[1] * pole[1] + pole[2] * pole[2]) || 1;
+    return [[a[0] + e[0] * k + pole[0] / o * r, a[1] + e[1] * k + pole[1] / o * r, a[2] + e[2] * k + pole[2] / o * r], [a[0] + d[0], a[1] + d[1], a[2] + d[2]]];
+  }
+  B.bend = bend;
+
+  /* How big somebody is: hip, sho (shoulders) and neck above the ground, wide from the middle to a shoulder, arm and fore, leg and shin the bones, sleeve, wrist and calf how thick, ankle how high above the sole,
+     foot their boots, trunk whose template, waist half as wide as the belt, k how movements are made smaller for them, step the same for their steps, low for whatever hangs from the belt, l and w for legs folded on the ground, forward and to the side. */
+  var SIZE = {
+    f: { hip: 13, sho: 19, neck: 21, wide: 4, hips: 1.6, arm: 4.7, fore: 4.6, leg: 5.1, shin: 4.9, sleeve: 3, wrist: 2, calf: 3, ankle: 2.4, foot: 'small', trunk: 'f', waist: 2.6, k: 1, step: 1, low: 1 },
+    m: { hip: 14, sho: 20, neck: 22, wide: 5, hips: 2, arm: 5, fore: 5, leg: 5.7, shin: 5.3, sleeve: 3.4, wrist: 2.6, calf: 3.4, ankle: 2.4, foot: 'big', trunk: 'm', waist: 3.4, k: 1.04, step: 1, low: 1 },
+    k: { hip: 7, sho: 11, neck: 12, wide: 3, hips: 1.5, arm: 2.9, fore: 2.9, leg: 2.4, shin: 2.4, sleeve: 2, wrist: 2, calf: 2, ankle: 1.6, foot: 'tiny', trunk: 'k', waist: 2.8, k: 0.6, step: 0.62, low: 0.5 }
+  }, sized = {};
+  function change(z, o) { var q = {}, k; for (k in z) q[k] = z[k]; for (k in o) q[k] = typeof o[k] === 'number' && o[k] < 0 || k === 'by' ? q[k] : o[k]; return q; }
+  /* Everybody has a size of their own: by age, and a little by who they are (v.build -1 slim, 1 broad, v.tall -1, 0, 1). */
+  B.sizeOf = function (v) {
+    var key = v.sex + v.stage + (v.build || 0) + (v.tall || 0) + (v.small || 0), z = sized[key], n; if (z) return z;
+    if (v.stage === 'child') { n = v.small || 0; z = change(SIZE.k, n === 2 ? { hip: 5, sho: 8, neck: 9, leg: 1.6, shin: 1.5, arm: 2.5, fore: 2.4, wide: 2.6, k: 0.5, low: 0.36, rows: [3] } : n ? { hip: 6, sho: 10, neck: 11, leg: 2, shin: 1.9, k: 0.56, low: 0.44 } : {}); }
+    else {
+      z = change(SIZE[v.sex], v.stage === 'teen' ? (v.sex === 'f' ? { hip: 11, sho: 16, neck: 18, arm: 4.2, fore: 4.1, leg: 4.2, shin: 4, k: 0.9, low: 0.84, wide: 3.7, rows: [5], calf: 2.6 } : { hip: 12, sho: 17, neck: 19, arm: 4.4, fore: 4.4, leg: 4.7, shin: 4.5, wide: 4, waist: 2.5, k: 0.92, low: 0.9, rows: [5], cols: -1, sleeve: 3, wrist: 2, calf: 3, foot: 'small' }) : v.stage === 'elder' ? { hip: SIZE[v.sex].hip - 1, sho: SIZE[v.sex].sho - 1, neck: SIZE[v.sex].neck - 1, leg: SIZE[v.sex].leg - 0.5, shin: SIZE[v.sex].shin - 0.5, low: 0.94 } : {});
+      z.step = G._.STRIDE[v.stage] / G._.STRIDE.adult; if (v.stage !== 'teen') { if (v.build > 0) { z.cols = 1; z.wide += 1; z.waist += 1; z.hips += 0.4; z.calf += 0.4; } else if (v.build < 0 && v.sex === 'm') { z.cols = -1; z.wide -= 0.8; z.waist -= 0.9; z.sleeve = 3; z.wrist = 2; z.calf = 3; } }
+      n = v.tall || 0; z.hip += n; z.sho += n; z.neck += n; z.leg += n * 0.5; z.shin += n * 0.5;
+    }
+    if (v.stage === 'child') z.step = G._.STRIDE.child / G._.STRIDE.adult; z.l = z.trunk === 'k' ? 0.5 + (z.hip - 5) * 0.04 : (z.leg + z.shin) / 10.4; z.w = z.trunk === 'k' ? 0.62 : z.l; return (sized[key] = z);
+  };
+  /* A template with a row less, or a column more or less on each side of the middle, for other sizes. */
+  function fitted(q, z, side, less) {
+    var key = (z.rows || '') + '/' + (z.cols || 0) + (less ? '-' + less : ''), alt, r, ox, oy, cut; if (key === '/0') return q; alt = q.alt || (q.alt = {}); if (alt[key]) return alt[key]; r = q.r.slice(); ox = q.ox; oy = q.oy;
+    if (z.rows) z.rows.forEach(function (n) { r.splice(n, 1); oy--; });
+    for (cut = 0; cut < (less || 0) && r.length > 4; cut++) { r.splice(Math.max(3, Math.min(r.length - 2, 6 - (cut & 1))), 1); oy--; }
+    if (z.cols) { cut = side ? [4] : [3, 7]; r = r.map(function (l) { return l.split('').map(function (c, i) { return cut.indexOf(i) < 0 ? c : z.cols > 0 ? c + c : ''; }).join(''); }); if (!side) ox += z.cols; }
+    return (alt[key] = { ox: ox, oy: oy, r: r, mid: q.mid && Math.min(q.mid, oy - 1) });
+  }
+  /* What makes somebody different from everybody else who wears the same: how they are built, and small choices of their own. */
+  B.about = function (v, p) {
+    var id = p.id || 0, h = id ? G.hash(id, 41, 3) : 0.5, a; v.build = h < 0.26 ? -1 : h > 0.8 ? 1 : 0; if (v.sex === 'f' && v.build < 0) v.build = 0; h = id ? G.hash(id, 42, 5) : 0.5; v.tall = v.stage === 'child' || v.stage === 'baby' ? 0 : h < 0.25 ? -1 : h > 0.78 ? 1 : 0; v.own = id ? Math.floor(G.hash(id, 43, 7) * 4) : 0;
+    if (v.stage === 'child') { a = p.born !== undefined && G.S && G.age ? G.age(p) : 9; v.small = a < 5 ? 2 : a < 8 ? 1 : 0; } return v;
+  };
+
+  /* ---- one picture ----
+     v what is seen of them (G._.seen, with what B.about adds), view 0 toward us, 1 away, 2 left, 3 right, J the joints of this picture, o.p the person.
+     J: hip [forward, side, up] as they stand, or seat: how high the hip is above the ground; lean: how far the neck is ahead of the hip, turn: how far the back bends, in degrees, if it is more than that; tilt to the side,
+     twist and slant of the shoulders, rise 1 breathing in. N, F the near and the other arm: {h: hand, e: where the elbow points, on: what h is counted from: shoulder, knee, hip, mouth, head, ground, tool}. n, f the legs:
+     {a: ankle, knee: if it is not to be worked out, b: boot, k: how bent}. head [x, y], look -1 or 1, nod, eyes, mouth, swing. tool {id, deg, to: how far down the handle the other hand is}, load. under, before, after: functions (P, fig) for whatever else is there. */
+  B.draw = function (v, view, J, o) {
+    var z = B.sizeOf(v), wear = B.dress(v, z), tones = wear.tones, side = view > 1, back = view === 1, m = view === 2 ? -1 : 1, P = sheets[0].wipe(), N = sheets[1].wipe(), lean = J.lean || 0, tilt = J.tilt || 0, sits = J.seat !== undefined, rise = J.rise ? 1 : 0, long = z.neck - z.hip, top = z.sho - z.hip, bow = (J.turn || 0) * Math.PI / 180, hip, neck, q, p = o && o.p, fig, sn = Math.sin(bow), cs = Math.cos(bow), dp = bow ? 0.34 : DEEP;
+    /* where a spot of theirs is on the sheet */
+    function at(p) { var f = Math.round(p[0]), s = Math.round(p[1]), u = p[2]; return side ? [X0 + m * f, Y0 - Math.round(u)] : view === 0 ? [X0 - s, Y0 - Math.round(u - p[0] * dp)] : [X0 + s, Y0 - Math.round(u + p[0] * dp)]; }
+    fig = { v: v, z: z, view: view, side: side, back: back, m: m, at: at, J: J, o: o || {}, wear: wear, tones: tones, X: X0, Y: Y0, sits: sits }; B.last = fig;
+    q = J.hip || NIL; hip = fig.hip = [q[0] * (sits ? z.l : 1), q[1], sits ? Math.max(1.6, J.seat * z.l) : z.hip + Math.round(q[2] * (z.trunk === 'k' ? 0.8 : 1))];
+    neck = fig.neck = [hip[0] + lean + sn * long, hip[1] + tilt, hip[2] + long * cs + rise - (side ? 0 : Math.abs(lean) * 0.25)];
+    function leg(a, s) {
+      var h = [hip[0], hip[1] + z.hips * s, hip[2] - 0.6], q = [a.a[0] * (sits ? z.l : z.step), a.a[1] === undefined ? z.hips * s : a.a[1] * (sits ? z.w : 1) * s, z.ankle + (a.a[2] || 0) * (sits ? z.l : z.k)], d, long, r; if (sits) q[2] = Math.max(1, a.a[2] * z.l);
+      if (a.knee) r = [[a.knee[0] * z.l, a.knee[1] === undefined ? z.hips * s : a.knee[1] * z.w * s, a.knee[2] * z.l]];
+      else { d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])); long = Math.max(z.leg + z.shin, d + 0.06) * (a.k || 1) / (z.leg + z.shin); r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); }
+      return { hip: h, knee: r[0], ankle: q, boot: a.b || 'flat', up: sits ? q[2] - 1 : (a.a[2] || 0) * z.k, f: q[0], s: q[1], sign: s };
+    }
+    var lN = fig.lN = leg(J.n, 1), lF = fig.lF = leg(J.f, -1), twist = J.twist || 0, slant = J.slant || 0, part = top / long, shoN, shoF, aN, aF;
+    shoN = fig.shoN = [hip[0] + lean * part + sn * top + twist - (side ? 0.6 : 0), hip[1] + tilt * part + z.wide, hip[2] + top * cs + rise - slant]; shoF = fig.shoF = [hip[0] + lean * part + sn * top - twist + (side ? 1.6 : 0), hip[1] + tilt * part - z.wide, hip[2] + top * cs + rise + slant];
+    function arm(sho, a, s, l) {
+      var h = a.h, k = z.k, c = sho, on = a.on; if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' || on === 'tool' ? aN[1] : sho; k = on === 'ground' ? z.l : 1; if (on === 'tool') { q = J.tool.deg * Math.PI / 180; c = [c[0] + (side ? Math.sin(q) * J.tool.to : 0), c[1] + (side ? 0 : Math.sin(q) * J.tool.to), c[2] + Math.cos(q) * J.tool.to]; return bend(sho, c, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); } }
+      h = [c[0] + h[0] * k, c[1] + h[1] * k * s, c[2] + h[2] * k]; h = bend(sho, h, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); h.palm = a.palm; return h;
+    }
+    aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
+    var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool)), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
+    /* is a hand before the body, as we see it */
+    function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
+    /* ---- what is farthest away first ---- */
+    if (J.under) J.under(P, fig);
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0); } }
+    q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
+    if (wear.before && !sits && !J.lies) wear.before(P, fig);
+    if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
+    q = lN.f * (back ? -1 : 1) < lF.f * (back ? -1 : 1);
+    function legs() { if (side) { B.leg(P, fig, lF, true); B.leg(P, fig, lN, false); } else { B.leg(P, fig, q ? lN : lF, true); B.leg(P, fig, q ? lF : lN, false); } }
+    function trunk() { var t = wear.trunk[side ? 'side' : back ? 'back' : 'front'], h = at(hip); t = fitted(t, z, side, side || !bow ? 0 : Math.round((1 - cs) * long)); B.hang(P, t, h[0], h[1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: rise, turn: side ? J.turn : 0, dots: wear.dots, mid: side ? m * 2.6 : 0 }); }
+    if (J.before) J.before(P, fig);
+    if (!sits) { legs(); if (wear.below) wear.below(P, fig); trunk(); }
+    else {          /* a long skirt lies over everything, a short one only over the thighs */
+      var far = wear.below && wear.below.lap.long && !J.bare; if (side) B.leg(P, fig, lF, true); if (!back) trunk();
+      if (far) { if (side) B.leg(P, fig, lN, false); else { B.leg(P, fig, lF, false); B.leg(P, fig, lN, false); } B.lap(P, fig); }
+      else if (side) { B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, lN, false, 'shin'); }
+      else { q = lN.ankle[0] > lF.ankle[0]; B.leg(P, fig, lF, false, 'thigh'); B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, q ? lF : lN, true, 'shin'); B.leg(P, fig, q ? lN : lF, false, 'shin'); }
+      if (back) trunk();
+    }
+    if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; }
+    hangHead(P, headFor(v, faces(view, J.look), J, fig), fig);
+    if (J.lies) return laid(P, N, fig, function () { B.arm(N, fig, aN, shoN, false); if (!side) B.arm(N, fig, aF, shoF, false); }, o.dir === 1 || o.dir === 3);
+    P.contour();
+    /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
+    if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
+    if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f2 || 0); }
+    if (tool && !back) { q = at(aN[1]); B.held(N, tool, q[0], q[1], deg, toolX, J.f2 || 0); }
+    function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
+    if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
+    N.contour(); P.over(N); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
+    return P.cut(X0, Y0);
+  };
+  var NIL = [0, 0, 0];
+  /* Somebody who lies on the ground is the same figure, laid on its back: up becomes left, the side the light falls on becomes the upper one. right: with the head to the right. */
+  function laid(P, N, g, arm, right) {
+    var A = sheets[2].wipe(), C = sheets[3].wipe(), x, y, c, low = -99, tall = g.z.neck + 8; if (g.J.puff) for (y = Y0 - g.z.sho + 1; y < Y0 - g.z.hip + 1; y++) { for (x = P.x0; x < X0 && (c = P.d[y * W + x]) === '.'; x++); if (x < X0) P.set(x - 1, y, c); }
+    arm(); for (y = P.y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) if (P.d[y * W + x] !== '.' && x > low) low = x;
+    function lay(Q, R) { for (var y = Q.y0; y <= Q.y1; y++) for (var x = Q.x0; x <= Q.x1; x++) if ((c = Q.d[y * W + x]) !== '.') R.set(X0 + (right ? -1 : 1) * (y - Y0 + (tall >> 1)), Y0 - 1 + x - low, c); }
+    lay(P, A); A.contour(); lay(N, C); C.contour(); A.over(C); return A.cut(X0, Y0);
+  }
+  /* In an open bed one sees them from the foot end: the head, and under the cover the rest of them. */
+  B.inBed = function (v, view, J, o) {
+    var z = B.sizeOf(v), wear = B.dress(v, z), P = sheets[0].wipe(), h = z.trunk === 'k' ? 6 : 9, w = z.trunk === 'k' ? 3.4 : z.wide * 0.6 + 2.6, t = wear.tones.K || (wear.id === 'reed_cape' ? wear.tones.R : wear.tones.M), trim = wear.tones.T, y, x, a, u, c, r = J.rise ? 1 : 0, y0 = Y0 - 1 - h, side = J.look || 0, q; if (v.wear === 'modern_clothes') trim = ['w', 'w', '1', '2', '3'];
+    for (y = 0; y <= h; y++) {
+      a = y === 0 ? w - 1 : y === h ? w - 0.6 : w + (y < 3 ? 0 : 0.6); for (x = -Math.floor(a); x <= Math.floor(a); x++) { u = (x + a) / (2 * a); c = u < 0.12 ? 2 : u < 0.4 ? 1 : u > 0.82 ? 3 : 2; if (y > 1 && Math.abs(x - (y - 2) * 0.28 * (side || 1)) < 0.6) c++; if (y > h - 3 && (Math.abs(x) === 2 || Math.abs(x) === 3)) c = y === h - 2 ? 1 : c; if (y === h) c = 3; if (r && y > 0 && y < 4 && c > 1 && u < 0.8) c--; P.set(X0 + x, y0 + y, y === 1 || y === 0 ? trim[Math.min(3, c)] : t[Math.min(4, c)]); }
+    }
+    q = headFor(v, side < 0 ? 2 : side > 0 ? 3 : 0, { eyes: 'shut', swing: 0 }); for (y = 0; y < q.r.length - 1; y++) for (x = 0; x < q.r[y].length; x++) if (q.r[y][x] !== '.') P.set(X0 - q.ox + x, y0 - q.oy + y + 1, q.r[y][x]);
+    if (J.arm) { c = wear.arm.low ? wear.tones[wear.arm.low] : wear.tones.S; B.limb(P, [[X0 - w + 1, y0 + 3], [X0 - 1, y0 + 4]], 2, c); B.hand(P, null, [X0, y0 + 4], null, wear.tones.S); }
+    return P.contour().cut(X0, Y0);
+  };
+  /* Where a load is: before the belly, or standing on the head. */
+  function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
+  /* They look to one side while the body stays as it is. */
+  function faces(view, look) { return !look ? view : view > 1 ? (look > 0 ? 0 : view) : look < 0 ? 2 : 3; }
+  function headOf(J, g) { return { swing: (J.swing || 0) * (g && g.side ? g.m : 1), eyes: J.eyes || 'open', mouth: J.mouth || 0, nod: J.nod || 0, ribbon: J.ribbon }; }
+  function headFor(v, view, J, g) { return G._.head ? G._.head(v, view, headOf(J, g)) : plainHead(v, view, J); }
+  function hangHead(P, q, g) { var a = g.at(g.neck), J = g.J; a = [a[0] + (J.head ? J.head[0] * (g.side ? g.m : 1) : 0), a[1] + (J.head ? J.head[1] : 0)]; q.r.forEach(function (l, j) { for (var i = 0; i < l.length; i++) if (l[i] !== '.') P.set(a[0] - q.ox + i, a[1] - q.oy + j, l[i]); }); }
+
+  /* An arm in its sleeve, with a hand. */
+  B.arm = function (P, g, a, sho, far, only) {
+    var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid;
+    if (only !== 'up') B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
+    if (w.up === 'S') B.limb(P, [S, E], z.wrist + 0.4, sk); else { if (w.short) B.limb(P, [S, E], z.wrist, sk); B.limb(P, [S, mid], z.sleeve + (w.wide || 0), up); }
+    if (!only) B.hand(P, g, F, E, sk, a.palm);
+  };
+  /* A hand is a mitten of four pixels; open and raised it shows its fingers. */
+  B.hand = function (P, g, F, E, sk, palm) {
+    if (palm && E && F[1] <= E[1] + 1) { var up = E[1] - F[1] > Math.abs(F[0] - E[0]) * 0.6, d = F[0] < E[0] ? -1 : 1; if (up) P.set(F[0] - 2 + (d > 0 ? 1 : 0), F[1] - 2, sk[1]).set(F[0] + (d > 0 ? 1 : 0), F[1] - 2, sk[2]).set(F[0] - 1 + (d > 0 ? 1 : 0), F[1] - 1, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[d > 0 ? 2 : 1]); else P.set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[1]).set(F[0] + (d > 0 ? 0 : -1), F[1] - 2, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1], sk[2]); } P.set(F[0], F[1], sk[2]).set(F[0] - 1, F[1], sk[1]).set(F[0], F[1] - 1, sk[2]).set(F[0] - 1, F[1] - 1, sk[1]); };
+  function deeper(r, n) { return n ? [r[1], r[2], r[3], r[3], r[4]] : r; }
+  B.deeper = deeper;
+
+  /* A leg, bare or in trousers, with the boot for this moment of the step. */
+  B.leg = function (P, g, l, far, only) {
+    var w = g.wear.leg, z = g.z, t = g.tones, dim = far ? 1 : 0, A = g.at(l.hip), K = g.at(l.knee), F = g.at(l.ankle), up = deeper(t[w.up || 'S'], dim), low = deeper(t[w.low || w.up || 'S'], dim), th = w.up === 'S' || !w.up ? z.calf : z.calf + 0.2;
+    if (only !== 'thigh') B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); if (only !== 'shin') B.limb(P, [A, K], th, up); if (only !== 'thigh') B.boot(P, g, l, F, dim);
+  };
+  /* Boots, one for each moment of a step. Joint: the ankle. From the side they point to the right. */
+  var BOOTS = {
+    tiny: { flat: [1, 1, '.2.', '321'], strike: [1, 1, '.21', '32.'], off: [1, 1, '32.', '.32'], swing: [1, 1, '32.', '.3.'], reach: [1, 1, '.21', '3..'], kick: [1, 1, '33.', '.2.'] },
+    small: { flat: [1, 2, '.32.', '.322', '3221'], strike: [1, 2, '.3.1', '.322', '322.'], off: [1, 2, '32..', '332.', '.321'], swing: [1, 2, '33..', '.321', '.3..'], reach: [1, 2, '.321', '322.', '....'], kick: [1, 1, '.33.', '332.', '.32.', '..1.'] },
+    big: { flat: [2, 2, '.322.', '.3221', '32221'], strike: [2, 2, '.32.1', '.3222', '3222.'], off: [2, 2, '322..', '3322.', '.3221'], swing: [2, 2, '332..', '.3221', '.32..'], reach: [2, 2, '.3221', '3222.', '.....'], kick: [2, 1, '.332.', '3332.', '.322.', '..21.'] }
+  }, FRONT = { flat: ['122', '123', '223'], strike: ['122', '112', '223'], off: ['...', '223', '333'], swing: ['223', '233', '...'], reach: ['112', '122', '...'], kick: ['...', '334', '...'] }, REAR = { flat: ['123', '123', '334'], strike: ['123', '233', '...'], off: ['123', '334', '444'], swing: ['334', '344', '...'], reach: ['123', '233', '...'], kick: ['334', '344', '344'] };
+  /* The feet of somebody who sits: toes up when the legs are stretched out, the sole when they point at us, a side when they are crossed. */
+  var TOES = { big: [1, 3, '.12', '122', '323', '.33'], small: [1, 3, '.12', '122', '323', '.33'], tiny: [0, 2, '.1', '12', '23'] }, SOLE = { big: ['122', '233', '233', '.33'], small: ['122', '233', '233', '.3.'], tiny: ['12', '23'] }, CROSS = { big: ['.122', '1223'], small: ['.122', '1223'], tiny: ['12', '23'] };
+  B.boot = function (P, g, l, F, dim) {
+    var t = deeper(g.tones.B, dim), rows, x, y, q, i, j, c; if (l.boot === 'hidden') return;
+    if (l.boot === 'toes' && g.side) { q = TOES[g.z.foot]; rows = q.slice(2); for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(F[0] + g.m * (i - q[0] + 1), F[1] + j - q[1] + 1, t[+c]); return; }
+    if (l.boot === 'toes' || l.boot === 'sole') { if (g.back) return; rows = SOLE[g.z.foot]; for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(F[0] - 1 + i, F[1] - rows.length + 2 + j, t[+c]); return; }
+    if (l.boot === 'cross') { rows = CROSS[g.z.foot]; x = g.side ? g.m : (g.back ? -1 : 1) * l.sign; q = rows[0].length; for (j = 0; j < 2; j++) for (i = 0; i < q; i++) if ((c = rows[j][i]) !== '.') P.set(F[0] + x * (g.side ? i : 1 - i), F[1] + j - 1, t[x < 0 ? 4 - +c > 0 ? +c : 3 : +c]); return; }
+    if (g.side) { q = BOOTS[g.z.foot][l.boot] || BOOTS[g.z.foot].flat; rows = q.slice(2); x = F[0]; y = Y0 - 1 - Math.round(l.up) + (l.boot === 'kick' ? 1 : 0) - (rows.length > 2 ? 2 : 1); for (j = 0; j < rows.length; j++) for (i = 0; i < rows[j].length; i++) if ((c = rows[j][i]) !== '.') P.set(g.m > 0 ? x - q[0] + i : x + q[0] - i, y + j, t[+c]); return; }
+    rows = (g.view === 1 ? REAR : FRONT)[l.boot] || FRONT.flat; y = Y0 - 1 - Math.round(l.up - l.f * (g.view === 1 ? -DEEP : DEEP)); x = F[0]; q = g.z.foot === 'tiny'; for (j = q ? 1 : 0; j < 3; j++) for (i = 0; i < (q ? 2 : 3); i++) if ((c = rows[j][i]) !== '.') P.set(x - 1 + i, y - 2 + j, t[+c]);
+  };
+
+  /* ---- the smallest ones ----
+     They sit in a little gown, wave and put everything into their mouth, crawl on hands and knees, and sleep wrapped up. J.mode: sit, crawl, lie; J.N and J.F: where the hands are, from the shoulder. */
+  var GOWN = { front: B.part(4, 4, '..22222..\n.2222222.\n.2222222.\n222232222\n.xyyyyyz.'), side: B.part(3, 4, '.2222...\n.22222..\n222222..\n2222222.\n.xyyyyy.') }, WRAP = B.part(9, 6, '.....222222....\n...2222222222..\n..222232222322.\n.2222322223222.\n.2223222232222.\n..33222322222..\n....33333333...');
+  B.baby = function (v, view, J, o) {
+    var P = sheets[0].wipe(), N = sheets[1].wipe(), side = view > 1, m = view === 2 ? -1 : 1, c = B.dress(Object.assign({}, v, { stage: 'child' }), SIZE.k).tones, t = { M: c.K || (v.wear === 'reed_cape' ? c.R : c.M), T: c.T, S: c.S, L: c.L }, X = X0, Y = Y0 - 1, h, a, b, r = J.rise ? 1 : 0, up = J.up || 0;
+    function limb(pts, tones) { B.limb(P, pts.map(function (p) { return [X + m * p[0], Y - p[1]]; }), 2, tones); }
+    function head(x, y, turn) { var q = headFor(v, turn === undefined ? faces(view, J.look) : turn, J), i, j; for (j = 0; j < q.r.length; j++) for (i = 0; i < q.r[j].length; i++) if (q.r[j][i] !== '.') P.set(X + m * x - q.ox + i, Y - y - q.oy + j, q.r[j][i]); }
+    if (J.mode === 'lie') { B.hang(P, WRAP, X + 3, Y - r, t, {}); if (r) for (a = -4; a < 8; a++) P.set(X + a, Y, t.M[3]); head(-5, 2, 0); return P.contour().cut(X0, Y0); }
+    if (J.mode === 'crawl') {
+      a = J.step; b = [2, 1, 0, -1, -2, -1, 0, 1][a & 7]; h = [0, 1, 0, 0, 0, 1, 0, 0][a & 7];
+      if (side) { limb([[2, 4], [2 - b * 0.8, 0]], deeper(t.S, 1)); limb([[-4, 3], [-4 + b * 0.8, 0], [-6 + b * 0.8, 0]], deeper(t.S, 1)); B.limb(P, [[X - m * 4, Y - 4 - h], [X + m * 1.5, Y - 5 - h]], 5, t.M); limb([[2, 4], [2 + b, 0]], t.S); limb([[-4, 3], [-4 - b * 0.8, 0], [-6 - b * 0.8, 0]], t.S); head(4, 6 + h); }
+      else if (view === 1) { head(0, 6 + h); limb([[-4, 4], [-4, 1 + (b > 0 ? 1 : 0)]], t.S); limb([[4, 4], [4, 1 + (b < 0 ? 1 : 0)]], t.S); P.oval(X, Y - 3.5 - h, 4, 3.4, t.M[2]); shadeOn(P, X, Y - 3.5 - h, 4, 3.4, t.M); limb([[-2.5, 0]], t.S); limb([[2.5, 0]], t.S); }
+      else { P.oval(X, Y - 6 - h, 4, 3, t.M[2]); shadeOn(P, X, Y - 6 - h, 4, 3, t.M); limb([[-4, 4], [-4, b > 0 ? 1 : 0]], t.S); limb([[4, 4], [4, b < 0 ? 1 : 0]], t.S); head(0, 3 + h); }
+      return P.contour().cut(X0, Y0);
+    }
+    if (side) { B.hang(P, GOWN.side, X, Y - up, t, { flip: m < 0, rise: r }); limb([[2, 1 + up], [5 + (J.kick || 0) * 0.5, 1 + up + (J.kick || 0)]], t.S); limb([[5, 2 + up + (J.kick || 0)]], t.S); head(1, 5 + r + up); }
+    else { B.hang(P, GOWN.front, X, Y - up, t, { rise: r }); if (!view) { limb([[-2.5, 0 + up + (J.kick || 0)]], t.S); limb([[3.5, 0 + up]], t.S); } head(0, 5 + r + up); }
+    P.contour(); [[J.N, 1], [J.F, -1]].forEach(function (q) { var s = q[1], g = side ? [s > 0 ? 0 : 2, 4 + r + up] : [(view ? 1 : -1) * s * 3, 4 + r + up], e = side ? [g[0] + q[0].h[0], g[1] + q[0].h[2]] : [g[0] + (view ? 1 : -1) * s * q[0].h[1], g[1] + q[0].h[2]]; B.limb(N, [[X + m * g[0], Y - g[1]], [X + m * e[0], Y - e[1]]], 2, t.M); B.hand(N, null, [Math.round(X + m * e[0]), Math.round(Y - e[1])], null, t.S); });
+    N.contour(); return P.over(N).cut(X0, Y0);
+  };
+  function shadeOn(P, cx, cy, rx, ry, t) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 ? 1 : l < -0.4 ? 3 : 2]); } }
+
+  /* ---- heads as simple as can be, only for as long as js/62-heads.js is not there ---- */
+  var PLAIN = {
+    b: [BR.part(3, 6, '..iHi..\n.isssi.\nissssst\nskssskt\nskssskt\nSsssssS\n.tssst.'), BR.part(3, 6, '..iHi..\n.ihhhi.\nihhhhii\nihhhhii\nthhhiit\nttssstt\n.tttst.'), BR.part(3, 6, '..iHi..\n.ihhss.\nihhssss\nihsksks\nttsksks\n.tSssss\n..tsst.')],
+    f: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhihhihi\nihsssssii\niskssskti\nisksssktt\n.oSsssSo.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\nihhhhhhii\n.ihhhhii.\n..iihii..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhihsss\nihiosksks\noiitskskt\n.oitSsss.\n..ootss..\n....tt...')],
+    m: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHhhhhhi\nihhhhihhi\nisssssst.\niskssskt.\n.skssskt.\n.SsssssS.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\n.ihhhhii.\n.tihhiit.\n..tttst..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhhhhih\n.iihsssss\n.oistksks\n..tstksks\n..ttSsss.\n....tt...')]
+  };
+  function plainHead(v, view, J) {
+    var q = (v.stage === 'baby' ? PLAIN.b : PLAIN[v.sex])[view > 1 ? 2 : view], h = G._.HAIRS[v.hair], s = G._.SKINS[v.skin], map = { H: h[0], h: h[1], i: h[2], o: 'k', S: 's', s: s[1], t: s[2], k: 'k' };
+    var eyes = 0; return { ox: view === 2 ? q.r[0].length - 1 - q.ox : q.ox, oy: q.oy, r: q.r.map(function (l) { if (l.indexOf('k') >= 0 && J && J.eyes && J.eyes !== 'open') { eyes++; if (eyes === (J.eyes === 'shut' ? 1 : 2)) l = l.replace(/k/g, 's'); } l = l.split('').map(function (c) { return map[c] || c; }); if (view === 2) l.reverse(); return l.join(''); }) };
   }
 
-  function frameOf(v, view, pose, frame) {
-    var list = ((v.holds && HOLDS[pose]) || POSE[pose])[view === 2 ? 'side' : 'front'];
-    return list[frame % list.length];
-  }
-
-  /* A person of any age but the youngest. v is what see() found out about them; view 0 front, 1 back, 2 side. */
-  function drawPerson(v, view, pose, frame, blink) {
-    var P = new G.Px(24, 24), S = SIZE[v.stage], side = view === 2, set = side ? 'side' : 'front', elder = v.stage === 'elder', walks = pose === 'walk';
-    var F = frameOf(v, view, pose, frame), sits = F.legs === 'sit', g = GARB[v.wear] || GARB.tunic, i;
-    if (v.umbrella) F = Object.assign({}, F, side ? { left: 'raise' } : { right: 'raise' });
-    var sk = SKIN[v.skin], cloth = clothTones(v), pick = function (c) { return cloth[c] || c; };
-    var up = sits ? -S.sit : v.stage === 'child' && F.up < 0 ? 0 : F.up;
-    var hx = F.hx - (elder && side ? 1 : 0), hy = F.hy + (elder ? 1 : 0) + S.dy - up, ay = sits ? 0 : S.arms - up;
-    // colours of arms and legs, from what covers them
-    var limb = { n: 'A', m: 'z', M: 'y' }, walk = {}, foot = v.wear === 'modern_clothes' ? 'w2' : v.feet === 'shoes' || v.feet === 'ice_skates' ? 'ba' : v.feet === 'sandals' ? 'ed' : sk;
-    for (i = 0; i < 4; i++) { limb['ABCD'[i]] = pick(g.arm[i * 2]); limb['abcd'[i]] = pick(g.arm[i * 2 + 1]); }
-    for (i = 0; i < 2; i++) { walk['AB'[i]] = pick(g.leg[i * 2]); walk['ab'[i]] = pick(g.leg[i * 2 + 1]); }
-    walk.C = foot[0]; walk.c = foot[1];
-    walk.x = { leaf: 'f', reed_cape: 'c', hide_coat: 'a', woven_clothes: 'd' }[v.wear] || cloth[4];
-    var near = Object.assign({ x: walk.x }, limb), over = Object.assign({ x: 'k' }, limb), chin = Object.assign({ x: sk[2] }, limb);
-    // arms
-    var stick = elder && walks, ln = F.left, rn = F.right;
-    if (stick) { if (view === 1) rn = 'stick'; else ln = 'stick'; }
-    var left = S.arm[set][(side ? 'N.' : 'L.') + ln], right = S.arm[set][(side ? 'F.' : 'R.') + rn];
-    if (v.sex === 'f' && !side && v.stage !== 'child') {                                    // her shoulders slope
-      if (HANGING[ln]) left = { x: left.x, y: left.y, rows: [left.rows[0].replace(/[Aa]/, '.')].concat(left.rows.slice(1)) };
-      if (HANGING[rn]) right = { x: right.x, y: right.y, rows: [right.rows[0].replace(/[Aa](\.*)$/, '.$1')].concat(right.rows.slice(1)) };
-    }
-    function when(name) { return view === 1 ? (BEFORE[name] ? 0 : OVER[name] || !g.cape ? 1 : 0) : OVER[name] ? 2 : g.cape && HANGING[name] ? 0 : 1; }
-    function drawArm(a, name, t) { if (a && when(name) === t) put(P, a.x, a.y + (sits && name === 'raise' ? S.arms - up : ay), a.rows, t < 2 ? near : AT_FACE[name] ? chin : over); }
-    function arms(t) { drawArm(left, ln, t); if (!side) drawArm(right, rn, t); }
-    // behind the body
-    var hair = S.hair[v.sex][v.style], hat = v.hat && HAT[v.hat] && HAT[v.hat][S.hat];
-    put(P, 2 + hx, hair.y + hy, hair.v[view], hairTones(v, true), 0, 22);
-    if (side && right) put(P, right.x, right.y + ay, right.rows.map(function (r) { return r.toLowerCase(); }), near);
-    if (stick && view === 1) drawStick(P, view, frame);
-    arms(0);
-    // legs and garment
-    var body = g[S.cut + v.sex], cut = patterned(v, body.v[view], body.x), seat, legs;
-    if (!sits) {
-      legs = S.leg[set][F.legs]; legs = legs[v.sex] || legs;
-      if (up > 0) put(P, 6, 18 - up, legs.slice(0, 2), walk);
-      put(P, 6, 18, legs, walk);
-    }
-    if (elder && side) { put(P, body.x - 1, body.y - up, cut.slice(0, 3), cloth, 0, sits ? 20 : 24); put(P, body.x, body.y - up, cut, cloth, 3, sits ? 20 : 24); }
-    else put(P, body.x, body.y - up, cut, cloth, 0, sits ? 20 : 24);
-    if (sits) {
-      seat = (SEAT[v.wear] || SEAT.tunic)[v.sex];
-      i = LAP[S.hat][LAP[S.hat][seat] ? seat : 'skirt'][view === 1 ? 'back' : set];
-      put(P, i.x, i.y, i.rows, LAP[S.hat][seat] ? walk : { 1: pick(seat[0]), 2: pick(seat[1]), 3: pick(seat[2]), C: walk.C });
-    }
-    if (stick && view !== 1) drawStick(P, view, frame);
-    if (v.ribbon && G._.ribbonOn) G._.ribbonOn(P, v, view, up, sits);                            // the colors of their group, under arms, beard and hair: js/71-society-view.js
-    arms(1);
-    // head, face, beard, hair, hat
-    put(P, 2 + hx, S.head.y + hy, S.head.v[view], { s: sk[0], S: sk[1] });
-    var eye = S.eye + hy - S.dy;
-    if (view !== 1) {
-      drawEyes(P, view, (side ? 8 : 9) + hx, eye, blink && F.eyes === 'open' ? 'shut' : F.eyes);
-      if (F.say) P.rect((side ? 7 : 11) + hx, eye + 3, side ? 1 : 2, 1, sk[2]);
-    }
-    if (v.scarf) { i = eye + (S.hat === 'big' ? 5 : 4); P.rect((side ? 8 : 8) + hx, i, side ? 7 : 8, 2, v.scarf[0]).rect((side ? 13 : 14) + hx, i + 1, 2, 4, v.scarf[1]); }
-    if (v.beard) put(P, 2 + hx, BEARD[v.stage].y + hy, BEARD[v.stage].v[view], Object.assign(hairTones(v), { S: sk[1] }), 0, 22);
-    put(P, 2 + hx, hair.y + hy, hair.v[view], hairTones(v), hat ? Math.max(0, hat.cut - hair.y) : 0, 22);
-    if (v.glasses && view !== 1) {                                                            // two dark rings with a glint in them, over the hair
-      i = 7 + hx; if (side) P.rect(i, eye - 1, 4, 1, '4').rect(i, eye + 2, 4, 1, '4').rect(i + 3, eye, 1, 2, '4').rect(i + 4, eye, 3, 1, '4').set(i, eye, 'O'); else { P.rect(i, eye - 1, 4, 1, '4').rect(i, eye + 2, 4, 1, '4').rect(i + 3, eye, 1, 2, '4').rect(i + 6, eye - 1, 4, 1, '4').rect(i + 6, eye + 2, 4, 1, '4').rect(i + 6, eye, 1, 2, '4').rect(i + 4, eye, 2, 1, '4').set(i + 1, eye, 'O').set(i + 8, eye, 'O'); }
-    }
-    if (hat) put(P, 2 + hx, hat.y + hy, hat.v[view], { 1: lighter(v.hatPaint[0]), 2: v.hatPaint[0], 3: v.hatPaint[1], 4: darker(v.hatPaint[1]) });
-    arms(2);
-    if (F.hop) {
-      for (i = 0; P.d[i] === '.'; i++);                                                      // tall hair leaves less room to jump
-      i = Math.max(0, Math.min(F.hop, Math.floor(i / 24) - 1)) * 24;
-      P.d = P.d.slice(i).concat(P.d.slice(0, i));
-    }
-    if (v.feet === 'ice_skates' && !sits) for (i = 0; i < 24; i++) if (P.get(i, 21) !== '.') P.set(i, 22, 'w');      // a blade of bone under each foot
-    return v.umbrella ? underUmbrella(P.outline(), v, S, side, up, sits) : P.outline();
-  }
-  /* In the rain, with one hand up (p.umbrella): the picture gets wider and taller, 32 x 36 with the feet at (16, 34), and what is over their head has the two colors of their clothes. */
-  function underUmbrella(P, v, S, side, up, sits) {
-    var Q = new G.Px(32, 36), T = new G.Px(32, 36), big = S.hat === 'big', W = big ? 11.4 : 9.4, H = big ? 9 : 8, a = S.arm[side ? 'side' : 'front'][side ? 'N.raise' : 'R.raise'], c = clothTones(v), plain = COVER[v.wear], top = 0, x, y, u, t, k, edge;
-    if (v.wear === 'hide_coat' || v.wear === 'leaf') plain = 'xvutb'; if (plain) c = { 1: plain[0], 2: plain[1], 3: plain[2], 4: plain[3], 5: v.wear === 'woven_clothes' ? 's' : 'w', 6: v.wear === 'woven_clothes' ? 'r' : 'E', 7: v.wear === 'woven_clothes' ? 'q' : 'd' };
-    while (top < 20 && P.d.slice(top * 24 + 7, top * 24 + 17).join('') === '..........') top++;                                     // where the hair or the hat ends
-    var mid = side ? 14.5 : 16.5, low = top + 14, hx = a.x + (side ? 5 : 6.5), hy = a.y + S.arms - up + 12, tip = Math.max(1, low - H);
-    Q.blit(P, 4, 12); T.line(hx, hy + 2, mid + (hx - mid) * 0.35, tip + 3, '4'); Q.blit(T.outline(), 0, 0); Q.blit(new G.Px(24, 24).blit(P, 0, 0), 4, 12); T = new G.Px(32, 36);
-    for (y = tip; y <= low; y++) for (x = 0; x < 32; x++) {
-      u = (x - mid) / W; if (Math.abs(u) > 1) continue; t = (y - tip) / (low - tip); if (t < 1 - Math.sqrt(1 - u * u * 0.98)) continue;
-      k = (Math.asin(u) / Math.PI + 0.5) * 5; edge = Math.abs(k - Math.floor(k) - 0.5) * 2; if (y > low - 2 + edge * 2.4) continue;          // five cloths, cut in curves between the ribs
-      T.set(x, y, c[(Math.floor(k) & 1 ? 4 : 0) + (u + t * 0.5 < -0.35 ? 1 : u + t * 0.4 < 0.55 ? 2 : 3)]);
-    }
-    T.set(mid, tip - 1, '3'); return Q.blit(T.outline(), 0, 0);
-  }
-  /* Is it open? Not while both hands are busy. js/70-view.js asks before it draws what they hold. */
-  G._.umbrellaOpen = function (p, pose) { return !!p.umbrella && !p.carry && !/^(sleep|work|dance|carry)$/.test(pose || p.pose) && G.stage(p) !== 'baby'; };
-  /* The walking stick: its foot stays on the ground while the body moves past it, then swings forward. */
-  function drawStick(P, view, frame) {
-    var x = view === 1 ? 19 : 4, foot = view === 2 ? [2, 3, 5, 3][frame] : x, end = frame === 3 ? 20 : 21;
-    P.line(x, 13, foot, end, 'c').set(x, 12, 'd').set(x, 13, 'd').set(foot, end, 'b');
-  }
-
-  /* The youngest: a wrapped bundle, or crawling. */
-  function drawBaby(v, view, pose, frame, blink) {
-    var P = new G.Px(24, 24), crawls = pose === 'walk', w = COVER[v.wear] || (v.paint ? ramp(v.paint[0]) : DYE[v.dye]);
-    if (v.wear === 'reed_cape') w = COVER.leaf;
-    var t = crawls ? BABY.crawl[frame % 4 === 3 ? 1 : frame % 4] : BABY.bundle[frame % 2], sk = SKIN[v.skin], low = crawls ? frame % 2 : 0;
-    var mood = pose === 'sleep' || blink ? 'shut' : pose === 'dance' || (pose === 'eat' && frame % 2) ? 'happy' : 'open';
-    put(P, t.x, t.y, t.v[crawls ? view : 0], Object.assign(hairTones(v), { 1: w[0], 2: w[1], 3: w[2], s: sk[0], S: sk[1] }));
-    if (!crawls) drawEyes(P, 0, 8, 18, mood, 3);
-    else if (view !== 1) drawEyes(P, view, view ? 7 : 10, 17 + low, mood, 3);
-    if (pose === 'talk' && frame % 2) P.rect(9, 21, 2, 1, sk[2]);
-    if (pose === 'dance' && frame % 2) P.d = P.d.slice(48).concat(P.d.slice(0, 48));
-    return P.outline();
-  }
-
-  /* Asleep. In bed (dir 0 and 1) or on the ground (dir 2 and 3). */
-  function drawSleeper(v, onGround, frame) {
-    var P = new G.Px(24, 24), S = SIZE[v.stage], big = S.hat === 'big', B = BED[big ? 'adult' : v.stage], cloth = clothTones(v), sk = SKIN[v.skin];
-    var hair = S.hair[v.sex][v.style], w = COVER[v.wear] || (cloth[1] + cloth[2] + cloth[3] + cloth[4] + (v.paint ? cloth[5] + cloth[6] : 'wE'));
-    var tones = { 1: w[0], 2: w[1], 3: w[2], 4: w[3], 5: w[4], 6: w[5], 8: sk[0], 9: sk[1] };
-    var top = S.head.y + S.dy, dx = onGround ? (big && v.sex === 'f' && v.style === 5 ? -2 : -4) : 0, dy = (onGround ? 11 : B.top) - top, breath = frame % 2;
-    function cover(c) {
-      if (breath) put(P, c.x, c.y - (onGround ? 1 : 0), c.rows.slice(0, 3), tones);
-      put(P, c.x, c.y, c.rows, tones);
-      if (v.wear === 'leaf') P.speckle('h', 'i', 0.25, 3).speckle('h', 'g', 0.25, 5);
-    }
-    if (onGround) cover(B.ground);
-    else put(P, 2, hair.y + S.dy + dy, hair.v[0], hairTones(v, true), 0, 22);
-    put(P, 2 + dx, top + dy, S.head.v[0], { s: sk[0], S: sk[1] });
-    drawEyes(P, 0, 9 + dx, S.eye + dy, 'shut');
-    if (!onGround) cover(B.cover);
-    if (v.beard) put(P, 2 + dx, BEARD[v.stage].y + dy, BEARD[v.stage].v[0], Object.assign(hairTones(v), { S: sk[1] }), 0, 22);
-    put(P, 2 + dx, hair.y + S.dy + dy, hair.v[0], hairTones(v), 0, onGround ? 22 : B.floor);
-    return P.outline();
-  }
-
-  /* A few things to wear for the contact sheet, which has no world to take them from. */
-  var SAMPLES = { 'straw hat': { form: 'hat', paint: 'ed' }, 'leather hat': { form: 'hat', paint: 'cb' }, 'wool cap': { form: 'cap', paint: 'zy' }, 'hide cap': { form: 'cap', paint: 'db' },
-    'tunic one': { paint: 'rv' }, 'tunic two': { paint: 'oh' }, 'tunic three': { paint: 'Az' }, 'tunic four': { paint: 'dq' } };
-  function itemOf(id) { return SAMPLES[id] || (G.item && G.item(id)) || null; }
-
-  /* What can be seen of a person: everything above draws from this, and nothing else. */
-  function see(p, stage) {
-    var l = p.look || {}, wear = (p.wear && p.wear.id) || 'leaf', it = GARB[wear] ? null : itemOf(wear), hat = headwear(p), i, sum = 0;
-    function num(x, n) { x = Math.floor(+x) || 0; return x < 0 ? 0 : x >= n ? n - 1 : x; }
-    var v = {
-      stage: stage || (G.stage ? G.stage(p) : 'adult'), sex: p.sex === 'f' ? 'f' : 'm', skin: num(l.skin, 6), hair: num(l.hair, 8), style: num(l.style, 6), eyes: num(l.eyes, 4), dye: num(l.dye, 8),
-      wear: wear, paint: null, pattern: 0, hat: null, hatPaint: null, feet: p.feet || null, holds: !!p.tool, umbrella: !!p.umbrella && !p.carry, glasses: glassy(p), scarf: scarfOf(p)
-    };
-    if (!SIZE[v.stage] && v.stage !== 'baby') v.stage = 'adult';
-    if (v.stage === 'elder' && v.hair < 6) v.hair = v.hair < 3 ? 6 : 7;
-    v.beard = v.sex === 'm' && !!l.beard && (v.stage === 'adult' || v.stage === 'elder');
-    if (!GARB[wear]) {
-      for (i = 0; i < wear.length; i++) sum += wear.charCodeAt(i) * (i + 1);
-      v.paint = goodPaint(it && it.paint, 'cd'); v.pattern = sum % 4;
-    }
-    if (hat && v.stage !== 'baby') { v.hat = hat.form === 'cap' || hat.form === 'helmet' ? hat.form : 'hat'; v.hatPaint = goodPaint(hat.paint, 'ed'); }
-    return v;
-  }
-  /* js/43-gear.js: spectacles on the nose, and a scarf around the neck. */
-  function glassy(p) { return !!(p.gear && p.gear.face && G.useOfGear && G.useOfGear(p.gear.face) === 'read'); }
-  function scarfOf(p) { var it = p.gear && p.gear.wrap && G.item(p.gear.wrap); return it && it.form === 'scarf' ? { wool: 'pq', cloth: 'Az', hide: 'ed' }[it.mat] || 'vx' : ''; }
-  function goodPaint(paint, plain) { return typeof paint === 'string' && G.PAL[paint[0]] && G.PAL[paint[1]] ? paint : plain; }
-
-  /* ---- a person as a 24 x 24 picture, feet at (12, 22) ----
-     o: dir 0 down 1 up 2 left 3 right, pose, frame, stage; blink: true closes the eyes for a moment. */
+  /* ---- what others call ---- */
   G._.personPx = function (p, o) {
-    o = o || {};
-    var v = see(p, o.stage), dir = o.dir === undefined ? p.dir || 0 : o.dir, pose = POSE[o.pose] || o.pose === 'sleep' ? o.pose : 'stand', view = dir === 1 ? 1 : dir > 1 ? 2 : 0, P;
-    if (o.frame === undefined || !(o.frame >= 0)) o = Object.assign({}, o, { frame: 0 });
-    v.ribbon = o.ribbon || null;
-    if (/^(sleep|work|dance|carry)$/.test(pose)) v.umbrella = false;
-    P = v.stage === 'baby' ? drawBaby(v, view, pose, o.frame, o.blink) : pose === 'sleep' ? drawSleeper(v, view === 2, o.frame) : drawPerson(v, view, pose, o.frame, o.blink);
-    return dir === 3 ? P.flip() : P;
+    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
   };
-
-  /* ---- portraits, 20 x 20: head and shoulders, cut off by the lower edge ---- */
-  function pic(text) { return text.trim().split('\n').map(function (r) { return r.trim(); }); }
-  var FACE = {
-    f: pic(`
-      ....................
-      ....................
-      .......Lsssss.......
-      .....LLssssssss.....
-      ....LLssssssssss....
-      ....LssssssssssS....
-      ....ssssssssssSS....
-      ...sssssssssssSSS...
-      ...SssssssssssSSS...
-      ...SssssssssssSSS...
-      ....sssssssssSSS....
-      ....sssssssssSSS....
-      .....sssssssSSS.....
-      ......ssssSSSS......
-      ........DDDD........
-      ........SSSD........`),
-    m: pic(`
-      ....................
-      ....................
-      .......Lsssss.......
-      .....LLssssssss.....
-      ....LLssssssssss....
-      ....LssssssssssS....
-      ....ssssssssssSS....
-      ...sssssssssssSSS...
-      ...SssssssssssSSS...
-      ...SssssssssssSSS...
-      ....sssssssssSSS....
-      ....sssssssssSSS....
-      ....sssssssssSSS....
-      .....sssssSSSSS.....
-      .......DDDDDD.......
-      .......SSSSSD.......`),
-    young: pic(`
-      ....................
-      ....................
-      ....................
-      .......Lsssss.......
-      .....LLssssssss.....
-      ....LLssssssssss....
-      ....LssssssssssS....
-      ....ssssssssssSS....
-      ...sssssssssssSSS...
-      ...SssssssssssSSS...
-      ...SssssssssssSSS...
-      ....sssssssssSSS....
-      ....sssssssssSSS....
-      .....sssssssSSS.....
-      ......ssssSSSS......
-      ........DDDD........
-      ........SSSD........`)
-  };
-  /* Hair for the portraits: [rows the whole bust moves down, first row, picture]. */
-  var LOCKS = { f: [], m: [] };
-  function locks(sex, down, y, text) { LOCKS[sex].push({ down: down, y: y, rows: pic(text) }); }
-  locks('f', 0, 1, `
-    .......hhhhhh.......
-    ....hhhhiiihhhhh....
-    ...hhhiiihhhhhhhh...
-    ..hhhiihhhhhhhhhhH..
-    ..hhiihhhhhhhhhhhH..
-    ..hhihhhihhhhihhhH..
-    ..hhHhhHhhhHhhHhhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhhH........HhHH..
-    ..HhhH........HhHH..
-    ..HhhhH......HhhHH..
-    ...HHHH......HHHH...`);
-  locks('f', 0, 1, `
-    .......hhhhhh.......
-    ....hhhiihhHhihh....
-    ...hhiiihhHhhiihh...
-    ..hhiihhhHhhhhihhH..
-    ..hhihhhH.HhhhhhhH..
-    ..hihhhH...HhhhhhH..
-    ..hhhhH......HhhhH..
-    ..hhhH........HhhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhhH........HhhH..
-    ..hhhB........BhhH..
-    ..hhhBBBBBBBBBBhhH..
-    ..hihBBBBBBBBBBhhH..
-    ..hhhBBBBBBBBBBhhH..
-    ..HhhBBBBBBBBBBhHH..
-    ..HhhBBBBBBBBBBhHH..`);
-  locks('f', 0, 1, `
-    .......hhhhhh.......
-    ....hhhiihHhiihh....
-    ...hhiiihhHhhiihh...
-    ..hhiihhhHHhhhhihH..
-    ..hiihhhH..HhhhhhH..
-    ..hhhhH......HhhhH..
-    ..hhhH........HhhH..
-    ..hhH..........HhH..
-    ..hH............HH..
-    ..hH............HH..
-    ..hH............HH..
-    ..hhH..........HhH..
-    ..ihhH........HhiH..
-    ..hiH..........ihH..
-    ..ihH..........hiH..
-    ..hiH..........ihH..
-    ..TTT..........TTT..
-    ..hhH..........hhH..
-    ...H............H...`);
-  locks('f', 2, 0, `
-    .......hhhhh........
-    ......hiihhhH.......
-    ......hihhhhH.......
-    ......HTTTTTH.......
-    ....hhhihhihhhhh....
-    ...hhihhiihhihhhh...
-    ..hhihhiihhihhhhhH..
-    ..hihhiihhihhhhhhH..
-    ..hhhhhhhhhhhhhhhH..
-    ..hhhHHhh..hhHHhhH..
-    ..hhH..........HhH..
-    ...H............H...
-    ...h............H...
-    ...h............H...`);
-  locks('f', 1, 0, `
-    ...............hhh..
-    ..............hiihh.
-    .......hhhhhhTTihhH.
-    ....hhhhiiihhhTHhhH.
-    ...hhhiiihhhhhhHhhH.
-    ..hhhiihhhhhhhhHhhH.
-    ..hhiihhhhhhhhHHhhH.
-    ..hhhhhhhhhHHH.HhhH.
-    ..hhhhHHHH.....HhhH.
-    ..hhH..........HhhH.
-    ...H............HhH.
-    ...H............HhH.
-    ................HH..
-    ................H...`);
-  locks('f', 1, 0, `
-    ......hhhh.hhhh.....
-    ....hhhiihhhihhhh...
-    ..hhhiihhhhhhhhihhh.
-    .hhihhhhihhhhihhhhH.
-    .hihhhihhhhhhhhhihH.
-    hhhhhhhhhihhhhihhhhH
-    hihhihhHhhHhhHhhhihH
-    hhhhhHH......HHhhhhH
-    hhihH..........HhihH
-    hhhhH..........HhhhH
-    HhhhH..........HihHH
-    .hihH..........HhhH.
-    .HhhhH........HhhhH.
-    ..HhhH........HhHH..
-    ...HHH........HHH...`);
-  locks('m', 0, 1, `
-    .......h.hh..h......
-    ....hh.hhhhhhh.h....
-    ....hhiihhihhhhhh...
-    ..hhhiihhhhhhihhhH..
-    ...hiihhihhhhhhhhH..
-    ..hhhhhhhhhhhhhhhhH.
-    ..hhhHhhHhhhHhhHhH..
-    ..hhH..H...H..HHhH..
-    ...hH..........HH...
-    ...H............H...
-    ...H............H...`);
-  locks('m', 0, 0, `
-    ..........hhhhhh....
-    ......hhhiiiihhhhh..
-    ....hhhiiihhhhhhhhH.
-    ...hhiiihhhhhihhhhH.
-    ..HHhihhhhhhihhhhhH.
-    ..hHHhhhhhhihhhhhHH.
-    ..hhHHhhhhhhhhhhHH..
-    ..hhH.HHhhhhHHHhhH..
-    ..hH.....HHH....HH..
-    ...H............H...
-    ...H............H...`);
-  locks('m', 0, 1, `
-    .......hhhhhh.......
-    ....hhhhiiihhhhh....
-    ...hhiiihhhhhiihh...
-    ..hhiihhhHhhhhihhH..
-    ..hhihhhH.HHhhhhhH..
-    ..hihhhH....HhhhhH..
-    ..hhhhH......HhhhH..
-    ..hhhH........HhhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhhB........BhhH..
-    ..hhhB........BhhH..
-    .hhhBB........BBhhH.
-    .HhhB..........BhHH.
-    ..HH............HH..`);
-  locks('m', 1, 0, `
-    ......hhh..hhh......
-    ....hhiihhhhiihhh...
-    ..hhhihhhihhhhhihhh.
-    ..hihhhihhhhihhhhhH.
-    .hhhhhhhhhihhhhihhH.
-    .hihhihhhhhhhihhhhH.
-    .hhhhhhihhhhhhhhihH.
-    .HhhHhhHhhHhhHhhhHH.
-    ..HhH.H..HH..H.HhH..
-    ..hhH..........HhH..
-    ...H............H...`);
-  locks('m', 2, 0, `
-    ........hhhh........
-    .......hiihhH.......
-    .......HhhhHH.......
-    ........TTTT........
-    ....hhhihhihhhhh....
-    ...hhihhiihhihhhh...
-    ..hhihhiihhihhhhhH..
-    ..HhhihhhhihhhhhHH..
-    ..HHhhhhhhhhhhhHHH..
-    ..HHHhHhhhHhHHHHHH..
-    ..HHH..........HHH..
-    ...H............H...`);
-  locks('m', 0, 2, `
-    .......hhhhhh.......
-    .....hhiiihhhhh.....
-    ...HhhiihhhhhhhhH...
-    ...HhhhhhhhhhhhhH...
-    ...HHHHHHHHHHHHHH...
-    ...HH..........HH...
-    ...H............H...`);
-
-  /* The young wear their own styles here too. */
-  var CURLS = { f: [], m: [] };
-  function curls(sex, down, y, text) { CURLS[sex].push({ down: down, y: y, rows: pic(text) }); }
-  curls('f', 0, 2, `
-    .......hhhhhh.......
-    ....hhhhiiihhhhh....
-    ...hhhiiihhhhhhhh...
-    ..hhhiihhhhhhhhhhH..
-    ..hhiihhhhhhhhhhhH..
-    ..hhihhhihhhhihhhH..
-    ..hhhhHhhhhHhhHhhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhhH........HhHH..
-    ..HhhhH......HhhHH..
-    ...HHHH......HHHH...`);
-  curls('f', 0, 2, `
-    .......hhhhhh.......
-    ....hhhiihhHhihh....
-    ...hhiiihhHhhiihh...
-    ..hhiihhhHhhhhihhH..
-    ..hhihhhH.HhhhhhhH..
-    ..hihhhH...HHhhhhH..
-    ..hhhhH......HhhhH..
-    ..hhhH........HhhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    ..hhhH........HhhH..
-    ..hhhB........BhhH..
-    ..hhhBBBBBBBBBBhhH..
-    ..hihBBBBBBBBBBhhH..
-    ..hhhBBBBBBBBBBhhH..
-    ..HhhBBBBBBBBBBhHH..
-    ...HHB........BHH...`);
-  curls('f', 0, 2, `
-    .......hhhhhh.......
-    ....hhhiihHhiihh....
-    ...hhiiihhHhhiihh...
-    ..hhiihhhHHhhhhihH..
-    ..hiihhhH..HhhhhhH..
-    ..hhhhH......HhhhH..
-    ..hhhH........HhhH..
-    ..hhH..........HhH..
-    ..hH............HH..
-    .TTH............HTT.
-    hihH............Hhih
-    ihhH............Hihh
-    hihH............Hhih
-    ihH..............hhH
-    hH................HH`);
-  curls('f', 2, 0, `
-    ...hhh........hhh...
-    ..hiihh......hihhH..
-    ..hihhH......hhhhH..
-    ..hhhHHhhhhhhHhhHH..
-    ...HHhhiiihhhhHHH...
-    ...hhiiihhhhhhhhh...
-    ..hhiihhhhhhhhihhH..
-    ..hiihhhhhhhhhhhhH..
-    ..hhhhHhh..hhHhhhH..
-    ..hhH..........HhH..
-    ...H............H...
-    ...h............H...
-    ...h............H...`);
-  curls('f', 1, 0, `
-    ...............hhh..
-    ..............hiihh.
-    ..............hihhhH
-    .......hhhhhhTTihhhH
-    ....hhhhiiihhhTHhhhH
-    ...hhhiiihhhhhhHhhhH
-    ..hhhiihhhhhhhhHhhH.
-    ..hhiihhhhhhhhHHhhH.
-    ..hhhhhhhhHHHH.HhhH.
-    ..hhH..........HhhH.
-    ...H............HhH.
-    ...H............HH..
-    ................H...`);
-  curls('f', 2, 0, `
-    ..hhhh........hhhh..
-    .hihhhh......hihhhh.
-    hhhhihhH....hhhhihhH
-    hihhhhhH....hihhhhhH
-    hhhihhHHhhhhHhhihhHH
-    .HhhhHhhiiihhHhhhHH.
-    ..HHhhiihhhhhhhHHH..
-    ..hhhihhhihhhihhhH..
-    ..hihhhihhhihhhihH..
-    ..hhhHHHHHHHHHHhhH..
-    ..hhH..........HhH..
-    ..hH............HH..
-    ...H............H...`);
-  curls('m', 0, 2, `
-    .......h.hh..h......
-    ....hh.hhhhhhh.h....
-    ....hhiihhihhhhhh...
-    ..hhhiihhhhhhihhhH..
-    ...hiihhihhhhhhhhH..
-    ..hhhhhhhhhhhhhhhhH.
-    ..hhhHhhHhhhHhhHhH..
-    ..hhH..H...H..HHhH..
-    ...hH..........HH...
-    ...H............H...`);
-  curls('m', 0, 1, `
-    ..........hhhh......
-    ......hhhiiiihhhh...
-    ....hhhiiihhhhhhhh..
-    ...hhiiihhhhhihhhhH.
-    ..HHhihhhhhhihhhhhH.
-    ..hHHhhhhhhihhhhhHH.
-    ..hhHHhhhhhhhhhhHH..
-    ..hhH.HHhhhhHHHhhH..
-    ..hH.....HHH....HH..
-    ...H............H...`);
-  curls('m', 0, 2, `
-    .......hhhhh.h......
-    ....hhhhiiihhhhh....
-    ...hhiiihhhhhiihh...
-    ..hhiihhhHhhhhhihH..
-    ..hhihhhH.HHhhhhhhH.
-    ..hihhhH....HhhhhH..
-    .hhhhhH......HhhhH..
-    ..hhhH........HhhhH.
-    ..hhH..........HhH..
-    ..hhH..........HhH..
-    .hhhH..........HhhH.
-    ..hhhB........BhhH..
-    ..HhhB........BhHH..
-    ...H.H........H.H...`);
-  curls('m', 0, 1, `
-    ......hhh..hhh......
-    ....hhiihhhhiihhh...
-    ..hhhihhhihhhhhihhh.
-    ..hihhhihhhhihhhhhH.
-    .hhhhhhhhhihhhhihhH.
-    .hihhihhhhhhhihhhhH.
-    .hhhhhhihhhhhhhhihH.
-    .HhhHhhHhhHhhHhhhHH.
-    ..HhH.H..HH..H.HhH..
-    ...hH..........HH...`);
-  curls('m', 2, 0, `
-    .........hh.........
-    ........hiihH.......
-    ........hihhH.......
-    ........TTTT........
-    ....hhhhihhihhhh....
-    ...hhihhiihhihhhh...
-    ..hhihhiihhihhhhhH..
-    ..HhihhihhhihhhhHH..
-    ..HHhhhhhhhhhhhHHH..
-    ..HHHhHhhhHhHHHHHH..
-    ..HHH..........HHH..
-    ...H............H...`);
-  curls('m', 0, 3, `
-    .......hhhhhh.......
-    .....hhiiihhhhh.....
-    ...HhhiihhhhhhhhH...
-    ...HhhhhhhhhhhhhH...
-    ...HHHHHHHHHHHHHH...
-    ...HH..........HH...
-    ...H............H...`);
-
-  /* Shoulders, 20 wide from row 14, in the codes of the garments. Women, teenagers and children get narrower ones. */
-  var BUST = {
-    leaf: { m: pic(`
-      ....................
-      ...ihhhg00008888....
-      ..ihhihhhg98888889..
-      ..ihhihhhhhg888899..
-      ..hhghihhihhhhg899..
-      ..hgihhihhhghhhhg9..`), f: pic(`
-      ....................
-      ....hhg000000hhg....
-      ..88ihhg9999ihhg99..
-      ..88ihhihhhhihhg99..
-      ..8gihhihhghihhhg9..
-      ..8gihhihhghihhhg9..`) },
-    reed_cape: { m: pic(`
-      ....................
-      ...EedEebccbeEdEd...
-      ..EedEedebbedEedEd..
-      ..EedEedEedEedEedd..
-      .EedEeedEedEedEeddd.
-      .EdeEdedEdeEdedEdcd.`) },
-    hide_coat: { m: pic(`
-      ....wEw......EwE....
-      ...EwwEwE00EwEwEe...
-      ..EwEwwEwEEwEwEEee..
-      ..cEwEEwEEEEwEEecb..
-      ..ccdccccaacccccbb..
-      ..cdccccEaccccccbb..`) },
-    woven_clothes: { m: pic(`
-      ....................
-      ...wwwEE0000EEEee...
-      ..wwEEEEd99dEEEEee..
-      ..wEEEEEEddEEEEEee..
-      ..wEEEEEEEEEEEEEee..
-      ..wEEdEEEEEEEEdEee..`) },
-    dyed_clothes: { m: pic(`
-      ....................
-      ...11226000062223...
-      ..1122226996222233..
-      ..1222222662222233..
-      ..1222222662222233..
-      ..1224222222224233..`) },
-    wool_cloak: { m: pic(`
-      ...11..........23...
-      ..1122220000222233..
-      .112222229922222233.
-      .12222222vx32222233.
-      .1222222eEEe3222233.
-      .122222eEEEEe322233.`) },
-    modern_clothes: { m: pic(`
-      ....................
-      ...122w000000w223...
-      ..12222ww99ww22233..
-      ..1222222ww2222233..
-      ..1222222222222233..
-      ..1224222222224333..`) },
-    tunic: { m: pic(`
-      ....................
-      ...12226000062223...
-      ..1122226996222233..
-      ..1222222662222233..
-      ..1222222662222233..
-      ..1224222662224333..`) }
-  };
-  /* Beards, hats and the youngest. */
-  var WHISKERS = {
-    adult: { y: 8, rows: pic(`
-      ....H..........H....
-      ....h..........H....
-      ....hh........HH....
-      ....hhhhHHHHhhhH....
-      .....hhhDDDDhhH.....
-      .....hhhhhhhhHH.....
-      ......hhhhhhHH......
-      ........HHHH........`) },
-    elder: { y: 8, rows: pic(`
-      ....h..........H....
-      ....h..........H....
-      ....hh........HH....
-      ....hihhhhhhhhhH....
-      ....hihhDDDDhhhH....
-      ....hhihhhhhhhHH....
-      .....hihhhhhhHH.....
-      .....hihhihhhHH.....
-      ......hhhihhHH......
-      ......hhhihhHH......
-      .......hhhhHH.......
-      ........hHH.........`) }
-  };
-  var BRIM = {
-    hat: pic(`
-      .....1122222223.....
-      ....112222222233....
-      ....122222222233....
-      ....444444444444....
-      .111222222222222233.
-      .122222222222222333.
-      ...33333333333333...`),
-    cap: pic(`
-      ......11222223......
-      ....112232223233....
-      ...11223222232333...
-      ..1122232222232333..
-      ..1212121213131333..
-      ..4343434343434344..`),
-    helmet: pic(`
-      .......112233.......
-      .....1112222333.....
-      ....111222222333....
-      ...11222222222333...
-      ...12222222222333...
-      ...44414441444144...
-      ...12..........33...`)
-  };
-  var CRADLE = pic(`
-    .........hH.........
-    .......112hH3.......
-    .....1122222233.....
-    ....112222222233....
-    ...11222222222233...
-    ..112hhhhhhhhhh233..
-    ..12hhiihhhhhhhh23..
-    ..12hsssssssssSh23..
-    ..12ssssssssssSS23..
-    .122ssssssssssSS233.
-    .122ssssssssssSS233.
-    .122ssssssssssSS233.
-    .122ssssssssssSS233.
-    ..122ssssssssSS233..
-    ..1222ssssSSSS2333..
-    ...33222SSSS22334...
-    ..1122333333322233..
-    ..12222233222222333.
-    .122222223222223333.
-    .122222222322233334.`);
-
-  var FAIR = ['w', 'α', 'γ', 'ε', 'η', 'ι'], ROSY = ['s', 's', 't', 't', 't', 't'];      // a lit forehead, a warm cheek
-  /* Brows and mouth show what they are like: the strongest of their traits. Brows from column 4 and mirrored from column 12
-     (l and r where the two differ), the mouth from column 7. */
-  var MOOD = {
-    curious: { l: ['.BB.', 'B...'], r: ['....', '.BBB'], mouth: ['......', '.DDDD.'] },
-    hardy: { l: ['....', 'BBBB'], r: ['....', 'BBBB'], mouth: ['......', 'DDDDD.'] },
-    kind: { l: ['.BB.', 'B..B'], r: ['.BB.', 'B..B'], mouth: ['D....D', '.DDDD.'] },
-    playful: { l: ['.BB.', 'B..B'], r: ['....', 'BBB.'], mouth: ['DDDDDD', '.wwww.'] },
-    careful: { l: ['...B', '.BB.'], r: ['...B', '.BB.'], mouth: ['......', '..DD..'] }
-  };
-  function moodOf(p) {
-    var t = p.trait || {}, best = 'kind', k;
-    for (k in MOOD) if (t[k] > (t[best] || 0)) best = k;
-    return best;
-  }
-  function mirror(rows) { return rows.map(function (r) { return r.split('').reverse().join(''); }); }
-  /* Take n columns out on each side, just outside the neck. */
-  function narrow(rows, n) { return rows.map(function (r) { return '...'.slice(0, n) + r.slice(0, 5) + r.slice(5 + n, 15 - n) + r.slice(15) + '...'.slice(0, n); }); }
-
-  function drawFace(v, mood) {
-    var P = new G.Px(20, 20), sk = SKIN[v.skin], cloth = clothTones(v), kid = v.stage === 'child' || v.stage === 'teen', elder = v.stage === 'elder';
-    var hair = (kid ? CURLS : LOCKS)[v.sex][v.style], d = v.hat ? 1 : hair.down, e = kid ? 1 : 0, move = d - hair.down, m = MOOD[mood], tones = hairTones(v);
-    var skin = { s: sk[0], S: sk[1], D: sk[2], L: FAIR[v.skin], I: EYE[v.eyes], B: tones.H }, bust = BUST[v.wear] || BUST.tunic, i, w;
-    if (v.stage === 'baby') {
-      w = v.wear === 'reed_cape' ? COVER.leaf : COVER[v.wear] || cloth[1] + cloth[2] + cloth[3] + cloth[4];
-      put(P, 0, 0, CRADLE, Object.assign(tones, { 1: w[0], 2: w[1], 3: w[2], 4: w[3], s: sk[0], S: sk[1] }));
-      put(P, 5, 9, ['.kk....kk.', 'wkk....kkw', 'wkI....Ikw'], skin);
-      put(P, 8, 13, ['.DD.'], skin);
-      P.rect(4, 12, 2, 1, ROSY[v.skin]).rect(14, 12, 2, 1, ROSY[v.skin]);
-      return P.outline();
-    }
-    put(P, 0, hair.y + move, hair.rows, hairTones(v, true));
-    bust = patterned(v, bust[v.sex] || bust.m, 2);
-    i = v.stage === 'child' ? 2 : v.sex === 'f' || v.stage === 'teen' ? 1 : 0;
-    put(P, 0, 14 + d + e, i ? narrow(bust, i) : bust, cloth);
-    put(P, 0, d, kid ? FACE.young : FACE[v.sex], skin);
-    put(P, 5, 7 + d + e, ['.kk....kk.', 'wkk....kkw', 'wkI....Ikw'], skin);
-    if (v.sex === 'f') P.set(4, 7 + d + e, 'k').set(15, 7 + d + e, 'k');                    // longer lashes
-    P.set(10, 10 + d + e, sk[1]);
-    P.set(5, 10 + d + e, ROSY[v.skin]).set(14, 10 + d + e, ROSY[v.skin]);
-    if (v.skin < 2 && (v.hair === 3 || v.hair === 4)) P.set(6, 11 + d + e, sk[1]).set(8, 10 + d + e, sk[1]).set(13, 11 + d + e, sk[1]);      // freckles
-    if (v.glasses) [4, 11].forEach(function (x) { P.rect(x + 1, 6 + d + e, 3, 1, '4').rect(x + 1, 10 + d + e, 3, 1, '4').rect(x, 7 + d + e, 1, 3, '4').rect(x + 4, 7 + d + e, 1, 3, '4').set(x + 1, 7 + d + e, 'O'); }); if (v.glasses) P.rect(9, 7 + d + e, 2, 1, '4');
-    if (elder) P.set(6, 10 + d, sk[1]).set(7, 10 + d, sk[1]).set(12, 10 + d, sk[1]).set(13, 10 + d, sk[1]).set(6, 12 + d, sk[1]).set(13, 12 + d, sk[1]);
-    if (v.beard) put(P, 0, WHISKERS[v.stage].y + d, WHISKERS[v.stage].rows, Object.assign(hairTones(v), { D: sk[2] }));
-    else put(P, 7, 11 + d + e, m.mouth, skin);
-    put(P, 0, hair.y + move, hair.rows, tones, v.hat ? Math.max(0, 5 + d - hair.y - move) : 0);
-    put(P, 4, 5 + d + e, m.l, skin); put(P, 12, 5 + d + e, mirror(m.r), skin);
-    if (v.hat) put(P, 0, 0, BRIM[v.hat], { 1: lighter(v.hatPaint[0]), 2: v.hatPaint[0], 3: v.hatPaint[1], 4: darker(v.hatPaint[1]) });
-    return P.outline();
-  }
-  /* A 20 x 20 portrait for cards. */
-  G._.facePx = function (p) { return drawFace(see(p), moodOf(p)); };
-
-  /* ---- hands ----
-     Where the display puts what somebody holds, in the same 24 x 24 picture (feet at 12, 22); fx and fy are the same spot counted from the feet.
-     In the pose 'carry' it is the middle of the load's lower edge: the load rests there, on the head and in the raised hands.
-     In every other pose it is the end of the handle. The tool points up and away from the body, to the left when left is true;
-     when down is true it has swung a quarter turn towards the ground.
-     front false: draw it before the person, because they stand between it and us. Null when there is no free hand to see. */
-  G._.handSpot = function (p, o) {
-    o = o || {};
-    var v = see(p, o.stage), pose = POSE[o.pose] ? o.pose : 'stand', dir = o.dir === undefined ? p.dir || 0 : o.dir, view = dir === 1 ? 1 : dir > 1 ? 2 : 0, side = view === 2;
-    if (v.stage === 'baby' || o.pose === 'sleep' || pose === 'sit') return null;
-    v.holds = true;
-    var F = frameOf(v, view, pose, o.frame || 0), S = SIZE[v.stage], a = S.arm[side ? 'side' : 'front'][side ? 'N.' + F.left : 'R.' + F.right];
-    var x0 = 99, x1 = -1, y0 = 99, y1 = -1, x, y = a.y + S.arms - (v.stage === 'child' ? Math.max(0, F.up) : F.up) - F.hop;
-    a.rows.forEach(function (r, j) {
-      for (var i = 0; i < r.length; i++) if (r[i] === 'D' || r[i] === 'd') { x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
-    });
-    if (pose === 'carry') { x = side ? a.x + x1 + 1 : 12; y += y0; if (dir === 3) x = 24 - x; }
-    else { x = a.x + (side ? x1 : x0); y += y1; if (dir === 3) x = 23 - x; }
-    return { x: x, y: y, fx: x - 12, fy: y - 22, left: dir === 2, down: pose === 'work' && (o.frame || 0) % 2 === 1, front: view !== 1 };
-  };
-
-  /* ---- canvases ----
-     A canvas is remembered by what can be seen, as one number, so two people who look the same share it and a new coat needs no clearing.
-     Two layers: when the young one is full it becomes the old one, and whatever is still in use moves up again. */
-  var POSES = Object.keys(G._.poseFrames), POSE_NO = {}, STAGE_NO = { baby: 0, child: 1, teen: 2, adult: 3, elder: 4 }, MOODS = Object.keys(MOOD);
-  var LIMIT = 2500, fresh = new Map(), stale = new Map(), garments = { n: 0 }, hats = { n: 0 };
-  POSES.forEach(function (k, i) { POSE_NO[k] = i; });
-  /* A small number for every garment and every hat met so far. Another paint gives another number. */
-  function numberOf(book, id, paint) {
-    var e = book['.' + id];
-    if (!e || e.paint !== paint) e = book['.' + id] = { paint: paint, n: ++book.n };
-    return e.n % 1024;
-  }
-  function lookNumber(p, stage) {
-    var l = p.look || {}, wear = (p.wear && p.wear.id) || 'leaf', own = GARB[wear] ? null : itemOf(wear), hat = headwear(p), n = STAGE_NO[stage];
-    n = (((n === undefined ? 3 : n) * 2 + (p.sex === 'f' ? 1 : 0)) * 6 + (l.skin | 0)) * 8 + (l.hair | 0);
-    n = (((n * 6 + (l.style | 0)) * 4 + (l.eyes | 0)) * 2 + (l.beard ? 1 : 0)) * 8 + (l.dye | 0);
-    n = (n * 4 + (p.feet === 'ice_skates' ? 3 : p.feet === 'shoes' ? 2 : p.feet ? 1 : 0)) * 1024 + numberOf(garments, wear, own ? own.paint : '');
-    n = n * 1024 + (hat ? numberOf(hats, hat === HELMET ? 'helmet' : p.head, hat.form + hat.paint) : 0); if (!p.gear) return n * 8;
-    return n * 8 + (glassy(p) ? 1 : 0) + 2 * ['', 'pq', 'Az', 'vx'].indexOf(scarfOf(p) === 'ed' ? 'vx' : scarfOf(p));
-  }
-  function remembered(key, make) {
-    var c = fresh.get(key);
-    if (c) return c;
-    c = stale.get(key) || make();
-    if (fresh.size >= LIMIT) { stale = fresh; fresh = new Map(); }
-    fresh.set(key, c);
-    return c;
-  }
-  G._.personArt = function (p, o) {
-    o = o || {};
-    var stage = o.stage || G.stage(p), no = POSE_NO[o.pose] || 0, pose = POSES[no], frame = (o.frame | 0) % G._.poseFrames[pose], dir = (o.dir === undefined ? p.dir : o.dir) & 3;
-    var more = (o.blink ? 1 : 0) + (p.tool && HOLDS[pose] ? 2 : 0);
-    if (o.ribbon || p.umbrella && !p.carry) return remembered((o.ribbon || '') + (p.umbrella && !p.carry ? 'u' : '') + ((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more), function () { return G._.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink, ribbon: o.ribbon }).canvas(); });
-    return remembered((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more, function () {
-      return G._.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink }).canvas();
-    });
-  };
-  G._.faceArt = function (p) {
-    return remembered(((lookNumber(p, G.stage(p)) * 11 + 10) * 4) * 16 + MOODS.indexOf(moodOf(p)), function () { return G._.facePx(p).canvas(); });
-  };
-  if (G.on) G.on('loaded', function () { fresh.clear(); stale.clear(); });
-
-  /* ---- the contact sheet: node tools/sheet.js people out.png scale=5 ---- */
-  G._.peopleSheet = function () {
-    var cells = [], GARMENTS = ['leaf', 'reed_cape', 'hide_coat', 'woven_clothes', 'dyed_clothes', 'wool_cloak', 'modern_clothes', 'tunic one', 'tunic two', 'tunic three', 'tunic four'];
-    var ten = [0, 1, 2, 3, 4, 5, 6, 7], six = [0, 1, 2, 3, 4, 5], VIEWS = [0, 2, 1];
-    var her = { skin: 2, hair: 1, style: 1, eyes: 0, beard: 0, dye: 0 }, him = { skin: 3, hair: 0, style: 2, eyes: 1, beard: 1, dye: 1 };
-    function one(sex, look, wear, o, more) { return G._.personPx(Object.assign({ sex: sex, look: Object.assign({}, sex === 'f' ? her : him, look), wear: { id: wear || 'woven_clothes' }, dir: 0 }, more), Object.assign({ stage: 'adult' }, o)); }
-    function cell(label, px) { cells.push({ label: label, px: px }); }
-    function views(list, make) { return list.reduce(function (a, x) { return a.concat(VIEWS.map(function (d) { return make(x, d); })); }, []); }
-    function bald(st) { return { style: st, beard: 0, hair: [1, 5, 3, 0, 4, 0][st], skin: [2, 1, 0, 4, 3, 5][st] }; }
-    cell('the first two', VIEWS.map(function (d) { return one('f', {}, 'leaf', { dir: d }); }).concat(VIEWS.map(function (d) { return one('m', {}, 'leaf', { dir: d }); })));
-    cell('skins', six.map(function (n) { return one(n % 2 ? 'm' : 'f', { skin: n, style: 4, beard: 0 }); }));
-    cell('skins', six.map(function (n) { return one(n % 2 ? 'f' : 'm', { skin: n, style: 0, beard: 0, hair: 0 }); }));
-    cell('hair colors, hers', ten.map(function (n) { return one('f', { hair: n, style: n % 6, skin: [4, 2, 1, 0, 0, 1, 3, 5][n] }); }));
-    cell('hair colors, his', ten.map(function (n) { return one('m', { hair: n, style: (n + 1) % 6, skin: [5, 3, 2, 1, 0, 1, 2, 4][n] }); }));
-    [['f', 'her'], ['m', 'his']].forEach(function (s) {
-      [[0, 1, 2], [3, 4, 5]].forEach(function (l) { cell(s[1] + ' styles ' + l.join(' '), views(l, function (st, d) { return one(s[0], bald(st), null, { dir: d }); })); });
-      [[0, 1, 2], [3, 4, 5]].forEach(function (l) { cell('young ' + s[1] + ' ' + l.join(' '), views(l, function (st, d) { return one(s[0], bald(st), null, { dir: d, stage: st % 2 ? 'teen' : 'child' }); })); });
-    });
-    cell('ages, hers', ['baby', 'child', 'teen', 'adult', 'elder'].map(function (a) { return one('f', {}, null, { stage: a }); }));
-    cell('ages, his', ['baby', 'child', 'teen', 'adult', 'elder'].map(function (a) { return one('m', {}, null, { stage: a }); }));
-    cell('beards', six.map(function (n) { return one('m', { skin: n, hair: [4, 5, 2, 1, 0, 0][n], style: n }, 'leaf', { stage: n % 2 ? 'elder' : 'adult', dir: n > 3 ? 2 : 0 }); }));
-    GARMENTS.forEach(function (g, i) {
-      var look = { skin: [2, 3, 1, 0, 4, 5, 1, 2, 3, 4, 0][i], hair: [1, 0, 5, 3, 0, 0, 2, 4, 1, 0, 5][i], dye: [0, 0, 0, 0, 0, 1, 3, 0, 0, 0, 0][i], beard: 0 }, feet = { feet: [null, null, 'sandals', 'sandals', 'shoes', 'shoes', null, 'shoes', 'sandals', null, 'shoes'][i] };
-      cell(g, VIEWS.map(function (d) { return one('f', Object.assign({ style: 4 }, look), g, { dir: d }, feet); }).concat(VIEWS.map(function (d) { return one('m', Object.assign({ style: 0 }, look), g, { dir: d }, feet); }), [one('f', Object.assign({ style: 2 }, look), g, { stage: 'child' }, feet), one('m', Object.assign({ style: 5 }, look), g, { stage: 'child' }, feet), one('f', Object.assign({ style: 0 }, look), g, { stage: 'baby' })]));
-    });
-    cell('dyes', ten.map(function (n) { return one(n % 2 ? 'm' : 'f', { dye: n, style: n % 6, beard: 0, skin: n % 6 }, ['dyed_clothes', 'modern_clothes', 'wool_cloak'][n % 3]); }));
-    cell('feet: bare, sandals, shoes, sneakers', [null, 'sandals', 'shoes', null].map(function (x, i) { return one(i % 2 ? 'f' : 'm', { style: 0, beard: 0 }, i === 3 ? 'modern_clothes' : 'woven_clothes', {}, { feet: x }); }));
-    ['straw hat', 'leather hat', 'wool cap', 'hide cap'].forEach(function (h, i) { cell(h, views([['f', 1, 'adult'], ['m', 0, 'adult'], [i % 2 ? 'm' : 'f', 2, 'child']], function (w, d) { return one(w[0], { style: w[1], hair: [1, 5, 4, 0][i], beard: 0 }, 'woven_clothes', { dir: d, stage: w[2] }, { head: h }); })); });
-    POSES.forEach(function (q) {
-      var frames = []; for (var i = 0; i < G._.poseFrames[q]; i++) frames.push(i);
-      [['f', 'adult', 'dyed_clothes', { style: 4 }], ['m', 'adult', 'leaf', {}], ['f', 'child', 'woven_clothes', { style: 5, skin: 4, hair: 0 }], ['m', 'elder', 'hide_coat', { style: 5 }], ['f', 'baby', 'woven_clothes', {}]].forEach(function (w) {
-        [0, 2, 1].forEach(function (d) {
-          if (frames.length < 4 && d !== 0) return;
-          var list = frames.length < 4 ? views([0], function () { return null; }).map(function (x, k) { return VIEWS[k]; }) : [d];
-          cell(q + ', ' + w[1] + (frames.length < 4 ? '' : [' front', ' back', ' side'][d]), list.reduce(function (a, dd) { return a.concat(frames.map(function (n) { return one(w[0], w[3], w[2], { stage: w[1], pose: q, frame: n, dir: dd }); })); }, []));
-        });
-      });
-    });
-    ['child', 'adult', 'elder'].forEach(function (a) { ['f', 'm'].forEach(function (s) {
-      cell('faces, ' + a, six.map(function (n) {
-        return drawFace(see({ sex: s, look: { skin: n, hair: a === 'elder' ? 6 + n % 2 : [4, 5, 1, 2, 0, 0][n], style: n, eyes: n % 4, beard: n % 2, dye: n }, wear: { id: GARMENTS[n] } }, a), MOODS[n % 5]);
-      }));
-    }); });
-    cell('faces, babies and hats', [0, 2, 5].map(function (n) { return drawFace(see({ sex: 'f', look: { skin: n, hair: 4 - n % 4, dye: n }, wear: { id: GARMENTS[n] } }, 'baby'), 'kind'); }).concat(['straw hat', 'leather hat', 'wool cap', 'hide cap'].map(function (h, n) { return drawFace(see({ sex: n % 2 ? 'm' : 'f', look: { skin: n + 1, hair: n, style: n, beard: n > 2, dye: n }, wear: { id: GARMENTS[n + 3] }, head: h }, 'adult'), MOODS[n]); })));
-    return cells;
-  };
+  G._.personArt = function (p, o) { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; };
 })();
