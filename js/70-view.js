@@ -897,8 +897,9 @@
   /* The feet go by the way that was walked, so that nobody glides. Whoever is faster takes longer steps and more of them; with three times the speed everybody's feet are three times
      as quick. More than about thirty pictures of them in a second nobody could tell apart. */
   function gait(r, x0, y0) {
-    var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v; if (!n || !dt || d > 9) return;
+    var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v, q; if (!n || !dt || d > 9) return;
     v = d / (dt / 1000 * G.C.TPS * n) / 0.27; r.v = r.v === undefined ? v : r.v + (v - r.v) * 0.14;          // 1: how they walked in the first year
+    if (G._.STRIDE) { q = d * T / (G._.STRIDE[r.stage] || 22) / Math.pow(Math.max(1, r.v), 0.35); r.leg = (r.leg || 0) + 4 * Math.min(q, dt / 27 / 8); if (r.leg > 4000) r.leg -= 4000; return; }          // four to a loop of two steps: as far as the feet reach in the picture, so nobody glides
     r.leg = (r.leg || 0) + Math.min(dt / 27, dt / STEP[1] * n * Math.pow(G.clamp(r.v, 0.4, 5), 0.36) * (r.stage === 'child' ? 1.15 : 1)); if (r.leg > 4000) r.leg -= 4000;
   }
 
@@ -981,7 +982,7 @@
   /* Forget cached pictures when clothes, hat, shoes or age change. */
   function dressed(r) {
     var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair + (p.umbrella && !p.carry ? 'u' : '') + (p.gear ? (p.gear.face || '') + (p.gear.wrap || '') : '');
-    r.stage = stage; r.tall = stage === 'baby' ? 9 : stage === 'child' ? 14 : stage === 'teen' ? 16 : 18;
+    r.stage = stage; r.tall = G._.TALL ? G._.TALL[stage] || 30 : stage === 'baby' ? 9 : stage === 'child' ? 14 : stage === 'teen' ? 16 : 18;
     look += r.ribbon = G._.ribbonOf && Z > dpr * 1.4 ? G._.ribbonOf(p, stage) : '';              // the colors of their group, too small to see from far away
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
@@ -1022,6 +1023,25 @@
     if (pose === 6) return G.hash(Math.floor(t / 260), r.id, 4) < 0.5 ? 0 : 1;          // nobody talks in time with a clock
     return Math.floor(beat(STEP[pose]) + r.off / STEP[pose]) % n;
   }
+  /* ---- people with any number of pictures for whatever they do ----
+     js/62-people-art.js says which movements there are (G._.MOVES), which one somebody makes right now (G._.moveOf) and draws them with everything they wear, hold and carry (G._.personArt). All of it is described in design/ART.md. */
+  function pictureOf(r, m) {
+    var n = m.seq ? m.seq.length : m.n || 1, ms = m.ms || 120, f; if (n < 2) return 0;
+    if (m.by === 'feet') f = Math.floor((r.leg || 0) / 4 * n) % n;
+    else if (m.by === 'blow') f = Math.floor((beat(ms, ms / n * 0.75) + r.off / ms + 0.393) % 1 * n);          // picture 0 is the moment it lands, when it is heard: 0.607 of the way through the beat
+    else if (m.by === 'life') f = calm ? 0 : Math.floor((clock.life + r.off) / ms) % n;                       // only as fast as an eye can follow, however fast time runs
+    else f = Math.floor(beat(ms) + r.off / ms) % n;
+    return m.seq ? m.seq[f] : f;
+  }
+  function drawFigure(r) {
+    var M = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = M[name] || M.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, o, now = (p.tool || '') + '|' + (p.carry && p.carry.id || '') + (p.carry && p.carry.parts ? '+' : '');
+    if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift; if (typeof r.part === 'number') dir = r.part - 10; else if (M.speech && p.pose === 'talk') { name = 'speech'; m = M.speech; } }
+    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(M).indexOf(name);
+    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i];
+    if (!img) { o = { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: p.armed && V.more && V.more.band ? V.more.band(p) : null, looks: !!(G.looksOut && G.looksOut(p)) }; img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, o); }); }
+    if (!(m.lies && r.bed)) put(shade(m.lies ? 13 : r.stage === 'baby' ? 4 : r.stage === 'child' ? 6 : 8, m.lies ? 3 : 2), x - (m.lies ? 11 : r.stage === 'baby' ? 3 : r.stage === 'child' ? 4 : 6), y - (m.lies ? 4 : 3));
+    put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
+  }
   function personPic(r, pose, dir, frame) {
     var i = (pose * 4 + dir) * 4 + frame, img = r.arts[i], o;
     if (img) return img;
@@ -1052,6 +1072,7 @@
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
+    if (G._.MOVES) { drawFigure(r); return; }
     var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
     if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
     if (r.part) { y -= r.lift; h = V.more.play(r, pose, dir, frame); if (h) { pose = h[0]; dir = h[1]; frame = h[2]; } }        // on a stump with something to say, or in front of the jar
