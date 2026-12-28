@@ -77,7 +77,7 @@
   }, { flat: true })); });
   [1, 2].forEach(size => define('y' + size + '_mushrooms', 16, 13, (px, k, se, o, w) => {
     const c = ['bcdeEwUZ', 'WtuvxEed', 'TRPQUUYZ', 'pqrsSwU2'][k], put = (x, y, q) => { const p = new G.Px(16, 13).stamp(x, y, q.map(r => r.replace(/[1-8]/g, d => c[d - 1]))); if (se === 3) whiten(p, 1, k); px.blit(p.contour(), 0, 0); }; if (size > 1) put(8, 5, ['.33.', '3442', '2321', '.67.', '.67.']); put(size > 1 ? 3 : 5, size > 1 ? 3 : 5, size > 1 ? ['.333.', '34443', '23332', '12221', '.667.', '.667.', '.677.'] : ['.33.', '3443', '2331', '.67.', '.67.']); turf(px, [[size > 1 ? 13 : 11, 11, 1]], se);
-  }, { flat: true }));
+  }, { flat: true, gusts: 1 }));
 
   /* ================================================================ an old tree that has lain down: its roots in the air with earth in them, moss, fungi, and grass that has grown up around it */
   function lying(px, k, se, w, pine) {

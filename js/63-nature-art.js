@@ -1,6 +1,11 @@
+/* Garden of Two — growing things: grass, flowers and herbs, bushes and trees, through the four seasons and in the wind.
+   The model for all of them is the oak (design/ART.md). Every plant has four looks, chosen by o.v, and four pictures for the wind: o.wind 0 stands still, 3 is the strongest moment of a gust.
+   They draw their own line and their own snow, because blades, twigs, petals and everything else that is one pixel thin has no line and comes after it.
+   First the tools: blades, broad leaves, grass at the foot, wood, crowns of leaves, bare branches, fruit. Then the plants, the smallest ones first. js/63-young-art.js and js/66-animal-art.js use the same tools (G._.plantKit). */
 (function () {
   'use strict';
   const B = G._.brush, hash = G.hash, clamp = B.clamp, lerp = B.lerp, rows = B.rows, TAU = B.TAU;
+  /* A definition for G.defNode. draw gets the look (0 to 3), the season (0 spring to 3 winter) and the wind (0 to 3) as plain numbers. more: {flat, gusts, foot: half as wide as its shadow, where a picture is much wider than what stands on the ground} */
   const plant = (sw, sh, draw, more) => Object.assign({ sw, sh, line: false, snow: false, gusts: 4, draw: (px, o) => draw(px, Math.min(3, Math.floor(o.v * 4)), o.season, o, o.wind || 0) }, more);
   const some = (list, full) => list.slice(0, Math.round(list.length * full));
   /* A blade: root x, y; the tip dx to the side, h rows up; w wide at the root; hang: how many pixels of the tip hang over. t: [shade, plain, light, tip] */
@@ -129,7 +134,7 @@
     [[0, -4, -5, 10, 3, 1], [0, -3, 0, 13, 3, 0], [0, 3, 3, 15, 3, 0], [0, 5, 5, 11, 3, 1], [1, -4, -4, 7, 3, 0], [1, 2, -2, 11, 3, 1], [1, 4, 3, 10, 3, 0], [2, -3, 2, 8, 3, 0], [2, 4, 5, 6, 2, 1], [2, 3, 0, 7, 2, 0]]];
   const PLUMES = [[[1, -5, 17], [2, 6, 15], [0, 1, 18]], [[-1, -3, 18], [3, 5, 16], [1, 1.5, 15]], [[0, -7, 14], [2, 2, 17], [2, 7, 12]], [[-3, -3, 15], [4, 4, 16], [3, 0, 13]]];
   const FINE = [[-1, -7, 13], [3, 7, 14], [0, -2, 16], [1, 3, 12], [-2, -9, 9], [2, 9, 8]];
-  const TONES = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['bbcc', 'bccd', 'cdeE'], ['TTRR', 'TRPP', 'RPQE']];
+  const TONES = [['gghh', 'ghhM', 'hMLj'], ['fggh', 'ghhM', 'hMLj'], ['bccd', 'cdde', 'cdEE'], ['TTRR', 'TRPP', 'RPQE']];
   G.defNode('tallgrass', plant(28, 24, (px, k, se, o, w) => {
     const by = [0, 1.3, 2.7, 4.2][w], share = 0.4 + 0.6 * o.full, x = 13, y = 22, dry = se === 3, t = TONES[se];
     const plumes = n => { if (se) some(PLUMES[k], o.full).forEach(([a, d, h], i) => { if (i % 2 === n) return; const lean = by * h / 14, [u, v] = blade(px, x + a, y, d, h - 3, 1, se === 1 ? 'gggg' : se === 2 ? 'cccc' : 'RRRR', { by: lean }), s = d + lean < 0 ? -1 : 1; ['1', '12', '122', '.23', '.32', '..3'].forEach((r, j) => r.split('').forEach((c, i) => { if (c !== '.') px.set(u + (i - 1) * s + (j < 1 ? s : 0), v - 4 + j, ['', 'QPR', 'EeP', 'EQP'][se][c - 1]); })); }); };
@@ -137,7 +142,7 @@
     foot(px, x, y, 8, se, k); plumes(0);
     GRASS[k].forEach(([l, a, d, h, wide, hang], i) => { if (dry && i % 3 === 1) return; blade(px, x + a, y - (l ? 0 : 1), d * (0.5 + 0.5 * share), Math.round(h * share * (dry ? 0.8 : 1)), wide, t[l], { by: by * (0.7 + 0.5 * hash(i, k, 4)) * h / 14 * share, hang: hang + (dry ? 1 : 0), root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
     plumes(1); if (dry) heap(px, x - 7, x + 7, y + 1);
-  }));
+  }, { foot: 8 }));
 
   /* A pair of little leaves on a stalk that blade() has drawn: at(j) is its middle j rows above the root. */
   const sprig = (px, at, y, j, t) => px.set(at(j) - 1, y - j - 1, t[0]).set(at(j) - 2, y - j - 2, t[1]).set(at(j - 2) + 1, y - j + 1, t[0]).set(at(j - 2) + 2, y - j, t[1]);
@@ -285,11 +290,11 @@
   G.defNode('reeds', plant(36, 34, (px, k, se, o, w) => {
     const by = [0, 2.4, 5, 8][w], x = 15.5, y = 32, dry = se === 3, share = 0.5 + 0.5 * o.full, t = [['fggh', 'ghhM', 'gMLj'], ['fggh', 'fghh', 'gMLj'], ['abcc', 'bcdd', 'cdeE'], ['@TTR', 'TRRP', 'RPQE']][se], n = k === 3 ? REED.plume.map(r => r.replace(/[123]/g, c => ['Azy', 'AzV', 'QPR', 'EQP'][se][c - 1])) : REED.club;
     foot(px, x + 1, y, 11, se, k);
-    const heads = some(REED.heads[k], o.full).map(([a, d, h]) => [a, d, h - (dry ? 1 : 0)]), stalk = ([a, d, h]) => blade(px, x + a, y - 1, d, h - 6, 2, dry ? 'TRPP' : se === 2 ? 'bcdd' : 'fghh', { by: by * h / 24 }), leaf = l => REED.blades.forEach(([q, a, d, h, wide, hang], i) => { if (q !== l || dry && i % 2) return; blade(px, x + a, y - (l ? 0 : 1), (k & 1 ? -d : d) * (0.6 + 0.4 * share), h * share * (0.88 + 0.24 * hash(i, k, 5)), wide, t[l], { by: by * (0.6 + 0.5 * hash(i, k, 6)) * h / 20, hang, root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
+    const heads = some(REED.heads[k], o.full).map(([a, d, h]) => [a, d, h - (dry ? 1 : 0)]), stalk = ([a, d, h]) => blade(px, x + a, y - 1, d, h - 6, 2, dry ? 'TRPP' : se === 2 ? 'bcdd' : 'fghh', { by: by * h / 24 }), leaf = l => REED.blades.forEach(([q, a, d, h, wide, hang], i) => { if (q !== l || dry && i % 2) return; blade(px, x + (k & 1 ? 1 - a : a), y - (l ? 0 : 1), (k & 1 ? -d : d) * (0.6 + 0.4 * share), h * share * (0.88 + 0.24 * hash(i, k, 5)), wide, t[l], { by: by * (0.6 + 0.5 * hash(i, k, 6)) * h / 20, hang, root: (i + k) % 3 ? 'ggbT'[se] : 'ffa@'[se] }); });
     leaf(0); const tops = heads.map(stalk); leaf(1); if (se < 2 && k === 2) { const [u, v] = blade(px, x + 1, y, 1, 14, 2, 'ghhh', { by: by * 0.6 }); px.stamp(u - 2, v - 5, REED.iris); } leaf(2);
     tops.forEach(([u, v]) => { px.nod(n, u - (n[0].length > 3 ? 2 : 1), v, by * 0.3); if (dry) px.set(u + Math.round(by * 0.3), v - n.length, 'w').set(u - 1 + Math.round(by * 0.25), v - n.length + (k === 3 ? 2 : 3), 'w'); });
     if (dry) heap(px, x - 8, x + 9, y + 1, 2.4);
-  }));
+  }, { foot: 9 }));
 
   /* ------------------------------------------------------------------ flax and wild grain: slender stems side by side, a head on each. [root, tip to the side, height], the last to be picked first */
   const STAND = [
@@ -312,17 +317,19 @@
       .g.`), pod: rows(`.e.
       edc
       .c.`) };
-  G.defNode('flaxpatch', plant(30, 24, (px, k, se, o, w) => stand(px, k, se, o, 13.5, 22, [0, 1.4, 3, 4.8][w], se === 3 ? ['RRRR', 'TTRR'] : se === 2 ? ['dddd', 'cccd', 'MMdd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i) => { const q = se === 3 || se === 2 && i % 4 ? FLAX.pod : se === 0 && i % 3 === 2 ? FLAX.bud : FLAX.bloom; px.stamp(u - 1, v - 2, q); if (se === 3) px.set(u, v - 3, 'w'); })));
-  const EAR = rows(`4...4
+  G.defNode('flaxpatch', plant(30, 24, (px, k, se, o, w) => stand(px, k, se, o, 13.5, 22, [0, 1.4, 3, 4.8][w], se === 3 ? ['RRRR', 'TTRR'] : se === 2 ? ['dddd', 'cccd', 'MMdd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i) => { const q = se === 3 || se === 2 && i % 4 ? FLAX.pod : se === 0 && i % 3 === 2 ? FLAX.bud : FLAX.bloom; px.stamp(u - 1, v - 2, q); if (se === 3) px.set(u, v - 3, 'w'); }), { foot: 8 }));
+  const EAR = rows(`..4.4
       .4.4.
-      ..24.
+      ..1..
+      .12..
       .123.
-      1223.
-      .1223
-      1223.
-      .1233
-      ..23.`);
-  G.defNode('wildgrain', plant(32, 28, (px, k, se, o, w) => stand(px, k, se, o, 14.5, 26, [0, 1.8, 3.8, 6][w], se === 3 ? ['RRRR', 'PPRR'] : se === 2 ? ['dddd', 'cccd', 'eedd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i, lean) => { const s = u + lean < 14 ? -1 : 1; px.nod(EAR.map(r => r.replace(/[1-4]/g, c => ['jLhM', 'xeRL', 'Xvte', 'EPRP'][se][c - 1])), u - 2, v + 2, lean * 0.35 + s * 1.4); if (se === 3) px.set(u + s, v - 5, 'w').set(u + s * 2, v - 5, 'w'); })));
+      ..23.
+      .123.
+      ..23.
+      .123.
+      ..23.
+      ..3..`);
+  G.defNode('wildgrain', plant(32, 28, (px, k, se, o, w) => stand(px, k, se, o, 14, 26, [0, 1.6, 3.4, 5.2][w], se === 3 ? ['RRRR', 'PPRR'] : se === 2 ? ['dddd', 'cccd', 'eedd'] : ['hhhh', 'MMMM', 'gghh'], (u, v, i, lean) => { const s = u < 14 + lean ? -1 : 1; px.nod(EAR.map(r => r.replace(/[1-4]/g, c => ['jLhM', 'xeRL', 'xvte', 'EPRP'][se][c - 1])), u - 2, v + 3, lean * 0.3 + s * 1.4); if (se === 3) px.set(u + s, v - 6, 'w'); }), { foot: 8 }));
 
   /* One broad leaf from where it is held, x, y, in the direction a (0 to the right, a quarter turn up is -PI / 2), long and wide in pixels. t: [edge in the shade, darker half, lighter half, rib]. inner: that part of it lies in the shade of what is above. */
   function leaf(px, x, y, a, long, wide, t, inner) {
@@ -369,16 +376,16 @@
   /* the leaves of sage: [root to the side, up, direction in turns, long, wide, 0 behind to 2 in front] */
   const SAGE = [[-1, 4, -0.33, 8, 4, 0], [1, 4, -0.18, 8, 4, 0], [0, 4, -0.25, 9, 4, 0], [-2, 3, -0.42, 8, 4, 0], [2, 3, -0.09, 8, 4, 0], [-1, 3, -0.37, 6, 4, 1], [1, 3, -0.13, 6, 4, 1], [-2, 2, -0.47, 7, 4, 1], [2, 2, -0.03, 7, 4, 1], [0, 3, -0.27, 6, 4, 2], [-1, 2, -0.43, 5, 4, 2], [1, 2, -0.06, 5, 4, 2]];
   /* In winter a cushion is a mound of snow, with a few leaves showing at its foot and the dry stalks sticking out. */
-  const DRIFT = (px, x, y, tips, h, by) => {
+  const mound = (px, x, y, tips, h, by) => {
     const stems = tips.filter((t, i) => i < 4).map(([a, d, high]) => [blade(px, x + a * 1.4, y - 2, d * 0.7, high - h.dry.length + 1, 1, 'RRRR', { by: by * 0.6 }), high]);
     for (let u = -7; u <= 7; u++) { const top = Math.round(4.6 * Math.sqrt(1 - u * u / 60) + (hash(u >> 1, 5, 3) - 0.5)); for (let j = 0; j <= top; j++) px.set(x + u, y - j, j === 0 ? '1' : u > 3 || j < 2 ? (u > 5 ? '1' : 'O') : 'w'); }
     [[-6, 1], [-3, 4], [3, 4], [6, 2]].forEach(([a, j], i) => px.stamp(x + a - 1, y - j - 1, i % 2 ? ['.N.', 'M2N'] : ['N.g', '2NM'])); stems.forEach(([[u, v]]) => px.stamp(u - 1, v - h.dry.length + 1, h.dry));
   };
   G.defNode('herbs', plant(30, 24, (px, k, se, o, w) => {
     const h = HERB[k], by = [0, 0.8, 1.7, 2.6][w], x = 14, y = 22, picked = o.full < 0.2, dry = se === 3, tips = some(h.tips, dry ? Math.min(o.full, 0.7) : o.full), low = picked ? 0.55 : dry ? 0.75 : 1, lean = q => by * q / 12;
-    if (dry) { DRIFT(px, x, y, tips, h, by); return; }
-    foot(px, x, y, 7, se, k); const stem = ([a, d, high], i) => blade(px, x + a, y - 1, d, high - (h.tip.length > 4 ? 4 : 2) - (dry ? 3 : 0), 1, dry ? 'RRRR' : h.stalk, { by: lean(high) }), stems = tips.map(stem);
-    if (k === 0) for (let l = 0; l < 3; l++) for (let i = 0; i < 7 - l; i++) { const a = ((i + 0.5) / (7 - l) * 2 - 1) * (1 - l * 0.12) + (hash(i, l, 3) - 0.5) * 0.16, high = (9 - l * 2) * (1 - 0.35 * a * a) * low; blade(px, x + a * 3, y - (l < 2 ? 1 : 0), a * 7, high, 2, [['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMR', 'NMQQ'], ['4N33', 'N322', '321w']][se][l], { by: lean(high), root: l ? 'g' : 'f' }); }
+    if (dry) { mound(px, x, y, tips, h, by); return; }
+    foot(px, x, y, k ? 7 : 5, se, k); const stem = ([a, d, high], i) => blade(px, x + a, y - 1, d, high - (h.tip.length > 4 ? 4 : 2) - (dry ? 3 : 0), 1, dry ? 'RRRR' : h.stalk, { by: lean(high) }), stems = tips.map(stem);
+    if (k === 0) for (let l = 0; l < 3; l++) for (let i = 0; i < 7 - l; i++) { const a = ((i + 0.5) / (7 - l) * 2 - 1) * (1 - l * 0.12) + (hash(i, l, 3) - 0.5) * 0.16, high = (9 - l * 2) * (1 - 0.35 * a * a) * low; blade(px, x + a * 2.6, y - (l < 2 ? 1 : 0), a * 6.4, high + 1, 2, [['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMM', 'NMHH'], ['gNNM', 'gNMR', 'NMQQ'], ['4N33', 'N322', '321w']][se][l], { by: lean(high), root: l ? 'g' : 'f' }); }
     if (k === 1) for (let i = 0; i < 15; i++) { const a = (i + 0.5) / 15 * 2 - 1, q = (i * 7) % 15, high = (5 + 5 * hash(q, 1, 4)) * low, t = blade(px, x + a * 3, y - 1, (a * 9 + (hash(q, 2, 4) - 0.5) * 3), high, 1, [['hhhM', 'gghh', 'MMLj'], ['gghh', 'gghh', 'hMLj'], ['hhMM', 'bccd', 'MMPQ'], ['4433', '3322', '332w']][se][q % 3], { by: lean(high) }); if (q % 3 !== 1) px.set(t[2](high >> 1) + (a < 0 ? -1 : 1), y - 2 - (high >> 1), 'MMP2'[se]); }
     if (k === 2) SAGE.forEach(([a, up, turn, long, wide, l], i) => { if (picked && i % 2) return; const t = turn * TAU + lean(long) * 0.05; leaf(px, x + a, y - up, t, long * (0.8 + 0.2 * low), wide, [['gNNM', 'gNMH', 'NMHO'], ['gNNM', 'gNMH', 'NMHO'], ['yNNM', 'yzNH', 'NMHE'], ['4N32', '4321', '321w']][se][l]); });
     if (k === 3) [[0, -0.5, 10], [-1, -4, 9], [1, 4, 9], [-2, -7, 6], [2, 7, 6], [-1, -2, 7], [1, 2, 6]].forEach(([a, d, high], i) => { high = Math.round(high * low); const t = blade(px, x + a, y - (i & 1), d, high, 1, dry ? 'bbbb' : 'gggh', { by: lean(high) }), c = [['ghM', 'hMLj'], ['ghM', 'hMLj'], ['VWt', 'WtJe'], ['4N3', '321w']][se][i > 3 ? 1 : 0]; for (let j = 2; j <= high; j += 2) { const u = t[2](j), v = y - (i & 1) - j; px.set(u - 1, v, c[1]).set(u - 2, v - 1, c[c.length - 1]).set(u + 1, v, c[0]).set(u + 2, v - 1, c[1]); } });
@@ -413,7 +420,7 @@
       const high = dry ? 0.6 : 1; px.rect(x - 3, y + 1, 7, 1, '@').rect(x - 2, y + 2, 5, 1, 'a');
       const fronds = [[-0.42, 7, 0], [-0.08, 7, 0], [-0.33, 9, 0], [-0.17, 9, 0], [-0.25, 10, 0], [-0.38, 6, 1], [-0.12, 6, 1], [-0.29, 7, 1], [-0.2, 6, 1]];
       fronds.forEach(([a, long, l], j) => {
-        if (dry && j % 3 === 1) return; const r = (a + (hash(i, j, k) - 0.5) * 0.05) * TAU, L = long * high; if (q.leaf === 'broad') { leaf(px, x, y - 3, r + by * 0.06, L, 3.6 + (j % 2), l ? [t[0], t[1], t[2], t[3]] : [t[0], t[0], t[1], t[2]]); return; }
+        if (dry && Math.abs(a + 0.25) < 0.1) return; const r = (a + (hash(i, j, k) - 0.5) * 0.05) * TAU, L = long * high; if (q.leaf === 'broad') { leaf(px, x, y - 3, r + by * 0.06, L, 3.6 + (j % 2), l ? [t[0], t[1], t[2], t[3]] : [t[0], t[0], t[1], t[2]]); return; }
         const p = blade(px, x, y - 3, Math.cos(r) * L, -Math.sin(r) * L, 1, l ? t[1] + t[1] + t[2] + t[3] : t[0] + t[0] + t[1] + t[1], { by: by * L / 10 }); for (let m = 2; m < -Math.sin(r) * L; m += 2) { const u = p[2](m); px.set(u - 1, y - 4 - m, l ? t[2] : t[1]).set(u + 1, y - 3 - m, t[1]); if (m < 6) px.set(u - 2, y - 5 - m, l ? t[3] : t[1]).set(u + 2, y - 4 - m, t[2]); }
       });
       px.stamp(x - 2, y - 3, q.root); if (dry) px.rect(x - 1, y - 3, 3, 1, 'w');
@@ -817,5 +824,5 @@ owl: [rows(`.Z...4.
   }));
 
   /* The tools of this file, for js/63-young-art.js. */
-  G._.plantKit = { plant, some, blade, leaf, foot, turf, heap, wood, leaning, foliage, LEAF, tree, boughs, whiten, litter, hangs, sprig, DRIFT, APPLE, FIG, HAZEL, RUBBER, OAK, BERRY, HERB };
+  G._.plantKit = { plant, some, blade, leaf, foot, turf, heap, wood, leaning, tree, boughs, whiten, litter, APPLE, FIG, HAZEL, RUBBER, OAK, BERRY };
 })();
