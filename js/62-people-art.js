@@ -220,8 +220,11 @@
   /* In an open bed one sees them from the foot end: the head, and under the cover the rest of them. */
   B.inBed = function (v, view, J, o) {
     var z = B.sizeOf(v), wear = B.dress(v, z), P = sheets[0].wipe(), h = z.trunk === 'k' ? 6 : 9, w = z.trunk === 'k' ? 3.4 : z.wide * 0.6 + 2.6, t = wear.tones.K || (wear.id === 'reed_cape' ? wear.tones.R : wear.tones.M), trim = wear.tones.T, y, x, a, u, c, r = J.rise ? 1 : 0, y0 = Y0 - 1 - h, side = J.look || 0, q; if (v.wear === 'modern_clothes') trim = ['w', 'w', '1', '2', '3'];
-    for (y = 0; y <= h; y++) {
-      a = y === 0 ? w - 1 : y === h ? w - 0.6 : w + (y < 3 ? 0 : 0.6); for (x = -Math.floor(a); x <= Math.floor(a); x++) { u = (x + a) / (2 * a); c = u < 0.12 ? 2 : u < 0.4 ? 1 : u > 0.82 ? 3 : 2; if (y > 1 && Math.abs(x - (y - 2) * 0.28 * (side || 1)) < 0.6) c++; if (y > h - 3 && (Math.abs(x) === 2 || Math.abs(x) === 3)) c = y === h - 2 ? 1 : c; if (y === h) c = 3; if (r && y > 0 && y < 4 && c > 1 && u < 0.8) c--; P.set(X0 + x, y0 + y, y === 1 || y === 0 ? trim[Math.min(3, c)] : t[Math.min(4, c)]); }
+    for (y = 0; y <= h; y++) {          /* shoulders, the two legs with a valley between them, and the feet that stand up at the end */
+      a = y === 0 ? w - 1 : y === h ? w - 1.4 : y > h - 3 ? w - 0.4 : y > 3 ? w - 0.7 : w; for (x = -Math.floor(a); x <= Math.floor(a); x++) {
+        u = (x + a) / (2 * a); c = u < 0.1 ? 2 : u < 0.36 ? 1 : u > 0.84 ? 3 : 2; if (y > 3 && y < h) { if (Math.abs(x - side) < 0.6) c = 3; else if (x === side + 1 || x === side - 3) c = Math.max(1, c - 1); } if (y === h - 2 && Math.abs(Math.abs(x) - 2.4) < 1.1) c = 1; if (y === h - 1 && Math.abs(x) < 0.6) c = 4; if (y === h) c = 3; if (y > 1 && y < 5 && Math.abs(x + 3 - y) < 0.6) c++; if (r && y > 0 && y < 4 && c > 1 && u < 0.8) c--;
+        if (/^(leaf|reed_cape)$/.test(wear.id)) { c = ((x * 2 + y + 40) % 5 < 2 ? 1 : (x + (y >> 1) + 40) % 3 === 0 ? 3 : 2) + (u > 0.8 ? 1 : 0); P.set(X0 + x, y0 + y, t[Math.min(4, c)]); continue; } P.set(X0 + x, y0 + y, y === 1 || y === 0 ? trim[Math.min(3, c)] : t[Math.min(4, c)]);
+      }
     }
     q = headFor(v, side < 0 ? 2 : side > 0 ? 3 : 0, { eyes: 'shut', swing: 0 }); for (y = 0; y < q.r.length - 1; y++) for (x = 0; x < q.r[y].length; x++) if (q.r[y][x] !== '.') P.set(X0 - q.ox + x, y0 - q.oy + y + 1, q.r[y][x]);
     if (J.arm) { c = wear.arm.low ? wear.tones[wear.arm.low] : wear.tones.S; B.limb(P, [[X0 - w + 1, y0 + 3], [X0 - 1, y0 + 4]], 2, c); B.hand(P, null, [X0, y0 + 4], null, wear.tones.S); }

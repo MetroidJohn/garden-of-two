@@ -974,7 +974,7 @@
   /* Side by side in the bed: how many fit is the building's own business (item.beds). */
   function lieDown(r, e, n) {
     var beds = Math.max(2, (G.item(e.k) && G.item(e.k).beds) || 2), wide = e.o.w * T, slot = wide / beds;
-    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 2 : 4);
+    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 9 : 7);
   }
   /* Forget cached pictures when clothes, hat, shoes or age change. */
   function dressed(r) {
