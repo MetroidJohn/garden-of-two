@@ -13,13 +13,13 @@ number = lambda f: int(os.path.basename(f)[:2]) if os.path.basename(f)[:2].isdig
 
 used, made = collections.defaultdict(collections.Counter), collections.defaultdict(set)
 for f in js:
-    for m in re.finditer(r'(?<![\w$.])G\.([A-Za-z_$][\w$]*)', text[f]): used[m.group(1)][f] += 1
-    for m in re.finditer(r'(?<![\w$.])G\.([A-Za-z_$][\w$]*) = (?!=)', text[f]): made[m.group(1)].add(f)
+    for m in re.finditer(r'(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))G\.([A-Za-z_$][\w$]*)', text[f]): used[m.group(1)][f] += 1
+    for m in re.finditer(r'(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))G\.([A-Za-z_$][\w$]*) = (?!=)', text[f]): made[m.group(1)].add(f)
 # somebody may ask for these by their text, as in G[k]
 asked = set()
 for f in js + rest:
-    if re.search(r'(?<![\w$.])G\[', text[f]): asked.update(m.group(1) for m in re.finditer(r"['\"]([A-Za-z_$][\w$]*)['\"]", text[f]))
-there = set(m.group(1) for f in js for m in re.finditer(r'(?<![\w$.])G\._\.([A-Za-z_$][\w$]*)', text[f]))
+    if re.search(r'(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))G\[', text[f]): asked.update(m.group(1) for m in re.finditer(r"['\"]([A-Za-z_$][\w$]*)['\"]", text[f]))
+there = set(m.group(1) for f in js for m in re.finditer(r'(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))G\._\.([A-Za-z_$][\w$]*)', text[f]))
 
 go = [k for k in made if k not in DOORS and k not in asked and (len(used[k]) == 1 or (all(number(f) >= 60 for f in used[k]) and sum(used[k].values()) < 60))]
 new = {k: k[1:] if k.startswith('_') and len(k) > 1 else k for k in go}
@@ -29,7 +29,7 @@ for k in go:
 go = [k for k in go if new[k] not in there]
 print(len(made), 'names on G,', len(there), 'on G._,', len(go), 'could go:', ' '.join(sorted(go)))
 if 'go' in sys.argv and go:
-    look = re.compile(r'(?<![\w$.])G\.(' + '|'.join(sorted(map(re.escape, go), key=len, reverse=True)) + r')(?![\w$])')
+    look = re.compile(r'(?<![\w$])(?:(?<=\.\.\.)|(?<!\.))G\.(' + '|'.join(sorted(map(re.escape, go), key=len, reverse=True)) + r')(?![\w$])')
     n = 0
     for f in js + rest:
         out, c = look.subn(lambda m: 'G._.' + new[m.group(1)], text[f])

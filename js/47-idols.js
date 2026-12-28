@@ -413,7 +413,7 @@
   /* Before a long way: js/48-voyage.js asks when somebody is about to leave. */
   G.idolStop = function (p, trip) {
     var S = G.S, o = p.faith && !p.guest && G.age(p) >= 14 ? G._.idolOf(p.faith.id, p.town) : null, b = build(o);
-    if (!b || o.forgot || o.state === 'toppled' || trip.st !== 'gather' || p.need.food < 36 || p.need.water < 36 || p.need.rest < 28 || S.tick - trip.since > 140 || (p.stood !== undefined && S.tick - p.stood < DAY * 0.6) || G.dist(p.x, p.y, b.x, b.y) > 22 || G.hash(p.id, trip.id, 7) > 0.3 + p.faith.depth / 170) return null;
+    if (!b || o.forgot || o.state === 'toppled' || trip.st !== 'gather' || G.date().t > C.NIGHT || (trip.word && /^(meet|warn|scout)$/.test(trip.word.k)) || p.need.food < 36 || p.need.water < 36 || p.need.rest < 28 || S.tick - trip.since > 140 || (p.stood !== undefined && S.tick - p.stood < DAY * 0.6) || G.dist(p.x, p.y, b.x, b.y) > 22 || G.hash(p.id, trip.id, 7) > 0.3 + p.faith.depth / 170) return null;
     return visit(p, o, b, 'journey', null, 99);
   };
   function raising(p, now) {

@@ -108,7 +108,8 @@ part('town', () => {
     go('sleigh', 0.8, (S, t, all) => { const l = close(all, all[0]).slice(0, 2); l.forEach(p => { p.need.joy = 40; }); W.drive(t, 'sleigh', 'sleigh', W.driver(t, l), l, W.sights(t, 5, 16)); return { who: l, end: () => l.forEach(p => assert(p.need.joy > 58, p.name + ' ' + p.need.joy)) }; });
     go('hay', 0, (S, t) => { const k = G.folk().filter(p => G.age(p) >= 3 && G.age(p) < 14 && !p.at), l = close(k, G.wheelSpot(t, 'wagon')).slice(0, 3); assert(l.length > 1, 'no children'); up(l); l.forEach(p => { p.need.joy = 40; }); W.drive(t, 'hay', 'hay', W.driver(t, l), l, W.sights(t, 4, 12), { of: 'wagon' }); return { who: l, end: () => l.forEach(p => assert(p.need.joy > 60, p.name + ' ' + p.need.joy)) }; });
     go('parade', 0, (S, t, all) => { t.rule = t.rule || { kind: 'elders', since: S.tick, head: null, seats: [], laws: [], no: {}, next: G.inYears(9), trust: 60 }; t.rule.head = all[1].id; W.fete(t); W.mem(t).fete = G.date().days; for (let i = 0; i < 90 * steps && !W.cars().length; i++) { G.tick(); up([all[1]]); } return { who: [all[1]] }; });
-    go('bus', 0, (S, t, all) => { G.folk().filter(p => G.age(p) > 15).forEach((p, i) => { p.need.rest = i % 2 ? 40 : 80; }); delete W.mem(t).out; W.busDay(t, W.mem(t), G.date(), 0, t.stock); return { who: [] }; });
+    /* on a short day it goes around only once, and whoever is slow misses it: 0 to 8 people. On a long one there are 15 to 21 */
+    for (let k = 0, sat = false; !sat; k++) try { go('bus', 0, (S, t, all) => { for (let i = 0; i < k * 3; i++) G.rnd(); G.folk().filter(p => G.age(p) > 15).forEach((p, i) => { p.need.rest = i % 2 ? 40 : 80; }); delete W.mem(t).out; W.busDay(t, W.mem(t), G.date(), 0, t.stock); return { who: [] }; }); sat = true; } catch (e) { if (steps > 1 || k > 4 || !/nobody sat in it/.test(e.message)) throw e; }
   }); return '\n  ' + out.join('; ');
 });
 
