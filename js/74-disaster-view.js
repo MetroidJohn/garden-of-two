@@ -52,6 +52,12 @@
   function dab(g, ink, x, y, w, h) { if (!dry(x / T, y / T)) return; g.fillStyle = G.PAL[ink]; g.fillRect(x, y, w || 1, h || 1); }
   /* A picture as large as the scar, with its corner: {cv, x, y}. */
   function sheet(pts, pad, paint) { var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, c, g, r; for (i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i] * T); x1 = Math.max(x1, pts[i] * T); y0 = Math.min(y0, pts[i + 1] * T); y1 = Math.max(y1, pts[i + 1] * T); } x0 = Math.floor(x0 - pad); y0 = Math.floor(y0 - pad); c = paper(Math.ceil(x1 - x0 + pad), Math.ceil(y1 - y0 + pad)); g = c.getContext('2d'); g.translate(-x0, -y0); paint(g, x0, y0, c.width, c.height); r = { cv: c, x: x0, y: y0 }; return r; }
+  /* One looks into a crack from the front: behind the dark lies its far wall, in layers, and the lip on our side catches the light. */
+  function deepen(g) {
+    var w = g.canvas.width, h = g.canvas.height, im = g.getImageData(0, 0, w, h), d = new Uint32Array(im.data.buffer), dark = rgba('k'), was = d.slice(), x, y, i, n, wall = ['c', 'b', 'a'].map(function (c) { return rgba(c); }), lip = rgba('Q'), under = rgba('P');
+    for (x = 0; x < w; x++) for (y = 1, n = 9; y < h - 1; y++) { i = y * w + x; if (was[i] !== dark) { if (n < 9 && was[i] && n > 1) { d[i] = lip; if (was[i + w] && was[i + w] !== dark) d[i + w] = under; } n = 9; continue; } n = n === 9 ? 0 : n + 1; if (n < 3 && was[i + w] === dark) d[i] = wall[n]; }
+    g.putImageData(im, 0, 0);
+  }
   var SCAR = {
     crack: function (q, old) {                                                 // open, narrow, a seam, a row of dots
       var st = old < 1 ? 0 : old < 4 ? 1 : old < 8 ? 2 : 3, wide = [2.1 + q.n * 0.9, 1.7, 0.8, 0.5][st]; return [st, function () { return sheet(q.p, 14, function (g) {
@@ -61,10 +67,20 @@
         for (var s = 0; s < all; s++) { u = s / all; run(a[s * 2] * T, a[s * 2 + 1] * T, a[s * 2 + 2] * T, a[s * 2 + 3] * T, wide * Math.sin(Math.PI * (0.06 + 0.88 * u)), wide * Math.sin(Math.PI * (0.06 + 0.88 * (s + 1) / all))); if (s % 2 && st < 2) run(a[s * 2] * T, a[s * 2 + 1] * T, a[s * 2] * T + (hash(s, q.t, 8) - 0.5) * 60, a[s * 2 + 1] * T + (hash(s, q.t, 9) - 0.5) * 44, wide * 0.55, 0.2); }
         for (i = 0; i < pts.length; i++) { r = Math.round(pts[i][2]); if (st === 3 && hash(i >> 1, q.t, 7) < 0.5) continue; dab(g, st < 2 ? 'b' : 'c', pts[i][0] - r - 1, pts[i][1] - r, r * 2 + 2, r * 2 + 1); if (st < 3 && hash(i >> 1, 3, 4) < 0.7) dab(g, 'e', pts[i][0] + r + 1, pts[i][1] + r, 1, 1); if (st < 2 && hash(i, 5, 4) < 0.16) dab(g, i % 2 ? 'c' : 'd', pts[i][0] + (hash(i, 6, 4) - 0.5) * 18, pts[i][1] + (hash(i, 7, 4) - 0.5) * 12, 2, 1); }
         if (st < 3) for (i = 0; i < pts.length; i++) { r = pts[i][2]; dab(g, st > 1 ? 'a' : 'k', Math.round(pts[i][0] - r), Math.round(pts[i][1] - r * 0.7), Math.max(1, Math.round(r * 2)), Math.max(1, Math.round(r * 1.5))); }
+        if (st < 2) deepen(g);
       }); }];
     },
     track: function (q, old) { var st = old < 0.3 ? 0 : old < 0.7 ? 1 : 2, w = first('twister'), upto = w && on(w) && w.path && w.path[0] === q.p[0] && w.path[1] === q.p[1] ? Math.floor((tick - w.at) / w.dur * 30) / 30 : 2; return [st + (upto < 1 ? 'to' + upto.toFixed(2) : ''), function () { return sheet(q.p, 60, function (g) { var i, j, n = q.p.length / 2 - 1, s = { path: q.p, at: 0, dur: 1, wide: q.n }, a, r, x, y; for (i = 0; i < n * 60 && i / (n * 60) <= upto; i++) { a = G.woeSpot(s, i / (n * 60)); if (!a) continue; for (j = 0; j < 9; j++) { r = (hash(i, j, 1) - 0.5) * 2; x = Math.round(a.x * T + r * q.n * 12); y = Math.round(a.y * T + (hash(i, j, 2) - 0.5) * 9); if (hash(x >> 1, y >> 1, 3) > (1 - Math.abs(r)) * [1.1, 0.7, 0.4][st]) continue; dab(g, hash(x, y, 4) < 0.3 ? 'b' : hash(x, y, 5) < 0.3 ? 'd' : 'c', x, y, 2, 1); } } }); }]; },
-    burnt: function (q, old) { var st = old < 0.25 ? 0 : old < 0.8 ? 1 : old < 1.8 ? 2 : 3; return [st, function () { return sheet(q.p, 40, function (g) { var i, x, y, k, e, u, v; for (i = 0; i < q.p.length; i += 2) for (y = -17; y <= 17; y++) for (x = -26; x <= 26; x += 2) { u = Math.round((q.p[i] + 0.5) * T / 2) * 2 + x; v = Math.round((q.p[i + 1] + 0.8) * T) + y; e = Math.sqrt(x * x / 676 + y * y / 289) + (hash(u >> 3, v >> 2, 3) - 0.5) * 0.5 + (hash(u >> 1, v >> 1, 4) - 0.5) * 0.3; if (e > [0.95, 0.8, 0.6, 0.36][st]) continue; k = hash(u >> 1, v >> 1, 5); if (st && k < st * 0.24) { if (k < st * 0.07) dab(g, k < 0.05 ? 'j' : 'i', u, v, 2, 1); continue; } dab(g, k > 0.93 ? '4' : k > 0.8 ? '5' : e > 0.66 ? 'b' : k < 0.5 ? 'k' : 'a', u, v, 2, 1); } }); }]; },
+    burnt: function (q, old) {                                                // black and brown patches with gray ash on them, and later the first green
+      var st = old < 0.25 ? 0 : old < 0.8 ? 1 : old < 1.8 ? 2 : 3; return [st, function () { return sheet(q.p, 44, function (g, x0, y0, w, h) {
+        var f = new Float32Array(w * h).fill(9), im = g.createImageData(w, h), out = new Uint32Array(im.data.buffer), lim = [1, 0.84, 0.62, 0.4][st], i, x, y, u, v, e, k, c, o; for (i = 0; i < q.p.length; i += 2) { u = Math.round((q.p[i] + 0.5) * T) - x0; v = Math.round((q.p[i + 1] + 0.8) * T) - y0; for (y = -22; y <= 22; y++) for (x = -36; x <= 36; x++) { if (u + x < 0 || u + x >= w || v + y < 0 || v + y >= h) continue; e = Math.sqrt(x * x / 784 + y * y / 324); o = (v + y) * w + u + x; if (e < f[o]) f[o] = e; } }
+        for (y = 0, o = 0; y < h; y++) for (x = 0; x < w; x++, o++) {
+          if (f[o] > 1.3) continue; u = x + x0; v = y + y0; e = f[o] + (P.soft(u / 9 + 40, v / 6 + 40, 2, 91) - 0.5) * 0.8; if (e > lim || !dry(u / T, v / T)) continue; k = P.soft(u / 8 + 9, v / 4.5 + 9, 5, 92);
+          c = e > lim - 0.1 ? 'T' : e > lim - 0.2 ? '@' : st && k > 0.72 - st * 0.07 ? (k > 0.8 - st * 0.07 ? 'i' : 'h') : k < 0.34 ? 'k' : k > 0.7 ? '4' : k > 0.64 ? '5' : k > 0.48 ? 'a' : 'K'; out[o] = rgba(c);
+        }
+        g.putImageData(im, 0, 0);
+      }); }];
+    },
     slide: function (q, old) {
       var st = old < 0.6 ? 0 : old < 2.5 ? 1 : 2; return [st, function () { return sheet(q.p, 74, function (g, x0, y0, w, h) {
         var x, y, b, e, k, i; for (y = y0; y < y0 + h; y += 1) for (x = x0; x < x0 + w; x += 2) { b = G.woeBeside({ way: q.p }, x / T, y / T); e = b.off / (q.n * (0.8 + 0.35 * b.down) * (0.86 + 0.3 * hash(Math.round(b.down * 14), 3, 6))) + Math.max(0, b.down - 1) * 7 + Math.max(0, -b.down) * 9; if (e > 1) continue; k = hash(x >> 1, y >> 1, 7); if (st && k < st * 0.3 + (e > 0.7 ? 0.2 : 0)) { if (k < 0.06) dab(g, 'i', x, y, 2, 1); continue; } dab(g, e > 0.88 ? 'a' : k < 0.16 ? 'b' : k < 0.3 ? 'd' : k > 0.94 ? '3' : 'c', x, y, 2, 1); }
@@ -89,7 +105,13 @@
   var ash = 0, gray = new Map();
   function ashNow() { var f = G.ashFalling && G.ashFalling(town, tick); return (G.ashOn ? G.ashOn(town) : 0) + (f ? f.n * near(0.04, 1, f.u) : 0); }
   function ashLevel() { return ash > 0.62 ? 3 : ash > 0.32 ? 2 : ash > 0.12 ? 1 : 0; }
-  function ashGround(n) { return pic('ash' + n, function () { var px = new G.Px(128, 128), x, y, k, d = [0.22, 0.5, 0.82, 1.02][n]; function s(x, y, z) { var u = x / z, v = y / z, i = Math.floor(u), j = Math.floor(v), m = 128 / z; u -= i; v -= j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hash(i % m, j % m, z) * (1 - u) + hash((i + 1) % m, j % m, z) * u) * (1 - v) + (hash(i % m, (j + 1) % m, z) * (1 - u) + hash((i + 1) % m, (j + 1) % m, z) * u) * v; } for (y = 0; y < 128; y++) for (x = 0; x < 128; x++) { k = s(x, y, 16) * 0.55 + s(x, y, 8) * 0.25 + hash(x >> 1, y >> 1, 2) * 0.35; if (k > d) continue; px.set(x, y, k < d * 0.34 ? '1' : k < d * 0.8 || hash(x, y, 4) < 0.7 ? '2' : '3'); } return px; }); }
+  function ashGround(n) {                                                      // soft drifts, light where they rise toward the light, with bare ground between them while there is little of it
+    return pic('ash' + n, function () {
+      var px = new G.Px(128, 128), x, y, k, d = [0.36, 0.52, 0.72, 1.1][n]; function s(x, y, z, v) { var i = Math.floor(x / z), j = Math.floor(y / v), m = 128 / z, l = 128 / v; x = x / z - i; y = y / v - j; x = x * x * (3 - 2 * x); y = y * y * (3 - 2 * y); return (hash(i % m, j % l, z) * (1 - x) + hash((i + 1) % m, j % l, z) * x) * (1 - y) + (hash(i % m, (j + 1) % l, z) * (1 - x) + hash((i + 1) % m, (j + 1) % l, z) * x) * y; }
+      function high(x, y) { x = mod(x, 128); y = mod(y, 128); return s(x, y, 32, 16) * 0.6 + s(x, y, 16, 8) * 0.4; }
+      for (y = 0; y < 128; y++) for (x = 0; x < 128; x++) { k = high(x, y); if (k > d) continue; k = high(x + 2, y + 2) - high(x - 2, y - 2); px.set(x, y, k > 0.13 ? '1' : k < -0.14 ? '3' : '2'); } return px;
+    });
+  }
   /* A cap of ash on everything that faces the sky. */
   function ashen(img) {
     var lv = ashLevel(), got = gray.get(img), c, g, im, d, x, y, i, n, a, w = img.width, h = img.height, seen, q; if (!got) { if (gray.size > 500) gray.clear(); got = []; gray.set(img, got); } if (got[lv]) return got[lv];
@@ -105,21 +127,21 @@
   function heights(sea) {
     var key = town.id + (sea ? 's' : 'r'), h = hills[key], d, x, y, i, u, v, a, b, x0, y0, w, n; if (h && h.map === M) return h; d = G.woeField(town, sea); w = M.w * 8; n = M.h * 8; h = hills[key] = { map: M, w: w, h: n, d: new Uint8Array(w * n) };
     function at(x, y) { x = x < 0 ? 0 : x >= M.w ? M.w - 1 : x; y = y < 0 ? 0 : y >= M.h ? M.h - 1 : y; v = d[y * M.w + x]; return v > 15.4 ? 15.4 : v; }
-    for (y = 0, i = 0; y < n; y++) { b = (y + 0.5) / 8 - 0.5; y0 = Math.floor(b); b -= y0; for (x = 0; x < w; x++, i++) { a = (x + 0.5) / 8 - 0.5; x0 = Math.floor(a); a -= x0; u = (at(x0, y0) * (1 - a) + at(x0 + 1, y0) * a) * (1 - b) + (at(x0, y0 + 1) * (1 - a) + at(x0 + 1, y0 + 1) * a) * b + (hash(x >> 2, y >> 1, 21) - 0.5) * 0.5; h.d[i] = u < -9.9 ? 0 : u > 15.4 ? 255 : Math.round((u + 10) * 10); } }
+    for (y = 0, i = 0; y < n; y++) { b = (y + 0.5) / 8 - 0.5; y0 = Math.floor(b); b -= y0; for (x = 0; x < w; x++, i++) { a = (x + 0.5) / 8 - 0.5; x0 = Math.floor(a); a -= x0; u = (at(x0, y0) * (1 - a) + at(x0 + 1, y0) * a) * (1 - b) + (at(x0, y0 + 1) * (1 - a) + at(x0 + 1, y0 + 1) * a) * b + (P.soft(x / 8 + 30, y / 6 + 30, 3, 21) - 0.5) * 1.5 + (P.soft(x / 27 + 30, y / 21 + 30, 7, 22) - 0.5) * 2.2; h.d[i] = u < -9.9 ? 0 : u > 15.4 ? 255 : Math.round((u + 10) * 10); } }
     return h;
   }
-  var BROWN = [[96, 118, 122, 236], [122, 136, 128, 222], [152, 152, 130, 196], [214, 206, 184, 230]], BLUE = [[42, 93, 168, 238], [63, 151, 212, 228], [134, 208, 236, 206], [240, 250, 252, 244]];
+  var BROWN = [[78, 66, 84, 242], [102, 84, 92, 236], [132, 110, 104, 228], [170, 146, 124, 230], [242, 230, 206, 246]], BLUE = [[38, 66, 130, 246], [47, 91, 163, 242], [75, 150, 212, 236], [146, 208, 236, 230], [251, 251, 239, 248]];          // from its depth to its hem of foam
   function pack(c) { return (c[3] << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0; }
   function flood(w) {
     var sea = w.k === 'wave', lvl = G.woeLevel(w, tick), h, x0, y0, n, m, x, y, i, j, v, q, dep, ink, t = Math.floor(life / 170), up, sand, wide; if (lvl < -0.85 && !sea) return; h = heights(sea);
     x0 = Math.max(0, Math.floor(see.x0 / 2)); y0 = Math.max(0, Math.floor(see.y0 / 2)); n = Math.min(h.w, Math.ceil(see.x1 / 2) + 1) - x0; m = Math.min(h.h, Math.ceil(see.y1 / 2) + 1) - y0; if (n < 1 || m < 1) return;
     if (!pond || pond.cv.width < n || pond.cv.height < m) { pond = { cv: paper(n + 40, m + 40) }; pond.g = pond.cv.getContext('2d'); }
     if (pond.im === undefined || pond.im.width !== n || pond.im.height !== m) { pond.im = pond.g.createImageData(n, m); pond.out = new Uint32Array(pond.im.data.buffer); }
-    pond.x = x0 * 2; pond.y = y0 * 2; pond.n = n; pond.m = m; pond.lvl = lvl; pond.h = h; ink = (sea ? BLUE : BROWN).map(pack); up = G.woeLevel(w, tick + 4) > lvl + 0.04; q = Math.round((lvl + 10) * 10); sand = [rgba('d'), rgba('c'), rgba('e')]; wide = sea && up ? 13 : 3;
+    pond.x = x0 * 2; pond.y = y0 * 2; pond.n = n; pond.m = m; pond.lvl = lvl; pond.h = h; ink = (sea ? BLUE : BROWN).map(pack); up = G.woeLevel(w, tick + 4) > lvl + 0.04; q = Math.round((lvl + 10) * 10); sand = [rgba('d'), rgba('c'), rgba('e')]; wide = sea && up ? 11 : 2;
     for (j = 0, i = 0; j < m; j++) { y = y0 + j; for (x = x0; x < x0 + n; x++, i++) {
       v = h.d[y * h.w + x]; dep = q - v; if (dep <= 0) { pond.out[i] = sea && lvl < -0.6 && v < 100 ? (hash(x >> 1, y >> 1, 5) < 0.12 ? sand[1] : hash(x >> 2, y, 6) < 0.2 ? sand[2] : sand[0]) : 0; continue; }
-      if (dep <= wide) { pond.out[i] = dep > 2 && (x + y + t) % 3 === 0 ? ink[2] : ink[3]; continue; } if (dep < wide + 3 && (x * 3 + y * 5 + t) % 4 === 0) { pond.out[i] = ink[3]; continue; }
-      if (hash((x + (t >> 1)) >> 2, y, 9 + (t >> 3) % 5) < 0.028) { pond.out[i] = ink[3]; continue; } pond.out[i] = dep < 9 ? ink[2] : dep < 24 + 5 * hash(x >> 2, y >> 1, 13) || hash((x + (t >> 1) + (y * 5 & 7)) >> 3, y, 12) < 0.13 ? ink[1] : ink[0];
+      if (dep <= wide) { pond.out[i] = hash((x + (y >> 1) * 5 + (t >> 1)) >> 2, y >> 2, 14) < (dep > 2 ? 0.5 : 0.24) ? ink[3] : ink[4]; continue; } if (dep < wide + 3) { pond.out[i] = ink[3]; continue; }
+      v = hash((x + (t >> 1) + (y * 13 & 31)) >> 3, y, 12); pond.out[i] = v < 0.035 ? ink[3] : v < 0.1 ? (dep < 10 ? ink[3] : dep < 26 ? ink[2] : ink[1]) : dep < 10 ? ink[2] : dep < 26 ? ink[1] : ink[0];          // long thin streaks that the current takes along
     } }
     pond.g.putImageData(pond.im, 0, 0); place2(0, 0, n, m, pond.x, pond.y); if (on(w)) sound(sea ? 'surf' : 'slosh', sea ? 900 : 2600);
     if (sea && lvl < -2.5) for (i = 0; i < 26; i++) { x = Math.floor(hash(i, w.id, 1) * h.w); y = Math.floor(hash(i, w.id, 2) * h.h); v = h.d[y * h.w + x]; if (v < 100 && v > q && inView(x * 2, y * 2, 4)) { cx.fillStyle = G.PAL.w; K.dot(x * 2, y * 2 - (Math.floor(life / 260 + i) % 5 ? 0 : 2), 3, 1); cx.fillStyle = G.PAL[3]; K.dot(x * 2 + 3, y * 2, 1, 1); } }          // fish that did not see it coming
@@ -163,10 +185,16 @@
     for (i = 0; i < woes.length; i++) { w = woes[i]; if (w.k === 'fire') roofs(w, function (e, k, id) { K.glow(e.mid, e.py + 12, 60 * k, false, true, id); }); } mountains(function (q, x, y, hot) { a = y - Art.CH + Art.RIM + 12; if (hot > 1) { K.glow(x, a - 8, 118, false, true, 5); K.glow(x - 38, a + 62, 84, false, true, 6); K.glow(x + 46, a + 50, 78, false, true, 7); K.glow(x + 16, a + 104, 70, false, true, 8); } else if (hot) K.glow(x, a, 74, false, true, 5); });
   }
   function smokeAndSparks(w) {
-    var n = 0; burning.forEach(function (u, id) { var e = K.things.get(id), i, ph, r, s, img; if (!e || !inView(e.mid, e.base, 90)) return; if (tallNode(e.o) && n++ < 26) for (i = 0; i < 3; i++) { ph = mod(life / 2600 + i / 3 + hash(id, 1, 2), 1); r = 4 + Math.floor(ph * 5) * 2; s = Math.cos(w.wind || 0) * 34; img = pic('sm' + r + (id + i) % 3, function () { return Art.puff(r, ph < 0.2 ? '4555k' : '3445', 3 + (id + i) % 3); }); cx.globalAlpha = 0.86 * (1 - ph * 0.75) * strength(u); K.put(img, e.mid + ph * s - r + Math.sin(ph * 7 + id) * 3, e.base - e.ph * 0.8 - ph * 86 - r); cx.globalAlpha = 1; } if (K.clock.pace && Math.random() < 0.05) spark(e.mid, e.base - e.ph * 0.6); });
-    roofs(w, function (e, k, id) { K.put(flame(28, Math.round(22 * k / 4) * 4 + 4, id), Math.round(e.mid - 14), e.py + Math.round(e.ph * 0.3) - Math.round(18 * k)); }); if (burning.size) sound('crackle', 700);
+    var n = 0; function rise(x, y, id, k) {
+      var many = 14, p = life / 5200 * many + hash(id, 1, 2) * 50, c = Math.floor(p), i, a, q, r, u, tall = 74 + 40 * hash(id, 2, 2); for (i = many - 1; i >= 0; i--) {
+        a = (p - c + i) / many; q = c - i; u = hash(q, id, 3); r = Math.round((a < 0.45 ? 3 + a * 22 : 13 * Math.pow((1 - a) / 0.55, 0.65)) * k * (0.72 + 0.5 * u)); if (r < 2) continue;
+        K.put(pic('sm' + r + (q & 3) + (a < 0.16 ? 'h' : a < 0.5 ? 'm' : ''), function () { return Art.puff(r, a < 0.16 ? 'q555k' : a < 0.5 ? '4455K' : '3445', 3 + (q & 3)); }), x + a * a * 58 + (u - 0.5) * 15 * a - r, y - tall * Math.pow(a, 0.8) + (hash(q, id, 4) - 0.5) * 8 * a - r);
+      }
+    }
+    burning.forEach(function (u, id) { var e = K.things.get(id); if (!e || !inView(e.mid, e.base, 90)) return; if (tallNode(e.o) && n++ < 12) rise(e.mid, e.base - e.ph * 0.8, id, 0.4 + 0.6 * strength(u)); if (K.clock.pace && Math.random() < 0.09) spark(e.mid, e.base - e.ph * 0.6); });
+    roofs(w, function (e, k, id) { rise(e.mid, e.py + 4, id, 0.5 + 0.6 * k); K.put(flame(28, Math.round(22 * k / 4) * 4 + 4, id), Math.round(e.mid - 14), e.py + Math.round(e.ph * 0.3) - Math.round(18 * k)); K.put(flame(16, Math.round(14 * k / 4) * 4 + 4, id + 5), Math.round(e.mid + e.pw * 0.16), e.py + Math.round(e.ph * 0.42) - Math.round(12 * k)); }); if (burning.size) sound('crackle', 700);
   }
-  var EMBER = null; function spark(x, y) { if (!EMBER) EMBER = ['X', 'x', 'v', 'u', 't'].map(function (c) { return G.PAL[c]; }); var b = K.bit(x + (Math.random() - 0.5) * 16, y, (Math.random() - 0.3) * 26, -34 - Math.random() * 30, -4, 900 + Math.random() * 500); b.cols = EMBER; b.sway = 2; }
+  var EMBER = null; function spark(x, y) { if (!EMBER) EMBER = ['X', 'x', 'v', 'u', 't'].map(function (c) { return G.PAL[c]; }); var b = K.bit(x + (Math.random() - 0.5) * 16, y, (Math.random() - 0.3) * 26, -34 - Math.random() * 30, -4, 900 + Math.random() * 500); b.cols = EMBER; b.sway = 2; b.tail = 30; }
 
   /* ================================================================ the rope in the sky */
   function twister(w) {
@@ -210,9 +238,9 @@
       w = woes[i]; u = on(w) ? 1 : w.st === 'signs' ? near(w.at - 110, w.at, tick) * 0.7 : 1 - near(w.done || 0, (w.done || 0) + 90, tick);
       if (w.k === 'fire') smokeAndSparks(w);
       else if (w.k === 'twister') { tint('#a9bd8c', (w.hit ? 0.62 : 0.4) * u); if (u > 0.3) { cx.fillStyle = 'rgba(253,248,232,0.4)'; fall(Math.round(46 * room * u), 330, 26, function (i, x, y) { cx.fillRect(x, y, z * (6 + i % 7), z); }); } }
-      else if (w.k === 'storm') { tint('#8791b4', 0.66 * u); cx.fillStyle = 'rgba(175,215,240,0.62)'; fall(Math.round(230 * room * u), -230, 470, function (i, x, y) { cx.fillRect(x, y, z, z * 4); cx.fillRect(x - z, y + z * 4, z, z * 4); cx.fillRect(x - z * 2, y + z * 8, z, z * 3); }); if (on(w)) sound('gale', 1500); }
+      else if (w.k === 'storm') { tint('#8791b4', 0.66 * u); cx.fillStyle = 'rgba(146,208,236,0.66)'; fall(Math.round(200 * room * u), 250, 500, function (i, x, y) { for (var k = 0; k < 6; k++) cx.fillRect(x + k * z, y + k * z * 2, z, z * 2); }); if (on(w)) sound('gale', 1500); }
       else if (w.k === 'flood' && w.cause === 'rain') tint('#a4adc0', 0.42 * u);
-      else if (w.k === 'blizzard') { f = 0.5 + 0.5 * Math.sin(life / 1900) * Math.sin(life / 830); wash('source-over', '#e8f0f6', (0.3 + 0.24 * f) * u); cx.fillStyle = '#fdf8e8'; fall(Math.round(430 * room * u), -430 - 120 * f, 120, function (i, x, y) { var s = i % 5 ? z : z * 2; cx.fillRect(x, y, s * (i % 3 ? 1 : 2), s); }); if (on(w)) sound('gale', 1500); }
+      else if (w.k === 'blizzard') { f = 0.5 + 0.5 * Math.sin(life / 1900) * Math.sin(life / 830); wash('source-over', '#e8f0f6', (0.3 + 0.24 * f) * u); cx.fillStyle = '#fffbef'; fall(Math.round(300 * room * u), 430, 120, function (i, x, y) { cx.fillRect(x, y, z * (i % 3 ? 2 : 3), z); if (i % 5 === 0) cx.fillRect(x + z, y + z, z * 2, z); }); if (on(w)) sound('gale', 1500); }
       else if (w.k === 'drought') tint('#ffe2a4', 0.42 * u);
       else if (w.k === 'eruption') ashfall(w, u, z, room);
     }
@@ -220,7 +248,7 @@
   }
   function grayness() { tint('#b9b9c4', Math.min(0.5, ash * 0.42)); }
   function ashfall(w, u, z, room) {
-    var f, n = (w.falls && w.falls[town.id]) || 0, q = G.byId(S.peaks, w.peak); if (!q) return; if (on(w)) { tint('#6d6678', Math.min(0.78, 0.22 + n * 0.85) * near(0, 60, tick - w.at)); pour(); f = Math.round((170 + 520 * n) * room); cx.fillStyle = G.PAL[4]; fall(f, -22, 34, function (i, x, y) { if (i === f >> 2) cx.fillStyle = G.PAL[3]; if (i === f >> 1) cx.fillStyle = G.PAL[2]; if (i === f * 7 >> 3) cx.fillStyle = G.PAL[1]; var big = i > f >> 2 && i % 3 === 0; cx.fillRect(x + Math.round(Math.sin(life / 600 + i) * 4) * z, y, i % 3 === 2 ? z : z * 2, big ? z * 2 : z); }); sound('rumble', 3600); }
+    var f, n = (w.falls && w.falls[town.id]) || 0, q = G.byId(S.peaks, w.peak); if (!q) return; if (on(w)) { tint('#6d6678', Math.min(0.78, 0.22 + n * 0.85) * near(0, 60, tick - w.at)); pour(); f = Math.round((170 + 520 * n) * room); cx.fillStyle = G.PAL[4]; fall(f, 20, 34, function (i, x, y) { if (i === f >> 2) cx.fillStyle = G.PAL[3]; if (i === f >> 1) cx.fillStyle = G.PAL[2]; if (i === f * 7 >> 3) cx.fillStyle = G.PAL[1]; x += Math.round(Math.sin(life / 600 + i) * 4) * z; cx.fillRect(x, y, i % 3 === 2 ? z : z * 2, z); if (i > f >> 1 && i % 3 === 0) cx.fillRect(x + z, y + z, z * 2, z); });          /* flakes of ash, the near ones lighter */ sound('rumble', 3600); }
     edge(q, w, n, u);
   }
   /* The mountain itself is somewhere past the edge of the view: a dark sky on that side by day, a red one at night. */
