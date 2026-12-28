@@ -124,13 +124,13 @@
   /* How high it grows: 0 water, 1 bare ground, above that something that hangs over whatever is lower. */
   var TURF = []; TURF[SHALLOW] = TURF[DEEP] = 0; TURF[SAND] = TURF[GRAVEL] = TURF[DRY] = 1; TURF[ICE] = 2; TURF[WOODS] = 3; TURF[GRASS] = TURF[GARDEN] = 4; TURF[MEADOW] = 4; TURF[JUNGLE] = 5;
   var EVEN = [[-58, 3], [-26, 4], [24, 5], [52, 6], [999, 7]];
-  tones(GRASS, 'gNNMGGLLjj', 'gNNMMGGLLj', 'gNNNMMGGLx', '432O11wwww', EVEN);
-  tones(MEADOW, 'gNMMGLLLjj', 'gNMMGLLLjx', '@TRRPPQQeE', '432O11wwww', EVEN);
+  tones(GRASS, 'gNNMGGLLjj', 'gNNMMGGLLj', 'gNNNMMGGLx', '422O11wwww', EVEN);
+  tones(MEADOW, 'gNMMGLLLjj', 'gNMMGLLLjx', '@TRRPPQQeE', '422O11wwww', EVEN);
   tones(WOODS, 'ffggNNNMMG', 'fffggNNNMG', 'fffggNNNMG', '4322O1111w', EVEN);
   tones(JUNGLE, 'fffgghhhij', 'fffgghhhij', 'fffgghhhij', 'fffgghhhij', EVEN);
-  tones(DRY, '@TTRRPPPQE', '@TTRRPPPQE', '@TTRRPPPQE', '432O11wwww', EVEN);
-  tones(SAND, 'bTRPPQQQEX', 'bTRPPQQQEX', 'bTRPPQQQEX', '432O11wwww', EVEN);
-  tones(GRAVEL, 'I543ZZYYYU', 'I543ZZYYYU', 'I543ZZYYYU', '543221111w', EVEN);
+  tones(DRY, '@TTRRPPPQE', '@TTRRPPPQE', '@TTRRPPPQE', '422O11wwww', EVEN);
+  tones(SAND, 'bTRPPQQQEX', 'bTRPPQQQEX', 'bTRPPQQQEX', '422O11wwww', EVEN);
+  tones(GRAVEL, 'I543ZZYYYU', 'I543ZZYYYU', 'I543ZZYYYU', '543221111w', [[-76, 3], [-26, 4], [24, 5], [52, 6], [999, 7]]);
   tones(ICE, 'noooO11www', 'noooO11www', 'noooO11www', 'noooO11www', EVEN);
   /* The garden is the same meadow, only lighter: nobody has ever gone hungry in it. */
   TONES[GARDEN] = TONES[GRASS]; BASE[GARDEN] = land(TONES[GRASS], [[-74, 4], [-8, 5], [40, 6], [999, 7]]);
@@ -231,9 +231,13 @@
     cone(mid, 1, sl, sr, (rnd() - 0.35) * 0.22, 6, 4, true);
     for (i = 0, n = Math.round(3 + W / 20); i < n; i++) { side = i % 2 ? 1 : -1; f = 0.32 + 0.58 * ((i + rnd() * 0.8) / n); y = Math.round(H * f); list.push([mid + side * (side < 0 ? sl : sr) * y * 0.8 * (0.2 + rnd() * 0.75), y, side]); }
     list.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (q) { cone(q[0], q[1], 0.6 + rnd() * 0.35, 0.6 + rnd() * 0.35, (rnd() - 0.4) * 0.3, q[2] < 0 ? 6 : 5, q[2] < 0 ? 4 : 3, false); });
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) if ((n = d[y * w + x])) {
-      f = y / H + (hash(x >> 1, seed, 8) - 0.5) * 0.12; i = H < 40 ? 0 : f < 0.27 ? 2 : f < 0.34 ? 3 : f < 0.42 ? 4 : 0; if (y > h - (H < 40 ? 3 : 5) - 7 * hash(x >> 2, seed, 9) && n > 2 && hash(x >> 1, y >> 1, seed) < 0.7) i = 5;
-      d[y * w + x] = y > h - 4 * hash(x >> 1, seed, 10) ? 0 : ROCK[n][i];
+    /* Its foot is round, as one sees it from above and in front, with a ragged edge and grass that has climbed up a little. */
+    f = wander(6, 2.4, 0); for (x = 0; x < w; x++) {
+      i = Math.abs(x - mid) / (w * 0.42); back = h - W * 0.2 * (1 - Math.sqrt(Math.max(0, 1 - i * i))) - 2 - f(x) - 2 * hash(x >> 1, seed, 10); side = back - (H < 40 ? 2 : 4) - 7 * hash(x >> 2, seed, 9);
+      for (y = 0; y < h; y++) if ((n = d[y * w + x])) {
+        if (y > back) { d[y * w + x] = 0; continue; } i = y / H + (hash(x >> 1, seed, 8) - 0.5) * 0.12; i = H < 40 ? 0 : i < 0.27 ? 2 : i < 0.34 ? 3 : i < 0.42 ? 4 : 0;
+        if (y > side && n > 2 && hash(x >> 1, y >> 1, seed) < 0.7) i = 5; d[y * w + x] = ROCK[n][i];
+      }
     }
     return { w: w, h: h, d: d, mid: mid };
   }
@@ -707,8 +711,8 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
     if (anyTile(x0, y0, x1, y1, isBent)) {                 // here and there the ground shows through
       web(x0, y0, x1, y1, 10, isTrod, null, function (x, y) { return wayAt(x, y) === 1 ? 0 : 60; });
       for (y = y0; y < y1; y++) for (x = x0, i = (y - by) * SPAN + x0 - bx, n = y * ROW + RIM + x0, o = y * PW + x0; x < x1; x++, i++, n++, o++) if (near[i] < 160) {
-        k = kind[i]; if (isWet(k) || TALL[land[o]]) continue; v = swell[n] + (bendY[n] >> 2) - (near[i] >> 2) + 20;
-        if (v > 34) ways[o] = t[swell[n - ROW * (y ? 1 : 0)] + (bendY[n] >> 2) - (near[i] >> 2) + 20 <= 34 ? 2 : v > 54 ? 5 : 3]; else if (v > 22 && TURF[k] > 1) ways[o] = TONES[k][3];
+        k = kind[i]; if (isWet(k) || TALL[land[o]]) continue; v = (swell[n] + grain[n] >> 1) + (bendY[n] >> 2) - (near[i] >> 2) + 22;
+        if (v > 32) ways[o] = t[v > 50 ? 5 : 3]; else if (v > 18 && TURF[k] > 1) ways[o] = TONES[k][3];
       }
     }
     if (!anyTile(x0, y0, x1, y1, isPath)) return;
@@ -727,7 +731,7 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
     }
     for (b = Math.floor(y0 / 10) - 1; b * 10 < y1; b++) for (a = Math.floor(x0 / 12) - 1; a * 12 < x1; a++) {
       n = die(a + 3, b); x = a * 12 + (n & 7); y = b * 10 + ((n >> 3) & 7); i = (y - by) * SPAN + x - bx;
-      if (n < 190 && near[i] && near[i + 4] && near[i + 3 * SPAN] && near[i + 3 * SPAN + 4] && near[i - 2 * SPAN]) dent(DENTS[die(b, a) & 7], x, y);
+      if (n > 150 || !near[i] || !near[i + 4] || !near[i + 3 * SPAN] || !near[i + 3 * SPAN + 4] || !near[i - 2 * SPAN]) continue; v = die(b, a); k = v & 7; dent(DENTS[k < 3 ? v >> 3 & 1 : k < 5 ? 2 + (v >> 3 & 3) : 6 + (v >> 3 & 1)], x, y);          // now and then a stone, more often only wear
     }
     function dent(px, x, y) { for (var n = 0, u, v; n < px.length; n += 3) { u = x + px[n]; v = y + px[n + 1]; if (u >= x0 && v >= y0 && u < x1 && v < y1) ways[v * PW + u] = px[n + 2]; } }
     if (anyTile(x0, y0, x1, y1, isSlab)) flags(x0, y0, x1, y1);
