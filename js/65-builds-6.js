@@ -2,7 +2,7 @@
    The rules are in design/ART.md and design/MOVING.md, the brushes in js/60-brush.js, more tools in js/65-builds-3.js (G._.town). */
 (function () {
   'use strict';
-  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, lerp, noise, RAMP } = B, { each, whole, kind, build, round, stonework, smooth, cloud, tube, waterline, guest, put, flying } = G._.town;
+  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, noise, RAMP } = B, { each, kind, build, round, smooth, tube, waterline, guest, put, flying } = G._.town;
 
   /* ---- the great ship: two masts, a high stern with windows, a lantern, a figure at the bow. State 0: it lies at its posts with furled sails, state 1: it is away and only the posts are left, state 2: it is at sea ---- */
   const SHIP = [['kpqrsS', 'v'], ['kklmno', 'x'], ['kfDFHO', 'v'], ['aVuvxX', 'q']];

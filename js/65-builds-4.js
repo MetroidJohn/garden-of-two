@@ -2,7 +2,7 @@
    The rules are in design/ART.md and design/MOVING.md, the brushes in js/60-brush.js, more tools in js/65-builds-3.js (G._.town). */
 (function () {
   'use strict';
-  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, lerp, noise, SHADE, LIT, RAMP } = B, { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, tube, melt, guest, put, flying, today } = G._.town;
+  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, lerp, noise, SHADE, RAMP } = B, { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, tube, melt, guest, put, today } = G._.town;
 
   /* ---- color: every letter of the palette as six tones from dark to light, the letter itself the fourth, so that any two letters somebody chooses can paint a whole house ---- */
   const SIX = {}; [['kkkI54321www', 'I54321w'], ['kkkabcdeEXX', 'abcdeE'], ['kkkfghijXX', 'fghij'], ['kfgNMGLjXX', 'NMGL'], ['kka@TRPQEX', '@TRPQ'], ['I54ZYUww', 'ZYU'], ['kka09876ww', '09876'], ['kkkpqrsSXX', 'pqrsS'], ['kkaVWtJeEX', 'VWtJ'], ['aVtuvxXww', 'uvxX'], ['kkklmnoOww', 'lmnoO'], ['kkfDFHOww', 'DFH'], ['kkKyzABSww', 'yzAB'], ['kpqCBSww', 'C']].forEach(([all, own]) => { for (const c of own) { const i = all.indexOf(c); SIX[c] = all.slice(i - 3, i + 3); } }); SIX.k = SIX.I; SIX.K = SIX.y;
@@ -85,8 +85,7 @@
     { x: 0, y: 23, w: 20, h: 8, n: 22, ms: 110, draw(px, f) { if (f < 9) { const i = Math.floor(f / 3), x = 2 + i * 7; px.set(x, 3 - f % 3, 'w').set(x + 1, 2 - f % 2, 'o'); if (f % 3 === 1) px.set(x - 1, 2, 'O').set(x + 2, 3, 'O'); } } }
   ] });
 
-  /* ---- car: small and round, chrome in front and behind; the driver looks out while it is on its way, and a cat sleeps on the warm hood while it is not. It looks to the left, six paints (G._.carPaint) ---- */
-  const CAR = [['paint', 'suitcases'], ['open'], ['white'], ['wood']];
+  /* ---- car: small and round, chrome in front and behind; the driver looks out while it is on its way, and a cat sleeps on the warm hood while it is not. It looks to the left, six paints (G._.carPaint). Four looks: suitcases on the roof, no roof at all, white stripes, boards on its side ---- */
   function car(px, o, turn) {
     const n = kind(o), M = SIX[(o.paint || 'rs')[0]] || SIX.r, S = SIX[(o.paint || 'rs')[1]] || SIX.w, winter = o.season === 3 && !o.state, open = n === 1, far = o.state === 1, night = o.night, two = n === 2 ? 'kI4321' : S, U = 5, L = draw => lay(px, draw, 0, U, 45, 30);          // U: room above it for what lies on the roof
     const hood = x => x < 17 ? 15.6 - 3.2 * Math.sin(clamp((x - 1) / 15, 0, 1) * 1.45) + (x < 3 ? 1.4 : 0) : x > 34 ? 13 + 2.8 * Math.pow((x - 34) / 9, 2) + (x > 42 ? 1.2 : 0) : 12.6, roof = x => 3 + 9.6 * Math.pow(Math.abs((x - 24.5) / 12.4), 2.7);
@@ -352,7 +351,7 @@
       clad(p, 5, 6, 39, 79, front, (q, w, h) => { if (n === 1) q.bricks(0, 0, w - 1, h - 1, 5, M); else if (n === 3) q.planks(0, 0, w, h, { dir: 'h', size: 3, ramp: ramp4(M), seed: 4 }); else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) q.set(x, y, M[noise(x / 6, y / 4, 6) > 0.78 ? 2 : 3]); });
       each(p, 5, 6, 39, 79, (x, y) => front(x, y) && x > 34 ? SHADE[p.get(x, y)] : front(x, y) && x < 6 ? M[5] : null);
       p.window(16, 34, 13, 15, { panes: 2, bars: 1, lit: o.night, frame: wood, shutters: n === 2 ? ramp3(T) : null, sill: false }); if (winter) p.rect(15, 49, 15, 1, 'w').rect(15, 50, 15, 2, wood[1]); else p.flowerbox(15, 49, 15, 12 + n, 0);
-      p.disc(22, 24, 4, wood[1]).disc(21.8, 23.8, 3.8, wood[0]).disc(22, 24, 2.8, o.night ? 'x' : 'm').rect(22, 21, 1, 7, wood[2]).rect(19, 24, 7, 1, wood[2]).set(20, 22, o.night ? 'w' : 'O').set(21, 22, o.night ? 'X' : 'o');
+      p.disc(22, 24, 4, wood[1]).disc(21.8, 23.8, 3.8, wood[0]).disc(22, 24, 2.8, o.night ? 'x' : 'm').rect(22, 21, 1, 7, wood[2]).set(20, 22, o.night ? 'w' : 'O').set(21, 22, o.night ? 'X' : 'o');
       p.rect(5, 53, 35, 2, wood[1]).rect(5, 53, 35, 1, wood[0]).rect(5, 55, 35, 1, wood[2]).stones(5, 75, 39, 79, 3, 6);
       p.rect(7, 57, 17, 18, wood[1]).rect(7, 57, 17, 1, wood[0]).rect(23, 58, 1, 17, wood[2]).pane(8, 58, 15, 15, o.night).rect(15, 58, 1, 15, wood[1]).rect(8, 66, 15, 1, wood[1]); if (o.night) p.rect(9, 63, 5, 3, 't').rect(17, 63, 4, 3, 'u'); else [[9, 64, T[4]], [11, 63, T[2]], [12, 64, 'x'], [17, 64, 'e'], [19, 63, T[3]], [20, 64, 'S'], [9, 70, 'H'], [12, 71, 'e'], [17, 71, T[4]], [20, 70, 'x']].forEach(q => p.rect(q[0], q[1], 2, 2, q[2]));
       p.rect(6, 75, 19, 1, winter ? 'w' : 'e').rect(6, 76, 19, 1, 'c'); p.door(26, 54, 13, 25, { ramp: ramp3(T), frame: wood, lit: o.night, step: false });
@@ -500,7 +499,7 @@
   ] });
 
   /* ---- a garden: a gate under an arch of flowers, a fence, a fountain at the end of the path ---- */
-  dream('any_garden', 'wC', { sw: 46, sh: 64, lights: [[23, 17, 1.9]], sign: [31, 34], still: ['jets', 'nodding'], draw(px, o, M, T, n, winter) {
+  dream('any_garden', 'wC', { sw: 46, sh: 64, lights: [[23, 17, 1.9]], sign: [0, 47], still: ['jets', 'nodding'], draw(px, o, M, T, n, winter) {
     const leaf = winter ? 'abbcc' : o.season === 2 ? 'fghiv' : 'fghij';
     lay(px, p => { p.leaves([[5, 33, 6, 6, 0], [14, 30, 6, 6, 0.02], [23, 29, 6, 5, 0], [32, 30, 6, 6, -0.02], [41, 33, 5, 6, -0.08]], 9, winter ? 'fgg12' : leaf); p.rect(2, 36, 42, 8, winter ? 'g' : 'g').rect(2, 38, 42, 4, 'f'); if (winter) p.snow(2); });
     /* grass, and the path that comes toward us */
@@ -557,7 +556,7 @@
   ] });
 
   /* ---- a pool: water out of a fish of stone, tiles around it, something that floats ---- */
-  dream('any_pool', 'nx', { sw: 46, sh: 54, lights: [[23, 36, 2]], sign: [2, 3], still: ['water', 'falls'], draw(px, o, M, T, n, winter) {
+  dream('any_pool', 'nx', { sw: 46, sh: 54, lights: [[23, 36, 2]], sign: [28, 13], still: ['water', 'falls'], draw(px, o, M, T, n, winter) {
     const cx = 22.5, cy = 37;
     /* the wall behind, with a band of tiles */
     lay(px, p => { const top = x => 8 + Math.round(Math.pow(Math.abs(x - cx) / 16, 2) * 9) + (Math.abs(x - cx) > 12 ? 2 : 0); for (let x = 6; x < 40; x++) for (let y = top(x); y < 34; y++) p.set(x, y, y === top(x) ? (winter ? 'w' : M[5]) : y === top(x) + 1 ? M[4] : x > 35 ? M[1] : x < 8 ? M[4] : (y - 10) % 5 === 0 ? M[2] : (x + (Math.floor((y - 10) / 5) % 2) * 4) % 8 === 0 ? M[2] : M[3]); for (let x = 7; x < 39; x++) for (let y = 0; y < 5; y++) { const k = Math.floor(x / 4) + (y > 2 ? 1 : 0), e = y === 0 || y === 4; p.set(x, 24 + y, e ? T[2] : (Math.abs(x % 6 - 3) + Math.abs(y - 2)) < 2 ? T[5] : (Math.abs(x % 6 - 3) + Math.abs(y - 2)) < 3 ? T[3] : 'w'); } });

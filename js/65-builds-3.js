@@ -195,10 +195,10 @@
       const r = RAMP[roof]; for (let x = left(18); x <= right(18); x++) p.set(x, 17, winter ? 'w' : r[x % 6 ? 5 : 3]).set(x, 18, winter ? '1' : r[x % 6 ? 3 : 1]); for (let y = 19; y < 45; y++) if (!winter || y > 42) p.set(right(y), y, r[1]);
       if (roof !== 'straw') p.rect(17, 45, 43, 1, winter ? '1' : t[1]).rect(17, 46, 43, 1, t[2]); p.shadePoly([[24, 18], [36, 38], [36, 45], [26, 45]]); if (winter) melt(p);
     });
-    /* the entrance stands forward: walls, door, a round window, steps */
+    /* the entrance stands forward: walls, door, an apple on a shield, steps */
     lay(px, p => {
       const front = (x, y) => y > 29 + Math.abs(x - 14) * 1.1; clad(p, 3, 29, 25, 75, front, (q, a, b) => q.planks(0, 0, a, b, { dir: 'h', size: 3, ramp: w, seed: 9 })); p.rect(3, 45, 2, 31, t[0]).rect(5, 45, 1, 31, w[0]).rect(24, 45, 2, 31, t[1]).rect(25, 45, 1, 31, t[2]);
-      p.door(8, 49, 13, 26, { ramp: SCHOOL.door[n], frame: t, lit: o.night, arch: true, step: false }).shade(6, 45, 18, 1); p.disc(14.5, 41, 3.3, t[1]).disc(14.5, 41, 2.3, o.night ? 'x' : 'm').rect(12, 41, 6, 1, t[2]).rect(14, 39, 1, 5, t[2]).set(13, 40, o.night ? 'w' : 'O').set(16, 42, o.night ? 'v' : 'n');
+      p.door(8, 49, 13, 26, { ramp: SCHOOL.door[n], frame: t, lit: o.night, arch: true, step: false }).shade(6, 45, 18, 1); p.disc(14, 41, 4.4, t[1]).disc(13.7, 40.7, 4, t[0]).disc(14, 41, 3.4, n === 1 ? 'U' : 'w').stamp(11, 38, ['...bi.', '.rrbrr', 'rSrrrq', 'rrrrrq', '.rrrq.', '..q.q.'])
     });
     lay(px, p => p.rect(4, 75, 21, 2, '2').rect(4, 75, 21, 1, winter ? 'w' : '1').rect(4, 77, 21, 1, '4').rect(2, 78, 25, 2, '2').rect(2, 78, 25, 1, winter ? 'w' : '1').rect(2, 80, 25, 1, '4').rect(11, 76, 1, 1, '3').rect(19, 79, 1, 1, '3').rect(7, 79, 1, 1, '3'));
     lay(px, p => gable(p, 14, 28, 13, 9, 1.18, roof, winter, 31, [n === 1 ? 'Edb' : 'w13', n === 1 ? 'cba' : '234'])); for (let x = 5; x < 24; x++) for (let y = 0; y < 3; y++) px.shadeAt(x, 31 + Math.floor(Math.abs(x - 14) * 1.18) + y);
