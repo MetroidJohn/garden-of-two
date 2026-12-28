@@ -4,7 +4,7 @@
   'use strict';
   const UI = G.ui, K = UI && UI.kit; if (!K || !G._.beastArt) return;
   const { el, button, put, show, swap, keep, paint, pic, icon, fit, part, every, note, bar, when, tiles, tile, face } = K, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], num = n => NUM[n] || String(n), cap = s => G.cap(s);
-  const sheet = document.createElement('style'); sheet.textContent = '.beasts { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; } .beast { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 44px; padding: 6px 8px 4px; background: var(--raised); box-shadow: 0 0 0 3px var(--ink); font-size: 14px; line-height: 1.1; text-align: center; } button.beast:hover { background: var(--lit); } .beast .dim { font-size: 13px; } .beast.gone canvas { opacity: 0.55; } .kin { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .kin .beast { min-height: 92px; } .traits { display: grid; gap: 5px; } .traits li { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 9px; font-size: 15px; } .flock { display: grid; gap: 9px; }';
+  const sheet = document.createElement('style'); sheet.textContent = '.beasts { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; } .beast { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 48px; padding: 4px 6px 2px; border: 4px solid transparent; border-image: var(--b-tag); font-size: 14px; line-height: 1.1; text-align: center; } button.beast:hover { border-image: var(--b-taglit); } button.beast > .px { transition: transform .1s steps(2); } button.beast:hover > .px { transform: translateY(-2px); } .beast .dim { font-size: 13px; } .beast.gone canvas { opacity: 0.55; } .kin { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .kin .beast { min-height: 92px; } .traits { display: grid; gap: 5px; } .traits li { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 9px; font-size: 15px; } .flock { display: grid; gap: 9px; }';
   document.head.append(sheet);
 
   /* ---- words, where js/29-herds.js has none yet ---- */
@@ -35,7 +35,7 @@
     const b = beast(id); if (!b) return; const v = { id: 'beast:' + id, name: nameOf(b), title: K.cardTitle(nameOf(b)), mark: { type: 'beast', id } }, src = shot(b), art = pic(src, Math.max(3, Math.min(7, fit(src, 300, 170, 7))), 'thing');
     const what = el('p', 'have'), now = el('p', 'dim'), whose = el('div', 'chips'), mood = el('p'), give = el('div', 'chips'), traits = el('ul', 'traits'), kin = el('div', 'kin'), kids = el('div', 'beasts'), tale = el('ul', 'past plain-past');
     const pTemper = part('Its temper', mood), pGive = part('What it gives', give), pTraits = part('What it has from its parents', traits), pKin = part('Mother and father', kin), pKids = part('Its young', kids), pTale = part('What has happened to it', tale);
-    v.node = K.scroller('card beast-card', K.stage([art]), v.title, what, now, whose, pTemper, pGive, pKin, pKids, pTraits, pTale);
+    v.node = K.scroller('card beast-card', K.stage([K.scene(art)]), v.title, what, now, whose, pTemper, pGive, pKin, pKids, pTraits, pTale);
     const BARS = [['size', 'Size'], ['calm', 'Calm'], ['milk', 'Milk'], ['wool', 'Wool'], ['fast', 'Speed']], bars = {};
     v.tell = every(900, () => {
       const c = beast(id); if (!c) { put(now, 'It is not here any more.'); return; } const l = look(c), n = nameOf(c); put(v.title, n); v.name = n; paint(art, shot(c), art._scale);

@@ -1,6 +1,6 @@
 # Panels, cards and the title screen
 
-You own index.html, css/style.css and js/90-ui.js. Read design/ENGINE.md first: it lists the world state, the events and `G.game`, which
+You own index.html, css/style.css, js/90-ui-art.js (what the panels are made of) and js/90-ui.js. Read design/ENGINE.md first: it lists the world state, the events and `G.game`, which
 start, stop and save the world. js/99-main.js (written by the lead) loads last and calls `G.ui.init()` once the page is ready; until it exists, use
 tests/fixture.js, which supplies a village and a stand-in `G.game`.
 
@@ -11,13 +11,24 @@ a programmer: every word is plain, every control obvious.
 
 ## Look
 
-- The world fills the whole window; panels float over it like pieces of a well-made 8-bit cartridge game. One fixed palette in light and
-  dark themes. The colours are those of a ripe fig: skin plum for panels (#2c1b33, raised parts #41294b, ink edge #1c1326), warm white text (#fdf8e8), dimmer text (#cdbcd2), the pink
-  flesh for the one main action and what is happening now (#f58e74 with ink text), seed gold for dates and stamps (#f7b538), leaf green (#8cc653) for "have it" and growth.
-- Type: Pixelify Sans from fonts/ (400, 600, 700, `font-display: block`), with `ui-monospace, monospace` behind it. Body 16px, small labels 14px and never below 13px, titles 22 to 48px.
-- Corners are stepped pixels (box-shadow or clip-path), never rounded. Pictures scale by whole numbers with `image-rendering: pixelated`.
-- No emoji, no slogans, no tracked capitals, no gradients, no blur. Sentence case. Motion is short, stepped, and off under prefers-reduced-motion.
-- Use the ui_ pictures (design/looks.json, "ui") through `G.icon(id)`; make one helper that returns a canvas at 1x, 2x, 3x... of any icon, face or building.
+The panels are furniture of this world: walnut rails with old brass at their corners around a field of dark slate, wooden keys, leather bookmarks, a ribbon for the heading, tubes of glass, paper for whatever is
+written or said, night cloth for dreams. The world stays the star: panels are darker and quieter than what lies behind them.
+
+- **Colors** are those of the paint box (`G.PAL`), as `--c-k`, `--c-I`, `--c-v` ... in css/style.css, which js/90-ui-art.js writes in again when the game opens. What they are for: `--ink` lines and holes, `--skin` the field of a panel (slate),
+  `--raised` and `--lit` what stands out from it, `--text` and `--dim`, `--gold` dates and stamps, `--pink` (ember) what is happening now, `--leaf` what they have and what goes well, `--night` dreams. Every tab has a dye of its own (`DYE`),
+  for its bookmark and for the ribbon below it.
+- **Frames** are small pictures of palette letters, drawn once by js/90-ui-art.js (`frames()`), cut in nine and handed to the CSS as `--b-panel`, `--b-plate`, `--b-key`, `--b-chosen`, `--b-main`, `--b-slot`, `--b-well`, `--b-tag`, `--b-sheet`, `--b-window` ...
+  The variable holds the whole `border-image`: picture, where it is cut, how large it is laid, how far its shadow stands out. A box takes it with `border: 4px solid transparent; border-image: var(--b-tag)`; how wide the border is says only where the words begin.
+  One pixel of a frame is two pixels on the screen, in all of them alike (`SCALE`). To look at them: they are plain `G.Px`, so a few lines in Node lay them on a sheet.
+- **Light** comes from the top left. What stands out is lit above and on its left, what lies deeper has the shadow of its rail there. Whatever lies over the world throws a hard shadow on it.
+- **Keys** have a face and a front. `--down` is how far one is pressed, and the word on it goes along. A gleam runs over them when the pointer comes.
+- **Pictures**: things stand on shelves; a new invention is a picture behind a curtain, with rays that turn slowly (`rays()`, a canvas with a film); houses, plants and animals stand on a meadow of the season (`K.scene(canvas)`), as large as it goes; faces are photographs, and somebody's
+  card is a page of an album that turns when one goes on to the next; the window of the clock (`sky()`) shows the hour, the weather, the moon as it is, and the village as far as it has come.
+- **Type**: Pixelify Sans from fonts/ (400, 600, 700, `font-display: block`), with `ui-monospace, monospace` behind it. Body 16px, small labels 14px and never below 13px, titles 22 to 48px. Nothing but a plain color ever lies behind running text.
+- Pictures scale by whole numbers with `image-rendering: pixelated`. No emoji, no slogans, no tracked capitals, no soft gradients, no blur. Sentence case.
+- **Movement** is short and stepped: a panel unrolls in 180 ms (`clip-path`, never its place: js/78-chatter-view.js measures where the plates are), lines arrive one after the other when something has just been opened (`arrive`), numbers that grow tick upward (`rise`),
+  the picture on a tab plays only under the pointer (`hush`), brass gleams every quarter of a minute. All of it is off under prefers-reduced-motion.
+- Use the ui_ pictures (design/looks.json, "ui") through `G.icon(id)`; `pic`, `icon`, `face` and `scene` in js/90-ui.js make an element of any picture and play its film.
 
 ## Pieces
 
@@ -27,7 +38,7 @@ a programmer: every word is plain, every control obvious.
    - Still looking (G.game.hasSave is null): a quiet "Looking for your world" in place of the buttons.
    - From G.claude if present: "Install on this computer" when G.claude.state.install is 'available', "Open the desktop app" when 'installed'. And a switch, on by default: "New ideas from Claude", with the line
      "Each time you open your world, Claude dreams up a few new inventions for them. It uses about as much of your plan as one chat message." Hidden when G.claude.state.sample is 'none'.
-2. Clock, top left: a small sky dial with the sun or moon travelling across it, "Year 22, Day 4", the season with its picture, the age's name, and how many people. One glance, no clutter.
+2. Clock, top left: a window on the sky of the hour, with the sun or the moon travelling across it, weather, and the village on its hill, "Year 22, Day 4", the season with its picture, the age's name, and how many people. One glance, no clutter.
 3. Speed, top right: pause, 1x, 3x, 10x, 30x (picture buttons, the current one marked), a "find them" button (G.view.home()), and the menu.
 4. Ideas in progress, bottom left: at most three small cards. Each shows the picture in outline until it is made, the name, the face and name of who thought of it, why ("Mina found a third of the berries
    spoiled this morning."), the parts as pictures with "2 of 4" and a tick when complete, and the tool that shapes it. A click follows that person. Repeat work (first: false) is one slim line, not a card.
@@ -58,7 +69,7 @@ a programmer: every word is plain, every control obvious.
 - All names and texts go in with textContent. No innerHTML with data in it, ever.
 - index.html: `<title>Garden of two</title>`, right after it a `<meta name="claude:search" content="...">` of two to four plain sentences (what it is, what you do, how it looks, other names such as life simulation or civilization game), a viewport meta with
   width=device-width, the canvas `#world`, a `#ui` layer, and script tags in this order: 00-core, 10-catalog, 11-recipes, 20-world, 30-people, 40-mind, 50-sim, 60-art, 61-art-samples, 61-icons-raw1, -raw2, -A to -I, -ui, 62-people-art, 63-nature-art, 64-ground,
-  65-builds-1 to -4, 66-animal-art, 70-view, 75-sound, 80-claude, 90-ui, 99-main. Missing files must not stop the page.
+  65-builds-1 to -4, 66-animal-art, 70-view, 75-sound, 80-claude, 90-ui-art, 90-ui, 99-main. Missing files must not stop the page.
 
 ## Living together: js/91-society-ui.js
 

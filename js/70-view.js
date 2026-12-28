@@ -586,7 +586,7 @@
       zee: [art(['wwww', '..w.', '.w..', 'wwww'], null), art(['wwwww', '...w.', '..w..', '.w...', 'wwwww'], null)],
       arrow: art(['...........', '.xxxxxxxvu.', '..xvvvvvu..', '...xvvvu...', '....xvu....', '.....u.....', '...........'], 'k'),
       dust: puffs('eEe', 'd'), smoke: puffs('121', '3'), soot: puffs('343', '5'), steam: puffs('1w1', '2'), cloudlet: puffs('OwO', 'o'),
-      say: bubble('say'), think: bubble('think'),
+      say: bubble('say'), think: bubble('think'), sayLeft: bubble('say', true), thinkLeft: bubble('think', true),
       bird: [art(['K.....K', '.K...K.', '..KkK..', '...k...']), art(['.......', '..KkK..', '.K.k.K.', 'K.....K'])]
     };
     tiny.leaf = leafPics('ih'); tiny.leafDark = leafPics('hg'); tiny.leafGold = leafPics('vu'); tiny.leafRed = leafPics('rt'); tiny.petal = leafPics('BC'); tiny.petalWhite = leafPics('wB');
@@ -602,16 +602,13 @@
       return p.canvas();
     });
   }
-  /* Room for a 16 x 16 picture, with a pointed tail for speech and two little clouds for a thought. */
-  function bubble(kind) {
-    var p = new G.Px(24, 28);
-    p.rect(4, 1, 16, 18, 'w').rect(3, 2, 18, 16, 'w').rect(2, 3, 20, 14, 'w');
-    p.rect(4, 18, 16, 1, '1').rect(3, 17, 1, 1, '1').rect(20, 17, 1, 1, '1').rect(21, 5, 1, 12, '1');
-    if (kind === 'say') { p.rect(10, 19, 4, 1, '1').rect(10, 20, 3, 1, 'w').rect(10, 21, 2, 1, 'w').rect(10, 22, 1, 1, 'w'); return p.outline().canvas(); }
-    p.outline();
-    p.rect(10, 21, 4, 2, 'w').rect(11, 20, 2, 1, 'w').rect(11, 23, 2, 1, '1').frame(9, 21, 1, 2, 'k').frame(14, 21, 1, 2, 'k');
-    p.set(10, 20, 'k').set(13, 20, 'k').set(10, 23, 'k').set(13, 23, 'k').rect(11, 24, 2, 1, 'k');
-    p.rect(11, 26, 2, 1, 'w').set(10, 26, 'k').set(13, 26, 'k').rect(11, 27, 2, 1, 'k').rect(11, 25, 2, 1, 'k');
+  /* Room for a 16 x 16 picture. The tail of it runs down beside the head to the mouth, or, for a thought, two puffs do. Its tip is at TIP, or at the same place from the other end where it hangs on the left of somebody. */
+  var TIP = [2, 27], BW = 28;
+  function bubble(kind, turned) {
+    var p = new G.Px(BW, 30), y, t;
+    if (kind === 'say') { p.rect(6, 1, 18, 19, 'w').rect(5, 2, 20, 17, 'w').rect(4, 3, 22, 15, 'w'); for (y = 19; y < 28; y++) { t = (y - 19) / 8; p.rect(Math.round(9 - 6.6 * Math.pow(t, 1.4) - 2.4 * (1 - t)), y, Math.max(1, Math.round(5 * (1 - t))), 1, 'w'); } }
+    else { p.rect(6, 4, 18, 13, 'w'); [[8, 5, 3.6], [14.5, 4.4, 3.8], [21, 5, 3.6], [23.4, 10.5, 3.2], [21, 15.6, 3.6], [14.5, 16.4, 3.4], [8, 15.6, 3.6], [6.2, 10.5, 3.2]].forEach(function (q) { p.disc(q[0], q[1], q[2], 'w'); }); p.oval(7, 22.5, 2.4, 1.6, 'w').oval(3, 26.6, 1.2, 1, 'w'); }
+    p = underlit(turned ? p.flip() : p); if (kind === 'say') for (y = 21; y < 29; y++) for (t = 0; t < BW; t++) if (p.get(t, y) === '1' || p.get(t, y) === '2') p.set(t, y, 'w');          // the tail is too thin for a shade of its own
     return p.canvas();
   }
 
@@ -1573,44 +1570,51 @@
     while (lines.length > 3) lines = fit(words, ++room);
     for (;;) { less = fit(words, room - 1); if (room < 6 || less.length > lines.length) return lines; lines = less; room--; }
   }
+  /* bw, bh: how large the bubble itself is; the picture has room for the shadow it throws on the world behind it. */
   function balloon(text, kind) {
-    var key = kind + dpr + '|' + text, got = balloons.get(key), u = Math.max(1, Math.round(2 * dpr)), cloud = kind === 'think', c, g, lines, w = 0, line = Math.round(17 * dpr), cw, ch, i;
+    var key = kind + dpr + '|' + text, got = balloons.get(key), u = Math.max(1, Math.round(2 * dpr)), cloud = kind === 'think', c, g, lines, w = 0, line = Math.round(17 * dpr), cw, ch, i, shape;
     if (got) return got;
     if (balloons.size > 150) balloons.clear();
     c = paper(1, 1); g = c.getContext('2d'); g.font = '400 ' + Math.round(15 * dpr) + 'px ' + LETTERS; lines = wrap(text);
     lines.forEach(function (l) { w = Math.max(w, Math.ceil(g.measureText(l).width)); });
-    cw = Math.ceil((w + (cloud ? 30 : 20) * dpr) / u); ch = Math.ceil((lines.length * line + (cloud ? 22 : 13) * dpr) / u);
-    c.width = cw * u; c.height = ch * u; g.imageSmoothingEnabled = false;
-    g.drawImage((cloud ? cloudShape(cw, ch) : boxShape(cw, ch)).canvas(), 0, 0, cw * u, ch * u);
+    cw = Math.ceil((w + (cloud ? 34 : 22) * dpr) / u); ch = Math.ceil((lines.length * line + (cloud ? 26 : 16) * dpr) / u);
+    c.bw = cw * u; c.bh = ch * u; c.width = c.bw + 2 * u; c.height = c.bh + 2 * u; g.imageSmoothingEnabled = false; shape = (cloud ? cloudShape(cw, ch) : boxShape(cw, ch));
+    g.fillStyle = 'rgba(27, 19, 40, 0.3)'; for (i = 0; i < ch; i++) { var a = 0, z = cw - 1; while (a < cw && shape.get(a, i) === '.') a++; while (z > a && shape.get(z, i) === '.') z--; if (a < cw) g.fillRect((a + 1) * u, (i + 2) * u, (z - a + 2) * u, u); }
+    g.drawImage(shape.canvas(), 0, 0, c.bw, c.bh);
     g.font = '400 ' + Math.round(15 * dpr) + 'px ' + LETTERS; g.fillStyle = G.PAL.k; g.textBaseline = 'alphabetic';
-    for (i = 0; i < lines.length; i++) g.fillText(lines[i], Math.round((c.width - g.measureText(lines[i]).width) / 2), Math.round(c.height / 2 - lines.length * line / 2 + i * line + 13 * dpr));
+    for (i = 0; i < lines.length; i++) g.fillText(lines[i], Math.round((c.bw - g.measureText(lines[i]).width) / 2), Math.round(c.bh / 2 - lines.length * line / 2 + i * line + 12.5 * dpr));
     balloons.set(key, c);
     return c;
   }
-  function underlit(p) {                             // a cool line along the lower and right rim
-    for (var y = 0; y < p.h; y++) for (var x = 0; x < p.w; x++) if (p.get(x, y) === 'w' && (p.get(x, y + 1) === '.' || p.get(x + 1, y) === '.')) p.set(x, y, '1');
-    return p.outline();
+  /* White as paper, cooler and cooler toward the lower right, with a line around it that is light where the light comes from. thin: for what is only a few cells wide, one shade is enough. */
+  function underlit(p, thin) {
+    var x, y, d = p.d.slice(), w = p.w, h = p.h; function on(x, y) { return x >= 0 && y >= 0 && x < w && y < h && d[y * w + x] !== '.'; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      if (on(x, y)) p.set(x, y, thin ? (!on(x + 1, y) && on(x - 1, y) && on(x - 2, y) ? '1' : 'w') : !on(x, y + 1) || !on(x + 1, y) ? '2' : !on(x, y + 2) || !on(x + 2, y) || !on(x + 1, y + 1) ? '1' : 'w');
+      else if (on(x, y - 1) || on(x - 1, y)) p.set(x, y, 'I'); else if (on(x, y + 1) || on(x + 1, y)) p.set(x, y, '4');
+    }
+    return p;
   }
-  function boxShape(w, h) { return underlit(new G.Px(w, h).rect(3, 1, w - 6, h - 2, 'w').rect(2, 2, w - 4, h - 4, 'w').rect(1, 3, w - 2, h - 6, 'w')); }
+  function boxShape(w, h) { return underlit(new G.Px(w, h).rect(4, 1, w - 8, h - 2, 'w').rect(2, 2, w - 4, h - 4, 'w').rect(1, 4, w - 2, h - 8, 'w')); }
+  /* Bumps along all four sides, a large one and a small one in turn. */
   function cloudShape(w, h) {
-    var p = new G.Px(w, h).rect(4, 4, w - 8, h - 8, 'w'), nx = Math.max(2, Math.round((w - 10) / 7)), ny = Math.max(1, Math.round((h - 10) / 6)), i;
-    for (i = 0; i <= nx; i++) { p.disc(5 + (w - 11) * i / nx, 5, 3.6, 'w'); p.disc(5 + (w - 11) * i / nx, h - 6, 3.6, 'w'); }
-    for (i = 1; i < ny; i++) { p.disc(5, 5 + (h - 11) * i / ny, 3.6, 'w'); p.disc(w - 6, 5 + (h - 11) * i / ny, 3.6, 'w'); }
+    var p = new G.Px(w, h).rect(5, 5, w - 10, h - 10, 'w'), nx = Math.max(2, Math.round((w - 14) / 9.5)), ny = Math.max(1, Math.round((h - 14) / 9)), i, r, a;
+    for (i = 0; i <= nx; i++) { r = i % 2 ? 4.6 : 5.8; a = 6.5 + (w - 14) * i / nx; p.disc(a, r + (i % 2 ? 1.6 : 0.7), r, 'w'); a = w - 1 - a; p.disc(a, h - (i % 2 ? 2.6 : 1.7) - r, r, 'w'); }
+    for (i = 1; i < ny; i++) { r = i % 2 ? 4.6 : 5.6; a = 6.5 + (h - 14) * i / ny; p.disc(r + 0.8, a, r, 'w'); p.disc(w - 1.8 - r, a, r, 'w'); }
     return underlit(p);
   }
-  /* A tail as long as it needs to be, in cells of the bubble: a wedge for words, puffs getting smaller for a thought. */
-  function tail(kind, n, flip) {
-    var key = kind + n + (flip ? '<' : '>'), p, i, y;
+  /* A tail as long as it needs to be, in cells of the bubble: it leaves the bubble three cells above its lower edge, bends toward the speaker and ends in a point, TAIL.tip cells from its left side (or from its right side, when it is turned around).
+     For a thought it is three puffs, one smaller than the other. */
+  var TAIL = { w: 14, tip: 1, top: 9 };
+  function tail(kind, n, turned) {
+    var key = kind + n + (turned ? '<' : '>'), p, q, t, y, x, on;
     if (tails[key]) return tails[key];
-    if (kind === 'think') {
-      p = new G.Px(9, n + 1); y = 1;
-      for (i = 0; y < n; i++) { p.oval(i ? 3 : 4, y + (i ? 0.5 : 1), i ? 1 : 2.2, i ? 0.6 : 1.2, 'w'); y += i ? 4 : 5; }
-      p.outline();
-    } else {
-      p = new G.Px(9, n + 2).poly([[2, 0], [7, 0], [2, n + 1]], 'w'); p.outline();
-      p.rect(2, 0, 5, 1, 'w').set(1, 0, 'k').set(7, 0, 'k');
-    }
-    return (tails[key] = (flip ? p.flip() : p).canvas());
+    p = new G.Px(TAIL.w, n + 5);
+    if (kind === 'think') [[0.14, 3, 2.3], [0.5, 2.3, 1.7], [0.84, 1.6, 1.2]].forEach(function (o) { p.oval(TAIL.top - (TAIL.top - TAIL.tip) * Math.pow(o[0], 1.5), 4 + n * o[0], o[1], o[2], 'w'); });
+    else for (y = 0; y <= n + 3; y++) { t = Math.max(0, (y - 3) / n); x = TAIL.top - (TAIL.top - TAIL.tip) * Math.pow(t, 1.5); q = 0.6 + 2.3 * (1 - t); p.rect(Math.round(x - q), y, Math.max(y > n + 1 ? 1 : 2, Math.round(q * 2)), 1, 'w'); }
+    if (turned) p = p.flip(); on = p.clone(); underlit(p, true);
+    if (kind !== 'think') for (y = 0; y < 3; y++) for (x = 0; x < p.w; x++) p.set(x, y, on.get(x, y));          // where it leaves the bubble there is no line
+    return (tails[key] = p.canvas());
   }
 
   /* Who is talking in view, the first to speak first. Whoever only mutters (soft) comes after all of them and has to look for a place. */
@@ -1626,9 +1630,9 @@
   var spotAt = { x: 0, y: 0, w: 0, h: 0, hx: 0, hy: 0 };
   /* Where a bubble goes for a given lean (how far along its foot the speaker is) and rise (how much higher it is hung), in device pixels. */
   function wordSpot(r, lean, rise) {
-    var b = balloon(r.sayText, r.sayKind), o = spotAt, lo = margin.left * dpr + 3, hi = W - margin.right * dpr - 3 - b.width, edge = 14 * dpr;
-    o.w = b.width; o.h = b.height; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - headAt(r)) * Z) - top - Math.round(2 * dpr);
-    o.x = Math.round(o.hx - edge - (b.width - edge * 2) * lean); o.y = Math.round(o.hy - b.height - 9 * dpr - rise);
+    var b = balloon(r.sayText, r.sayKind), o = spotAt, lo = margin.left * dpr + 3, hi = W - margin.right * dpr - 3 - b.bw, edge = 14 * dpr;
+    o.w = b.bw; o.h = b.bh; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - headAt(r)) * Z) - top - Math.round(2 * dpr);
+    o.x = Math.round(o.hx - edge - (b.bw - edge * 2) * lean); o.y = Math.round(o.hy - b.bh - 9 * dpr - rise);
     o.out = Math.max(0, lo - o.x) + Math.max(0, o.x - hi) + Math.max(0, 3 - o.y);
     o.x = Math.round(G.clamp(o.x, lo, Math.max(lo, hi))); o.y = Math.max(Math.round(margin.top * dpr) + 3, o.y);
     return o;
@@ -1663,28 +1667,32 @@
     }
     r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;
   }
+  /* On which side of the head the tail comes down: where the bubble hangs, and if it hangs in the middle, in front of the face. */
+  function sideOf(r, lean) { var d = r.p.dir; return lean > 0.5 ? -1 : lean < 0.5 ? 1 : d === 2 ? -1 : 1; }
   function drawWords(r) {
-    var k = 1 - Math.exp(-clock.dt / 90), u = Math.max(1, Math.round(2 * dpr)), o, t, n, flip, x, age = clock.now - r.sayAt;
-    r.lean += (r.leanTo - r.lean) * k; r.rise += (r.riseTo - r.rise) * k;
-    o = wordSpot(r, r.lean, r.rise); flip = r.lean > 0.5;
+    var k = 1 - Math.exp(-clock.dt / 90), u = Math.max(1, Math.round(2 * dpr)), o, t, n, x, y, age = clock.now - r.sayAt, side, think = r.sayKind === 'think';
+    r.lean += (r.leanTo - r.lean) * k; r.rise += (r.riseTo - r.rise) * k; side = sideOf(r, r.leanTo);
+    o = wordSpot(r, r.lean, r.rise);
     r.wordsTop = (o.y + top) / Z;
-    if (age < 60 && !calm) { cx.fillStyle = G.PAL.k; cx.fillRect(o.hx - 8 * dpr, o.hy - 20 * dpr, 16 * dpr, 12 * dpr); cx.fillStyle = G.PAL.w; cx.fillRect(o.hx - 6 * dpr, o.hy - 18 * dpr, 12 * dpr, 8 * dpr); return; }
+    if (age < 60 && !calm) { cx.fillStyle = G.PAL[4]; cx.fillRect(o.hx - 8 * dpr, o.hy - 20 * dpr, 16 * dpr, 12 * dpr); cx.fillStyle = G.PAL.w; cx.fillRect(o.hx - 6 * dpr, o.hy - 18 * dpr, 12 * dpr, 8 * dpr); return; }
     cx.drawImage(balloon(r.sayText, r.sayKind), o.x, o.y);
-    n = Math.max(2, Math.floor((o.hy - o.y - o.h) / u) + 1); t = tail(r.sayKind === 'think' ? 'think' : 'say', n, flip);
-    x = G.clamp(o.hx - (flip ? 6 : 3) * u, o.x + 3 * u, o.x + o.w - 12 * u);
-    cx.drawImage(t, x, o.y + o.h - (r.sayKind === 'think' ? 0 : u), t.width * u, t.height * u);
+    y = Math.round((r.y - headAt(r) + 7) * Z) - top; n = Math.max(3, Math.floor((y - o.y - o.h) / u)); t = tail(think ? 'think' : 'say', n, side < 0);          // the mouth is seven pixels below the hair
+    x = Math.round(r.x * Z) - left + side * Math.round(6 * Z) - (side > 0 ? TAIL.tip : TAIL.w - 1 - TAIL.tip) * u; k = (side > 0 ? TAIL.top : TAIL.w - 1 - TAIL.top) * u; x = G.clamp(x + k, o.x + 6 * u, o.x + o.w - 7 * u) - k;
+    cx.drawImage(t, x, o.y + o.h - 3 * u, t.width * u, t.height * u);
   }
 
   var plates = new Map();
+  /* A name on a strip of slate, held by a cap of brass at both ends. */
   function plate(text) {
-    var key = text + dpr, c = plates.get(key), g, w, u = Math.max(1, Math.round(dpr)) * 2, pad = Math.round(7 * dpr), h = Math.round(22 * dpr);
+    var key = text + dpr, c = plates.get(key), g, w, u = Math.max(1, Math.round(dpr)) * 2, pad = Math.round(9 * dpr), h = Math.round(24 * dpr / u) * u, P = G.PAL;
     if (c) return c;
     if (plates.size > 200) plates.clear();
     c = paper(1, 1); g = c.getContext('2d'); g.font = '600 ' + Math.round(16 * dpr) + 'px ' + LETTERS;
-    w = Math.ceil(g.measureText(text).width) + pad * 2; c.width = w; c.height = h;
-    g.fillStyle = '#1c1326'; g.fillRect(u, 0, w - u * 2, h); g.fillRect(0, u, w, h - u * 2);
-    g.fillStyle = '#2c1b33'; g.fillRect(u, u, w - u * 2, h - u * 2);
-    g.font = '600 ' + Math.round(16 * dpr) + 'px ' + LETTERS; g.fillStyle = '#fdf8e8'; g.textBaseline = 'alphabetic'; g.fillText(text, pad, Math.round(16 * dpr));
+    w = Math.ceil((g.measureText(text).width + pad * 2) / u) * u; c.width = w + u; c.height = h + u;
+    g.fillStyle = 'rgba(27, 19, 40, 0.35)'; g.fillRect(u * 2, u * 2, w - u * 2, h - u); g.fillStyle = P.k; g.fillRect(u, 0, w - u * 2, h); g.fillRect(0, u, w, h - u * 2);
+    g.fillStyle = P.I; g.fillRect(u, u, w - u * 2, h - u * 2); g.fillStyle = P[5]; g.fillRect(u, u, w - u * 2, u); g.fillRect(u, h - u * 2, w - u * 2, u);
+    [u, w - u * 3].forEach(function (x) { g.fillStyle = P.d; g.fillRect(x, u, u * 2, h - u * 2); g.fillStyle = P.x; g.fillRect(x, u, u * 2, u); g.fillRect(x, u, u, h - u * 4); g.fillStyle = P.b; g.fillRect(x, h - u * 2, u * 2, u); });
+    g.font = '600 ' + Math.round(16 * dpr) + 'px ' + LETTERS; g.fillStyle = P.w; g.textBaseline = 'alphabetic'; g.fillText(text, pad, Math.round(h / 2 + 5.5 * dpr));
     plates.set(key, c);
     return c;
   }
@@ -1693,11 +1701,10 @@
     cx.drawImage(c, px, py);
   }
   function drawBubble(r) {
-    var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - headAt(r) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
-    if (r.sayKind !== 'think') y += 4;
-    if (age < 70 && !calm) { cx.fillStyle = G.PAL.k; dot(x + 8, y + 12, 8, 8); cx.fillStyle = G.PAL.w; dot(x + 9, y + 13, 6, 6); return; }   // it pops up in two steps
+    var age = clock.now - r.sayAt, side = sideOf(r, 0.5), think = r.sayKind === 'think', y = r.y - headAt(r) + 7 - TIP[1], x = side > 0 ? r.x + 6 - TIP[0] : r.x - 6 - (BW - 1 - TIP[0]);
+    if (age < 70 && !calm) { cx.fillStyle = G.PAL[4]; dot(r.x + side * 14 - 4, y + 9, 8, 8); cx.fillStyle = G.PAL.w; dot(r.x + side * 14 - 3, y + 10, 6, 6); return; }   // it pops up in two steps
     if (age < 140 && !calm) y += 2;
-    put(pic, x, y); put(r.sayPic, x + 4, y + 2);
+    put(tiny[(think ? 'think' : 'say') + (side > 0 ? '' : 'Left')], x, y); put(r.sayPic, x + (side > 0 ? 7 : 5), y + 2);
   }
   /* The place of whatever is selected or pointed at: {x, y, w, h} in art pixels, or null when it is gone. */
   var box = { x: 0, y: 0, w: 0, h: 0, name: '', person: null };
@@ -1740,7 +1747,7 @@
     b = whereIs(picked);
     if (b) {
       if (b.person) {
-        r = b.person; i = r.out && r.sayId ? (wordy(r) ? b.y - r.wordsTop + 8 : 34) : 9;            // over the bubble if there is one
+        r = b.person; i = r.out && r.sayId && wordy(r) ? b.y - r.wordsTop + 8 : 9;            // over the words if there are any; a bubble with a picture hangs beside the head
         put(tiny.arrow, b.x + b.w / 2 - 5, b.y - i - (Math.floor(clock.now / 260) % 2) * 2);
         putPlate(b.name, b.x + b.w / 2, b.y + b.h + 1);
       } else { corners(b); putPlate(b.name, b.x + b.w / 2, b.y + b.h + 3); }
@@ -1753,7 +1760,7 @@
   function drawMark(m) {
     var x = G.P.dx(G.P.wrap(originX()), m.x) * T * Z - left, y = (m.y - originY()) * T * Z - top, k = 3 * dpr, i, a, r = 9 + (calm ? 0 : Math.sin(clock.now / 500) * 1.2), p; if (x < -300 || y < -300 || x > W + 300 || y > H + 300) return;
     if (!tiny.stone) tiny.stone = G.Px.rows(['..kkkkkkk..', '.kwwwwwwsk.', 'kwwwwwwwwsk', 'kwwkkkkkwsk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kwkokkkokwk', 'kwkoooookwk', 'kswkkkkkwsk', '.kswwwwssk.', '..kkswskk..', '....ksk....', '....ksk....', '.....k.....']).canvas();
-    for (i = 0; i < 24; i++) { a = i / 24 * 6.2832; cx.fillStyle = i & 1 ? '#1c1326' : '#ffeeda'; cx.fillRect(Math.round(x + Math.cos(a) * r * 1.5 * Z - k / 2), Math.round(y + Math.sin(a) * r * 0.7 * Z - k / 2), Math.round(k), Math.round(k)); }
+    for (i = 0; i < 24; i++) { a = i / 24 * 6.2832; cx.fillStyle = i & 1 ? G.PAL.k : G.PAL.x; cx.fillRect(Math.round(x + Math.cos(a) * r * 1.5 * Z - k / 2), Math.round(y + Math.sin(a) * r * 0.7 * Z - k / 2), Math.round(k), Math.round(k)); }
     p = calm ? 0 : Math.abs(Math.sin(clock.now / 420)) * 4 * dpr; cx.drawImage(tiny.stone, Math.round(x - 5.5 * k), Math.round(y - 15 * k - p), Math.round(11 * k), Math.round(15 * k));
     p = plate(m.text); cx.drawImage(p, G.clamp(Math.round(x - p.width / 2), 2, W - p.width - 2), Math.round(y + 0.7 * r * Z + 5 * dpr));
   }
