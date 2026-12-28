@@ -383,8 +383,8 @@
     struck: ['Flint, iron and a handful of dry moss. It caught at the second try.', 'Struck a spark, and it fell where it should for once.'], ember: ['Carried an ember over on a piece of bark, and did not breathe until it had caught.', 'Borrowed a little fire. One can take as much as one likes, and there is no less of it.'],
     embers: ['There was still something red under the ash. A little wood, and it was a fire again.', 'Blew on the embers and got a face full of ash, and then a flame.'], night: ['Got up in the dark and put some wood on. The others went on snoring.', 'Woke because the light had changed. Fed the fire, and watched it for a while.'], log: ['Put a big log on for the night. It looked back at {him} like a bear.', 'A log for the night, and one that will do for morning.'],
     bare: ['No wood for miles. They slept back to back, and everybody said that it was not that cold.', 'A night on bare ground without a fire. The stars were very close, and no help at all.', 'There was nothing to burn out there but the drill.']
-  }, said = {};
-  function one(key, l) { var i = Math.floor(G.rnd() * l.length); if (l.length > 1 && said[key] === i) i = (i + 1) % l.length; said[key] = i; return l[i]; }
+  };
+  function one(key, l) { var S = G.S, m = S.saidLast || (S.saidLast = {}), i = Math.floor(G.rnd() * l.length); key = 'f_' + key; if (l.length > 1 && m[key] === i) i = (i + 1) % l.length; m[key] = i; return l[i]; }
   function words(s, p, t) { var f = p && p.sex === 'f'; return s.replace(/\{(\w+)\}/g, function (m, k) { return k === 'p' ? p.name : k === 't' ? String(t.name).replace(/^The /, 'the ') : k === 'he' ? (f ? 'she' : 'he') : k === 'He' ? (f ? 'She' : 'He') : k === 'him' ? (f ? 'her' : 'him') : f ? 'her' : 'his'; }); }
   function feel(p, key, chance) { if (G.note && G.chance(chance * Math.max(0.12, Math.min(1, pace())))) G.note(p, 'feeling', 'campfire', words(one('f' + key, FEEL[key]), p), '', null); }
   /* The first time it is news, and after that only now and then. */
