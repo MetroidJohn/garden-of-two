@@ -261,7 +261,7 @@
   function haze(hex, a) { return (a << 24 | parseInt(hex.slice(5, 7), 16) << 16 | parseInt(hex.slice(3, 5), 16) << 8 | parseInt(hex.slice(1, 3), 16)) >>> 0; }
   /* The banks, the outermost first: from where on, where in the puffs, and its colors: plain, on the back of a puff, along the edge towards the light. */
   var BANKS = [[2, 0, 0, 90, '#b3b9cd', '#b3b9cd', '#dfe1ea'], [8, 131, 77, 170, '#858ca8', '#858ca8', '#b3b9cd'], [14, 90, 150, 235, '#5b6084', '#646a8e', '#858ca8'], [21, 40, 20, 255, '#3b4668', '#414e70', '#56638a'], [28, 190, 110, 255, '#273a50', '#2b4056', '#38506a'],
-    [34, 70, 200, 255, '#172b36', '#192e3a', '#203a48'], [41, 10, 60, 255, '#12262c', '#15292f', '#193137']].map(function (b) { return { from: b[0], x: b[1], y: b[2], tones: [haze(b[4], b[3]), haze(b[5], b[3]), haze(b[6], Math.min(255, b[3] + 20))] }; });
+    [34, 70, 200, 255, '#172b36', '#192e3a', '#203a48'], [36, 10, 60, 255, '#12262c', '#162c34', '#1b353e']].map(function (b) { return { from: b[0], x: b[1], y: b[2], tones: [haze(b[4], b[3]), haze(b[5], b[3]), haze(b[6], Math.min(255, b[3] + 20))] }; });
 
   /* ================================================================ what is known of a land, whoever paints it
      way: how worn every tile is in the picture, 0 not at all, 1 grass that a few feet have bent, 2 to 4 a path, wider and wider, 5 laid stones, 6 road. told: the tiles where that has changed, one after the other. */
@@ -887,10 +887,10 @@ if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) +
       for (dy = -2; dy <= 2; dy++) for (dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy < d * d && hidden(tx + dx, ty + dy) !== a) d = Math.sqrt(dx * dx + dy * dy);
       far.push(a ? d - 0.5 : 0.5 - d);
     }
-    if (Math.max.apply(null, far) * 16 < -15) { im.blank = true; ctx.putImageData(im, x0 * 16, y0 * 16); return; }          // clear sky over all of it: js/69-sheets.js
+    if (Math.max.apply(null, far) * 16 < -11) { im.blank = true; ctx.putImageData(im, x0 * 16, y0 * 16); return; }          // clear sky over all of it: js/69-sheets.js
     for (y = y0 * 16 - 3, o = 0; y < y1 * 16; y++) for (x = x0 * 16 - 2; x < x1 * 16; x++, o++) {          // first which bank lies at every pixel, two more to the left and three more above
       u = (x - x0 * 16 + 8.5) / 16; v = (y - y0 * 16 + 8.5) / 16; tx = u | 0; ty = v | 0; fx = u - tx; fy = v - ty; q = ty * qw + tx; bankAt[o] = 0;
-      t = 16 * ((far[q] * (1 - fx) + far[q + 1] * fx) * (1 - fy) + (far[q + qw] * (1 - fx) + far[q + qw + 1] * fx) * fy); if (t < -15) continue;
+      t = 16 * ((far[q] * (1 - fx) + far[q + 1] * fx) * (1 - fy) + (far[q + qw] * (1 - fx) + far[q + qw + 1] * fx) * fy); if (t < -11) continue;
       for (k = BANKS.length - 1; k >= 0; k--) if (t + PUFF.up[((y + BANKS[k].y) & 255) << 8 | ((x + BANKS[k].x) & 255)] > BANKS[k].from + 3) { bankAt[o] = k + 1; break; }
     }
     for (y = 0, p = 0; y < (y1 - y0) * 16; y++) for (x = 0, o = (y + 3) * (w + 2) + 2; x < w; x++, o++, p++) if ((k = bankAt[o])) { a = BANKS[k - 1]; out[p] = a.tones[bankAt[o - 3 * (w + 2) - 2] < k ? 2 : PUFF.tone[((y0 * 16 + y + a.y) & 255) << 8 | ((x0 * 16 + x + a.x) & 255)]]; }
