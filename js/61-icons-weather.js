@@ -2,8 +2,10 @@
 (function () {
   'use strict';
   const TAU = Math.PI * 2, LIT = G._.brush.LIT;
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { draw(px.clear(), f); }, over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
 
   /* ---- a flash lights up the cloud from inside, and another one */
   const CLOUD = [

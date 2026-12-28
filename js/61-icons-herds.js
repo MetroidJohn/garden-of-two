@@ -3,8 +3,10 @@
 (function () {
   'use strict';
   const F = G._.film, TAU = Math.PI * 2;
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { draw(px.clear(), f); }, over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
   /* One part in front of another: its dark line is seen only where it crosses what is behind it. */
   function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
 

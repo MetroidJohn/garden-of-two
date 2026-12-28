@@ -2,8 +2,10 @@
 (function () {
   'use strict';
   const F = G._.film, TAU = Math.PI * 2;
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { draw(px.clear(), f); }, over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
   /* One part in front of another: its dark line is seen only where it crosses what is behind it. */
   function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
 
@@ -250,7 +252,7 @@
   /* ---- spokes and pedals go round */
   live('bicycle', 12, 100, function (px, f) {
     const ring = (cx, cy) => { for (let y = 6; y < 15; y++) for (let x = 0; x < 16; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v); if (d < 3.6 && d > 2.5) px.set(x, y, u + v < -1 ? '3' : u + v < 3 ? '4' : '5'); } for (let k = 0; k < 4; k++) { const a = (f / 12 + k) / 4 * TAU; px.set(cx + Math.cos(a) * 1.5, cy + Math.sin(a) * 1.5, '2'); } px.set(cx, cy, 'v'); };
-    ring(4, 11); ring(12, 11); px.line(4, 11, 6, 6, 'r').line(6, 6, 11, 5, 'r').line(6, 6, 8, 11, 'r').line(8, 11, 11, 5, 'r').line(4, 11, 8, 11, 'q').line(11, 4, 12, 11, 's').line(6, 5, 6, 4, '3'); px.rect(4, 3, 4, 1, 'c').set(4, 4, 'b').set(5, 4, 'b').set(4, 3, 'd').rect(10, 3, 1, 1, '3').rect(11, 3, 3, 1, '2').set(13, 4, 'b').set(9, 2, '.');
+    ring(4, 11); ring(11, 11); px.line(4, 11, 6, 6, 'r').line(6, 6, 10, 5, 'r').line(6, 6, 8, 11, 'r').line(8, 11, 10, 5, 'r').line(4, 11, 8, 11, 'q').line(10, 4, 11, 11, 's').line(6, 5, 6, 4, '3'); px.rect(4, 3, 4, 1, 'c').set(4, 4, 'b').set(5, 4, 'b').set(4, 3, 'd').rect(9, 3, 1, 1, '3').rect(10, 3, 3, 1, '2').set(12, 4, 'b');
     const a = f / 12 * TAU; return px.set(8 + Math.cos(a) * 1.8, 11 + Math.sin(a) * 1.8, 'x').set(8 - Math.cos(a) * 1.8, 11 - Math.sin(a) * 1.8, 't').set(8, 11, 'v');
   });
 

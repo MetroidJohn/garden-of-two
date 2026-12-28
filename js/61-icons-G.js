@@ -2,8 +2,10 @@
 (function () {
   'use strict';
   const F = G._.film, TAU = Math.PI * 2, clamp = G._.brush.clamp;
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { draw(px.clear(), f); }, over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
   /* One part in front of another: its dark line is seen only where it crosses what is behind it. */
   function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
 
@@ -154,7 +156,7 @@
 
   /* ---- one drives the other */
   function gear(px, cx, cy, r, n, turn, t) {
-    return fine(px, 0, 0, 15, 15, (x, y) => { const u = x - cx, v = y - cy, d = Math.hypot(u, v), a = Math.atan2(v, u) / TAU - turn, edge = r + (Math.cos(a * n * TAU) > -0.1 ? 1 : -0.7), l = (-u * 0.6 - v * 0.8) / (d || 1); return d > edge ? null : d < 1.05 ? 'k' : d < r * 0.5 ? t[l > 0 ? 0 : 2] : d > r - 1.2 ? t[l > 0.45 ? 0 : l > -0.25 ? 1 : 2] : t[l > 0.3 ? 2 : 1]; });
+    return fine(px, Math.floor(cx - r - 1), Math.floor(cy - r - 1), Math.min(14, Math.ceil(cx + r + 1)), Math.min(14, Math.ceil(cy + r + 1)), (x, y) => { const u = x - cx, v = y - cy, d = Math.hypot(u, v), a = Math.atan2(v, u) / TAU - turn, edge = r + (Math.cos(a * n * TAU) > -0.1 ? 1 : -0.7), l = (-u * 0.6 - v * 0.8) / (d || 1); return d > edge ? null : d < 1.05 ? 'k' : d < r * 0.5 ? t[l > 0 ? 0 : 2] : d > r - 1.2 ? t[l > 0.45 ? 0 : l > -0.25 ? 1 : 2] : t[l > 0.3 ? 2 : 1]; });
   }
   live('gears', 12, 130, (px, f) => before(gear(px, 5.5, 5.5, 3.9, 8, f / 12 / 8 + 0.0625, '1234'), gear(new G.Px(16, 16), 11.4, 11.4, 2.5, 6, -f / 12 / 6, 'xvtW')));
 
@@ -239,8 +241,8 @@
       '.12222333344445.',
       '.33344444455555.'
     ]);
-    const w = new G.Px(16, 16), cx = 10.5, cy = 9.5, r = 4.6; for (let y = 4; y < 16; y++) for (let x = 5; x < 16; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d <= r) w.set(x, y, d > 3.2 ? (l > 0.5 ? 'O' : l > -0.3 ? 'n' : 'm') : 'a'); }
-    for (let k = 0; k < 4; k++) { const a = (f / 12 + k) / 4 * TAU; for (let q = 0; q < 3.3; q += 0.5) w.set(cx + Math.cos(a) * q, cy + Math.sin(a) * q, k % 2 ? 'n' : 'o'); } w.rect(10, 9, 2, 2, 'v').set(10, 9, 'X'); px.set(3, 12, f % 2 ? 'x' : 'v').set(2, 12, f % 3 ? 'u' : 'v').set(4, 12, f % 4 < 2 ? 'v' : 'u');
+    const w = new G.Px(16, 16), cx = 9.5, cy = 9.5, r = 4.6; for (let y = 4; y < 16; y++) for (let x = 4; x < 16; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d <= r) w.set(x, y, d > 3.2 ? (l > 0.5 ? 'O' : l > -0.3 ? 'n' : 'm') : 'a'); }
+    for (let k = 0; k < 4; k++) { const a = (f / 12 + k) / 4 * TAU; for (let q = 0; q < 3.3; q += 0.5) w.set(cx + Math.cos(a) * q, cy + Math.sin(a) * q, k % 2 ? 'n' : 'o'); } w.rect(9, 9, 2, 2, 'v').set(9, 9, 'X'); px.set(3, 12, f % 2 ? 'x' : 'v').set(2, 12, f % 3 ? 'u' : 'v').set(4, 12, f % 4 < 2 ? 'v' : 'u');
     return before(px, w);
   }, (px, f) => { for (let i = 0; i < 2; i++) { const t = (f + i * 6) % 12; if (t < 9) px.puff(3 + t * 0.8, 2.4 - t * 0.25, t < 2 ? 0.8 : t < 6 ? 1.4 : 0.8); } });
 

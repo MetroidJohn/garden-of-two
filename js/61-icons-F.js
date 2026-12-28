@@ -2,8 +2,10 @@
 (function () {
   'use strict';
   const F = G._.film, TAU = Math.PI * 2;
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { const q = draw(px.clear(), f); if (q !== px) px.blit(q, 0, 0); }, over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
   /* One part in front of another: its dark line is seen only where it crosses what is behind it. */
   function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
   const pic = rows => new G.Px(16, 16).stamp(0, 0, rows);
@@ -19,7 +21,7 @@
     '...bbbbbbbb...'
   ], PADDLE = ['.......Ee', '......Ee.', '.....Ee..', '....Ee...', '...Ee....', '.EEe.....', 'EEed.....', 'Eed......', '.d.......'];
   live('canoe', 12, 130, function (px, f) {
-    const up = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0][f], [dx, dy] = [[0, 0], [1, 0], [2, 0], [3, -1], [3, -2], [2, -3], [0, -3], [-1, -3], [-2, -2], [-2, -1], [-1, 0], [0, 0]][f];
+    const up = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0][f], [dx, dy] = [[0, 0], [1, 0], [2, 0], [3, -1], [3, -2], [2, -2], [0, -2], [-1, -2], [-2, -2], [-2, -1], [-1, 0], [0, 0]][f];
     px.stamp(1, 4 - up, DUGOUT).water(1, 10, 14, 4, f, 12, { deep: 0, seed: 4, inside: (x, y) => (y < 13 || x > 2 && x < 13) && (y > 10 || x < 4 || x > 11) });
     return before(px, pic(PADDLE.map(r => '..' + r)).shift(dx + 1, 3 + dy));
   });
@@ -216,7 +218,7 @@
     '..eeeedeeeeeedc.',
     '..bccccccbccccb.'
   ];
-  live('plank', 14, 110, (px, f) => { const up = [0, 0, 1, 2, 3, 3, 3, 1, 0, 1, 0, 0, 0, 0][f]; return px.stamp(0, 8, BOARDS).stamp(0, 3 - up, PLANK); }, (px, f) => { if (f === 8) px.set(1, 8, 'E').set(15, 8, 'E'); if (f === 9) px.set(0, 7, 'e').set(15, 7, 'e').set(1, 6, 'E'); });
+  live('plank', 14, 110, (px, f) => { const up = [0, 0, 1, 2, 2, 2, 2, 1, 0, 1, 0, 0, 0, 0][f]; return px.stamp(0, 8, BOARDS).stamp(0, 3 - up, PLANK); }, (px, f) => { if (f === 8) px.set(1, 8, 'E').set(15, 8, 'E'); if (f === 9) px.set(0, 7, 'e').set(15, 7, 'e').set(1, 6, 'E'); });
 
   /* ---- six spokes, a hub, and iron around it */
   live('wheel', 8, 130, function (px, f) {

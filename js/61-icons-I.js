@@ -2,8 +2,10 @@
 (function () {
   'use strict';
   const F = G._.film, TAU = Math.PI * 2;
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { draw(px.clear(), f); }, over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
   /* One part in front of another: its dark line is seen only where it crosses what is behind it. */
   function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
   /* A shape told by a function of the place, looked at four times as finely as the pixels: of(x, y) gives a letter or nothing. */
@@ -190,7 +192,7 @@
       '.hihhFoFoFhihgf.',
       '................'
     ]);
-    const big = f === 2 || f === 3 || f === 6 || f === 7; return px.stamp(5, 2, big ? ['rr.rr', 'rsrrr', 'rrrrq', '.rrq.', '..q..'] : ['.....', '.r.r.', 'rsrrq', '.rrq.', '..q..']);
+    const beat = [0, 0, 2, 1, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0][f]; return px.stamp(5, 2, beat > 1 ? ['ss.rr', 'sSsrr', 'srrrr', '.srr.', '..r..'] : beat ? ['rr.rr', 'rsrrr', 'rrrrq', '.rrq.', '..q..'] : ['.....', '.r.r.', 'rsrrq', '.rrq.', '..q..']);
   });
 
   /* ---- evening: a lamp goes on upstairs, then one below */
@@ -238,8 +240,8 @@
 
   /* ---- cell after cell drinks the light */
   live('solar_panel', 14, 110, function (px, f) {
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 11; x++) { const X = x + 4 - Math.round(y * 0.4), gx = x % 4 === 3, gy = y === 3, k = (x >> 2) + (y > 3 ? 1 : 0), t = f - 1 - k * 2; let c = gx || gy ? '2' : y % 4 + x % 4 < 1 ? 'o' : y % 4 + x % 4 < 2 ? 'n' : y % 4 + x % 4 < 4 ? 'm' : 'l'; if (!(gx || gy) && t >= 0 && t < 4) c = t === 1 || t === 2 ? (y % 4 + x % 4 < 2 ? 'w' : 'O') : 'n'; px.set(X, 4 + y, c); }
-    for (let y = 0; y < 8; y++) { const X = 4 - Math.round(y * 0.4); px.set(X - 1, 4 + y, '1').set(X + 11, 4 + y, '4'); } px.rect(4, 3, 11, 1, 'w').rect(1, 12, 11, 1, '3').set(1, 12, '1'); return px.rect(4, 13, 1, 1, '4').rect(9, 13, 1, 1, '5').rect(3, 14, 3, 1, '4').rect(8, 14, 3, 1, '5');
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 11; x++) { const X = x + 3 - Math.round(y * 0.3), gx = x % 4 === 3, gy = y === 3, k = (x >> 2) + (y > 3 ? 1 : 0), t = f - 1 - k * 2; let c = gx || gy ? '2' : y % 4 + x % 4 < 1 ? 'o' : y % 4 + x % 4 < 2 ? 'n' : y % 4 + x % 4 < 4 ? 'm' : 'l'; if (!(gx || gy) && t >= 0 && t < 4) c = t === 1 || t === 2 ? (y % 4 + x % 4 < 2 ? 'w' : 'O') : 'n'; px.set(X, 4 + y, c); if (x === 10) px.set(X + 1, 4 + y, '4'); }
+    return px.rect(3, 3, 12, 1, 'w').set(14, 3, '2').rect(1, 12, 12, 1, '3').set(1, 12, '1').rect(3, 13, 1, 1, '4').rect(9, 13, 1, 1, '5').rect(2, 14, 3, 1, '4').rect(8, 14, 3, 1, '5');
   }, (px, f) => { [[1, 1, 'x'], [2, 1, 'X'], [1, 2, 'X'], [2, 2, 'x'], [4, 1, 'v'], [1, 4, 'v'], [0, 0, 'v'], [3, 3, 'v']].forEach(([x, y, c], i) => { if (i < 4 || f % 4 < 2) px.set(x, y, c); }); });
 
   /* ---- three long blades */

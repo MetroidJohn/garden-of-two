@@ -2,12 +2,14 @@
 (function () {
   'use strict';
   const F = G._.film, TAU = Math.PI * 2, SWAY = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0];
+  /* The outermost pixels belong to the line around the picture. */
+  const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
-  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => draw(px.clear(), f), over });
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => inside(draw(new G.Px(16, 16), 0)), { n, ms, film: (px, f) => { px.d = inside(draw(px.clear(), f)).d; }, over });
   /* Leans over: by pixels to the right at the top, while one side of it sinks and the other one rises. */
   function lean(px, by, foot) {
     const a = new G.Px(16, 16), b = new G.Px(16, 16); let x, y, c;
-    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if ((c = px.get(x, y)) !== '.') a.set(x + Math.round(by * (foot - y) / foot), y, c);
+    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if ((c = px.get(x, y)) !== '.') a.set(x + Math.round(by * (foot - y) / foot * 0.75), y, c);
     for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) if ((c = a.get(x, y)) !== '.') b.set(x, y + Math.round(by * (x - 7.5) / 9), c);
     px.d = b.d; return px;
   }
@@ -25,7 +27,7 @@
     '....e......c....',
     '.....ee..dd.....'
   ], COWRIE = ['.wE.', 'wVEE', 'wEVe', 'wVEe', '.Ed.'], SCALLOP = ['...Ed...', '..wSss..', '.wsSsSr.', 'wSsSrSsr', 'wSsSrSsr', '.S.S.s..'];
-  live('shell_necklace', 12, 140, (px, f) => px.stamp(0, 0, CORD).stamp(1 + SWAY[f], 6, COWRIE).stamp(11 + SWAY[(f + 11) % 12], 6, COWRIE).stamp(4 + SWAY[(f + 10) % 12], 9, SCALLOP));
+  live('shell_necklace', 12, 140, (px, f) => px.stamp(0, 0, CORD).stamp(2 + SWAY[f], 6, COWRIE).stamp(10 + SWAY[(f + 11) % 12], 6, COWRIE).stamp(4 + SWAY[(f + 10) % 12], 9, SCALLOP));
 
   /* ---- a hand and a deer on a boulder; when the light of a torch wanders over it, the deer runs */
   const ROCK = [
@@ -81,14 +83,14 @@
     '..eEkddcb.......',
     '.eEdddecb....b..',
     '..dc.deecb..bcb.',
-    '.....deeddddddcb',
+    '.....deedddddcb.',
     '.....deerrrqddb.',
     '.....cderrqdcdb.',
     '.....cdccqccdcb.',
     '.....cd....dcb..',
     '.e...cb....cb.d.',
     '.dddddddddddddc.',
-    '..ccccccccccbb..',
+    '....cccccccb....',
     '................'
   ];
   live('toy', 12, 120, (px, f) => lean(px.stamp(0, 0, HORSE), [0, -1, -1, -1, 0, 0.6, 1, 0.6, 0, -0.6, 0, 0][f], 14));
@@ -113,7 +115,7 @@
     '................'
   ];
   live('drum', 14, 100, function (px, f) {
-    const up = [2, 2, 0, 1, 3, 2, 0, 1, 2, 3, 3, 2, 2, 2][f], t = f > 2 && f < 6 ? f - 3 : f > 6 && f < 11 ? f - 7 : -1; px.stamp(0, 0, DRUM);
+    const up = [1, 1, 0, 1, 2, 1, 0, 1, 2, 2, 2, 1, 1, 1][f], t = f > 2 && f < 6 ? f - 3 : f > 6 && f < 11 ? f - 7 : -1; px.stamp(0, 0, DRUM);
     if (t >= 0) for (let y = 3; y < 8; y++) for (let x = 1; x < 15; x++) { const d = Math.hypot(x - 7, (y - 5) * 2.6); if ('UEe'.includes(px.get(x, y)) && Math.abs(d - 1.6 - t * 2) < 0.9) px.set(x, y, 'e'); }
     return px.stamp(6, 3 - up, ['......dc', '.....dc.', '.wU.dc..', 'wwUZb...', 'UUZ.....']);
   });
@@ -341,8 +343,8 @@
     '..d...........'
   ];
   live('ink', 14, 130, function (px, f) {
-    const up = [0, 0, 1, 2, 2, 2, 1, 0, -1, -1, 0, 0, 0, 0][f]; px.stamp(0, 6, POT).stamp(1, 1 - (up > 0 ? up - 1 : up), QUILL.slice(up > 0 ? 1 : 0)); return px.stamp(0, 7, ['.4l'])
-      .stamp(0, 8, POT.slice(2)).set(4, 7, up < 2 ? 'l' : 'd');
+    const up = [0, 0, 1, 1, 1, 1, 1, 0, -1, -1, 0, 0, 0, 0][f]; px.stamp(0, 6, POT).stamp(1, 1 - (up > 0 ? up - 1 : up), QUILL.slice(up > 0 ? 1 : 0)); return px.stamp(0, 7, ['.4l'])
+      .stamp(0, 8, POT.slice(2)).set(4, 7, up < 1 ? 'l' : 'd');
   });
 
   /* ---- three sheets with rough edges; the wind lifts a corner */
