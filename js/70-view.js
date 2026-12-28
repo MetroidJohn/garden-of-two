@@ -11,7 +11,7 @@
   var T = 16;                                       // art pixels in a tile
   var ZOOMS = [1, 2, 3, 4, 5];                      // CSS pixels per art pixel
   var VOID = '#12262c';                             // the colour of the mist, and of what lies beyond the land
-  var TALL = 100;                                   // no picture is taller than this, in art pixels
+  var TALL = 120;                                   // no picture is taller than this, in art pixels
   var WALKED_ON = { field: 1, leaf_bed: 1, story_circle: 1, bridge: 1, water_channel: 1 };
   var OPEN_BEDS = { leaf_bed: 1, lean_to: 1 };      // people asleep in these stay in plain sight
   var dice = G.seeded(9041);                        // for looks only; the world's own randomness is never touched
@@ -701,10 +701,10 @@
     img = safely(n.k, 16, 16, function () { return G._.nodeArt(look, { season: e.season, v: n.v, full: full, cut: !!n.cut }); });
     if (e.flat) pic = { img: img, ox: 0, oy: 0 };
     else {
-      rx = Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
+      rx = !n.cut && G.art.nodes[look] && G.art.nodes[look].foot || Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
       pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.36 : 0.26))), img.height > 24 ? 4 : 1, -2);
     }
-    e.sway = n.cut ? 0 : SWAYS[n.k] || 0; e.gusts = n.cut || !G.art.nodes[look] ? 1 : G.art.nodes[look].gusts || 1; e.winds = null;
+    e.gusts = n.cut || !G.art.nodes[look] ? 1 : G.art.nodes[look].gusts || 1; e.sway = n.cut ? 0 : e.gusts > 1 ? 0.5 : look === n.k ? SWAYS[n.k] || 0 : 0; e.winds = null;
     settle(e, img, pic);
   }
   function settle(e, img, pic) {
@@ -820,7 +820,7 @@
   /* The same plant, bent by the wind. */
   function windy(e, g) {
     var f = Math.min(e.gusts - 1, 1 + Math.floor(g * (e.gusts - 1))), l = e.winds || (e.winds = []), n = e.o, img, rx; if (l[f]) return l[f]; if (lateNow()) return e.img;
-    img = safely(n.k, 16, 16, function () { return G._.nodeArt(e.look, { season: e.season, v: n.v, full: fullness(n), cut: false, wind: f }); }); if (e.flat) return (l[f] = img); rx = Math.round(img.width * (img.height > 24 ? 0.42 : 0.4));
+    img = safely(n.k, 16, 16, function () { return G._.nodeArt(e.look, { season: e.season, v: n.v, full: fullness(n), cut: false, wind: f }); }); if (e.flat) return (l[f] = img); rx = G.art.nodes[e.look] && G.art.nodes[e.look].foot || Math.round(img.width * (img.height > 24 ? 0.42 : 0.4));
     return (l[f] = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.36 : 0.26))), img.height > 24 ? 4 : 1, -2).img);
   }
   /* Who works in or beside which building: looked at a few times in a second. And whenever somebody goes in or comes out, a door opens and falls shut again. */

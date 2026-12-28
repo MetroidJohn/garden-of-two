@@ -12,12 +12,12 @@
   /* ================================================================ who stands where: looked up now and then, not in every picture */
   function middle(q) { return { x: (q.x + (q.w || 1) / 2) * T, y: (q.y + (q.h || 1)) * T }; }
   /* The hole they come out of: under the bough of a bee tree, or at the foot of a basket. */
-  function door(h) { var m = middle(h), e = K.things.get(h.id); if (h.k === 'skep') return { x: m.x - 1, y: m.y - 5 }; m = e ? { x: e.mid, y: e.base } : m; return { x: m.x + (Math.floor(h.v * 4) & 1 ? -7 : 8), y: m.y - 13 }; }
+  function door(h) { var m = middle(h), e = K.things.get(h.id); if (h.k === 'skep') return { x: m.x - 1, y: m.y - 8 }; m = e ? { x: e.mid, y: e.base } : m; return { x: m.x + (Math.floor(h.v * 4) & 1 ? -14 : 13), y: m.y - 17 }; }
   function gather() {
     var t = town, l, i, j, n, q, d, s = K.season(), h; homesAt = clock.now; homes.length = 0; if (!G.beeHomes || !t.nature) return; l = G.beeHomes(t);
     for (i = 0; i < l.length; i++) {
       h = l[i]; if (!(h.bees > 6) || !inView(h.x * T, h.y * T, 15 * T)) continue; q = { h: h, d: door(h), to: [], n: Math.min(9, 1 + Math.round(h.bees / 11)) };
-      for (j = 0; j < t.nodes.length; j++) { n = t.nodes[j]; d = Math.abs(n.x - h.x) + Math.abs(n.y - h.y); if (d > 17 || n.cut || n.young) continue; d = G.livingKind(n.k); if (d && d.feeds > 0.6 && (s === 0 || (n.k !== 'appletree' && n.k !== 'figtree'))) q.to.push([(n.x + 0.5) * T, (n.y + 1) * T - (n.k === 'flowers' || n.k === 'herbs' || n.k === 'flaxpatch' ? 8 : n.k === 'berrybush' ? 11 : 20)]); }
+      for (j = 0; j < t.nodes.length; j++) { n = t.nodes[j]; d = Math.abs(n.x - h.x) + Math.abs(n.y - h.y); if (d > 17 || n.cut || n.young) continue; d = G.livingKind(n.k); if (d && d.feeds > 0.6 && (s === 0 || (n.k !== 'appletree' && n.k !== 'figtree'))) q.to.push([(n.x + 0.5) * T, (n.y + 1) * T - (n.k === 'flowers' || n.k === 'herbs' || n.k === 'flaxpatch' ? 14 : n.k === 'berrybush' ? 15 : 30)]); }
       G.S.builds.forEach(function (b) { if (b.town === t.id && (b.k === 'field' || b.k === 'flowerbed') && Math.abs(b.x - h.x) + Math.abs(b.y - h.y) < 17 && (b.k !== 'field' || b.state)) q.to.push([(b.x + b.w / 2) * T, (b.y + b.h / 2) * T], [(b.x + 0.5) * T, (b.y + b.h) * T - 7]); });
       if (q.to.length) homes.push(q);
     }
