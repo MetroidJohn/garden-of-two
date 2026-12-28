@@ -89,7 +89,7 @@
     dog: [['tan', 'wild', 'white'], ['black', 'mask', 'tan'], ['white', 'patches', 'brown'], ['gray', 'wild', 'white'], ['red', 'blaze', 'white'], ['white', 'patches', 'black'], ['brown', '', 'brown'], ['sand', '', 'sand']],
     wolf: [['gray', 'wild', 'smoke'], ['smoke', 'wild', 'black'], ['white', '', 'gray'], ['tan', 'wild', 'dark']],
     hen: [['copper', 'wild', 'dark'], ['white', '', 'white'], ['black', '', 'black'], ['buff', '', 'dark'], ['gray', 'speckle', 'black'], ['brown', 'speckle', 'dark'], ['white', 'collar', 'black']],
-    deer: [['brown', 'wild', 'dark']], rabbit: [['tan', 'wild', 'dark']]
+    deer: [['brown', 'wild', 'dark']], boar: [['brown', 'wild', 'dark']], rabbit: [['tan', 'wild', 'dark']]
   };
   COATS.aurochs = [['dark', 'wild', 'dark'], ['black', 'wild', 'black'], ['brown', 'wild', 'dark'], ['red', 'wild', 'dark']];
   /* A coat may be named by a word or by its number among those of its kind. */
@@ -997,7 +997,6 @@
     o = o || {}; const small = G._.WINGED && G._.WINGED[k]; if (small) { const q = small(o), p = q.bare ? q.P : q.P.contour(); return { px: p, ax: q.x, ay: q.y, tx: q.x, ty: q.y, sx: q.x, sy: q.y }; }
     const q = FOWL[k] ? fowl(k, o) : figure(k, o), p = plugged(q.P).contour(); if (q.thin) antlers(p, q.thin); if (q.over) q.over(p); return cutOut(p, q);
   };
-  G._.beastPx = (k, o) => G._.beastPic(k, o).px;
   /* Somebody on the back of an animal, reins in hand, all in one picture. look: the animal (G._.beastLook), o: pose, frame, dir, tack; stage, ribbon and sit (which picture of the rider) for whoever sits on it; low: the reins hang loose. hx, hy: where the hand with the reins is. */
   G._.mountedPic = function (p, look, o) {
     const d = o.dir === undefined ? 2 : o.dir & 3, all = Object.assign({}, look, { pose: o.pose, frame: o.frame, dir: d, halter: 1, ridden: 1, tack: o.tack || '' }), q = figure(look.k, d === 0 ? Object.assign({ only: 'body' }, all) : all), A = plugged(q.P).contour(), seat = q.seat || [X0, Y0 - 12], x = Math.round(seat[0]), y = Math.round(seat[1]), who = { move: 'ride', dir: d, frame: o.sit || 0, stage: o.stage, ribbon: o.ribbon }, R = G._.personPx(p, who), h = G._.handSpot(p, who);
@@ -1035,5 +1034,5 @@
     return { k: kind, coat: c, sex: b.sex === 'm' ? 'm' : 'f', young: !b.gone && age < grown * 0.8 ? 1 : 0, bred, v: n & 3, big: g.size > 0.72 ? 1 : g.size < 0.24 ? -1 : 0, wool: g.wool === undefined ? 1 : g.wool > 0.64 ? 2 : g.wool > 0.34 ? 1 : 0, shorn: k === 'sheep' && last.shear !== undefined && last.shear !== null && !!G.since && !!G.S && G.since(last.shear) < 0.3, milk: last.calf !== undefined && last.calf !== null ? 1 : 0 };
   };
   if (G.on) G.on('loaded', () => { kept.clear(); whole.clear(); });
-  G._.beastLay = lay; G._.BEASTCOATS = COATS; G._.BEASTMOVES = MOVES;
+  G._.beastLay = lay; G._.BEASTCOATS = COATS;
 })();

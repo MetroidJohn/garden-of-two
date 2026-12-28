@@ -67,8 +67,11 @@ beside the houses with the horses tied next to it. People who move away for good
 - Events: `race` {what: call, starts, won; race, town, p} and `wheels` {what: ride, sleigh, hay, parade, bus, coach, mail; town, car}. Hooves and wheels take turns while one is driven, a sleigh has bells (`sleighbells`).
 
 ## Pictures (js/61-icons-wheels.js, js/67-wheels-art.js, js/79-wheels-view.js)
-- `G.CARS` has the size of each and the spots where people and animals go, `G.carPx(k, {dir, frame, layer, paint, down, trunk, night})` one of them, `G.teamPx(k, ...)` all of it with horses and people. In the world the layers are drawn one after the other, so that
-  a wheel is in front of a leg and a head behind a window. The body of a chariot, a carriage and a sleigh has the color of the town.
+- `G._.CARS` has the size of each (chariot, carriage, sleigh, stagecoach, omnibus, a wagon full of hay, a farm wagon, a cart), where the animals stand and where people are: `sits`, [x, y, how, which way they look], the driver first; how is 'stand', 'drive', 'bench' or 'head' (in a window).
+- `G._.carPx(k, o)` is one layer of one of them. o: dir, frame (0 to 5, one round of a spoke), layer ('back' is behind those who sit in it, 'front' before them), paint (three letters: the body of a chariot, a carriage and a sleigh has the color of the town), up (the springs give), down (nobody is in front
+  of it: the pole lies on the ground), trunk, night (its lamps are lit), load (an item, or two letters), cover.
+- `G._.teamLayers(k, o)` says what lies in front of what: a wheel before a leg, a head behind a window. `G._.teamPerson(p, seat, o)` is somebody on such a seat, with `fx, fy` like every picture of a person, `G._.rein` a rein. `G._.teamPx(k, o)` is all of it in one picture, for the map and the cards.
+- Wheels turn by the way they cover, springs give on a rough road, hay sways, reins go from hand to bit, dust flies behind, lanterns light the road at night, and in a ford the wheels are half under water: js/79-wheels-view.js.
 - `G.wheelPic(trip, now, still)`: a journey as one small picture, for its pin on the map (js/72-far.js) and its card.
 
 ## Proof

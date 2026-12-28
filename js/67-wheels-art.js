@@ -62,7 +62,7 @@
   function pole(q, x, y0, y1, g, o) { q.part(L => { if (o.down) L.beam(x, y0, 2, g - 1, 2, WOOD); else L.beam(x, y0, 0, y1, 2, WOOD); }); }
   /* The box of a coach: straight above, round below. */
   const belly = (x0, y0, x1, y1, r) => (x, y) => { if (x < x0 || x > x1 || y < y0 || y > y1) return false; const k = (y - y0) / (y1 - y0); if (k < 0.55) return true; const a = Math.round(Math.pow((k - 0.55) / 0.45, 2.1) * r); return x >= x0 + a && x <= x1 - a; };
-  /* Windows. Whoever sits behind one is drawn into it afterward: G._.windowPx. */
+  /* Windows. Whoever sits behind one is drawn into it afterward: windowPx. */
   function panes(q, l, o) { l.forEach(([x, y, a, b]) => { q.rect(x - 1, y - 1, a + 2, 1, 'x').rect(x - 1, y, 1, b + 1, 'v').rect(x + a, y, 1, b + 1, 'u').rect(x, y + b, a, 1, 't').rect(x - 1, y + b, a + 2, 1, 'u'); q.P.pane(q.flip ? q.w - x - a : x, y, a, b, o.night); if (!o.night) q.rect(x, y, a, 1, 'I').rect(x, y + 1, a, 1, 'l'); }); }
   const FLOWER = ['.x.', 'xvx', '.x.'], CREST = ['..x..', '.xvx.', 'xvXvx', '.uvu.', '..u..'];
   const SIDE = {
@@ -213,12 +213,12 @@
     o = o || {}; const c = CAR[k]; if (!c) return new G.Px(1, 1); const d = o.dir === undefined ? 2 : o.dir & 3, f = (((o.frame | 0) % 6) + 6) % 6, back = o.layer === 'back', side = d > 1, q = pen(side ? c.w : c.front.w, side ? c.h : c.front.h, d === 3), R = paint(o.paint, k); if (side) SIDE[k](q, f, o, R, back); else ends(k, q, f, o, R, back, d === 1); return q.P;
   };
   /* A head in a window: what one sees of somebody who sits inside. o: dir (which way they look), w, h, stage, night */
-  G._.windowPx = function (p, o) {
+  function windowPx(p, o) {
     const q = Object.create(p); q.umbrella = null; q.tool = null; q.carry = null; q.head = null; q.gear = null; q.armed = null;                      /* nobody keeps a hat on in there */ const S = G._.personPx(q, { dir: o.dir, move: 'bench', frame: o.frame || 0, stage: o.stage || (G.stage ? G.stage(p) : 'adult'), ribbon: o.ribbon }), P = new G.Px(o.w, o.h); let top = 99, a = 99, b = 0;
     for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) if (S.get(x, y) !== '.') { if (y < top) top = y; if (y < top + 8) { if (x < a) a = x; if (x > b) b = x; } }
     for (let y = 1; y < o.h; y++) for (let x = 0; x < o.w; x++) { const c = S.get(Math.round((a + b) / 2 - o.w / 2) + x + (o.dir === 3 ? 0 : 1), top + y); if (c !== '.') P.set(x, y, c); }
     for (let i = 0; i < 5; i++) { const x = o.w - 4 + (i >> 1) - i, y = 2 + i, c = P.get(x, y); if (c !== '.' && !o.night) P.set(x, y, LIT[c] || c); } return P;                                                      /* the glass in front of them shines a little */
-  };
+  }
 
   /* ================================================================ all of it together */
   /* o: dir, beasts: how many (0: it stands there unhitched), people: how many, driver: is somebody on the seat. Everything from the back to the front, counted from the spot under the driver. */
@@ -237,17 +237,17 @@
   };
   /* Somebody in their place: a picture with fx, fy, the spot that belongs on the x, y of the layer. */
   G._.teamPerson = function (p, q, o) {
-    o = o || {}; let S; if (q.how === 'head') { S = G._.windowPx(p, { dir: q.dir, w: q.w, h: q.h, stage: o.stage, frame: o.frame, night: o.night }); S.fx = S.fy = 0; return S; } S = G._.personPx(p, { dir: q.dir, move: q.how === 'stand' ? o.move || 'stand' : q.how, frame: o.frame || 0, stage: o.stage, ribbon: o.ribbon }); return S;
+    o = o || {}; let S; if (q.how === 'head') { S = windowPx(p, { dir: q.dir, w: q.w, h: q.h, stage: o.stage, frame: o.frame, night: o.night }); S.fx = S.fy = 0; return S; } S = G._.personPx(p, { dir: q.dir, move: q.how === 'stand' ? o.move || 'stand' : q.how, frame: o.frame || 0, stage: o.stage, ribbon: o.ribbon }); return S;
   };
   /* What the animals in front of it wear. */
-  G._.teamTack = (k, d) => 'collar' + (k === 'sleigh' ? ' bell' : '');
+  const tackOf = k => 'collar' + (k === 'sleigh' ? ' bell' : '');
   /* Reins from a hand to a mouth, with a little sag. */
   G._.rein = function (P, a, b, sag) { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let i = 0; i <= n; i++) { const t = i / n; P.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * sag, 'V'); } };
   G._.teamPx = function (k, o) {
     const hands = [], W = 220, H = 120, d = o.dir === undefined ? 2 : o.dir & 3, X = d === 2 ? 96 : d === 3 ? 124 : 110, Y = 104, P = new G.Px(W, H), beasts = o.beasts || [], people = o.people || []; let x0 = W, y0 = H, x1 = 0, y1 = 0;
     G._.teamLayers(k, Object.assign({}, o, { beasts: beasts.length, people: people.length, driver: people[0] ? undefined : false })).forEach(l => {
       if (l.t === 'car') P.blit(G._.carPx(k, Object.assign({}, o, { frame: o.wheel, layer: l.layer, down: !beasts.length })), X + l.x, Y + l.y);
-      else if (l.t === 'beast') { const b = beasts[l.i], a = G._.beastPic(b.k || 'horse', Object.assign({}, b.o || b, { dir: d, pose: o.pose || 'stand', frame: ((o.gait | 0) + l.i * 3) & 7, halter: 1, ridden: 1, tack: G._.teamTack(k, d) })); P.blit(a.px, X + l.x - a.ax, Y + l.y - a.ay); if (d > 1 && !l.i && hands[0]) G._.rein(P, hands[0], [X + l.x - a.ax + a.tx, Y + l.y - a.ay + a.ty], 3); } else if (people[l.i]) { const S = G._.teamPerson(people[l.i], l, { stage: o.stages && o.stages[l.i] }); P.blit(S, X + l.x - S.fx, Y + l.y - S.fy); if (!l.i && d > 1) { const h = G._.handSpot(people[0], { move: l.how === 'stand' ? 'drive' : l.how, dir: d, frame: 0, stage: o.stages && o.stages[0] }); hands[0] = [X + l.x + (h ? h.fx : 0), Y + l.y + (h ? h.fy : -8) - (l.how === 'stand' ? 12 : 0)]; } }
+      else if (l.t === 'beast') { const b = beasts[l.i], a = G._.beastPic(b.k || 'horse', Object.assign({}, b.o || b, { dir: d, pose: o.pose || 'stand', frame: ((o.gait | 0) + l.i * 3) & 7, halter: 1, ridden: 1, tack: tackOf(k, d) })); P.blit(a.px, X + l.x - a.ax, Y + l.y - a.ay); if (d > 1 && !l.i && hands[0]) G._.rein(P, hands[0], [X + l.x - a.ax + a.tx, Y + l.y - a.ay + a.ty], 3); } else if (people[l.i]) { const S = G._.teamPerson(people[l.i], l, { stage: o.stages && o.stages[l.i] }); P.blit(S, X + l.x - S.fx, Y + l.y - S.fy); if (!l.i && d > 1) { const h = G._.handSpot(people[0], { move: l.how === 'stand' ? 'drive' : l.how, dir: d, frame: 0, stage: o.stages && o.stages[0] }); hands[0] = [X + l.x + (h ? h.fx : 0), Y + l.y + (h ? h.fy : -8) - (l.how === 'stand' ? 12 : 0)]; } }
     });
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (P.d[y * W + x] !== '.') { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const q = new G.Px(Math.max(1, x1 - x0 + 1), Math.max(1, y1 - y0 + 1)); q.blit(P, -x0, -y0); return { px: q, ax: X - x0, ay: Y - y0 };

@@ -49,10 +49,22 @@ People get to know the wild ones, bring some of them home, keep them through the
 halter, stable, hay barn, shears, milking stool or churn (butter), saddle, bridle, horse collar, wagon, riding boots, dog collar with a bell, trough. Needs and dates as in life, `old` is worked out by js/28-history.js.
 
 ## What one sees
-- Every animal drawn in the size and style of js/66-animal-art.js, in at least four coats, grown and young, from both sides: standing, walking, grazing, lying, running (horse). Somebody leading one on a rope, riding, milking, shearing, plowing with an ox, a wagon with two horses.
+- Every animal has a modeled body (js/67-beast-art.js, js/66-animal-art.js), seen from all four sides, grown and young, in at least four coats with patches, belts, blazes and wool, and the light always comes from the top left. How high they are, ears, horns and antlers included:
+  stag 38, horse 35, donkey 34, aurochs 33, cow 31 (24 at the back), hind 31, goat 26, wolf 21, boar and sheep 20, pig 18, dog 17, hen 14, rabbit 13, duck 10. People are 30.
+- They walk, trot, gallop or hop by the way they cover, so no foot slides. Standing they breathe, flick an ear, swing the tail and look at us; they graze, chew, lie, sleep and play. A dog sits, wags when it sees somebody it knows and keeps watch at night, a cock crows,
+  a duck dives, a wolf howls and its eyes shine in the dark. In shallow water they sink in as people do.
+- Whoever rides, leads, milks, shears or plows is the same person as on foot (`G._.personPx` with `move` 'ride', 'lead', 'milk', 'push'), with reins, rope, pail, shears or plow in their hands.
 - Pasture with a fence, stable, hay barn. The bare ring of earth where too many graze.
 - A click on an animal opens its card: portrait, name, age, whose it is, temper, what it gives, mother and father with pictures, its young, what has happened to it. The page of a town gets a part "Animals". A tab or a list is not needed.
 - On the map: riders go faster, and one can see that they ride.
+
+### Pictures: js/67-beast-art.js
+- `G._.beastPic(k, o)` = {px, ax, ay: the ground it stands on, tx, ty: where a rope is tied, sx, sy: where one sits, eyes}. `G._.beastArt(k, o)` is the same with a canvas `img`, made once and kept. k: horse, donkey, cow, aurochs, sheep, goat, pig, boar, dog, wolf, deer, rabbit, hen, duck, bird, butterfly.
+  o: pose (stand, graze, lie, sleep, walk, trot, canter, run, play, sit, howl, wag; crow, flap, swim, dive, fly), frame, dir (0 toward us, 1 away, 2 left, 3 right), coat {base, spots, mane}, sex, young, bred (0 to 2: how far from the wild one), v (which patches), big, wool, shorn, milk, halter,
+  tack ('saddle bags blanket collar bell'), only ('head', 'face', 'body'), season.
+- `G._.beastLook(b)` makes o out of an animal of the world, `G._.wildLook(a, season)` out of a wild one without a name. `G._.beastNow(k, pose, ms)` is the picture of a pose at that time, `G._.beastGait(k, young, v, runs)` = [walk, trot, canter or run; how far one round of its pictures takes it].
+- `G._.mountedPic(person, look, o)` rider, horse and reins in one picture, `G._.milkerPx`, `G._.shearingPx`, `G._.plowPx` those who work with an animal. js/79-herds-view.js puts all of it into the world, js/70-view.js the wild ones.
+- A new kind of animal: its body in `KIND`, its head from the side, from the front and at the grass with `head(...)`, its tail, its coats in `COATS`. A new pose is one line in `DO`. `node tests/herds-shots.js` takes the pictures.
 
 ## Whispers (js/44-hints.js)
 "Tame a horse", "Get a dog", "Breed the cows", "Ride to Goldmead", "Give the horse a name", "Let the animals go", "Steal the horse of Arun": all of it understood and done, or a reason why not.
