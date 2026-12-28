@@ -12,13 +12,17 @@
     for (i in by) list.push({ id: +i, sign: 'job_' + by[i].k });
   }
   function hang(r) { K.put(r.a, r.x, r.y); }
+  /* How far the sign at x, y (in tiles) has swung just now, -1 to 1. The gusts are those that bend the trees (gust in js/70-view.js): one takes hold of it, it swings back and forth, and comes to rest. In between it hardly stirs. */
+  function swing(x, y, id) {
+    if (K.calm()) return 0; var see = K.see, wind = V.air ? V.air.state.wind || 0 : 0, d = ((((K.sky.blow || 0) - 6 - x + see.x0 / T - (y - see.y0 / T) * 0.25 - G.hash(id, 2, 71) * 2.5) % 80) + 80) % 80;
+    return G.clamp(Math.sin(d * 0.95) * Math.exp(-d / 10) * (1 + wind) + Math.sin(K.clock.life / 820 + id * 1.7) * (0.3 + wind * 0.4), -1.25, 1.25);
+  }
   function signs() {
-    var i, e, q, r, sway; used = 0; if (seen.S !== G.S || seen.town !== G.focus || K.clock.now - seen.at > NEXT) look();
+    var i, e, q, r; used = 0; if (seen.S !== G.S || seen.town !== G.focus || K.clock.now - seen.at > NEXT) look();
     for (i = 0; i < list.length; i++) {
       q = list[i]; e = K.things.get(q.id); if (!e || !e.img || e.hid || e.o.k === 'site' || e.pw < 24 || e.px + e.pw < K.see.x0 - 20 || e.px > K.see.x1 + 20 || e.base < K.see.y0 - 20 || e.base - 40 > K.see.y1) continue;
       r = pool[used] || (pool[used] = { type: 'prop', x: 0, y: 0, foot: 0, draw: hang, a: null }); used++;
-      sway = K.calm() ? 0 : Math.round(Math.sin(K.clock.life / 700 + q.id * 1.7) * 0.6);                                                   // a little wind
-      r.x = Math.round(e.px + e.pw * 0.5 + Math.min(e.pw * 0.5, e.o.w * T * 0.5) - 5) + (sway > 0 ? 1 : 0); r.y = Math.round(e.base - 29); r.foot = e.foot + 0.4; r.a = G.icon(q.sign); K.add(r);
+      r.x = Math.round(e.px + e.pw * 0.5 + Math.min(e.pw * 0.5, e.o.w * T * 0.5) - 3); r.y = Math.round(e.base - 31); r.foot = e.foot + 0.4; r.a = G._.signArt(q.sign, swing(r.x / T, e.base / T, q.id)); K.add(r);
     }
   }
   var move = V.more.move;

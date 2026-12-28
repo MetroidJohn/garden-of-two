@@ -2,7 +2,7 @@
 
 The person who asked for this game: "Some individuals in a long run might develop 'jobs' that they specialise in over time, making them more wanted to create an object for another person. (1 person is great at building houses that they trade their labor/time for another thing, in order to get that house built..)"
 
-So: people become known for something, others want it from them, and they agree on what it is worth: a thing for a thing, a day for a day, later coins. js/49-trades.js (runs in Node), words in js/46-talk-trades.js, pictures (signs, a purse, two hands and a pot) in js/61-icons-trades.js, a few lines on the cards.
+So: people become known for something, others want it from them, and they agree on what it is worth: a thing for a thing, a day for a day, later coins. js/49-trades.js (runs in Node), words in js/46-talk-trades.js, pictures (signs, a purse, two hands and a parcel) in js/61-icons-trades.js, a few lines on the cards.
 
 ## What is there already
 
