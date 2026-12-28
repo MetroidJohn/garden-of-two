@@ -139,7 +139,7 @@
   /* The first bed: a nest of leaves and fern around two hollows of dry grass. Whoever sleeps lies in full view, their feet three rows above the lower edge: the middle stays free. */
   G.defBuild('leaf_bed', { sw: 44, sh: 34, line: false, snow: false, draw: function (px, o) {
     var s = o.season, n = kind(o), i, x, y, a, l = [], straw = new G.Px(44, 34);
-    for (i = 0; i < 22; i++) { a = i / 22; l.push([21.5 + Math.sin(a * 6.2832) * (12.2 + hash(i, n, 4)), 17 - Math.cos(a * 6.2832) * (7 + hash(i, n, 5)), a + (hash(i, n, 1) - 0.5) * 0.07, 7 + hash(i, n, 2) * 1.4 - Math.abs(Math.cos(a * 6.2832)) * 0.6, 2.4 + hash(i, n, 3) * 0.6, hash(i, n, 6)]); }
+    for (i = 0; i < 22; i++) { a = i / 22; l.push([21.5 + Math.sin(a * 6.2832) * (12 + hash(i, n, 4)), 17 - Math.cos(a * 6.2832) * (6.8 + hash(i, n, 5)), a + (hash(i, n, 1) - 0.5) * 0.07, 6.3 + hash(i, n, 2) * 1.3 - Math.abs(Math.cos(a * 6.2832)) * 0.6, 2.4 + hash(i, n, 3) * 0.6, hash(i, n, 6)]); }
     l.sort(function (p, q) { return p[1] - q[1]; }).forEach(function (q, k) { lay(px, function (p) { if (k % 5 === 2) fern(p, q[0], q[1], q[2], 9, (q[2] < 0.5 ? 1 : -1) * 0.7, leafy(s, 0.8 * q[5])); else blade(p, q[0], q[1], q[2], q[3], q[4], leafy(s, q[5])); if (s === 3 && q[1] < 20) p.snow(1); }); });
     /* dry grass, laid round and round and crossing, a little pressed down where two people lie */
     straw.oval(21.5, 17, 14.4, 8.8, 'e');
@@ -200,7 +200,7 @@
       for (x = 2; x <= 43; x++) for (y = 22; y < 24; y++) if (p.get(x, y) !== '.') p.shadeAt(x, y); if (winter) p.snow(4);
     });
     else for (r = 0; r < 4; r++) for (i = 0; i < 9 - r % 2; i++) {     // leaves like tiles, the upper ones over the lower ones: big ones, bark, pine
-      x = 4 + i * 4.7 + (r % 2) * 2.3 + (hash(i, r, 31 + n) - 0.5) * 1.6; y = [20, 15.5, 11, 7][r] + hash(i, r, 32 + n) * 1.4; q = hash(i, r, 33 + n);
+      x = 5 + i * 4.45 + (r % 2) * 2.2 + (hash(i, r, 31 + n) - 0.5) * 1.4; y = [20, 15.5, 11, 7][r] + hash(i, r, 32 + n) * 1.4; q = hash(i, r, 33 + n);
       lay(px, function (p) { if (n === 1) { var t = q < 0.4 ? 'dcba' : q < 0.8 ? 'edcb' : '3dca'; for (var v = 0; v < 8; v++) for (var u = -2; u < 4; u++) if (!(v === 7 && hash(u + i, r, 5) < 0.5)) p.set(x + u, y + v, t[u === -2 ? 0 : u === 3 ? 3 : v === 7 ? 2 : hash(u + i * 5, v >> 1, 6 + r) < 0.3 ? 2 : 1]); } else if (n === 2) fern(p, x, y - 3, 0.5 + (q - 0.5) * 0.16, 9, (q - 0.5) * 0.9, q < 0.5 ? 'jihg' : 'ihgf'); else blade(p, x, y - 1, 0.5 + (hash(i, r, 34) - 0.5) * 0.12, 9.6, 2.9, leafy(s, q)); if (winter && r > 1) p.snow(3); });
     }
     if (winter) for (x = 3; x <= 42; x++) { y = 8; while (y < 26 && px.get(x, y) === '.') y++; for (i = 0; i < 4 + B.noise(x / 4, 1, 7) * 5; i++) if (px.get(x, y + i) !== '.') px.set(x, y + i, x > 34 ? '1' : 'w'); px.set(x, y + i, 'O'); }
@@ -312,7 +312,7 @@
     px.shadePoly([[27, 48], [50, 48], [52, 51], [29, 51]]);
     lay(px, function (p) { gable(p, 38, 41, 11, 5, ramp, 0.55, winter, 17); for (x = -8; x <= 8; x++) for (y = 43 + Math.floor(Math.abs(x) * 0.55) + 1; y < 49; y++) p.set(38 + x, y, y > 46 ? (y === 47 ? 'w' : '2') : 'U'); p.rect(36, 44, 5, 1, 'Y').rect(28, 48, 2, 6, '1').rect(29, 48, 1, 7, '3').rect(47, 48, 2, 6, '2').rect(48, 48, 1, 7, '4'); });
     if (n % 2 === 0) lay(px, function (p) { p.stamp(48, 63, BARREL); p.rect(50, 64, 6, 1, winter ? 'O' : 'n').rect(51, 64, 2, 1, 'O'); }); else lay(px, function (p) { p.stamp(50, 70, ['.JttWV.', '.JttWV.', 'JJttWVV', '.JttWV.', '.ttWWV.', '..tWV..']); });
-    if (!winter) { px.tuft(3, 76, 0, 0.7); px.posy(27, 75, B.rows([['.C.', 'CxC'], ['.w.', 'wvw'], ['.r.', 'rxr'], ['.A.', 'AxA']][n]), [[-2, 5], [2, 6]], 0); }
+    if (!winter) { px.tuft(4, 76, 0, 0.7); px.posy(27, 75, B.rows([['.C.', 'CxC'], ['.w.', 'wvw'], ['.r.', 'rxr'], ['.A.', 'AxA']][n]), [[-2, 5], [2, 6]], 0); }
   }, parts: [
     G._.brush.doorPart(32, 49, 13, 25, function (o) { return { ramp: BH.door[kind(o)], frame: 'w12', arch: true, step: false }; }),
     { x: 11, y: 51, w: 12, h: 13, n: 16, ms: 280, when: 'home', draw: function (px, f, o) { px.somebody(0, 0, 12, 13, f, 16, o.night, 2).rect(6, 0, 1, 13, '1').rect(0, 6, 12, 1, '1'); } },
@@ -419,7 +419,7 @@
       if (n === 0 && !winter) [[20, 11, 'C'], [27, 13, 'x'], [33, 11, 'w'], [40, 14, 'C'], [49, 12, 'x'], [52, 14, 'w'], [23, 14, 'w']].forEach(function (f) { p.set(f[0], f[1], f[2]); });
     });
     lay(px, function (p) { p.rect(48, 1, 1, 12, '3'); p.rect(43, 3, 11, 1, '2').rect(45, 5, 7, 1, '3').rect(43, 2, 1, 3, '2').rect(46, 2, 1, 3, '2').rect(51, 2, 1, 3, '3').rect(53, 2, 1, 3, '3'); });       // the aerial
-    if (!winter) { lay(px, function (p) { p.leaves([[6, 74, 5, 3.4, 0], [13, 75.4, 4, 2.8, -0.03]], 9, o.season === 2 ? 'gVWtu' : 'fghij'); }); px.posy(56, 78, B.rows([['.C.', 'CxC'], ['.w.', 'wvw'], ['.x.', 'xux'], ['.B.', 'BxB']][n]), [[-2, 4], [1, 5]], 0); }
+    if (!winter) { lay(px, function (p) { p.leaves([[6, 74, 5, 3.4, 0], [13, 75.4, 4, 2.8, -0.03]], 9, o.season === 2 ? 'gVWtu' : 'fghij'); }); px.posy(54, 78, B.rows([['.C.', 'CxC'], ['.w.', 'wvw'], ['.x.', 'xux'], ['.B.', 'BxB']][n]), [[-2, 4], [1, 5]], 0); }
     px.rect(22, 78, 3, 1, '3').rect(23, 76, 1, 2, '2').set(23, 75, 'v');       // the sprinkler
   }, parts: [
     { x: 38, y: 48, w: 13, h: 25, n: 4, when: 'door', draw: function (px, f, o) { flatdoor(px, 0, 0, MH.door[kind(o)], f, o.night); } },
@@ -517,7 +517,7 @@
     part(function (p) {                                                // the head: her long hair, his beard
       p.stamp(9, 6, her ? ['...12233...', '..1222333..', '.122222334.', '.12w111334.', '.2w1111234.', '.2151152334', '.2151152334', '.2w1111234.', '.22w1123344', '.2222123344', '.122..23344', '..22..2334.'] : ['...12233...', '..1222333..', '..22222334.', '..2w111134.', '..w1111123.', '..15115123.', '..15115123.', '..w1221133.', '..2222233..', '..22w2233..', '...22333...', '....233....']);
     });
-    part(function (p) { p.stamp(3, 0, ['...w...', '..w11..', '..w123.', '.w1123.', '.112233', '.122334', '..2334.']).rect(4, 7, 4, 3, '1').rect(7, 7, 1, 3, '3').set(5, 8, '2').set(6, 8, '3'); });       // the hand and the stone in it
+    part(function (p) { p.stamp(3, 1, ['...1...', '..w12..', '.w1123.', '.112233', '.122334', '..2334.']).rect(4, 7, 4, 3, '1').rect(7, 7, 1, 3, '3').set(5, 8, '2').set(6, 8, '3'); });       // the hand and the stone in it
     if (!winter) { px.tuft(3, 55, 0, 0.6); lay(px, function (p) { p.stamp(15, 47, [['.hC..h.', 'ixhhCi.', 'hh..hxh', 'Ch..hCh', '.hixhh.', '..Chh..'], ['.hw..h.', 'iwhhwi.', 'hh..hwh', 'wh..hwh', '.hiwhh.', '..whh..'], ['.hx..h.', 'irhhxi.', 'hh..hrh', 'xh..hxh', '.hirhh.', '..xhh..'], ['.hn..h.', 'iohhni.', 'hh..hoh', 'nh..hnh', '.hiohh.', '..nhh..']][n]); }); if (n % 2) for (y = 0; y < 13; y++) px.set(4 + Math.round(Math.sin(y * 0.8)), 54 - y, 'g').set(5 + Math.round(Math.sin(y * 0.8)), 54 - y, y % 3 ? 'h' : 'i'); }
   }, parts: [
     { x: 0, y: 0, w: 14, h: 12, n: 22, ms: 150, when: 'day', draw: function (px, f) { if (f > 2 && f < 6) px.star(5, 3, f - 2); } },
