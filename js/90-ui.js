@@ -90,10 +90,13 @@
   function playFilms(now) {
     if (now - filmAt < 60 || calm.matches) return; filmAt = now;
     films.forEach(c => {
-      const src = c._src; if (!src.film || !c._seen) { if (!src.film || (!c.isConnected && now - c._since > 5000)) { films.delete(c); if (eyes) eyes.unobserve(c); } return; }
-      const f = G._.nowOf(src, now); if (c._now === f) return; c._now = f; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(f, 0, 0);
+      const src = c._src; if (c._hush && src.film && c._seen) { const on = c._hush.matches(':hover, :focus-visible'); if (!on) { c._from = 0; if (c._now && c._now !== src) { c._now = src; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0); } return; } if (!c._from) c._from = now; }
+      if (!src.film || !c._seen) { if (!src.film || (!c.isConnected && now - c._since > 5000)) { films.delete(c); if (eyes) eyes.unobserve(c); } return; }
+      const f = G._.nowOf(src, c._from ? now - c._from + (1 - src.film.at) * src.film.n * src.film.ms : now); if (c._now === f) return; c._now = f; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(f, 0, 0);
     });
   }
+  /* A picture on a key keeps still until the pointer is on that key, and then plays from its beginning. */
+  function hush(c, key) { c._hush = key; return key; }
   function pic(src, scale, cls) { return attr(paint(el('canvas', 'px' + (cls ? ' ' + cls : '')), src, scale), 'aria-hidden', 'true'); }
   function icon(id, scale, cls) { return pic(G.icon(id), scale || 2, cls); }
   /* The largest whole scale at which a picture fits a box. */
@@ -136,18 +139,6 @@
       while (y > 0 && p.d.slice(y * 16, y * 16 + 16).every(c => c === '.')) y--;
       return { rows: 15 - y };
     }).rows;
-  }
-
-  /* Flat rays, all from one point: the ground behind something new. */
-  function rays(w, h, cx, cy, n, colors, turn) {
-    const c = doc.createElement('canvas'), x = c.getContext('2d');
-    c.width = w; c.height = h;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const a = (Math.atan2(j + 0.5 - cy, i + 0.5 - cx) / (Math.PI * 2) + 1 + (turn || 0) / n / 2) % 1;
-      x.fillStyle = colors[Math.floor(a * n * 2) % 2];
-      x.fillRect(i, j, 1, 1);
-    }
-    return c;
   }
 
   /* Words as true pixels. The font is drawn on a grid of 11 pixels to the em, so a large drawing of a letter is looked at once
@@ -206,7 +197,7 @@
     return c;
   }
   function stamp(lines, scale, cls, most) {
-    const c = pic(stampArt(inkLines(lines, most || 150), '#f7b538'), scale || 2, 'stamp' + (cls ? ' ' + cls : ''));
+    const c = pic(stampArt(inkLines(lines, most || 150), G.PAL.v), scale || 2, 'stamp' + (cls ? ' ' + cls : ''));
     c.removeAttribute('aria-hidden');
     return named(attr(c, 'role', 'img'), lines.join(' '));
   }
@@ -688,7 +679,8 @@
   }
   function momentCard(id, quick) {
     const it = G.item(id), k = known(id) || { tick: G.S.tick, byName: '' }, age = G.ERAS.find(e => e.by === id), from = originIcon(id);
-    const burst = el('span', 'burst', [0, 1].map(t => pic(cached('burst' + quick + t, () => rays(quick ? 30 : 56, quick ? 30 : 76, quick ? 15 : 28, quick ? 15 : 38, quick ? 8 : 11, ['#f7b538', '#f58e74'], t)), 3, 'rays t' + t)), icon(id, quick ? 4 : 6, 'thing'));
+    /* A picture behind a curtain, and rays that turn slowly behind it. */
+    const burst = el('span', 'burst', pic(G._.uiArt.rays(quick ? 34 : 60, quick ? 34 : 100, quick ? 17 : 30, quick ? 17 : 50, 'pqtv', { n: quick ? 7 : 9, glow: quick ? 12 : 23, ms: 130 }), 3, 'rays'), icon(id, quick ? 4 : 6, 'thing'), el('i', 'curtain'), el('i', 'curtain right'), quick ? null : el('i', 'swag'));
     const words = quick
       ? el('span', 'words', el('b', 'name', it.name), el('span', 'when', when(k.tick)), el('span', 'by', 'by ' + k.byName))
       : el('span', 'words', el('b', 'name', it.name), stamp(['Invented ' + when(k.tick), 'by ' + k.byName], 2, '', 138),
@@ -732,7 +724,7 @@
   function makePanel() {
     const tabs = attr(named(el('div', 'tabs'), 'The village'), 'role', 'tablist');
     TABS.forEach(t => {
-      const b = button('tab', () => clickTab(t.id), icon(t.pic, 2), el('span', 'word', t.word));
+      const b = button('tab', () => clickTab(t.id), icon(t.pic, 2), el('span', 'word', t.word)); hush(b.firstChild, b);
       b.id = 'tab-' + t.id; b.title = t.word + ' (' + t.key.toUpperCase() + ')';
       attr(attr(b, 'role', 'tab'), 'aria-controls', 'panel-body');
       b.addEventListener('keydown', e => {                                                 // left and right walk along the tabs
@@ -753,10 +745,10 @@
     dragSheet(panel.strip);
     return panel.node;
   }
-  function arrowArt(way) {
-    return cached('arrow:' + way, () => {
+  function arrowArt(way, ink) {
+    return cached('arrow:' + way + (ink || ''), () => {
       const p = G.Px.rows(way === 'left' ? ['....k', '...kw', '..kww', '.kwww', '..kww', '...kw', '....k'] : ['w....', 'ww...', 'www..', 'wwww.', 'www..', 'ww...', 'w....']);
-      p.d = p.d.map(c => c === 'k' ? '.' : c);
+      p.d = p.d.map(c => c === 'k' ? '.' : c === 'w' && ink ? ink : c);
       return p.canvas();
     });
   }
@@ -785,9 +777,10 @@
   function tabView(id) { return panel.views[id] || (panel.views[id] = { inventions: inventionsView, people: peopleView, town: () => UI.townTab ? UI.townTab() : peopleView(), factions: () => UI.factionTab ? UI.factionTab() : peopleView(), stores: storesView, story: storyView }[id]()); }
   function closePanel() {
     const had = panel.node.contains(doc.activeElement);
-    if (panel.view) { panel.view.top = panel.view.node.scrollTop; panel.view.node.remove(); panel.view = null; }
+    const last = panel.view && panel.view.node; if (panel.view) { panel.view.top = last.scrollTop; if (calm.matches) last.remove(); panel.view = null; }
     dropCards();
     panel.open = false; remember('shut', narrow.matches ? '' : '1');
+    if (last && !calm.matches) { folded(); folding = { node: last, t: setTimeout(folded, 150) }; mark(panel.frame, 'fold', true); }
     tellPanel();
     if (had) panel.tabs[panel.tab].focus({ preventScroll: true });
   }
@@ -817,14 +810,30 @@
   }
   function closeCard(all) { if (panel.stack.length) { if (all) panel.stack.length = 1; back(); } }
 
+  /* What has just been opened arrives line by line, as far as one can see it. Only then, and never while one reads. */
+  const LINE = '[data-row], .folk-rows > li, .laws > li, .beasts, .card > *, .scroll > *, .page > *';
+  function arrive(node) {
+    if (calm.matches) return; const low = panel.body.getBoundingClientRect().bottom, l = []; for (const q of node.querySelectorAll(LINE)) { if (l.length > 19) break; if (q.querySelector(LINE)) continue; const r = q.getBoundingClientRect(); if (!r.height || r.top > low) continue; l.push(q); }
+    l.forEach((q, i) => { q.style.setProperty('--i', i); q.classList.add('come'); }); setTimeout(() => l.forEach(q => { q.classList.remove('come'); q.style.removeProperty('--i'); }), 620);
+  }
+  /* The panel rolls down from its bookmarks and up again. What was in it stays in it until it is up. */
+  let folding = null;
+  function folded() { if (!folding) return; clearTimeout(folding.t); if (folding.node && folding.node !== (panel.view || {}).node) folding.node.remove(); folding = null; mark(panel.frame, 'fold', false); if (!panel.open) show(panel.frame, false); }
+  function unfold() { if (calm.matches) return; mark(panel.frame, 'unfold', true); setTimeout(() => mark(panel.frame, 'unfold', false), 220); }
+  /* Everybody has a page in the album: from one to the next the leaf turns, and back again. */
+  const ALBUM = /^(person|late):/;
+  function turnPage(back) {
+    if (calm.matches) return; const leaf = el('div', 'leaf' + (back ? ' back' : '')); panel.body.append(leaf); setTimeout(() => leaf.remove(), 330);
+  }
+
   function showView(view, fresh, returning) {
-    const was = panel.view, had = doc.activeElement, inside = panel.node.contains(had);
-    if (was && was !== view) { was.top = was.node.scrollTop; was.had = inside && was.node.contains(had) ? had : was.had; was.node.remove(); }
+    folded(); const was = panel.view, had = doc.activeElement, inside = panel.node.contains(had), first = panel.frame.hidden;
+    if (was && was !== view) { was.top = was.node.scrollTop; was.had = inside && was.node.contains(had) ? had : was.had; was.node.remove(); if (ALBUM.test(was.id) && ALBUM.test(view.id)) turnPage(returning); }
     panel.view = view; view.dirty = true;
     if (!view.node.isConnected) { panel.body.append(view.node); }
     tellPanel();
     tellView();
-    view.node.scrollTop = fresh ? 0 : view.top || 0;
+    view.node.scrollTop = fresh ? 0 : view.top || 0; if (first) unfold(); if (was !== view && !returning) arrive(view.node);
     follow(view.follow || null);
     if (G.view && G.view.select) G.view.select(view.mark || null); if (G.view) G.view.mark = view.spot || null;
     if (returning && view.had && view.had.isConnected) view.had.focus({ preventScroll: true });
@@ -832,7 +841,7 @@
   }
   function tellPanel() {
     TABS.forEach(t => { const on = panel.open && panel.tab === t.id; mark(panel.tabs[t.id], 'down', on); attr(panel.tabs[t.id], 'aria-selected', on); });
-    show(panel.frame, panel.open); attr(panel.frame, 'data-tab', panel.tab);
+    if (panel.open || !folding) show(panel.frame, panel.open); attr(panel.frame, 'data-tab', panel.tab);
     mark(ui, 'with-panel', panel.open);
     if (!panel.open) mark(panel.frame, 'tall', false);
     const under = panel.stack[panel.stack.length - 2];
@@ -1054,7 +1063,7 @@
       part('How it began', el('p', '', f.from), split ? el('p', 'dim', 'It grew out of ' + split.name + '.') : null),
       (f.tenets || []).length ? part('What they hold to', el('ul', 'tenets', f.tenets.map(t => el('li', '', icon(f.symbol, 1), el('span', '', t))))) : null,
       f.rite ? part('When they gather', el('p', '', riteText(f.rite))) : null,
-      part('Their place', place ? tiles(button('tile wide', () => openPlace(place.id), el('span', 'plinth', pic(buildPicture(place), fit(buildPicture(place), 72, 56, 2))), el('span', 'name', placeName(place)))) : el('p', 'dim', 'They have no place of their own yet.')),
+      part('Their place', place ? tiles(button('tile wide', () => openPlace(place.id), el('span', 'plinth', scene(pic(buildPicture(place), fit(buildPicture(place), 130, 172, 2)))), el('span', 'name', placeName(place)))) : el('p', 'dim', 'They have no place of their own yet.')),
       more ? more.node : null, part('Who follows it', who));
     v.tell = function () { const list = followers(f); if (more) more.tell(); put(count, followText(f) + '.'); show(who.parentNode, list.length > 0); keep(who, list, p => p.id, p => faceTile(p)); };
     openCard(v);
@@ -1240,13 +1249,16 @@
   /* What somebody thinks, in a bubble next to their face. */
   function thought(p, text) {
     const words = el('p', 'bubble', text ? '\u201c' + text + '\u201d' : '');
-    return { node: el('div', 'thought', p ? face(p, 2) : null, words), set(t) { put(words, t ? '\u201c' + t + '\u201d' : ''); } };
+    return { node: el('div', 'thought' + (p ? '' : ' from-photo'), p ? face(p, 2) : null, words), set(t) { put(words, t ? '\u201c' + t + '\u201d' : ''); } };
   }
   function cardTitle(words) { return attr(el('h2', 'title' + (/\S{11}/.test(words) ? ' long-word' : ''), words), 'tabindex', '-1'); }
   function stage(kids, tone) {
-    const c = tone === 'night' ? ['#2c1b33', '#35264a'] : ['#41294b', '#54365f'];
-    return el('div', 'stage', pic(cached('stage' + (tone || ''), () => rays(168, 76, 84, 29, 14, c, 0.5)), 3, 'rays'), kids);
+    const out = kids[0] && kids[0].classList && kids[0].classList.contains('view'); if (out) return el('div', 'stage outdoors', kids);
+    return el('div', 'stage' + (tone ? ' in-the-dark' : ''), pic(G._.uiArt.rays(150, 78, 75, 30, tone === 'night' ? 'kII5' : 'I554', { n: 13, glow: 26, ms: 170 }), 3, 'rays'), kids);
   }
+  /* Whatever stands outdoors is shown outdoors: on a meadow of the season, or on the water. As large as it goes: houses twice as large as they are, towers too, small things up to four times. */
+  function scene(art, water) { const n = el('span', 'view', art); n.style.setProperty('--view', 'var(--b-view' + (water ? 4 : G.date().season) + ')'); return n; }
+  function large(src, most) { return fit(src, 310, src.height > 95 ? 256 : 190, most || 4); }
   /* The card of a town, and everything else about living together, is in js/91-society-ui.js. */
   function openTown(id, page) { if (UI.town) UI.town(id, page); }
   /* To where a war band is: on its way, or in the town it fights over. */
@@ -1272,7 +1284,7 @@
     if ((it.with || []).length) kids.push(clause('Shaped with', it.with.map(id => tile(id))));
     if (it.at) kids.push(clause('Made at', [tile(it.at)]));
     kids.push(el('div', 'clause result', el('span', 'link', it.makes > 1 ? 'Makes ' + it.makes : 'Makes'),
-      tiles([pic(arrowArt('right'), 3, 'arrow'), el('span', 'tile', el('span', 'plinth', icon(it.id, 3), it.makes > 1 ? el('b', 'n', it.makes) : null), el('span', 'name', it.name))])));
+      tiles([pic(arrowArt('right', 'b'), 3, 'arrow'), el('span', 'tile', el('span', 'plinth', icon(it.id, 3), it.makes > 1 ? el('b', 'n', it.makes) : null), el('span', 'name', it.name))])));
     return el('div', 'recipe', kids);
   }
   function itemCard(id) {
@@ -1558,7 +1570,7 @@
     const traits = Object.keys(TRAIT).map(k => ({ k, r: row(TRAIT[k]) })), skills = el('div', 'bars'), skillsNone = el('p', 'dim', 'Too young to be good at anything but growing.'), best = el('p', 'dim');
     const worn = el('div', 'tiles worn'), home = el('div', 'home'), life = el('p', ''), belief = el('p', 'belief'), talkPart = part('Last talk'), heads = el('ul', 'minds'), headsPart = part('Thoughts', heads, button('quiet-key', () => { openTab('story'); tabView('story').go('thoughts', p.id); }, 'All of ' + w.her + ' thoughts')), close = tiles([], 'small'), closePart = part('Close to', close), family = el('div'), made = el('div');
     v.node = scroller('card person-card',
-      el('header', 'portrait', el('span', 'frame', portrait), el('div', '', title, sub, mood)), child, act, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
+      el('header', 'portrait album', el('span', 'frame photo', portrait), el('div', '', title, sub, mood, act)), child, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
       part('How ' + p.name + ' is', health.node, el('div', 'needs', needs.map(n => n.node)), bothersHead, bothers),
       mind.node, right ? right.node : null,
       part('Character', el('div', 'bars', traits.map(t => t.r.node))),
@@ -1567,7 +1579,7 @@
       part('Life', home, life, belief),
       family, closePart, made, headsPart);
     add(child, [icon('ui_baby', 2), childText]); show(child, !!p.preg); put(childText, childLine(p));
-    const lookUp = button('quiet-key look-up', () => G.view.skyView(true, { beside: p.id }), icon('ui_star', 2), 'Look up with ' + w.them); act.after(show(lookUp, false));
+    const lookUp = button('quiet-key look-up', () => G.view.skyView(true, { beside: p.id }), icon('ui_star', 2), 'Look up with ' + w.them); think.node.before(show(lookUp, false));
 
     const leave = UI.leavePart ? UI.leavePart(p) : null; if (leave) { lives.node.after(leave.node); const say = lives.tell; lives.tell = force => { say(force); leave.tell(force); }; }          // that they mean to go: js/92-yonder-ui.js
     const work = UI.jobPart ? UI.jobPart(p) : null; if (work) dream.node.after(work.node);              // what they do, for whom, and what they get for it: js/92-trades-ui.js
@@ -1609,8 +1621,8 @@
       const h = p.home && G.byId(G.S.builds, p.home), hk = h ? h.id + h.k : '';
       if (home._key !== hk) {
         home._key = hk;
-        const src = h && buildPicture(h);
-        swap(home, h ? button('tile wide', () => openPlace(h.id), el('span', 'plinth', pic(src, fit(src, 72, 56, 2))), el('span', 'name', name(h.k))) : el('p', '', G.cap(w.she) + ' has no home yet and sleeps where ' + w.she + ' can.'));
+        const src = h && buildPicture(h); mark(home.parentNode, 'housed', !!h);
+        swap(home, h ? button('tile wide', () => openPlace(h.id), el('span', 'plinth', scene(pic(src, fit(src, 130, 172, 2)))), el('span', 'name', name(h.k))) : el('p', '', G.cap(w.she) + ' has no home yet and sleeps where ' + w.she + ' can.'));
       }
       put(life, lifeText(p) + (manyTowns() ? ' ' + G.cap(w.her) + ' home town is ' + inText((townOf(p) || {}).name || '') + '.' : '') + (p.fought ? ' Fought in ' + G.list(p.fought) + '.' : ''));
       const f = G.faithOf ? G.faithOf(p) : null;
@@ -1664,7 +1676,7 @@
   function lateCard(p) {
     const w = she(p), v = { id: 'late:' + p.id, name: p.name, title: cardTitle(p.name) }, at = lastPlace(p); v.spot = at && { x: at.x, y: at.y, text: at.text };
     v.node = scroller('card person-card late',
-      el('header', 'portrait', el('span', 'frame', face(p, 5)), el('div', '', v.title, el('p', 'dim', (p.calling ? p.calling + ', lived to ' : 'Lived to ') + years(p)), el('p', 'mood', 'Remembered'))),
+      el('header', 'portrait album', el('span', 'frame photo', face(p, 5)), el('div', '', v.title, el('p', 'dim', (p.calling ? p.calling + ', lived to ' : 'Lived to ') + years(p)), el('p', 'mood', 'Remembered'))),
       el('p', '', (p.born >= 0 ? 'Born in year ' + G.date(p.born).year + '. ' : '') + G.cap(w.she) + ' died in year ' + G.date(p.died).year + (p.why ? (/^the fighting/.test(p.why) ? ', in ' : ', of ') + p.why : '') + '.' + (at && at.say ? ' ' + at.say : '')), at ? button('quiet-key', () => goWhere(p), icon('ui_grave', 1), p.spot ? 'Go to where it happened' : 'Go to the stones') : null, wantedPart(p), kinPart(p), madePart(p));
     return v;
   }
@@ -1695,6 +1707,7 @@
     if (b && G._.openMine && G._.openMine(b)) return;                                          // a look into the ground: js/76-mine-view.js
     if (b && b.idol && UI.idol && G.byId(G.S.idols || [], b.idol)) UI.idol(b.idol); else if (b) openCard(placeCard(b));
   }
+  const AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };
   function placeCard(b) {
     const v = { id: 'place:' + b.id, name: placeName(b), mark: { type: 'build', id: b.id } }, box = scroller('card place');
     let kind = '', art, state, work, home, parts, why;
@@ -1702,8 +1715,8 @@
     function fill() {
       const it = G.item(b.k === 'site' ? b.what : b.k), by = G.person(b.by), src = buildPicture(b), site = b.k === 'site';
       kind = b.k; v.name = placeName(b); v.title = cardTitle(site ? G.cap(an(b.what)) : v.name);
-      art = pic(src, fit(src, 320, 130, 4), 'thing'); state = el('p', ''); work = bar('now'); home = tiles([], 'small'); parts = el('div', 'parts'); why = el('p', 'dim');
-      swap(box, stage([art, it && !site ? stamp(['Built ' + when(b.tick), 'by ' + (by ? by.name : 'the village')], 2) : null]), v.title,
+      art = pic(src, large(src), 'thing'); state = el('p', ''); work = bar('now'); home = tiles([], 'small'); parts = el('div', 'parts'); why = el('p', 'dim');
+      swap(box, stage([scene(art, AFLOAT[b.k]), it && !site ? stamp(['Built ' + when(b.tick), 'by ' + (by ? by.name : 'the village')], 2) : null]), v.title,
         site ? el('p', 'dim', 'They are building it now.') : it ? el('p', '', doesText(it)) : null, state, site ? [work.node, parts, why] : null,
         el('section', 'part lives', el('h3', '', 'Who lives here'), home),
         b.k === 'stock' ? button('quiet-key', () => openTab('stores'), icon('ui_box', 1), 'See what is in it') : it && !site && !it.part ? part('The invention', tiles(tile(it.id, { when: known(it.id) ? known(it.id).tick : undefined }), 'dated')) : null);
@@ -1730,10 +1743,10 @@
     if (!n || (n.k === 'digging' && G._.openMine && G._.openMine(n))) return;
     const def = G.NODE[n.k], list = el('ul', 'gives'), v = { id: 'nature:' + id, name: def.name, title: cardTitle(def.name), mark: { type: 'node', id } }, word = el('p', 'dim');
     const full = () => { let h = 0, m = 0; Object.keys(def.gives).forEach(k => { h += n.have[k] || 0; m += G.held(n, k); }); return m ? h / m : 1; };
-    const art = () => G._.nodeArt(G._.nodeLook ? G._.nodeLook(n) : n.k, { season: G.date().season, v: n.v, full: full(), cut: !!n.cut }), first = art(), c = pic(first, fit(first, 300, 130, 5), 'thing');
+    const art = () => G._.nodeArt(G._.nodeLook ? G._.nodeLook(n) : n.k, { season: G.date().season, v: n.v, full: full(), cut: !!n.cut }), first = art(), c = pic(first, large(first), 'thing');
     const lives = G.plantWords && (G.livingKind(n.k) || n.k === 'hive' || n.k === 'oldtree') ? el('div', 'lives') : null, called = () => n.down ? 'Fallen ' + def.name.toLowerCase() : n.young ? 'Young ' + def.name.toLowerCase() : def.name;          // js/26-nature.js
     if (lives) { v.name = called(); v.title = cardTitle(v.name); }
-    v.node = scroller('card place', stage([c]), v.title, lives || word, part('What it gives', list));
+    v.node = scroller('card place', stage([scene(c, n.k === 'fishing')]), v.title, lives || word, part('What it gives', list));
     v.tell = function () {
       paint(c, art(), c._scale);
       if (lives) { const l = G.plantWords(n, G.town(G.focus)); keep(lives, l, s => s, s => el('p', 'dim', s)); } else
@@ -1750,7 +1763,7 @@
     const q = G.byId(ships(), id);
     if (!q) return;
     const v = { id: 'ship:' + id, name: shipName(q), title: cardTitle(shipName(q)), follow: id, mark: { type: 'ship', id } }, src = shipPicture(q), act = el('p', 'doing'), crew = tiles([], 'small'), none = el('p', 'dim', 'Nobody is aboard just now.');
-    v.node = scroller('card', stage([pic(src, fit(src, 300, 150, 4), 'thing')], 'night'), v.title, act, part('Aboard', crew, none), G.item(q.k) ? part('The invention', tiles(tile(q.k, { when: known(q.k) ? known(q.k).tick : undefined }), 'dated')) : null);
+    v.node = scroller('card', stage([scene(pic(src, large(src), 'thing'), !!G.art.builds[q.k])], 'night'), v.title, act, part('Aboard', crew, none), G.item(q.k) ? part('The invention', tiles(tile(q.k, { when: known(q.k) ? known(q.k).tick : undefined }), 'dated')) : null);
     v.tell = function () {
       const now = G.byId(ships(), id) || q, who = (now.crew || []).map(k => G.byId(G.S.people, k)).filter(Boolean);
       put(act, shipDoing(now)); show(crew, who.length > 0); show(none, !who.length);
@@ -1763,7 +1776,7 @@
     if (!a) return;
     const src = G._.animalArt(a.k), game = G.GAME[a.k], v = { id: 'animal:' + id, name: BEAST[a.k] || G.cap(a.k), mark: { type: 'animal', id } };
     v.title = cardTitle(v.name);
-    v.node = scroller('card place', stage([pic(src, fit(src, 300, 120, 6), 'thing')]), v.title,
+    v.node = scroller('card place', stage([scene(pic(src, fit(src, 300, 120, 6), 'thing'))]), v.title,
       el('p', '', game ? 'Wild. They hunt it for food, and more of its kind always wander in within a few days.' : a.k === 'hen' ? 'Scratches about near the houses.' : 'It lives here too, and nobody hunts it.'),
       game ? part('What it gives', tiles(Object.keys(game).map(k => tile(k, { n: game[k], scale: 2 })), 'small')) : null);
     openCard(v);
@@ -2083,7 +2096,7 @@
   }
   function closeAll() {
     ui.querySelectorAll('dialog').forEach(d => d.close());
-    if (panel.view) { panel.view.node.remove(); panel.view = null; }
+    folded(); if (panel.view) { panel.view.node.remove(); panel.view = null; }
     dropCards(); panel.views = {}; panel.open = false; tellPanel();
     moment.wait = []; if (moment.card) { moment.card.remove(); moment.card = null; }
     ideas.cards.clear(); notes.wait = [];
@@ -2193,9 +2206,9 @@
   UI.picture = (kind, what, scale) => kind === 'face' ? face(what, scale || 1) : pic(kind === 'build' ? G._.buildArt(what) : G.icon(what), scale || 1);
   /* The tools js/91-society-ui.js builds its cards with. It gives back UI.town(id, page), UI.side, UI.feud, UI.idol, UI.realm, UI.bloc, the parts for the cards of a person, a faith and an
      invention, UI.lists for the people tab, and the pictures and ways to go for its kinds of entries in the chronicle. Whatever is missing there is simply not shown here. */
-  UI.kit = { townInView, fold, choiceRow,
+  UI.kit = { townInView, fold, choiceRow, hush,
     el, add, button, attr, named, put, show, mark, swap, keep, paint, pic, icon, fit, cached, ghostArt, face, faceArt, stamp, known, allKnown, plural, lower, an, she, when, idOf, bar, note, told, playing,
-    panel, openCard, openTab, tabView, follow, scroller, every, part, tile, tiles, faceTile, cardTitle, stage, buildPicture, openItem, openPerson, openPlace, openFaith, openTown,
+    panel, openCard, openTab, tabView, follow, scroller, every, part, tile, tiles, faceTile, cardTitle, stage, scene, buildPicture, openItem, openPerson, openPlace, openFaith, openTown,
     towns, folkOf, manyTowns, ships, inText, mentions, sign, TOWN, flyTo, lookAt, keyOfEntry, followers
   };
 })();

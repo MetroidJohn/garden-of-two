@@ -137,7 +137,7 @@ p.first-words { margin-top: 24px; font-size: 16px; }
 .strip-key { min-height: 38px; padding: var(--down) 10px calc(6px - var(--down)) 6px; font-size: 15px; gap: 6px; white-space: nowrap; }
 .strip-key .word { overflow: hidden; text-overflow: ellipsis; }
 .shut { width: 40px; min-height: 38px; padding: var(--down) 0 calc(6px - var(--down)); flex: none; }
-.body { flex: 1; min-height: 0; display: flex; }
+.body { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
 .body > .scroll { flex: 1; padding: 0 6px 12px 3px; }
 .big, .title { font-size: 33px; line-height: 1; font-weight: 700; }
 
@@ -204,7 +204,7 @@ button.thing:hover .stand > .px:first-child { transform: translateY(-4px); } but
 .person .doing { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.3em; }
 .gone { display: flex; flex-wrap: wrap; gap: 3px 6px; padding-top: 6px; }
 .late { min-height: 40px; display: flex; align-items: center; gap: 6px; padding: 0 9px 0 6px; font-size: 14px; color: var(--dim); }
-.late b { color: var(--text); }
+.late b, .late .quiet-key { color: var(--text); }
 
 /* ---- stores ---- */
 .stores section { padding-top: 6px; }
@@ -240,7 +240,12 @@ button.thing:hover .stand > .px:first-child { transform: translateY(-4px); } but
 .card > * + * { margin-top: 12px; }
 .stage { position: relative; min-height: 222px; padding: 12px 0 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; border: 8px solid transparent; border-image: var(--b-window); }
 .stage .rays { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.stage > .thing, .stage > .stamp, .stage > .unmade { position: relative; padding: 0; }
+.stage > .thing, .stage > .stamp, .stage > .unmade { position: relative; padding: 0; } .come .stamp, .come.stage .stamp { animation: stamped .2s steps(4) .3s backwards; } @keyframes stamped { from { transform: translateY(-16px); opacity: 0; } 70% { transform: translateY(2px); opacity: 1; } }
+/* a meadow under a sky with one cloud that takes its time, for whatever stands outdoors */
+.view { position: relative; overflow: hidden; display: grid; justify-items: center; align-items: end; padding: 16px 12px 18px; border: 0 solid transparent; border-image: var(--view); } .view::before { content: ""; position: absolute; left: 0; top: 8px; width: 80px; height: 20px; background: var(--b-drift) center / 80px 20px no-repeat; animation: drift 90s steps(260) infinite; } .view > .px { position: relative; }
+.outdoors { min-height: 0; padding: 0; gap: 0; background: var(--skin); } .stage > .view { align-self: stretch; padding: 24px 0 20px; } .view + .stamp { margin: 10px 0 9px; } .view:not(:last-child) { box-shadow: 0 2px 0 var(--ink); }
+@keyframes drift { from { transform: translateX(-80px); } to { transform: translateX(440px); } }
+.wide { width: auto; } .wide .plinth { display: block; width: auto; height: auto; border: 8px solid transparent; border-image: var(--b-window); } .housed { display: grid; grid-template-columns: auto 1fr; gap: 0 15px; align-items: start; align-content: start; } .housed > h3 { grid-column: 1 / -1; } .housed > .home { grid-row: 2 / span 3; } .housed > p { margin-top: 10px; }
 /* the view into the ground (js/76-mine-view.js) */
 .slice-box { position: relative; height: clamp(250px, 43vh, 470px); overflow: hidden; background: #0c0a14; border: 8px solid transparent; border-image: var(--b-window); } .slice-box.big { height: auto; flex: 1; min-height: 0; margin: 0; }
 .slice { display: block; margin: 0 auto; touch-action: none; user-select: none; outline: none; } .slice:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
@@ -255,16 +260,17 @@ button.thing:hover .stand > .px:first-child { transform: translateY(-4px); } but
 .part { padding-top: 11px; }
 .part > * + * { margin-top: 6px; }
 .part > h3 { display: flex; align-items: center; gap: 7px; } .part > h3::before, .stores h3::before, .family h3::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--b-stud) center / 10px 10px no-repeat; } .stores h3, .family h3 { display: flex; align-items: center; gap: 7px; }
-.thought { display: flex; align-items: flex-end; gap: 12px; }
-.bubble { flex: 1; position: relative; border: 14px solid transparent; border-image: var(--b-cloud); color: var(--ink); padding: 0 2px; }
-.recipe { display: flex; flex-wrap: wrap; gap: 9px 12px; padding: 8px; border: 4px solid transparent; border-image: var(--b-well); }
+.thought { position: relative; display: flex; align-items: flex-end; gap: 12px; }
+.bubble { flex: 1; position: relative; border: 14px solid transparent; border-image: var(--b-cloud); color: var(--ink); padding: 0 4px; }
+.thought::before { content: ""; position: absolute; left: 40px; bottom: 34px; width: 34px; height: 18px; background: var(--b-puffs) center / 34px 18px no-repeat; z-index: 1; transform: translateX(-14px); } .from-photo::before { left: 58px; bottom: auto; top: -22px; width: 22px; height: 28px; background: var(--b-puffsup) center / 22px 28px no-repeat; transform: none; } .card > .from-photo { margin-top: 20px; }
+.recipe { display: flex; flex-wrap: wrap; gap: 9px 12px; padding: 8px 8px 12px 16px; border: 6px solid transparent; border-image: var(--b-sheet); color: var(--ink); } .recipe .link { color: var(--c-b); }
 .result .tiles { align-items: center; } .result .arrow { margin: -18px 0 0 -3px; }
 .link { color: var(--dim); font-size: 14px; }
 .tiles { display: flex; flex-wrap: wrap; gap: 6px 9px; }
 .tile { display: flex; flex-direction: column; align-items: center; width: 78px; text-align: center; font-size: 14px; line-height: 1.1; }
 .plinth { position: relative; display: grid; place-items: center; width: 66px; height: 66px; border: 6px solid transparent; border-image: var(--b-slot); margin-bottom: 4px; }
 button.tile:hover .plinth { border-image: var(--b-slotlit); } button.tile .plinth > .px, button.tile > .face { transition: transform .1s steps(2); } button.tile:hover .plinth > .px, button.tile:hover > .face { transform: translateY(-2px); }
-.plinth .n { position: absolute; right: -6px; bottom: -8px; min-width: 22px; padding: 1px 4px; background: var(--ink); box-shadow: inset 0 0 0 2px var(--raised); font-size: 16px; }
+.plinth .n { position: absolute; right: -6px; bottom: -8px; min-width: 22px; padding: 1px 4px; background: var(--ink); color: var(--text); box-shadow: inset 0 0 0 2px var(--raised); font-size: 16px; }
 .small .tile { width: 72px; }
 .small .plinth { width: 50px; height: 50px; }
 .origin, .toward, .belief { display: flex; align-items: center; gap: 6px; }
@@ -273,10 +279,17 @@ button.tile:hover .plinth { border-image: var(--b-slotlit); } button.tile .plint
 .way li { display: flex; align-items: center; gap: 3px; }
 .world { color: var(--dim); }
 
-/* person card */
+/* person card: a page of an album, a photograph in its four corners, and the leaf that turns from one to the next */
 .portrait { display: flex; align-items: center; gap: 15px; }
 .portrait .frame { border: 8px solid transparent; border-image: var(--b-window); }
 .portrait > div { display: grid; gap: 4px; }
+.album { gap: 18px; padding: 8px 6px 8px 14px; border: 10px solid transparent; border-image: var(--b-album); }
+.portrait .photo { position: relative; border: 6px solid transparent; border-image: var(--b-photo); } .photo::after { content: ""; position: absolute; inset: -12px; border: 1px solid transparent; border-image: var(--b-mounts); pointer-events: none; }
+.late .photo .face, .tile.late .face, .late > .face { filter: grayscale(1) sepia(.4); }
+.tile > .face { background: var(--c-4); border: 2px solid var(--c-w); box-shadow: 0 0 0 2px var(--ink), 3px 4px 0 0 var(--ink); margin: 2px 0 6px; box-sizing: content-box; } button.tile:hover > .face { border-color: var(--c-x); }
+.leaf { position: absolute; z-index: 5; inset: 0; background: var(--c-a); pointer-events: none; animation: leaf .3s steps(9) forwards; } .leaf.back { animation-name: leafback; }
+.leaf::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 44px; background: var(--b-curl) left top / 44px 16px repeat-y; } .leaf.back::after { left: auto; right: 100%; transform: scaleX(-1); }
+@keyframes leaf { to { transform: translateX(calc(-100% - 44px)); } } @keyframes leafback { to { transform: translateX(calc(100% + 44px)); } }
 .card .doing { font-size: 18px; }
 .bars { display: grid; gap: 6px; }
 .bars .need { grid-template-columns: 132px 1fr; font-size: 15px; }
@@ -324,18 +337,25 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
 /* ---- notices ---- */
 .notes { position: absolute; left: 336px; right: calc(var(--side) + var(--gap) * 2 + 76px); bottom: calc(var(--gap) + 4px); display: grid; gap: 8px; justify-items: center; }
 .note { display: flex; align-items: center; gap: 9px; padding: 2px 6px 3px; font-size: 15px; line-height: 1.2; }
-.note.gold { border-image: var(--b-goldplate); }
+.note.gold { border-image: var(--b-goldplate); } .note { animation: lift .18s steps(5); } .note.go { animation: sink .24s steps(6) forwards; } .note > .px { animation: pop .3s steps(5) .1s backwards; }
+@keyframes lift { from { transform: translateY(20px); opacity: 0; } } @keyframes sink { to { transform: translateY(20px); opacity: 0; } }
 
-/* ---- the big moment ---- */
+/* ---- the big moment: a picture in a gilded frame, behind a curtain that opens ---- */
 .moment { position: absolute; left: 428px; right: calc(var(--side) + var(--gap) * 2); top: var(--gap); display: grid; justify-items: center; pointer-events: none; }
-.moment-card { display: flex; align-items: center; gap: 18px; width: min(560px, 100%); text-align: left; }
-.burst { position: relative; flex: none; width: 162px; align-self: stretch; min-height: 180px; display: grid; place-items: center; overflow: hidden; }
+.moment-card { display: flex; align-items: center; gap: 18px; width: min(560px, 100%); text-align: left; border-image: var(--b-gilt); animation: unfold .22s steps(7); } .moment-card.go { animation: rise .24s steps(6) forwards; }
+.burst { position: relative; flex: none; width: 168px; align-self: stretch; min-height: 190px; display: grid; place-items: center; overflow: hidden; background: var(--c-p); box-shadow: 0 0 0 2px var(--ink); }
 .burst .rays { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.burst .thing { position: relative; }
+.burst .thing { position: relative; animation: pop .3s steps(5) .34s backwards; }
+.curtain { position: absolute; top: 0; bottom: 0; left: -2px; width: 86px; background: var(--b-drape) right top / 80px 16px repeat-y; box-shadow: 4px 0 0 var(--shade); transform: translateX(-60px); animation: part .5s steps(10) .2s backwards; } .curtain.right { left: auto; right: -2px; transform: translateX(60px) scaleX(-1); animation-name: partright; }
+.swag { position: absolute; left: 0; right: 0; top: 0; height: 28px; background: var(--b-swag) center top / 48px 28px repeat-x; }
+.quick .curtain { transform: translateX(-100%); animation-duration: .3s; animation-delay: .1s; } .quick .curtain.right { transform: translateX(100%) scaleX(-1); }
+@keyframes part { from { transform: none; } } @keyframes partright { from { transform: scaleX(-1); } }
+@keyframes pop { 0% { transform: translateY(14px); } 60% { transform: translateY(-6px); } 100% { transform: none; } }
+@keyframes rise { to { transform: translateY(-24px); opacity: 0; } }
 .moment-card .words { gap: 6px; }
 .moment-card .name { font-size: 33px; line-height: 1; }
 .moment-card.quick { width: auto; gap: 12px; padding-right: 12px; }
-.quick .burst { width: 90px; min-height: 90px; }
+.quick .burst { width: 96px; min-height: 96px; }
 .quick .name { font-size: 22px; } .quick .by { color: var(--dim); }
 .recipe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .bit { display: flex; align-items: flex-end; }
@@ -538,6 +558,13 @@ select { padding: 0 25px 0 8px !important; text-overflow: ellipsis; border-image
 .gear-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; } .gear-cell { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; line-height: 1.1; min-width: 0; }
 .gear-cell .plinth { width: 50px; height: 50px; margin-top: 3px; } .gear-cell.none .plinth { opacity: 0.45; } button.gear-cell:hover .plinth { border-image: var(--b-slotlit); } .gear-cell .name { hyphens: auto; margin: 0 -4px; }
 .gear-does { margin: 8px 0 0; padding: 0; list-style: none; } .gear-does li { margin: 3px 0; line-height: 1.25; } .out-with { display: block; font-size: 13px; line-height: 1.1; color: var(--gold); hyphens: auto; } .out-with:empty { display: none; }
+
+/* ---- what moves when something opens ---- */
+.unfold { animation: unfold .18s steps(6); } .fold { animation: unfold .14s steps(5) reverse forwards; pointer-events: none; }
+@keyframes unfold { from { clip-path: inset(0 -40px 100% -40px); transform: translateY(-12px); } to { clip-path: inset(0 -40px -20px -40px); transform: none; } }
+.come { animation: come .16s steps(4) both; animation-delay: calc(var(--i) * 17ms); }
+@keyframes come { from { opacity: 0; transform: translateX(16px); } }
+@media (max-width: 819px) { @keyframes unfold { from { transform: translateY(100%); } to { transform: none; } } }
 
 /* ---- whoever has asked their computer for less motion gets still pictures ---- */
 @media (prefers-reduced-motion: reduce) { #ui *, #ui *::before, #ui *::after { animation: none !important; transition: none !important; } }

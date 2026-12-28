@@ -82,11 +82,29 @@
   }
   /* Something thin with a lit upper left edge, or, the other way around, a place that lies deeper. */
   function slab(w, h, face, light, dark, line, r) { return rails(w, h, line + light + face, line + dark + face, face, r === undefined ? 2 : r); }
-  /* A cloud: bumps around a field, white above and cool below. The corners are 12, one bump of the edge is 10. */
+  /* A cloud: soft bumps around a field, two sizes in turn, white above and cool below. The corners are 13, two bumps of the edge are 22. */
   function cloud() {
-    const w = 44, h = 44, m = px(w, h), p = px(w, h), l = [6, 17, 27, 37]; m.rect(7, 7, w - 14, h - 14, 'w'); l.forEach(a => l.forEach(b => { if (a === 6 || a === 37 || b === 6 || b === 37) m.disc(a, b, 4.8, 'w'); }));
+    const w = 48, h = 48, m = px(w, h), p = px(w, h), l = [[8, 7.2], [18.5, 5.6], [29.5, 7.2], [39.5, 7.2]]; m.rect(8, 8, w - 16, h - 16, 'w');
+    l.forEach(([a, r]) => { m.disc(a, r + 0.8, r, 'w').disc(a, h - 1.8 - r, r, 'w').disc(r + 0.8, a, r, 'w').disc(w - 1.8 - r, a, r, 'w'); });
     const on = (x, y) => m.get(x, y) !== '.'; return each(p, (x, y) => !on(x, y) ? (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1) ? 'k' : null) : !on(x, y + 1) || !on(x + 1, y) ? '2' : !on(x, y + 2) || !on(x + 2, y) || !on(x + 1, y + 1) ? '1' : 'w');
   }
+  /* A page of an album: dark card, bound with a cord on the left, and on the right and below the edges of the pages that come after it. */
+  function album() {
+    const w = 40, h = 40, p = rails(w, h, 'k', 'k', 'a', 2); p.rect(w - 4, 3, 3, h - 5, 'k').rect(3, h - 4, w - 5, 3, 'k'); for (let y = 3; y < h - 4; y++) p.set(w - 4, y, 'Z').set(w - 2, y, 'Y'); for (let x = 3; x < w - 4; x++) p.set(x, h - 4, 'Z').set(x, h - 2, 'Y'); p.set(w - 3, h - 4, 'Z').set(w - 3, h - 3, 'k').set(w - 2, h - 3, 'Y').set(w - 2, h - 2, '.').set(w - 1, h - 2, '.').set(w - 2, h - 1, '.').set(w - 1, h - 1, '.').set(w - 3, h - 2, 'k');
+    p.rect(1, 2, 7, h - 6, 'b').rect(1, 1, 7, 1, 'c').rect(1, 2, 1, h - 6, 'c').rect(7, 1, 1, h - 5, '@').rect(8, 1, 1, h - 5, 'k').set(1, 1, 'k'); for (let y = 12; y < 28; y += 8) p.rect(3, y, 3, 5, 'k').rect(3, y + 1, 3, 1, 'E').rect(3, y + 2, 3, 1, 'e').rect(3, y + 3, 3, 1, 'd'); return p.rect(9, 1, w - 13, 1, 'b');
+  }
+  /* A photograph: a white rim around a gray sky. The corners it sits in lie over it (mounts). */
+  /* A meadow under a sky, for whatever stands in it: only the sky is stretched, the grass at its lower edge stays as it is. season as everywhere, 4: open water. */
+  function view(season) {
+    const w = 64, h = 60, p = px(w, h), t = [['j', 'L', 'G', 'M'], ['j', 'G', 'M', 'N'], ['E', 'e', 'd', 'c'], ['w', '1', '2', '3'], ['O', 'o', 'n', 'm']][season], hash = G.hash;
+    for (let y = 0; y < h; y++) p.rect(0, y, w, 1, season === 3 ? (y < 16 ? '2' : '1') : y < 14 ? 'n' : y < 32 ? 'o' : 'O');
+    if (season < 4) for (let x = 0; x < w; x++) { const y = 31 - Math.round(2.4 * Math.sin(x / w * Math.PI * 4) + 1.2 * Math.sin(x / w * Math.PI * 10)); p.rect(x, y, 1, 20, season === 3 ? '3' : season === 2 ? 'R' : 'N').set(x, y, season === 3 ? 'w' : season === 2 ? 'P' : 'M'); }
+    p.rect(0, 40, w, 20, t[2]); for (let x = 0; x < w; x++) { const a = hash(x >> 1, 1, 21); p.set(x, 40, t[0]).set(x, 41, t[1]); if (a < 0.4) p.set(x, 39, t[0]); } for (let i = 0; i < 46; i++) { const x = Math.floor(hash(i, 2, 21) * w), y = 43 + Math.floor(hash(i, 3, 21) * 16), n = 2 + Math.floor(hash(i, 4, 21) * 5); for (let k = 0; k < n; k++) p.set((x + k) % w, y, hash(i, 5, 21) < 0.5 ? t[1] : t[3]); }
+    if (season < 2) for (let i = 0; i < 9; i++) { const x = Math.floor(hash(i, 6, 21) * w), y = 44 + Math.floor(hash(i, 7, 21) * 13); p.set(x, y, 'wCxr'[i % 4]).set(x, y + 1, 'h'); } return p;
+  }
+  function photo() { const p = rails(24, 24, 'kwU', 'k2Y', '4', 1); return p.rect(3, 3, 18, 18, '4').rect(3, 3, 18, 1, '5').rect(3, 3, 1, 18, '5'); }
+  function mounts() { const p = px(24, 24); return each(p, (x, y) => { const a = Math.min(x, 23 - x), b = Math.min(y, 23 - y), d = a + b; return d > 9 ? null : d === 9 || !a || !b ? 'k' : (a === 1 || b === 1) && (y < 12 ? b === 1 : a === 1 && x < 12) ? '4' : d === 8 ? '5' : 'I'; }); }
+
   /* A board with a point, as they stand at a fork in the road, 18 high. */
   function sign(t) {
     const w = 64, h = 18, p = px(w, h), end = y => w - 2 - Math.max(0, Math.abs(y - 8.5) - 0.5); plate(p, (x, y) => y > 0 && y < 17 && x > 0 && x <= end(y) && !(x === 1 && (y === 1 || y === 16)), t, 'k');
@@ -115,7 +133,10 @@
     F.tag = frame(slab(14, 14, '5', '4', 'I', 'k'), 4, { show: [50, 16], stretch: true }); F.taglit = frame(slab(14, 14, '4', '3', '5', 'k'), 4, { show: [50, 16], stretch: true });
     /* What is written, said, thought. */
     p = slab(20, 20, 'U', 'w', 'Y', 'k', 3); p.rect(3, 17, 14, 1, 'Y').rect(17, 3, 1, 14, 'Y'); F.paper = frame(p, 6, { show: [70, 24], stretch: true });
-    F.cloud = frame(cloud(), 12, { show: [84, 34], repeat: 'round' });
+    /* a sheet that has been rolled up and lies in the open: older paper, a torn edge below, a nail in each upper corner */
+    p = rails(40, 40, 'kEY', 'kPQ', 'Y', 2); for (let x = 2; x < 38; x++) { const n = G.hash(x >> 1, 4, 9) < 0.34 ? 1 : 0; if (n) p.set(x, 39, '.').set(x, 38, 'k').set(x, 37, 'P'); } p.rect(3, 3, 34, 1, 'E'); [[4, 4], [33, 4]].forEach(q => rivet(p, q[0], q[1], '324').set(q[0] + 2, q[1] + 3, 'Q')); F.sheet = frame(p, [10, 10, 5, 10], { show: [100, 60], repeat: 'repeat' });
+    F.cloud = frame(cloud(), 13, { show: [92, 34], repeat: 'round' });
+    F.album = frame(album(), [12, 5, 12, 9], { show: [100, 60], repeat: 'repeat' }); F.photo = frame(photo(), 4, { show: [54, 54], stretch: true }); F.mounts = frame(mounts(), 10, { show: [54, 54], stretch: true });
     p = slab(20, 20, 'y', 'z', 'K', 'k', 3); F.night = frame(p, 6, { show: [70, 30], stretch: true });
     /* A tube of glass with brass at both ends: it lies over whatever is in it. */
     p = px(14, 7).rect(0, 0, 14, 7, 'k').rect(3, 1, 8, 5, '.').rect(3, 1, 8, 1, '*').rect(3, 5, 8, 1, '~').stamp(0, 0, ['.k', 'kX', 'kx', 'kd', 'kd', 'kc', '.k']).stamp(12, 0, ['k.', 'xk', 'dk', 'dk', 'dk', 'bk', 'k.']); p.set(0, 0, '.').set(0, 6, '.').set(13, 0, '.').set(13, 6, '.'); F.tube = frame(p, [3, 3, 3, 3], { show: [60, 7], stretch: true });
@@ -126,11 +147,23 @@
     p = slab(20, 20, 'w', 'w', '2', 'k', 3); p.rect(3, 17, 14, 1, '1').rect(17, 3, 1, 14, '1'); F.said = frame(p, 6, { show: [70, 18], stretch: true });
     F.nighttag = frame(slab(14, 14, 'z', 'A', 'y', 'k'), 4, { show: [50, 16], stretch: true }); F.nighttaglit = frame(slab(14, 14, 'z', 'B', 'A', 'k'), 4, { show: [50, 16], stretch: true });
     F.groove = frame(px(14, 4).rect(0, 1, 14, 1, 'k').rect(0, 2, 14, 1, '5').stamp(0, 0, ['.xd.', 'xdck', 'dcbk', '.bk.']).stamp(10, 0, ['.xd.', 'xdck', 'dcbk', '.bk.']), [4, 4, 0, 4], { show: [60, 4], stretch: true });
+    /* Gilded, for what nobody has ever made before: a red stone in every corner. */
+    p = rails(54, 54, 'kXxvtaxtk', 'kVtvxaVtk', S, 4); sunk(p, 9, 2, 'k', '5'); corners(p, 16, 8, 4, null, 'wXxvt');
+    [[5, 5], [47, 5], [5, 47], [47, 47]].forEach(([x, y]) => p.rect(x - 1, y - 1, 4, 4, 't').rect(x - 1, y - 1, 4, 1, 'V').stamp(x, y, ['Sr', 'rq'])); [[13, 3], [3, 13]].forEach(([a, b]) => [[a, b], [52 - a, b], [a, 52 - b], [52 - a, 52 - b]].forEach(q => p.set(q[0], q[1], 'w').set(q[0] + 1, q[1] + 1, 't'))); F.gilt = frame(p, 19, { shadow: 5, show: [120, 70], stretch: true });
     F.sign = frame(sign('edcba'), [18, 11, 0, 8], { show: [90, 18], repeat: 'repeat' }); F.signlit = frame(sign('XEdcb'), [18, 11, 0, 8], { show: [90, 18], repeat: 'repeat' });
     /* Pictures without a middle: they are not cut, only laid. */
     const O = (n, p) => { F[n] = { px: p }; };
     O('tail', px(7, 7).stamp(0, 0, ['.......', '...kkww', '.kkwwww', 'kwwwwww', '.kk1111', '...kk11', '.......']));
     p = px(26, 48); for (let y = 0; y < 48; y++) { const x = 21 - (y >> 1); if (x > -6) p.rect(x, y, 5, 1, '+').rect(x + 1, y, 3, 1, '*').rect(x - 4, y, 2, 1, '+'); } O('gleam', p);
+    /* thinking: two puffs that lead from a head to its cloud */
+    O('puffs', px(17, 9).stamp(1, 1, ['.ww.', 'wwww', '.w1.']).stamp(8, 2, ['..www..', '.wwwww.', 'wwwwww1', '.wwww1.', '..112..']).contour());
+    O('puffsup', px(11, 14).stamp(6, 1, ['.ww.', 'wwww', '.w1.']).stamp(2, 6, ['..www..', '.wwwww.', 'wwwwww1', '.wwww1.', '..112..']).contour());
+    /* the edge of a page that is being turned: paper that bends, and the shadow under it */
+    p = px(22, 8); ['a', '@', 'T', 'P', 'Q', 'E', 'U', 'w', 'w', 'U', 'E', 'Y', 'Z', 'k', '!', '!', '!', '~', '~', '~', '~', '~'].forEach((c, x) => p.rect(x, 0, 1, 8, c)); O('curl', p);
+    /* velvet in folds, a hem of gold along it, and the swag above */
+    const fold = 'pqrsrrqqpqrrsrqqppqrsrrqpqrrsrqpqqrsrqp'; p = px(40, 8); each(p, (x, y) => fold[(x + (y > 3 && x % 7 === 3 ? 1 : 0)) % fold.length]).rect(38, 0, 2, 8, 'v').rect(39, 0, 1, 8, 't').rect(38, 0, 1, 4, 'x'); O('drape', p);
+    p = px(24, 14); each(p, (x, y) => { const d = Math.abs(x - 11.5), low = 11 - Math.round(d * d / 22); return y > low + 1 ? null : y === low + 1 ? 'k' : y === low ? 't' : y === low - 1 ? (x % 3 ? 'v' : 'x') : y === 0 ? 'x' : y === 1 ? 't' : (Math.floor(d / 2.2 + y / 3) % 3 === 0 ? 'q' : y > low - 4 ? 'q' : Math.floor(d / 2.2 + y / 3) % 3 === 1 ? 'r' : y < 4 ? 'q' : 's'); }); O('swag', p);
+    [0, 1, 2, 3, 4].forEach(k => { F['view' + k] = frame(view(k), [2, 0, 30, 0], { show: [150, 90], repeat: 'repeat stretch' }); }); O('drift', px(40, 10).stamp(2, 1, CLOUDS[3]).stamp(24, 4, CLOUDS[0]));
     O('chain', px(5, 9).stamp(0, 0, ['.kkk.', 'k212k', 'k2k3k', 'k333k', '.k2k.', 'k212k', 'k2k3k', 'k333k', '.kkk.']));
     O('stud', px(5, 5).stamp(0, 0, ['..x..', '.xdc.', 'xddcb', '.dcb.', '..b..']));
     /* the board of a shelf: its upper side, its front with the grain in it, and what it throws on the wall */
@@ -212,6 +245,15 @@
     if (dark && o.season === 1 && !small) for (let i = 0; i < 4; i++) if ((s + i * 5) % 16 < 4) p.set(W * (0.2 + 0.2 * i) + Math.sin(s / 8 + i) * 3, H - 4 - i % 3, 'x');
     return p;
   }
+  /* Rays from one point that turn slowly, brighter around the middle: the ground behind something new. A canvas with a film, like the pictures of the items, so whoever shows it shows it turning.
+     tones: gap and ray outside, gap and ray near the middle. o: n rays, glow: how far the bright part reaches, frames, ms. */
+  const suns = new Map();
+  function rays(w, h, cx, cy, tones, o) {
+    const key = [w, h, cx, cy, tones, o.n, o.glow].join(); let c = suns.get(key); if (c) return c; const at = new Float32Array(w * h), ring = new Uint8Array(w * h), frames = o.frames || 14, shine = tones.split('').map(q => G.rgb(q));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = x + 0.5 - cx, b = y + 0.5 - cy, d = Math.hypot(a, b); at[y * w + x] = (Math.atan2(b, a) / Math.PI / 2 + 1) * o.n; ring[y * w + x] = d < o.glow + 2.4 * Math.sin(Math.atan2(b, a) * o.n * 2) ? 2 : 0; }
+    const draw = f => { const n = document.createElement('canvas'); n.width = w; n.height = h; const x = n.getContext('2d'), im = x.createImageData(w, h), t = f / frames; for (let i = 0; i < at.length; i++) { const q = shine[ring[i] + ((at[i] + t) % 1 < 0.5 ? 1 : 0)]; im.data[i * 4] = q[0]; im.data[i * 4 + 1] = q[1]; im.data[i * 4 + 2] = q[2]; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); return n; };
+    c = draw(0); c.film = { n: frames, ms: o.ms || 150, at: 0, all: [c], draw }; suns.set(key, c); return c;
+  }
   /* Into a canvas that is there already: no new one for every beat of the clock. */
   function show(ctx, p) { const im = ctx._im && ctx._im.width === p.w && ctx._im.height === p.h ? ctx._im : (ctx._im = ctx.createImageData(p.w, p.h)), d = im.data; for (let i = 0; i < p.d.length; i++) { const c = p.d[i] === '.' ? null : G.rgb(p.d[i]); d[i * 4] = c ? c[0] : 0; d[i * 4 + 1] = c ? c[1] : 0; d[i * 4 + 2] = c ? c[2] : 0; d[i * 4 + 3] = c ? 255 : 0; } ctx.putImageData(im, 0, 0); }
 
@@ -228,5 +270,5 @@
     Object.keys(G.PAL).forEach(k => st.setProperty('--c-' + (k === '@' ? 'at' : k), G.PAL[k])); Object.keys(F).forEach(k => st.setProperty('--b-' + k, css(F[k])));
   }
 
-  G._.uiArt = { frames, color, dress, sky, show, DYE };
+  G._.uiArt = { frames, color, dress, sky, show, rays, DYE };
 })();

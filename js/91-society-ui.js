@@ -130,7 +130,7 @@
     const place = el('div', 'page-mark'), keys = {}, strip = attr(named(el('div', 'tools pages'), 'What to read about ' + v.name), 'role', 'tablist');
     pages.forEach((p, i) => {
       p.art1 = pic(p.art(), 2); mark(p.node, 'page', true);
-      const b = keys[p.id] = attr(button('choice page-key', () => v.go(p.id), p.art1, el('span', 'word', p.word)), 'role', 'tab');
+      const b = keys[p.id] = attr(button('choice page-key', () => v.go(p.id), p.art1, el('span', 'word', p.word)), 'role', 'tab'); K.hush(p.art1, b);
       b.addEventListener('keydown', e => {                                                 // left and right turn the pages
         const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (by) { const next = pages[(i + by + pages.length) % pages.length]; e.preventDefault(); e.stopPropagation(); v.go(next.id); keys[next.id].focus(); }
@@ -207,14 +207,14 @@
 
   /* ================================================================ who is on which side of a quarrel */
 
-  /* One side of a quarrel, whatever it is: {name, art, ink, folk: who belongs to it, go: opens its card}. */
+  /* One side of a quarrel, whatever it is: {name, art, big: the portrait, for people, ink, folk: who belongs to it, go: opens its card}. */
   function party(q, t) {
     const S = G.S, p = q.k === 'house' ? G.person(q.id) : null, s = q.k === 'side' ? one('sides', q.id) : null, f = q.k === 'faith' ? one('faiths', q.id) : null;
     if (s) return { name: s.name, art: emblemArt(s), ink: inks(s)[1], folk: membersOf(s, t), go: () => openSide(s.id), says: endOf(s).text };
     if (f) return { name: f.name, art: G.icon(f.symbol), ink: 'A', folk: S.people.filter(o => o.faith && o.faith.id === f.id && (!t || o.town === t.id && !o.guest)), go: () => K.openFaith(f.id), says: (f.tenets || [])[0] || '' };
-    if (q.k === 'house') return { name: q.name, art: p ? K.faceArt(p) : G.icon('ui_center'), ink: 'd', folk: p ? S.people.filter(o => (!t || o.town === t.id && !o.guest) && (o.id === p.id || o.id === p.mate || (!p.died && G.related && G.related(o, p)) || (p.kids || []).indexOf(o.id) >= 0)) : [], go: p ? () => K.openPerson(p.id) : null, says: '' };
+    if (q.k === 'house') return { name: q.name, art: p ? K.faceArt(p) : G.icon('ui_center'), big: p ? K.faceArt(p, 5) : null, ink: 'd', folk: p ? S.people.filter(o => (!t || o.town === t.id && !o.guest) && (o.id === p.id || o.id === p.mate || (!p.died && G.related && G.related(o, p)) || (p.kids || []).indexOf(o.id) >= 0)) : [], go: p ? () => K.openPerson(p.id) : null, says: '' };
     const h = G.person(q.id), r = t && t.rule, against = q.dir < 0, folk = r && G.approves ? grown(t).filter(o => (against ? o.id !== q.id && G.approves(o, t) < 45 : o.id === q.id || G.approves(o, t) > 55)) : [];
-    return { name: q.name, art: against ? signOf('ui_speech', 'ui_question') : h && h.sex ? K.faceArt(h) : r ? ruleArt(r.kind) : G.icon('ui_people'), ink: 'v', folk, go: !against && h && h.sex ? () => K.openPerson(h.id) : t ? () => openTown(t.id, 'today') : null, says: '' };
+    return { name: q.name, art: against ? signOf('ui_speech', 'ui_question') : h && h.sex ? K.faceArt(h) : r ? ruleArt(r.kind) : G.icon('ui_people'), big: !against && h && h.sex ? K.faceArt(h, 5) : null, ink: 'v', folk, go: !against && h && h.sex ? () => K.openPerson(h.id) : t ? () => openTown(t.id, 'today') : null, says: '' };
   }
   const STATE = { words: 'So far only words', fists: 'It has come to blows', arms: 'They have taken up arms' };
   const HEAT = [[84, 'One more word, and it breaks.'], [66, 'They cannot sit at one table anymore.'], [46, 'They cross the street when they see each other.'], [24, 'They grumble about each other.'], [0, 'It has grown quiet.']];
@@ -592,7 +592,7 @@
     const f = one('feuds', id) || one('feudsOver', id); if (!f) return;
     const t = town(f.town), a = party(f.a, t), b = party(f.b, t), v = { id: 'feud:' + id, name: f.name && !/^the quarrel between /i.test(f.name) ? f.name : 'the quarrel', title: cardTitle(feudName(f)) };
     const state = el('p', 'doing'), ended = el('p'), between = el('p', 'dim'), heat = moodBar(), hot = part('How angry they are', heat.node), sides = el('div', 'two-sides'), fightsBox = el('ul', 'laws'), fights = part('Blow by blow', fightsBox), tale = taleList('What is told about it', ['feud', 'grudge', 'rule'], [f.a.name, f.b.name], f), look = button('key', () => K.lookAt(frayIn(t)), icon('ui_war', 1), 'Go to the fight');
-    v.node = scroller('card feud-card', stage([el('div', 'versus', fitted(a.art, 80, 80, 5), pic(signOf('ui_fist', 'ui_war'), 3), fitted(b.art, 80, 80, 5)), stamp([when(f.since), t ? 'in ' + inText(t.name) : ''].filter(Boolean), 2)]), v.title, state, ended, look,
+    v.node = scroller('card feud-card', stage([el('div', 'versus', fitted(a.big || a.art, 96, 96, 5), pic(signOf('ui_fist', 'ui_war'), 3), fitted(b.big || b.art, 96, 96, 5)), stamp([when(f.since), t ? 'in ' + inText(t.name) : ''].filter(Boolean), 2)]), v.title, state, ended, look,
       part('What it is about', el('p', '', aboutText(f))), hot, sides, between, fights, tale.node, t ? button('quiet-key', () => openTown(t.id, 'groups'), pic(townArt(t), 1), 'More about ' + inText(t.name)) : null);
     v.tell = every(1000, () => {
       const q = one('feuds', id) || one('feudsOver', id) || f, end = endedAt(q), done = end !== undefined || !one('feuds', id);
