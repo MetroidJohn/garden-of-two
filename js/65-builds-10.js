@@ -131,12 +131,13 @@
      TURN pictures for one turn. Wide and gray in the cloud, thin and brown on the ground, with bands that run up around it. Its foot is at FOOT. */
   Art.TURN = 12; Art.FW = 116; Art.FH = 158; Art.FOOT = [58, 154];
   Art.funnel = function (f) {
-    var px = new G.Px(Art.FW, Art.FH), turn = f / Art.TURN * TAU, H = 154, x, y, u, half, c, v, a, b, s, brown;
+    var px = new G.Px(Art.FW, Art.FH), turn = f / Art.TURN * TAU, H = 154, B = G._.brush, x, y, u, half, c, v, a, b, s, l, r, dust;
     for (y = 0; y < H; y++) {
       u = y / (H - 1); half = 4 + 40 * Math.pow(1 - u, 1.7) + 9 * Math.pow(1 - u, 0.55); c = 58 + Math.sin(u * 5.6 + 0.5 + Math.sin(turn) * 0.3) * 8 * Math.pow(Math.sin(Math.PI * Math.min(0.999, u)), 0.6);
-      for (x = Math.ceil(c - half); x <= c + half; x++) {
-        v = (x - c) / half; if (v < -1 || v > 1) continue; a = Math.asin(v); b = Math.sin(y * 0.33 + a * 1.1 - turn * 2 + Math.sin(y * 0.09) * 1.4); s = 1.7 + v * 1.45 + (b > 0.5 ? -0.95 : b < -0.62 ? 1.05 : 0) + (hash(x >> 1, y + f * 3, 5) - 0.5) * 0.7;
-        if (Math.abs(v) > 0.88 && (x + y + f) % 2) continue; if (u < 0.2 && hash(x >> 1, y >> 1, 7) > u / 0.17) continue; brown = hash(x >> 1, y >> 1, 6) < (u - 0.46) * 2.1; px.set(x, y, tone(brown ? 'Eedccb' : '1233455', s));
+      l = half + 3.4 * Math.sin(y * 0.33 - 1.1 - turn * 2 + Math.sin(y * 0.09) * 1.4) * (1 - u * 0.6); r = half + 3.4 * Math.sin(y * 0.33 + 1.1 - turn * 2 + Math.sin(y * 0.09) * 1.4) * (1 - u * 0.6);          // rags of cloud fly out at both sides
+      for (x = Math.ceil(c - l); x <= c + r; x++) {
+        v = (x - c) / half; a = Math.asin(G.clamp(v, -1, 1)); b = Math.sin(y * 0.33 + a * 1.1 - turn * 2 + Math.sin(y * 0.09) * 1.4); s = 2 + v * 1.7 + (b > 0.72 ? -1.6 : b > 0.3 ? -0.7 : b < -0.6 ? 1.1 : 0) + (Math.abs(v) > 1 ? 0.6 : 0);
+        dust = u > 0.46 && u > 0.46 + 0.4 * B.noise(x / 9 + b, y / 7, 6) + (b > 0.3 ? 0.06 : 0); px.set(x, y, tone(dust ? 'EQQPRT@' : 'w123455', s));
       }
     }
     return px;
@@ -147,18 +148,22 @@
   /* ================================================================ the mountain. hot: 0 asleep, 1 stirring, 2 open. Its foot is on the bottom row. */
   Art.CW = 264; Art.CH = 168; Art.RIM = 30;
   Art.cone = function (hot, snowy) {
-    var W = Art.CW, H = Art.CH, mid = W / 2, top = Art.RIM, px = new G.Px(W, H), x, y, d, t, yy, q, g, s, k, i, line, c;
+    var W = Art.CW, H = Art.CH, mid = W / 2, top = Art.RIM, px = new G.Px(W, H), B = G._.brush, x, y, d, t, yy, q, g, s, c, n, line, edge = [];
     for (x = 2; x < W - 2; x++) {
-      d = Math.abs(x - mid); if (d < 17) yy = top + (1 - (d / 17) * (d / 17)) * 5 + (hash(x >> 1, 1, 3) - 0.5) * 2; else { t = (d - 17) / (mid - 19); yy = top + Math.pow(t, 0.74) * (H - top - 3) + (soft(x / 9, 3) - 0.5) * 9 * Math.min(1, t * 4); }
+      d = Math.abs(x - mid); if (d < 17) yy = top + (1 - (d / 17) * (d / 17)) * 5 + (hash(x >> 1, 1, 3) - 0.5) * 2; else { t = (d - 17) / (mid - 19); yy = top + Math.pow(t, 0.74) * (H - top - 3) + (soft(x / 9, 3) - 0.5) * 9 * Math.min(1, t * 4); } edge.push(Math.round(yy));
       for (y = Math.round(yy); y < H; y++) {
-        q = (x - mid) / (y - top + 22); g = soft(q * 13 + 40, 5) * 0.65 + soft(q * 31 + 90, 6) * 0.35; s = 2.2 + q * 1.5 + (g - 0.5) * 4.4 + (hash(x >> 1, y >> 1, 8) - 0.5) * 0.9;
-        k = (H - y) / 20; if (k < 1 && hash(x >> 1, y >> 1, 9) > k * 1.25) continue; c = tone('23345Kk', s); if (y > H - 52 && hash(x >> 1, y >> 1, 10) < (y - H + 52) / 70) c = tone('dcbbaa', s - 0.6);
-        if (snowy && !hot && y < top + 20 + soft(x / 5, 11) * 16 && y < yy + 26) c = tone('ww1O23', s - 0.4); if (y === Math.round(yy)) c = 'k'; px.set(x, y, c);
+        q = (x - mid) / (y - top + 22) + (soft(y / 7, 19) - 0.5) * 0.05; g = soft(q * 13 + 40, 5) * 0.7 + soft(q * 30 + 90, 6) * 0.3; s = 2.5 + q * 1.1 + (g - soft(q * 13 + 39.45, 5) * 0.7 - soft(q * 30 + 89.4, 6) * 0.3) * 6.5;        // ribs and gullies that run down from the rim: lit on one side, in the shade on the other
+        t = (H - y) / 24; if (t < 1 && B.noise(x / 7, y / 3.4, 9) > t * 1.3) continue; c = tone('233455I', s); if (hash(x >> 2, y >> 1, 8) < 0.05) c = tone('233455I', s + 1);
+        if (B.noise(x / 13, y / 7, 10) < (y - H + 62) / 74) c = tone('PRRTT@@', s); if (B.noise(x / 10 + 5, y / 5, 12) < (y - H + 34) / 60) c = tone('hhggff', s - 0.6);        // earth, and in the end bushes
+        if (snowy && !hot && y < top + 16 + soft(x / 5, 11) * 18 + (s > 3.4 ? -5 : 3) && y < yy + 30) c = tone('www1123', s - 0.3); px.set(x, y, c);
       }
     }
-    if (hot) { for (x = mid - 15; x <= mid + 15; x++) for (y = top - 1; y < top + 8; y++) if (px.get(x, y) !== '.' && px.get(x, y - 1) !== '.') px.set(x, y, hot > 1 ? tone('Xxvvu', Math.abs(x - mid) / 4 + (hash(x, y, 12) - 0.5) * 2) : y > top + 3 ? tone('utq5', Math.abs(x - mid) / 5) : px.get(x, y)); }
-    if (hot > 1) [[-0.42, 0.8], [0.16, 0.97], [0.62, 0.62], [-0.05, 0.45]].forEach(function (l, n) {          // where it runs down
-      for (y = top + 4; y < top + (H - top) * l[1]; y++) { line = mid + (y - top + 10) * (l[0] + Math.sin(y * 0.11 + n * 2) * 0.05) + Math.sin(y * 0.23 + n) * 2; d = 2.2 + (y - top) * 0.022 + hash(y >> 2, n, 13) * 1.6; for (x = Math.floor(line - d); x <= line + d; x++) if (px.get(x, y) !== '.') { s = Math.abs(x - line) / d * 3 + (y - top) / (H - top) * 1.6 + (hash(x >> 1, y >> 1, 14) - 0.5) * 1.6; px.set(x, y, tone('Xxvuutq', s)); } }
+    edge.forEach(function (yy, i) { x = i + 2; if (px.get(x, yy) !== '.') { px.set(x, yy, x < mid ? (snowy && !hot && yy < top + 20 ? 'w' : '2') : '4'); px.set(x, yy - 1, 'I'); } });
+    if (hot) for (x = mid - 15; x <= mid + 15; x++) for (y = top - 1; y < top + 8; y++) if (px.get(x, y) !== '.' && px.get(x, y - 1) !== '.' && px.get(x, y - 1) !== 'I') px.set(x, y, hot > 1 ? tone('Xxxvvu', Math.abs(x - mid) / 4 + (y & 1) * 0.6) : y > top + 3 ? tone('uWq5', Math.abs(x - mid) / 5) : px.get(x, y));
+    if (hot > 1) [[-0.42, 0.8], [0.16, 0.97], [0.62, 0.62], [-0.05, 0.45]].forEach(function (l, n) {          // where it runs down: a crust at both sides, light in the middle, and its glow on the rock
+      for (var pass = 0; pass < 2; pass++) for (y = top + 4; y < top + (H - top) * l[1]; y++) {
+        line = mid + (y - top + 10) * (l[0] + Math.sin(y * 0.11 + n * 2) * 0.05) + Math.sin(y * 0.23 + n) * 2; d = 2.4 + (y - top) * 0.024 + soft(y / 5, n + 13) * 1.8; for (x = Math.floor(line - d * 2.2); x <= line + d * 2.2; x++) { c = px.get(x, y); if (c === '.') continue; s = Math.abs(x - line) / d; if (!pass) { if (s > 1 && B.WARM[c] && s < 1.5 + soft(y / 4 + x, 14) * 0.7) px.set(x, y, { a: 'a', V: 'V', W: 'V', t: 'W', J: 'W' }[B.WARM[c]] || 'V'); } else if (s <= 1) px.set(x, y, s > 0.8 ? 'q' : tone('Xxvvut', s * 3.4 + (y - top) / (H - top) * 1.6 + ((y >> 1) % 5 === 0 ? 0.8 : 0))); }
+      }
     });
     return px;
   };
@@ -167,26 +172,37 @@
     var n = small ? 6 : 10, px = new G.Px(n * 2 + 5, n + 2), mid = n + 2, y, h, x, c, li = night ? '4' : '2', da = night ? 'K' : '5'; for (y = 0; y < n; y++) { h = 1.5 + y * (small ? 0.95 : 1) + (y > n - 3 ? 1 : 0); for (x = Math.ceil(mid - h); x <= mid + h; x++) { c = x < mid ? (hash(x, y, 3) < 0.2 ? '3' : li) : hash(x, y, 4) < 0.24 ? '4' : da; if (!hot && y < 2) c = x < mid ? 'w' : '1'; px.set(x, y + 1, c); } }
     if (hot) { px.rect(mid - 1, 1, 3, 1, hot > 1 ? 'x' : 'u'); if (hot > 1) for (y = 1; y < n - 1; y++) { px.set(mid + Math.round(Math.sin(y * 1.1) * 0.9), y + 1, y < n / 2 ? 'v' : 'u'); if (!small && y > 3) px.set(mid - 2 - (y >> 2), y + 1, 'u'); } } return px.outline();
   };
-  /* One billow of smoke, lit from the upper left. ink: three or four letters from light to dark. */
-  Art.puff = function (r, ink, seed) { var n = Math.ceil(r) * 2 + 3, c = (n - 1) / 2, px = new G.Px(n, n); return each(px, 0, 0, n, n, function (x, y) { var u = (x - c) / r, v = (y - c) / r, d = Math.sqrt(u * u + v * v) + (soft(Math.atan2(v, u) * 2.2 + 9, seed) - 0.5) * 0.3; return d > 1 ? null : d > 0.88 && (x + y) % 2 ? null : tone(ink, 0.9 + (u * 0.55 + v * 0.8) * (ink.length - 1) * 0.62 + (hash(x >> 1, y >> 1, seed) - 0.5) * 0.8); }); };
+  /* One billow of smoke: round heads of different size, lit from the upper left. ink: three to five letters from light to dark. */
+  Art.puff = function (r, ink, seed) {
+    var n = Math.ceil(r) * 2 + 3, c = (n - 1) / 2, px = new G.Px(n, n), l = [[0, 0, r * 0.74]], i, a, k; for (i = 0; i < 6; i++) { a = (i + 0.5 * hash(i, seed, 1)) / 6 * TAU; l.push([Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * (0.36 + 0.13 * hash(i, seed, 2))]); }
+    for (k = ink.length - 1; k >= 0; k--) { var u = (ink.length - 1 - k) / Math.max(1, ink.length - 1); l.forEach(function (q) { var z = q[2] * (1 - u * 0.62); if (k === 0 && q[1] > 0) return; px.disc(c + q[0] - q[2] * u * 0.34, c + q[1] - q[2] * u * 0.42, z, ink[k]); }); }
+    return px;
+  };
 
   /* ================================================================ fire */
   Art.FLAMES = 6;
+  /* What burns: one fire, or several side by side that do not keep time with each other; the ones behind stand higher. */
   Art.flame = function (w, h, f) {
-    var px = new G.Px(w, h), x, y, top, u, c = (w - 1) / 2, s; for (x = 0; x < w; x++) {
-      u = Math.abs(x - c) / (w / 2); top = h * (1 - (0.34 + 0.66 * Math.pow(1 - u, 0.8)) * (0.42 + 0.58 * soft(x / 3.1 + f * 3.7, f + 3)) * (0.75 + 0.25 * soft(x / 7 + f * 5, 9))); if (u > 0.95) continue;
-      for (y = Math.ceil(top); y < h; y++) { s = Math.min(1, (y - top + 0.6) / (h * 0.5)) * (1 - u * u * 0.85); if (y === Math.ceil(top) && hash(x, f, 5) < 0.35) continue; px.set(x, y, tone('XxxvvuutqQ'.replace('Q', 'q'), 8.6 - s * 9.4 + (hash(x >> 1, (y >> 1) + f * 7, 4) - 0.5) * 1.7)); }
-    }
-    return px;
+    var px = new G.Px(w, h), n = Math.max(1, Math.round(w / 12)), each_ = Math.min(18, w / n * 1.45), i, k; if (n === 1) return G._.blaze(px, (w - 1) / 2, h - 1, w * 0.9, h * 0.76, f, 6, 3, 1);
+    for (k = 0; k < 2; k++) for (i = k; i < n; i += 2) G._.blaze(px, w / n * (i + 0.5), h - 1, each_, h * (k ? 0.62 : 0.84) * (0.8 + 0.24 * hash(i, 4, 6)), f + i * 2, 6, i * 3 + 2, k ? 0 : 1); return px;
   };
-  /* What is left of a tree, and of a bush. */
+  /* What is left of a tree, and of a bush: charcoal with an edge of light, a few embers, ash at its foot. */
   Art.burnt = function (tall, seed) {
-    var px = new G.Px(tall ? 26 : 16, tall ? 34 : 10), i, x, y, a; if (!tall) { for (i = 0; i < 9; i++) { x = 3 + hash(i, seed, 1) * 10; px.line(x, 9, x + (hash(i, seed, 2) - 0.5) * 5, 3 + hash(i, seed, 3) * 4, i % 3 ? 'k' : 'a'); } return px.set(7, 9, '4').set(10, 8, '3'); }
-    px.rect(12, 12, 3, 21, 'k').rect(12, 14, 1, 18, 'a').rect(11, 30, 5, 3, 'k'); for (i = 0; i < 6; i++) { y = 24 - i * 3.6; a = i % 2 ? 1 : -1; px.line(13 + (a > 0 ? 1 : -1), y, 13 + a * (4 + hash(i, seed, 4) * 5), y - 4 - hash(i, seed, 5) * 4, 'k'); if (hash(i, seed, 6) < 0.6) px.line(13 + a * 3, y - 2, 13 + a * (5 + hash(i, seed, 7) * 4), y - 1, 'a'); }
-    px.line(13, 12, 12 + hash(seed, 1, 8) * 3, 3, 'k').rect(12, 20, 1, 3, '4').set(13, 27, '3'); return px;
+    var px = new G.Px(tall ? 38 : 20, tall ? 48 : 13), i, x, y, a, len;
+    if (!tall) { px.oval(10, 11, 8, 1.4, '4').oval(9, 11, 5, 0.8, '3'); G._.lay(px, function (p) { for (i = 0; i < 7; i++) { x = 4 + i * 2; p.line(10 + (x - 10) * 0.4, 11, x + (hash(i, seed, 2) - 0.5) * 3, 3 + hash(i, seed, 3) * 4, i % 3 ? 'I' : 'a'); } }); return px.set(8, 9, 'u').set(12, 10, 'q'); }
+    px.oval(18, 46, 13, 1.6, '4').oval(16, 46, 9, 1, '3');
+    G._.lay(px, function (p) {
+      p.limb([[18, 46], [18, 26], [17 + hash(seed, 1, 8) * 3, 8]], 4, '5Ia').limb([[18, 44], [12, 46]], 2, '5Ia').limb([[19, 44], [25, 46]], 2, 'Iak'); for (i = 0; i < 7; i++) { y = 33 - i * 3.6; a = i % 2 ? 1 : -1; len = 6 + hash(i, seed, 4) * 7 - i * 0.4; x = 18 + a * len; p.limb([[18, y], [18 + a * len * 0.6, y - 3], [x, y - 7 - hash(i, seed, 5) * 3]], i < 2 ? 2 : 1, a < 0 ? '5Ia' : 'Iak'); if (hash(i, seed, 6) < 0.7) p.line(18 + a * len * 0.6, y - 3, 18 + a * (len + 2), y - 3 - hash(i, seed, 7) * 3, 'I'); }
+    });
+    [[17, 40], [18, 31], [19, 22]].forEach(function (q, k) { if (hash(k, seed, 9) < 0.7) px.set(q[0], q[1], 'u').set(q[0], q[1] + 1, 'q'); }); return px;
   };
   /* Rocks that have somewhere to be: n a size, f a quarter turn. */
   Art.rock = function (n, f) { var r = [3.4, 4.8, 6.4][n], s = Math.ceil(r) * 2 + 3, c = (s - 1) / 2, px = new G.Px(s, s); each(px, 0, 0, s, s, function (x, y) { var u = x - c, v = y - c, a = Math.atan2(v, u) - f * TAU / 4, d = Math.sqrt(u * u + v * v) / (r * (0.84 + 0.22 * soft(a * 1.6 + 7, n + 3))); return d > 1 ? null : tone('122345', 1.6 + (u * 0.5 + v * 0.8) / r * 2.2 + (hash(Math.round(Math.cos(a) * d * 3), Math.round(Math.sin(a) * d * 3), n) - 0.5) * 1.2); }); return px.outline(); };
-  /* What stood here. */
-  Art.rubble = function (w, h, seed) { var px = new G.Px(w * 16, h * 16), i, x, y, n = w * h * 7; for (i = 0; i < n; i++) { x = 2 + hash(i, seed, 1) * (w * 16 - 9); y = 4 + Math.sqrt(hash(i, seed, 2)) * (h * 16 - 9); if (i % 4 === 0) px.line(x, y, x + 6 + hash(i, seed, 3) * 8, y - 3 + hash(i, seed, 4) * 6, i % 8 ? 'c' : 'd'); else px.rect(x, y, 3 + (i % 3), 2 + (i % 2), i % 5 === 0 ? 't' : i % 3 ? '3' : '2').rect(x, y, 2, 1, i % 5 === 0 ? 's' : '1'); } return px.outline(); };
+  /* What stood here: dust, stones, broken boards and beams, a piece of wall. */
+  Art.rubble = function (w, h, seed) {
+    var W = w * 16, H = h * 16, px = new G.Px(W, H), B = G._.brush, list = [], i, x, y, n = w * h * 6; for (y = 2; y < H - 1; y++) for (x = 1; x < W - 1; x++) { var d = Math.hypot((x - W / 2) / (W / 2), (y - H * 0.6) / (H * 0.42)) + (B.noise(x / 5, y / 4, seed % 40) - 0.5) * 0.5; if (d < 0.92) px.set(x, y, B.noise(x / 6, y / 3, 7) > 0.6 ? 'Z' : d > 0.8 ? 'T' : '@'); }
+    for (i = 0; i < n; i++) list.push([2 + hash(i, seed, 1) * (W - 13), 5 + Math.sqrt(hash(i, seed, 2)) * (H - 13), i]); list.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (q) {
+      x = Math.round(q[0]); y = Math.round(q[1]); var k = q[2]; G._.lay(px, function (p) { if (k % 5 === 0) p.limb([[x, y + 3], [x + 8 + hash(k, seed, 3) * 5, y - 2 + hash(k, seed, 4) * 7]], 3, k % 2 ? 'dcb' : 'cba'); else if (k % 5 === 1) p.rect(x, y, 5, 3, 't').rect(x, y, 5, 1, 'J').rect(x + 4, y + 1, 1, 2, 'V').rect(x, y + 2, 4, 1, 'W'); else p.stamp(x, y, k % 5 === 2 ? ['.112.', '12233', '22334', '.344.'] : k % 5 === 3 ? ['..112..', '.12223.', '1222334', '2233344', '.34445.'] : ['.12.', '1223', '2334']); }); });
+    return px;
+  };
 })();
