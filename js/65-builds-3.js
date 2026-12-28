@@ -22,6 +22,28 @@
     }
     for (let d = 0; d <= deep; d++) p.set(cx, y0 - d, winter ? 'w' : d % 4 ? ramp[5] : ramp[3]); return p;
   }
+  /* A round wall, seen from a little above, so that everything on it sags in the middle: r0 wide at y0, r1 at y1, its foot hangs ry lower in the middle. skin(s, v, u): s from -1 to 1 around it, v down, u along it in pixels. */
+  function round(p, cx, y0, y1, r0, r1, ry, skin) {
+    for (let y = Math.ceil(y0); y <= y1 + ry; y++) { const r = lerp(r0, r1, clamp((y - y0) / Math.max(1, y1 - y0), 0, 1)); for (let x = Math.ceil(cx - r); x <= cx + r; x++) { const s = (x - cx) / r, v = Math.round(y - ry * Math.sqrt(Math.max(0, 1 - s * s))); if (v > y1) continue; const c = skin(s, v, Math.asin(clamp(s, -1, 1)) * r, x, y); if (c) p.set(x, y, c); } }
+    return p;
+  }
+  /* What such a wall is made of: dressed stones ch high, or bricks, or plaster. tones from light to dark. */
+  const lightOn = s => s < -0.86 ? 1 : s < 0.2 ? 0 : s < 0.66 ? 1 : 2;
+  const stonework = (tones, ch, seed, wide) => (s, v, u) => { const W = wide || 6, row = Math.floor(v / ch), e = v - row * ch, a = u + 90 + (row % 2) * W / 2 + hash(row, 1, seed) * 2, k = Math.floor(a / W), f = a - k * W; let c = hash(k, row, seed) < 0.26 ? 2 : 1; if (e === 0 || f < 1) c--; if (e === ch - 1) c += 2; else if (f >= W - 1) c++; return tones[clamp(c + lightOn(s), 0, tones.length - 1)]; };
+  const smooth = (tones, seed) => (s, v, u) => tones[clamp(lightOn(s) + (noise(u / 5 + 20, v / 4, seed) > 0.76 ? 1 : 0), 0, tones.length - 1)];
+  /* A round roof in rings of tiles: its tip at (cx, y0), the eaves rx wide at y1 and ry lower in the middle. ramp: six tones or the name of a brush. o.lean: how far the tip leans, o.curve: over 1 it is hollow like a bell, under 1 full like a loaf, o.snow, o.wide: of a tile. */
+  function cone(p, cx, y0, y1, rx, ry, rings, ramp, seed, o) {
+    o = o || {}; ramp = RAMP[ramp] || ramp; const W = o.wide || 4.4, bend = o.curve || 1, N = 64, wide = [], mid = []; for (let i = 0; i <= N; i++) { wide.push(Math.max(0.7, rx * Math.pow(i / N, bend))); mid.push(cx + (o.lean || 0) * Math.pow(1 - i / N, 1.6)); }
+    for (let y = Math.floor(y0); y <= y1 + ry; y++) for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) {
+      let t = (y - y0) / (y1 - y0), s = 0, c = 1, m = cx, w = 1; for (let i = 0; i < 5; i++) { const k = Math.round(clamp(t, 0, 1) * N); m = mid[k]; w = wide[k]; s = clamp((x - m) / w, -1, 1); c = Math.sqrt(1 - s * s); t = (y - y0) / (y1 - y0 + ry * c); if (Math.abs(x - m) > w + 6) break; }
+      if (Math.abs(x - m) > w + 0.4 || t > 1 || t < 0) continue; const step = (y1 - y0 + ry * c) / rings, ring = Math.min(rings - 1, Math.floor(t * rings)), below = (t * rings - ring) * step, left = step - below, u = (Math.asin(s) + 2) * Math.max(3, rx * Math.pow((ring + 0.75) / rings, bend)) / W + (ring % 2) * 0.5, k = Math.floor(u), f = (u - k) * W, r = hash(k, ring, seed);
+      if (o.snow && t < 0.97 && left > 1.2 + noise(x / 4, ring, seed) * (ring === rings - 1 ? 5 : 2.4)) { const q = noise(x / 5, y / 4, seed + 3); p.set(x, y, s > 0.6 ? '2' : s > 0.2 ? '1' : q > 0.72 ? '1' : 'w'); continue; }
+      let i = r < 0.2 ? 2 : r > 0.86 ? 4 : 3; if (ring && below < 1) i = 1; else if (f < 1) i--; else if (left < 1.3) i++; p.set(x, y, ramp[clamp(i + (s < -0.82 ? 0 : s < -0.1 ? 1 : s < 0.4 ? 0 : s < 0.78 ? -1 : -2), 0, 5)]);
+    }
+    return p;
+  }
+  /* A puff of steam or smoke of any size: the smallest are a dot and a square, because a disc of three pixels is a cross. */
+  function cloud(p, x, y, r, tones) { const t = tones || 'w12'; x = Math.round(x); y = Math.round(y); return r < 0.6 ? p : r < 1 ? p.set(x, y, t[1]) : r < 1.7 ? p.rect(x, y, 2, 2, t[1]).set(x, y, t[0]).set(x + 1, y + 1, t[2]) : p.puff(x, y, r, t); }
   /* Snow in the shade is gray, not blue. */
   function melt(p) { for (let i = 0; i < p.d.length; i++) if (p.d[i] === 'n') p.d[i] = '2'; return p; }
   /* Somebody as people look out in the town (js/62-people-art.js), for whoever is seen at work in here. who: a number, the same face every time; o as for G._.personPx. */
@@ -34,7 +56,7 @@
   function put(px, q, x, y, x0, y0, x1, y1) { const u = Math.round(x) - (q.fx || 0), v = Math.round(y) - (q.fy || 0); for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const c = q.d[j * q.w + i], a = u + i, b = v + j; if (c !== '.' && (x0 === undefined || (a >= x0 && a <= x1 && b >= y0 && b <= y1))) px.set(a, b, c); } return px; }
   /* The tick of the day, for whatever goes by the clock; ten past ten where there is no world. */
   const today = () => G.S && G.S.tick !== undefined ? G.S.tick % 480 : 150;
-  G._.town = { each, clad, whole, kind, build, gable, melt, guest, put, today };
+  G._.town = { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, melt, guest, put, today };
 
   /* ---- windmill: eight walls on a stone foot, a gallery around it, a cap that turns, four great sails; sacks go up on a rope ---- */
   const MILL = { door: ['HFD', 'onm', 'srq', 'xvt'], cap: ['teal', 'slate', 'shingle', 'tile'], cloth: ['w123', 'srqp', 'XEed', 'wOon'], turns: [2 / 5, 4 / 7, 3 / 4, 1, 4 / 3, 7 / 4, 5 / 2, 4, 8, 0, 1 / 8, 1 / 4].map((t, i) => (Math.atan(t) + (i > 8 ? Math.PI / 2 : 0)) / TAU) };
@@ -292,10 +314,10 @@
     /* the governor: the faster it runs, the higher they fly */
     { name: 'balls', x: 27, y: 6, w: 17, h: 21, n: 10, ms: 60, fast: true, draw(px, f) { const a = f / 10 * Math.PI, c = Math.cos(a) * 5.4; lay(px, p => p.rect(7, 4, 2, 17, '3').rect(7, 4, 1, 17, '1').rect(6, 2, 4, 2, 'v').rect(6, 2, 2, 1, 'X').rect(6, 13, 4, 2, 'v').rect(6, 13, 2, 1, 'x').rect(5, 19, 6, 2, '4')); [[c, 1], [-c, -1]].sort((p, q) => p[1] * Math.sin(a) - q[1] * Math.sin(a)).forEach(q => lay(px, p => { const x = 7.5 + q[0]; p.line(7, 4, x, 8, '4').line(8, 13, x, 10, '4').disc(x, 9, 1.9, 'v').set(x - 1, 8, 'X').set(x, 8, 'x').set(x + 1, 10, 't'); })); } },
     /* used steam leaves the cylinder, a breath with every stroke; the needle trembles */
-    { x: 24, y: 6, w: 34, h: 26, n: 16, ms: 72, fast: true, draw(px, f) { for (let i = 0; i < 2; i++) { const t = (f / 16 + i / 2) % 1; if (t > 0.8) continue; const x = 13 + t * 11, y = 21 - t * 13, r = 1.5 + t * 2.8 - Math.max(0, t - 0.5) * 7; if (r > 1) px.puff(Math.round(x), Math.round(y), r, 'w12'); if (r > 2) px.puff(Math.round(x + r), Math.round(y + 2), r * 0.6, 'w12'); } } },
+    { x: 24, y: 6, w: 34, h: 26, n: 16, ms: 72, fast: true, draw(px, f) { for (let i = 0; i < 2; i++) { const t = (f / 16 + i / 2) % 1; if (t > 0.8) continue; const x = 13 + t * 11, y = 21 - t * 13, r = 1.5 + t * 2.8 - Math.max(0, t - 0.5) * 7; cloud(px, x, y, r); if (r > 2) cloud(px, x + r, y + 2, r * 0.6); } } },
     { name: 'needle', x: 14, y: 41, w: 8, h: 8, n: 12, ms: 170, draw(px, f) { const k = [0, 1, 1, 0, 1, 2, 1, 1, 0, 0, 1, 0][f]; px.line(4, 4, [5, 6, 6][k], [2, 2, 3][k], 'k').set(4, 4, 'q'); } },
     /* the whistle, when somebody works here */
-    { x: 10, y: 4, w: 24, h: 20, n: 26, ms: 120, when: 'use', draw(px, f) { if (f > 7) return; for (let i = 0; i < 4; i++) { const t = f / 8 + i * 0.12; if (t < 1) px.puff(Math.round(13 - t * 6 + i), Math.round(16 - t * 13), 1 + t * 2.4, 'w12'); } } }
+    { x: 10, y: 4, w: 24, h: 20, n: 26, ms: 120, when: 'use', draw(px, f) { if (f > 7) return; for (let i = 0; i < 4; i++) { const t = f / 8 + i * 0.12; if (t < 1) cloud(px, 13 - t * 6 + i, 16 - t * 13, 1 + t * 2.4); } } }
   ] });
 })();
 (function () {
