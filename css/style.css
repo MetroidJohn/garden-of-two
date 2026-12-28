@@ -562,7 +562,7 @@ button.chip:hover { border-image: var(--b-taglit); }
 .picks { display: grid; grid-template-columns: 1.3fr 1fr; gap: 6px; padding: 0 3px 9px; } .picks .who-pick { width: 100%; } .picks .who-pick:last-child[hidden] { display: none; }
 .sign-box { flex: none; width: 56px; display: grid; place-items: center; }
 .portrait .frame { flex: none; } .portrait .long-word { font-size: 26px; }
-.tile .name, .thing .name { hyphens: auto; hyphenate-limit-chars: 10 4 4; } .small .tile .name { margin: 0 -4px; } .rich .words > span { text-wrap: pretty; } .part > .mood-bar:last-child { padding-bottom: 6px; }
+.tile .name, .thing .name { hyphens: auto; hyphenate-limit-chars: 10 4 4; margin: 0 -7px; }          /* a little wider than the shelf below it, so that a watchtower stays in one piece */ .small .tile .name { margin: 0 -4px; } .rich .words > span { text-wrap: pretty; } .part > .mood-bar:last-child { padding-bottom: 6px; }
 .tile.who .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 84px; margin: 0 -6px; }
 /* a box to choose from shows that it can be opened: the arrow is part of its frame */
 select { padding: 0 25px 0 8px !important; text-overflow: ellipsis; border-image: var(--b-pick); cursor: pointer; } select option { background: var(--c-I); color: var(--c-w); }
