@@ -3,7 +3,7 @@
    Whatever shines has four pictures for the wind (gusts: 4), and in a gust it sparkles. js/60-brush.js has the brushes, js/63-nature-art.js lends grass and snow (G._.plantKit). */
 (function () {
   'use strict';
-  const B = G._.brush, K = G._.plantKit, hash = G.hash, rows = B.rows, clamp = B.clamp, lerp = B.lerp, { turf, heap, whiten, blade, some, plant } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
+  const B = G._.brush, K = G._.plantKit, hash = G.hash, rows = B.rows, lerp = B.lerp, { turf, heap, whiten, rim, blade, some, plant } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
 
   /* ================================================================ rocks */
   /* One stone standing on row base, w wide and h high. t: six tones from light to dark. o: {flat: how level its top is, lean, faces} */
@@ -22,7 +22,7 @@
   /* A crack that runs down from x, y. */
   const crack = (px, x, y, l, c, seed) => { for (let j = 0; j < l; j++) { if (px.get(x, y + j) === '.') return; px.set(x, y + j, c); if (hash(j, x, seed || 3) < 0.45) x += hash(j, y, seed || 3) < 0.5 ? 1 : -1; } };
   /* One thing with its line, laid over what is already there. */
-  const put = (px, draw, white, seed) => { const q = new G.Px(px.w, px.h); draw(q); if (white) whiten(q, white, seed || 1); px.blit(q.contour(), 0, 0); };
+  const put = (px, draw, white, seed) => { const q = new G.Px(px.w, px.h); draw(q); if (white) whiten(q, white, seed || 1); px.blit(rim(q), 0, 0); };
   /* [middle, row it stands on, wide, high, dice, from how much on it is there, up to how much], those at the back first */
   const ROCKS = [
     [[13, 17, 20, 15, 3, 0.9], [11, 17, 15, 10, 16, 0.5, 0.9], [20, 20, 12, 9, 25, 0.3], [6, 20, 10, 7, 9, 0], [14, 21, 6, 4, 4, 0, 0.6]],
@@ -110,7 +110,7 @@
       .tt.`, `.X.
       xvu
       .ut`], spots: [[12, 11, 0], [18, 6, 1], [7, 15, 1], [15, 9, 2], [9, 12, 2], [4, 18, 2]], stain: '', lump: ['.xX.', 'xvvu', '.uut'] },
-    silverrock: { host: '45IIIk', threads: true, pieces: [], spots: [[3, 17, 9, 12], [9, 12, 14, 9], [14, 9, 20, 3], [9, 12, 12, 17], [14, 9, 19, 12], [6, 14, 6, 7], [17, 6, 11, 4]], stain: '', lump: ['.w5.', '5O1w', '.w55'] },
+    silverrock: { host: '45IIIk', threads: true, pieces: [], spots: [[9, 13, 14, 9], [4, 18, 9, 13], [14, 9, 19, 5], [12, 11, 18, 14], [9, 13, 7, 7], [6, 16, 12, 18], [15, 8, 13, 3]], stain: '', lump: ['.w5.', '5O1w', '.w55'] },
     redrock: { host: 'UYZ445', pieces: [`....S...
       .S.Ss...
       .Ss.sr..
@@ -135,7 +135,7 @@
         rock(q, x, base, wide, high, n * 5 + k * 3 + 4, host); crack(q, x + (flip ? -5 : 5), base - high + 5, 6, host[5], k + n); if (id === 'ironrock') for (let y = 0; y < 27; y++) for (let u = 0; u < 30; u++) if (q.get(u, y) !== '.' && Math.round(y + (flip ? -u : u) * 0.35 + B.noise(u / 4, y / 4, k) * 2) % 6 === 0) q.set(u, y, left ? 'V' : '5');      /* it lies in bands */
         if (d.vein) for (let i = 0; i < 36; i++) { const u = Math.round(3 + i * 0.6 + (B.noise(i / 4, 1, k + 3) - 0.5) * 3), v = Y(flip ? 3 + i * 0.44 : 19 - i * 0.44) + Math.round((B.noise(i / 5, 2, k) - 0.5) * 2); [-2, -1, 0, 1, 2].forEach(j => { if (q.get(u, v + j) !== '.') q.set(u, v + j, 'w1123'[j + 2]); }); }      /* the white band of quartz that gold lies in */
         d.spots.forEach((c, i) => {
-          if (d.threads) { const l = i < left, m = 14; for (let j = 0; j <= m; j++) { const t = j / m, u = Math.round(lerp(X(c[0]), X(c[2]), t) + Math.sin(t * 9 + i) * 0.8), v = Math.round(lerp(Y(c[1]), Y(c[3]), t) + Math.sin(t * 7 + i * 2) * 0.7); if (q.get(u, v) === '.') continue; q.set(u, v, l ? (j % 4 ? 'w' : 'O') : 'k'); if (q.get(u + 1, v) !== '.' && i < 4) q.set(u + 1, v, l ? (j % 3 ? '1' : '2') : '5'); if (q.get(u, v + 1) !== '.') q.set(u, v + 1, l ? (i < 4 ? '3' : 'k') : '5'); if (l && j % 5 === 2 && q.get(u - 1, v - 1) !== '.') q.set(u - 1, v - 1, '1'); } return; }
+          if (d.threads) { const l = i < left, m = 12, main = i < 3; for (let j = 0; j <= m; j++) { const t = j / m, u = Math.round(lerp(X(c[0]), X(c[2]), t) + (main ? 0 : Math.sin(t * 5 + i) * 0.6)), v = Math.round(lerp(Y(c[1]), Y(c[3]), t) + Math.sin(t * Math.PI) * (i & 1 ? 0.8 : -0.8)); if (q.get(u, v) === '.') continue; if (q.get(u, v + 1) !== '.') q.set(u, v + 1, l ? (main ? '2' : '4') : '5'); if (main && q.get(u, v + 2) !== '.') q.set(u, v + 2, l ? '4' : 'I'); q.set(u, v, l ? (j % 5 === 3 ? 'O' : main || j < m * 0.6 ? 'w' : '1') : 'k'); if (l && main && j % 4 === 1 && q.get(u, v - 1) !== '.') q.set(u, v - 1, '1'); } return; }
           const p = (i < left ? d.pieces : HOLLOW)[c[2]], [u, v] = at[i], a = u - (p[0].length >> 1), b = v - (p.length >> 1); if (d.stain && i < left) for (let j = 0; j < 3; j++) { const c = u - 1 + j, e = b + p.length + (j & 1); if (q.get(c, e) !== '.' && hash(i, j, k) < 0.7) q.set(c, e, d.stain[j]); }
           p.forEach((r, j) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && (q.get(a + c, b + j) !== '.' || (i < left && b + j < base && q.get(a + c, Math.min(base - 1, b + p.length)) !== '.'))) q.set(a + c, b + j, r[c]); });
         });
@@ -189,7 +189,7 @@
 
   /* A bank the river has cut: turf on top, red clay in layers below, wet where somebody has just dug, and lumps with the marks of fingers in them. */
   define('claybank', 34, 24, (px, k, se, o) => {
-    const flip = k & 1, f = 0.3 + 0.7 * o.full, base = 20, t = ['ghij', 'ghij', 'cdeE', '3Oww'][se], wide = Math.round(13 + 15 * f), top = []; put(px, q => {
+    const flip = k & 1, f = 0.3 + 0.7 * o.full, base = 20, t = ['ghij', 'ghij', 'cdeE', '21ww'][se], wide = Math.round(13 + 15 * f), top = []; put(px, q => {
       for (let i = 0; i < wide; i++) {
         const x = flip ? 31 - i : 2 + i, s = i / wide, h = Math.round((14.4 * f + 2.6) * Math.pow(Math.max(0, 1 - Math.pow(s, 3)), 0.7) * (0.86 + 0.2 * B.noise(i / 5, 1, k)) * Math.min(1, 0.72 + i * 0.09)) + 1; top.push([x, base - h]);
         for (let y = base - h; y <= base; y++) {
@@ -200,7 +200,7 @@
       if (o.full > 0.3) [[0, 6], [4, 5], [8, 6]].forEach(([a, h], i) => { const x = flip ? 22 - a : 9 + a, y = base - 9 + (i & 1); for (let j = 0; j < h; j++) if (q.get(x + 2, y + j) !== '.') q.set(x, y + j, 'J').set(x + 1, y + j, j < 1 ? 'V' : 'W').set(x + 2, y + j, 'V'); });      /* where the digging stick went in */
     });
     top.forEach(([x, y], i) => { if (i % 3 === 1 && base - y > 5 && se < 3) px.set(x, y - 1, t[1]).set(x + (i & 1 ? 1 : -1), y - 2, t[i % 2 ? 3 : 2]); });
-    const lump = q => (x, y) => put(px, c => c.stamp(x, y, q), 0), big = lump(['.Jss.', 'JstJst', 'sttttW', 'tWtttW', '.WWWV.']), small = lump(['.sJ.', 'JttW', 'tWWV', '.VV.']); if (o.full > 0.3) big(flip ? 4 : 24, 16); small(flip ? 11 : 19, 18); if (o.full > 0.6) small(flip ? 2 : 28, 18); if (se < 3) turf(px, [[flip ? 28 : 5, 22], [flip ? 15 : 14, 23, 1]], se);
+    const lump = q => (x, y) => put(px, c => c.stamp(x, y, q), 0), big = lump(['.Jss.', 'JstJst', 'sttttW', 'tWtttW', '.WWWV.']), small = lump(['.sJ.', 'JttW', 'tWWV', '.VV.']); if (o.full > 0.3) big(flip ? 4 : 24, 16); small(flip ? 11 : 19, 18); if (o.full > 0.6) small(flip ? 2 : 28, 18); if (se < 3) turf(px, [[flip ? 28 : 5, 22], [flip ? 15 : 14, 23, 1]], se); else heap(px, flip ? 14 : 2, flip ? 31 : 19, 21, 1.8);
   }, { gusts: 1 });
 
   /* Sand the wind has blown together, with ripples, and light on the side of the sun. [middle, base, half as wide, high, from how much on] */
@@ -248,8 +248,8 @@
 
   /* Crude oil that wells up in stained earth: black, a hard shine on one side, the colors of its film on the other. Now and then a bubble rises and bursts. */
   define('oilseep', 30, 19, (px, k, se, o, w) => {
-    const f = 0.42 + 0.58 * o.full, cx = 14.4 + (k & 1 ? 1 : -1), cy = 10, R = 13 * f, S = 6.6 * f; for (let y = 1; y < 18; y++) for (let x = 1; x < 29; x++) {
-      const a = (x - 14.4) / 13.4, b = (y - 9.6) / 7.6, n = B.noise(x / 4, y / 3, k + 5), e = a * a + b * b + (n - 0.5) * 0.5, u = (x - cx) / R, v = (y - cy) / S, d = u * u + v * v + (B.noise(x / 4, y / 3, k + 8) - 0.5) * 0.8; if (e > 1 && d > 1) continue; if (d > 1.24) { px.set(x, y, se === 3 && n > 0.44 ? 'w' : e > 0.8 ? 'T' : n < 0.4 ? 'a' : '@'); continue; }
+    const f = 0.42 + 0.58 * o.full, cx = 14.4 + (k & 1 ? 1 : -1), cy = 10, R = 11.6 * f, S = 6 * f; for (let y = 1; y < 18; y++) for (let x = 1; x < 29; x++) {
+      const a = (x - 14.4) / 13.4, b = (y - 9.6) / 7.6, n = B.noise(x / 4, y / 3, k + 5), e = a * a + b * b + (n - 0.5) * 0.5, u = (x - cx) / R, v = (y - cy) / S, d = u * u + v * v + (B.noise(x / 4, y / 3, k + 8) - 0.5) * 1.1; if (e > 1 && d > 1) continue; if (d > 1.24) { px.set(x, y, se === 3 && n > 0.44 ? 'w' : e > 0.8 ? 'T' : n < 0.4 ? 'a' : '@'); continue; }
       if (d > 0.98) { px.set(x, y, v < -0.2 ? 'k' : 'a'); continue; } const film = u * 0.8 + v * 1.1 + (n - 0.5) * 0.7; px.set(x, y, d > 0.8 && v > 0 ? 'K' : film > 0.28 && film < 0.4 ? 'F' : film >= 0.4 && film < 0.56 ? 'n' : film >= 0.56 && film < 0.72 ? 'z' : film >= 0.72 && film < 0.84 ? 'A' : v < -0.55 ? 'I' : 'k');
     }
     const X = Math.round(cx - R * 0.42), Y = Math.round(cy - S * 0.3); px.rect(X, Y, Math.max(2, Math.round(4 * f)), 1, 'w').set(X - 1, Y + 1, 'w').set(X, Y + 1, '2').set(X + 1, Y + 1, '4').set(X - 1, Y + 2, '3'); if (o.full > 0.6) [[4, 14], [24, 5], [23, 15]].forEach(([x, y], i) => px.rect(x, y, 2 + (i & 1), 1, 'k').set(x, y, '4'));
@@ -292,7 +292,7 @@
     if (se < 3) [[-9, -4, 9], [-7, -1, 11], [8, 2, 10], [10, 4, 8]].forEach(([a, d, h], i) => blade(px, cx + a, 16, d, h, 2, [['gghh', 'ghMj'], ['gghh', 'ghMj'], ['bbcd', 'bcdE']][se][i & 1], { by }));
     q.oval(cx, cy, 11, 6, 'b').oval(cx, cy - 0.6, 8.6, 4.2, 'a').oval(cx, cy, 7.4, 3.4, 'k'); const twig = (a0, a1, r, c) => { for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; q.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.54, c); } };
     for (let i = 0; i < 30; i++) { const a = hash(i, 1, k) * 6.283, r = 9 + hash(i, 2, k) * 2.6; if (Math.sin(a) > 0) continue; twig(a, a + 0.5 + hash(i, 3, k) * 0.4, r, 'cdbed'[i % 5]); } [[8, 7], [15, 7], [11, 9]].slice(0, eggs).sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { q.oval(x + 1.6, y + 3, 2.6, 2.4, 'a').stamp(x, y, egg); if (k & 1) q.set(x + 1, y + 2, 'c').set(x + 2, y + 1, 'd'); });
-    for (let i = 0; i < 46; i++) { const a = 0.05 + hash(i, 4, k) * 3.04, r = 8.8 + hash(i, 5, k) * 2.4; twig(a, a + 0.36 + hash(i, 6, k) * 0.4, r, 'dcbecEb'[i % 7]); } q.set(3, 8, 'd').set(2, 7, 'e').set(25, 9, 'c').set(26, 8, 'd').set(6, 16, 'c').set(21, 16, 'b'); if (se < 3) q.set(6, 13, 'h').set(7, 14, 'i').set(18, 15, 'h').set(19, 14, 'g'); if (se === 3) whiten(q, 1, k); px.blit(q.contour(), 0, 0);
+    for (let i = 0; i < 46; i++) { const a = 0.05 + hash(i, 4, k) * 3.04, r = 8.8 + hash(i, 5, k) * 2.4; twig(a, a + 0.36 + hash(i, 6, k) * 0.4, r, 'dcbecEb'[i % 7]); } q.set(3, 8, 'd').set(2, 7, 'e').set(25, 9, 'c').set(26, 8, 'd').set(6, 16, 'c').set(21, 16, 'b'); if (se < 3) q.set(6, 13, 'h').set(7, 14, 'i').set(18, 15, 'h').set(19, 14, 'g'); if (se === 3) whiten(q, 1, k); px.blit(rim(q), 0, 0);
     const f = w > 1 ? 1 : 0; px.stamp(20 + f, 4 - f, ['..w', '.w1', 'w2.', '3..']);      /* a feather that caught on it */ if (se < 3) turf(px, [[5, 19], [15, 20, 1], [23, 18, 1]], se); else heap(px, 5, 22, 19, 1.4);
   });
 
