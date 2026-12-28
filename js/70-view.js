@@ -873,7 +873,7 @@
   function newFolk(p) {
     return { type: 'person', p: p, id: p.id, x: p.x * T, y: p.y * T, foot: 0, out: true, bed: false, arts: [], look: '', off: G.hash(p.id, 5, 12) * 4000, tall: 17, sayId: null, sayText: '', sayAt: 0, sayPic: null, sayKind: 'say', lean: 0.5, rise: 0, leanTo: 0.5, riseTo: 0, fresh: true, place: null };
   }
-  function newBeast(a) { return { type: 'animal', p: a, id: a.id, x: a.x * T, y: a.y * T, foot: 0, up: 0, arts: [], off: G.hash(a.id, 6, 12) * 4000, tone: a.id % 4, w: 12, h: 10 }; }
+  function newBeast(a) { return { type: 'animal', p: a, id: a.id, x: a.x * T, y: a.y * T, foot: 0, up: 0, arts: {}, leg: 0, off: G.hash(a.id, 6, 12) * 4000, w: 12, h: 10 }; }
 
   /* Keep one record per living person or animal, in the same order as the world's own list. */
   function follow(list, recs, by, make) {
@@ -992,15 +992,21 @@
     r.sayId = s.icon || 'ui_talk'; r.sayKind = s.kind; r.sayText = s.text || ''; r.sayPic = iconOf(r.sayId); r.sayAt = clock.now; r.fresh = true;
   }
 
+  /* The wild ones that nobody knows by name. js/67-beast-art.js has all their pictures, from both sides and in every movement; here is only decided which of them is shown. */
+  var MOOD = { deer: ['graze', 0.5, 'stand', 0.86, 'lie'], boar: ['graze', 0.6, 'stand', 0.86, 'lie'], goat: ['graze', 0.5, 'stand', 0.9, 'lie'], rabbit: ['graze', 0.42, 'stand', 0.76, 'sit'], hen: ['graze', 0.62, 'stand', 0.92, 'lie'], duck: ['stand', 0.5, 'graze', 0.7, 'lie'] };
+  function moodOf(r) {
+    var k = r.p.k, n = Math.floor((clock.life + r.off * 3) / 8000), q = G.hash(r.id, n, 71), l = MOOD[k] || MOOD.deer, late = sky.dark > 0.62; if (k === 'duck' && r.swims) return late ? 'sleep' : q < 0.7 ? 'swim' : 'dive';
+    return late ? (q < 0.8 ? 'sleep' : 'stand') : q < l[1] ? l[0] : q < l[3] ? l[2] : l[4];
+  }
   function moveBeasts(alpha) {
-    var i, r, a, goes, high;
+    var i, r, a, k, d, g, high, x0, y0;
     follow(G.S.animals, beasts, beastBy, newBeast);
     for (i = 0; i < beasts.length; i++) {
-      r = beasts[i]; a = r.p; slide(r, alpha); r.foot = r.y;
-      goes = Math.abs(a.x - a.px) + Math.abs(a.y - a.py) > 0.004; r.goes = goes;
-      high = a.k === 'butterfly' ? 9 + 3 * Math.sin((clock.life + r.off) / 420) : a.k === 'bird' && goes ? 16 : 0;
-      r.up += (high - r.up) * Math.min(1, clock.dt / 160);
-      join(r, 14, 26, 6);
+      r = beasts[i]; a = r.p; k = a.k; x0 = r.x; y0 = r.y; slide(r, alpha); r.foot = r.y; r.goes = Math.abs(a.x - a.px) + Math.abs(a.y - a.py) > 0.004; if ((i + clock.frame) % 20 === 0 || r.swims === undefined) r.swims = k === 'duck' && ((g = G.tileAt(a.x, a.y)) === G.T.SHALLOW || g === G.T.DEEP);
+      d = Math.sqrt((r.x - x0) * (r.x - x0) + (r.y - y0) * (r.y - y0));
+      if (r.goes && speed() !== 0) { if (d < 40 && clock.dt) r.v = r.v ? r.v + (d / clock.dt * 1000 - r.v) * 0.1 : d / clock.dt * 1000; else d = 0; g = G._.beastGait(k, 0, r.v || 0, a.st === 'flee' || !!a.run); r.how = r.swims ? 'swim' : g[0]; r.leg = (r.leg + Math.min(d / g[1], clock.dt / 134)) % 1; } else { r.v = 0; r.how = moodOf(r); }          // their feet go by the way they come, as with people
+      high = k === 'butterfly' ? (r.goes ? 9 + 3 * Math.sin((clock.life + r.off) / 420) : 4) : k === 'bird' && r.goes ? 16 : 0; r.up += (high - r.up) * Math.min(1, clock.dt / 160);
+      join(r, 24, 40, 6);
     }
   }
 
@@ -1048,22 +1054,18 @@
     return c;
   }
 
-  function beastPic(r, frame, right) {
-    var swims = r.p.k === 'duck' && G.tileAt(r.p.x, r.p.y) === G.T.SHALLOW, i = frame * 2 + (right ? 1 : 0) + (swims ? 8 : 0);
-    if (r.season !== shown) { r.season = shown; r.arts.length = 0; }
-    return r.arts[i] || (r.arts[i] = safely(r.p.k, 12, 10, function () { return G._.animalArt(r.p.k, { frame: frame, season: shown, state: r.p.k === 'butterfly' ? r.tone : swims ? 1 : 0 }, right); }));
+  function beastArt(r, how, frame, dir) {
+    var key = how + frame + dir, img; if (r.season !== shown) { r.season = shown; r.arts = {}; r.look = null; } img = r.arts[key]; if (img) return img;
+    r.look = r.look || G._.wildLook(r.p, shown); img = safely(r.p.k, 12, 10, function () { var a = G._.beastArt(r.p.k, Object.assign({}, r.look, { pose: how, frame: frame, dir: dir })), c = a.img; c.ax = a.ax; c.ay = a.ay; return c; }); return (r.arts[key] = img);
   }
   function drawBeast(r) {
-    var a = r.p, def = G.art.animals[a.k], t = clock.life + r.off, frame = 0, img, rx;
-    if (a.k === 'butterfly') frame = Math.floor(beat(130) + r.off / 130) % 2;
-    else if (a.k === 'bird') frame = r.up > 3 ? Math.floor(beat(110) + r.off / 110) % 2 : 1;
-    else if (r.goes && speed() !== 0) { t = a.st === 'flee' ? 90 : 170; frame = 1 + Math.floor(beat(t) + r.off / t) % 2; }
-    if (def && frame >= def.frames) frame = def.frames - 1; else if (!def) frame = 0;
-    img = beastPic(r, frame, a.face === 1);
-    r.w = img.width; r.h = img.height;
-    rx = Math.max(2, Math.round(img.width * 0.36) - (r.up > 6 ? 1 : 0));
-    put(shade(rx, rx > 5 ? 2 : 1), r.x - rx, r.y - (rx > 5 ? 3 : 2));
-    put(img, r.x - Math.round(img.width / 2), r.y - img.height + 1 - r.up);
+    var a = r.p, k = a.k, how = r.how || 'stand', t = clock.life + r.off, dir = a.face === 1 ? 3 : 2, flies = k === 'bird' || k === 'butterfly', frame, img, w, x = r.x, y = r.y;
+    if (k === 'butterfly') { how = 'fly'; frame = calm ? 0 : r.goes ? [0, 1, 2, 1][Math.floor(beat(80) + r.off / 80) % 4] : [0, 0, 0, 1, 2, 2, 2, 1][Math.floor(t / 260) % 8]; }          // on a flower it opens and shuts its wings slowly
+    else if (k === 'bird') { how = r.up > 3 ? 'fly' : 'sit'; frame = how === 'fly' ? Math.floor(beat(70) + r.off / 70) % 6 : calm ? 0 : G._.beastNow(k, 'sit', t); }
+    else if (r.goes && !r.swims) frame = Math.floor(r.leg * 8) & 7; else frame = calm ? 0 : G._.beastNow(k, how, t);
+    if (r.swims && how === 'sleep') { how = 'swim'; frame = calm ? 4 : [4, 4, 4, 4, 9, 9, 9, 9][Math.floor(t / 420) & 7]; } if (r.swims && r.goes) frame = Math.floor(t / 200) & 1;
+    img = beastArt(r, how, frame, dir); r.w = img.width; r.h = img.height; w = flies ? (r.up > 6 ? 2 : 3) : Math.max(3, Math.round(img.width * (k === 'deer' || k === 'goat' ? 0.3 : 0.36)));
+    if (!r.swims) put(shade(w, w > 5 ? 2 : 1), x - w + (flies ? 0 : 1), y - (w > 5 ? 3 : 2)); put(img, x - (img.ax === undefined ? img.width >> 1 : img.ax), y - (img.ay === undefined ? img.height - 1 : img.ay) - r.up);
   }
 
   /* ================================================ things that drive and fly ================================================
