@@ -78,6 +78,8 @@ is deep green, autumn turns oak, hazel and fruit trees orange, red and gold whil
 
 ## The ground: js/64-ground.js
 
+**Since the new style of December 28, 2026** the page for this is `design/PLANET.md`. What follows is what was asked for in the beginning.
+
 `G.ground.paint(ctx, season, x0, y0, x1, y1)` paints the land itself from G.S.map, pixel by pixel, in the palette. The borders between ground kinds must not look like
 square tiles: bend them with noise at pixel level (look up the tile at a position nudged by a smooth noise), and give each border its own edge: foam and wet sand at the
 water, a dark grass lip above dirt, tufts at the wood's edge. Grass has quiet two-tone patches, tufts and the odd flower, never a repeating stamp. GARDEN ground is the

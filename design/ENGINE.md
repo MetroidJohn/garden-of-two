@@ -254,11 +254,14 @@ Rules of life:
 
     G.defNode, G.defAnimal, G.defBuild, described in js/60-art.js
 
-### js/64-ground.js — the ground itself
+### js/64-ground.js — the ground itself, js/71-land-view.js — what moves on it (how both work: design/PLANET.md)
 
-    G.ground.paint(ctx, season, x0, y0, x1, y1, ox, oy)   paints tiles x0..x1-1, y0..y1-1 at 16 px each into ctx; tile (x0, y0) lands at pixel (ox, oy), or at (x0*16, y0*16) if they are left out
-    G.ground.fog(ctx, x0, y0, x1, y1, ox, oy)     paints the cover over unseen tiles (clears what is seen) into its own layer
-    G.ground.shimmer(ctx, now, x0, y0, x1, y1)    small moving glints on water, drawn over the ground each frame
+    G.ground.paint(ctx, season, x0, y0, x1, y1, m)   paints tiles x0..x1-1, y0..y1-1 of the land m (the town's own if none is given) at 16 px each, at their place on a sheet the size of that land
+    G.ground.fog(ctx, x0, y0, x1, y1, m)          paints the mist over unseen tiles (clears what is seen) into its own layer
+    G.ground.ready(m, end)                        finds out ahead of time, until the clock says end, what has to be known before m can be painted; true when nothing is missing
+    G.ground.shimmer(ctx, now, x0, y0, x1, y1, m)    water, wind in the grass, snow that sparkles: drawn over the ground with every picture. G.ground.stir(m) is the same for a wild land next to it
+    G.ground.tend(m, x0, y0, x1, y1, n)           tiles whose path has become broader or narrower since they were painted, for js/71-land-view.js, which then says 'ground' for them
+    G._.makeGround()                              one more painter with pixels of its own
 
 ### js/70-view.js — the display
 
