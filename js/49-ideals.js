@@ -214,9 +214,9 @@
   };
   /* Called every tick while there is a meeting somewhere. */
   G.meetsTick = function () {
-    var S = G.S, l = S.meets, i, m; if (!l || !l.length || S.tick % 6) return;
-    for (i = l.length - 1; i >= 0; i--) { m = l[i]; if (S.tick <= m.until || !G.owns(m.town)) continue; l.splice(i, 1); if (m.kind === 'speech') spoken(m); else if (G.politics.met) G.politics.met(G.town(m.town), m); }
+    var S = G.S, l = S.meets; if (l && l.length && S.tick % 6 === 0) G.each(l, goesHome);
   };
+  function goesHome(m, i) { var S = G.S; if (S.tick <= m.until || !G.owns(m.town)) return; S.meets.splice(i, 1); if (m.kind === 'speech') spoken(m); else if (G.politics.met) G.politics.met(G.town(m.town), m); }
   function spoken(m) {
     var s = side(m.side), p = person(m.by), t = G.town(m.town), n = m.who.length, c = m.cause && G.byId(G.S.causes || [], m.cause);
     if (c && p && c.over === undefined && m.who.indexOf(p.id) >= 0 && n > 2 && G.chance(0.6)) G.log('cause', p.name + ' stood up in ' + low(t.name) + ' and spoke of ' + G.causeGoal(c) + '. ' + G.cap(c.with.length ? (['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][c.with.length] || String(c.with.length)) + (c.with.length === 1 ? ' person stands' : ' people stand') + ' behind ' + (p.sex === 'f' ? 'her' : 'him') + ' by now.' : 'nobody clapped, but nobody left either.'), { who: [p.id] });

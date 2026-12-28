@@ -290,22 +290,24 @@
   }
   G.homeAgain = comeHome;
   /* Called every tick. */
-  G.voyages = function () {
-    var S = G.S, list = S.trips, i, t;
-    if (!list || !list.length) return;
-    for (i = list.length - 1; i >= 0; i--) {
-      t = list[i]; if (t.knock && !G.mine) { delete t.knock; reach(t); continue; } if (G.mine && (t.knock || !G.owns(G.tripAt(t)))) continue; if (t.fight && !t.fight.over) G.fightTick(t);          // with several cores at work everybody looks after those who are on their ground
-      if (!anybody(t)) { list.splice(i, 1); if (t.ship && (t = G.byId(S.builds, t.ship))) t.state = 0; continue; }          // some fishermen bring the boat back
-      if (t.why === 'war' && G.bandTick && G.bandTick(t)) continue;              // step by step, as long as days are lived one after the other: js/49-warpath.js
-      if (t.wait) { t.camp = G.darkness() > 0.5; if (G.darkness() < 0.3) reach(t); continue; }                // outside a town they came to fight, until it is light
+  G.voyages = function () { var l = G.S.trips; if (l && l.length) G.each(l, onTheWay, strayed); };
+  function onTheWay(t, i) {
+      var S = G.S, list = S.trips; if (t.knock && !G.mine) { delete t.knock; reach(t); return; } if (G.mine && (t.knock || !G.owns(G.tripAt(t)))) return; if (t.fight && !t.fight.over) G.fightTick(t);          // with several cores at work everybody looks after those who are on their ground
+      if (!anybody(t)) { list.splice(i, 1); if (t.ship && (t = G.byId(S.builds, t.ship))) t.state = 0; return; }          // some fishermen bring the boat back
+      if (t.why === 'war' && G.bandTick && G.bandTick(t)) return;              // step by step, as long as days are lived one after the other: js/49-warpath.js
+      if (t.wait) { t.camp = G.darkness() > 0.5; if (G.darkness() < 0.3) reach(t); return; }                // outside a town they came to fight, until it is light
       if (t.st === 'out' || t.st === 'back') move(t);
-      else if (t.why === 'dig' && t.st === 'stay' && G.digTick && G.digTick(t)) continue;          // digging from the far side: js/25-passes.js
+      else if (t.why === 'dig' && t.st === 'stay' && G.digTick && G.digTick(t)) return;          // digging from the far side: js/25-passes.js
       else if (t.st === 'stay' && S.tick >= t.until) {
         t.legs = turned(t.legs); t.leg = 0; t.i = 0;
         if (t.to) { t.st = 'pack'; t.since2 = S.tick; crewOf(t).forEach(function (p) { p.leaving = t.id; }); } else { t.st = 'back'; t.sea = t.legs[0].sea; }
       } else if ((t.st === 'gather' && S.tick - t.since > 620) || (t.st === 'pack' && S.tick - t.since2 > 620)) crewOf(t).forEach(function (p) { if (p.leaving === t.id && !(G.stillGoing && G.stillGoing(t, p))) G.depart(p); });
-    }
-  };
+  }
+  /* A journey in which something goes wrong at every step does not get anywhere (G.each, js/05-faults.js): whoever was on it is home again. */
+  function strayed(t) {
+    var home = G.town(t.home), b = t.ship && G.byId(G.S.builds, t.ship); if (b) b.state = 0; crewOf(t).forEach(function (p) { p.at = p.guest = p.leaving = p.act = p.carry = null; p.armed = undefined; p.pose = 'stand'; p.x = p.px = home.camp.x + 0.5; p.y = p.py = home.camp.y + 1.5; }); G.folkChanged();
+    G.log('voyage', names(t) + ' came home by another road, and would rather not talk about it.', { who: t.crew });
+  }
 
   /* Whoever has stood outside since somebody else had that town in hand: js/50-together.js. */
   G.letIn = function () { (G.S.trips || []).slice().forEach(function (t) { if (!t.knock) return; delete t.knock; if (crewOf(t).length) reach(t); }); };

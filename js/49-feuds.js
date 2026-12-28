@@ -327,17 +327,17 @@
   };
   /* Called every tick. */
   G.fraysTick = function () {
-    var S = G.S, l = S.frays, i, t, w, c, q; if (S.tick % 8 === 3) due(); if (!l || !l.length) return;
-    for (i = l.length - 1; i >= 0; i--) {
-      t = l[i]; if (!G.owns(t.to)) continue; w = t.fight; if (w.over) { if (S.tick > t.until) l.splice(i, 1); continue; }
-      if (w.hold && S.tick < w.hold) continue;
-      if (w.lower && S.tick >= w.lower.at && !struck(w)) { w.how = 'lower'; G.endFight(t, null); continue; }
-      G.fightTick(t); if (w.over || !w.by || S.tick < w.part) continue;
-      c = person(w.by); if (!c || c.at || c.town !== t.to || c.sick) { w.by = null; continue; }
-      if (!c.act || c.act.type !== 'part') { inTown(G.town(t.to), function () { drop(c); }); continue; }
-      if (struck(w) && w.a.concat(w.d).some(function (id) { q = person(id); return q && G.dist(q.x, q.y, c.x, c.y) < 2.3; })) { w.pulled = c.id; G.endFight(t, null); }
-    }
+    var S = G.S, l = S.frays; if (S.tick % 8 === 3) due(); if (l && l.length) G.each(l, goesOn);
   };
+  function goesOn(t, i) {
+      var S = G.S, w = t.fight, c, q; if (!G.owns(t.to)) return; if (w.over) { if (S.tick > t.until) S.frays.splice(i, 1); return; }
+      if (w.hold && S.tick < w.hold) return;
+      if (w.lower && S.tick >= w.lower.at && !struck(w)) { w.how = 'lower'; G.endFight(t, null); return; }
+      G.fightTick(t); if (w.over || !w.by || S.tick < w.part) return;
+      c = person(w.by); if (!c || c.at || c.town !== t.to || c.sick) { w.by = null; return; }
+      if (!c.act || c.act.type !== 'part') { inTown(G.town(t.to), function () { drop(c); }); return; }
+      if (struck(w) && w.a.concat(w.d).some(function (id) { q = person(id); return q && G.dist(q.x, q.y, c.x, c.y) < 2.3; })) { w.pulled = c.id; G.endFight(t, null); }
+  }
   /* A war band is in the town, or the switch in the menu was turned: whatever is going on between the houses is over. */
   G.stopFrays = function (t) { (G.S.frays || NONE).forEach(function (f) { if (!f.fight.over && (!t || f.to === t.id)) { f.fight.how = 'stopped'; G.endFight(f, null); } }); };
   /* js/49-war.js: somebody in a fray cannot go on. side: 'a' | 'd'. Fists cost a day in bed and some pride. In a street with weapons it is not always that little. */

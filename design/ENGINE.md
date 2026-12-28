@@ -298,3 +298,21 @@ Every town has its own, by its latitude: js/21-climate.js. `G.date().season`, `G
 ## Living together
 
 design/SOCIETY.md is the contract for ideals, groups, ways of deciding, quarrels, idols, knowledge, countries, right and wrong, and the sky.
+
+## When something goes wrong (js/05-faults.js)
+
+Two hundred people, forty towns, a hundred files: sooner or later somebody meets a mistake nobody has met before. It must not stop anybody else, nobody may starve or get lost because of it, and whoever repairs the game must learn exactly what it was.
+
+- **Whoever stumbles** drops what they were doing and thinks again. The third time they live simply for three hours, then four, then five, up to half a day: eating, drinking, sleeping, and otherwise "Taking it slowly". Then they try their usual life again. If even the simple life goes wrong three times, they are at home with empty hands, and at the very last they lie down until tomorrow (`js/50-sim.js`).
+- **A mistake is not a famine.** Whoever lives simply does not go hungry for it, and where more than two in a town do, nobody there does.
+- **One wish after the other** (`js/40-mind.js`): a wish that goes wrong is no wish, and the next one counts.
+- **Every chore of a day, every journey, fight, disaster, gathering, vehicle and animal** has its own turn. What goes wrong forty times without a break is taken out of its list (`G.each`): whoever was on that journey is home again, and would rather not talk about it.
+- **Whoever listens to news** (`G.emit`) is asked one after the other. A card that cannot be drawn does not stop a wedding.
+- **The picture** (`js/70-view.js`, `js/72-far.js`): what cannot be drawn is missing, everything else is there.
+- **Saving**: if it fails, it is tried again a minute or two later.
+- **A hole in a list** of the world (nobody, where somebody should be) is closed when the world is opened, and whenever a whole moment has gone wrong. A saved world can always be opened again, and one animal that cannot be written down does not keep the others from being saved.
+- **On other cores** the same holds, and what went wrong there is told to the page with the rest of the span.
+
+A fault is a line in `G.faults`: the message, the first six places it came through, what somebody was doing, how often, from when to when. It is kept on that computer until two updates later. The menu shows it under "Behind the scenes" with a key that copies all of it, and there is one small notice when something goes wrong for the first time.
+
+`G.strict` is true in every test in Node, and with `?strict` at the end of the address in the page: then everything is thrown, as if this file did not exist. A page opened from a disk or from localhost catches, and throws the first fault of every kind once more, later and alone, so that tests that listen for errors hear it.

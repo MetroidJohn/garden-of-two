@@ -89,7 +89,7 @@ var shown = { S: null, v: 0, tick: 0 };
 G.calShown = function () {
   var S = G.S, v = G.today().at + (S.tick % G.C.DAY) / G.C.DAY * (S.flow || 1); if (shown.S !== S || S.tick < shown.tick || v > shown.v || shown.v - v > 60) shown = { S: S, v: v, tick: S.tick }; return shown.v;
 };
-G.BUILD = 'December 28, 2026'; G.UPDATE = 14;                           // shown in the menu: the day, and which update it is
+G.BUILD = 'December 28, 2026'; G.UPDATE = 15;                           // shown in the menu: the day, and which update it is
 /* At midnight: turn the page, or many at once. */
 G.turnPage = function () {
   var S = G.S, d = Math.floor(S.tick / G.C.DAY), l = S.cal[S.cal.length - 1], r = S.flow || 1;
@@ -210,7 +210,7 @@ G._ears = {};
 G.on = function (type, fn) { (G._ears[type] = G._ears[type] || []).push(fn); };
 G.emit = function (type, data) {
   var l = G._ears[type], i;
-  if (l) for (i = 0; i < l.length; i++) l[i](data);
+  if (l) for (i = 0; i < l.length; i++) try { l[i](data); } catch (e) { G.fault(e, 'whoever listens to ' + type); }          // a card that cannot be drawn is no reason to stop a wedding: js/05-faults.js
 };
 /* A little visual effect in the world: heart, spark, note, puff, leaf, splash, new, tear, star. */
 G.fx = function (type, x, y, extra) { var t = G.hereTown && G.hereTown(); if (t && G.focus !== undefined && t.id !== G.focus) return; G.emit('fx', { type: type, x: x, y: y, extra: extra }); };

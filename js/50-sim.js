@@ -62,49 +62,84 @@
     if (p.faith === undefined) p.faith = null; if (p.wonder === undefined) { p.wonder = 0; p.doubt = 0; }
   }
 
-  /* ------------------------------------------------------------ one tick */
+  /* ------------------------------------------------------------ one tick
+     Everybody and everything has its turn, whatever happens to somebody else: what goes wrong in one part, one chore or one person is told to js/05-faults.js, and the next one goes on. */
+  function part(f, a, t) { if (f) try { f(a); } catch (e) { G.fault(e, t || 'a part of the day'); G.enterTown(t || G.town(G.focus)); } }          // t: the town whose chore it is
+  /* Whoever stumbles drops what they were doing and thinks again. Whoever stumbles for the third time lives simply for a few hours, and longer each time: eating, drinking, sleeping, and otherwise taking it slowly. If even that goes wrong
+     they are at home again with empty hands, and at the very last they lie down until tomorrow. {n: how often in their usual life, low: how often in the simple one, at: when it was, until: how long they live simply, still} by id. It is no
+     part of the world: whoever opens a saved one begins without it. */
+  var falls = new Map(), HOUR = C.DAY / 24; G.on('loaded', function () { falls.clear(); }); G._.falls = falls;
+  function step(p, town) {
+    var q, plain = false; try {
+      if (falls.size && (q = falls.get(p.id))) { if (G.S.tick < q.until) plain = true; else if (G.S.tick - Math.max(q.at, q.until) > C.DAY / 2) falls.delete(p.id); }
+      if (!plain) G.live(p); else if (q.still) { p.px = p.x; p.py = p.y; } else { if (!p.act) p.act = G._.plainly(p); G._.plainLive(p); }
+    } catch (e) { G.fault(e, p); stumble(p, town, plain); }
+  }
+  function stumble(p, town, plain) {
+    var now = G.S.tick, q = falls.get(p.id); if (!q) falls.set(p.id, q = { n: 0, low: 0, at: now, until: 0, still: false }); q.at = now; G.enterTown(town);
+    try { G.release(p); } catch (e) { p.act = null; p.in = null; p.carry = null; p.tool = null; } p.pose = 'stand';
+    if (!plain) { q.low = 0; q.still = false; if (++q.n > 2) q.until = now + HOUR * Math.min(12, q.n); return; }
+    if (++q.low > 3) { p.boat = p.shore = p.ride = p.lost = p.seek = p.posy = p.hint = undefined; p.carry = p.in = p.say = null; p.x = p.px = town.camp.x + 0.5; p.y = p.py = town.camp.y + 1.5; }
+    if (q.low > 6) { q.still = true; q.low = 0; q.until = now + C.DAY; }
+  }
+  /* A mistake in the game is not a famine. Whoever lives simply does not go hungry for it, and neither does anybody else in a town where so many of them do that the work is left undone. */
+  function mercy() {
+    var S = G.S, n = {}, i, p, q; falls.forEach(function (f, id) { if (S.tick < f.until && (q = G.byId(S.people, id))) n[q.town] = (n[q.town] || 0) + 1; });
+    for (i = 0; i < S.people.length; i++) { p = S.people[i]; if (!p.at && n[p.town] && (n[p.town] > 2 || falls.has(p.id))) { if (p.need.food < 30) p.need.food = 30; if (p.need.water < 30) p.need.water = 30; if (p.need.warm < 30) p.need.warm = 30; } }
+  }
+  /* In the lists of a world everybody is somebody. A hole in one of them, nobody where somebody should be, would stop whoever goes through it, and a saved world with one could never be opened again. So holes are closed: when a world is
+     opened, and whenever a whole moment has gone wrong. How many there were. */
+  function solid(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function mend(o) {
+    var k, n = 0; function clean(l) { if (!Array.isArray(l) || !l.some(solid)) return; for (var i = l.length - 1; i >= 0; i--) if (!solid(l[i])) { l.splice(i, 1); n++; } }
+    for (k in o) clean(o[k]); if (Array.isArray(o.towns)) o.towns.forEach(function (t) { for (var k in t) clean(t[k]); }); return n;
+  }
   G.tick = function () {
+    try { moment(); } catch (e) { G.fault(e, 'a whole moment'); G.living = 0; if (mend(G.S)) { G.S.people.forEach(fit); G.folkChanged(); G.emit('loaded'); } G.enterTown(G.town(G.focus)); }
+  };
+  function moment() {
     var S = G.S, M = G.mine, i, j, list, t, town, p, n = G.steps();              // M: only some of the towns, while others live on other cores: js/50-together.js
     if (n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1) { S.tick += 1 / n; between(); return; }          // one more step, and the clock has not struck yet: js/00-core.js
     S.tick = Math.floor(S.tick) + 1; G.dawning = n > 1 && S.towns.length === 1 && Object.keys(S.known).length < 14;          // the very first things on long days: nobody should have to watch half an hour for the first knife
     t = S.tick % C.DAY;
-    if (t === 0) G.turnPage();
-    if (G.skyTick && G.owns()) G.skyTick(t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
-    if (G.thingsTick) G.thingsTick(t);                                         // js/50-things.js
+    if (t === 0) part(G.turnPage);
+    if (falls.size && S.tick % HOUR === 0) part(mercy);
+    if (G.owns()) part(G.skyTick, t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
+    part(G.thingsTick, t);                                         // js/50-things.js
     if (t < 2 * S.towns.length + 8) morning(t);
-    if (G.skies) G.skies(); else if (S.tick >= S.sky.until) weather();               // a sky of its own for every town: js/21-climate.js
-    if (G.voyages) G.voyages();
-    if (G.fraysTick) G.fraysTick();                                            // fights between the houses: js/49-feuds.js
-    if (S.meets && S.meets.length && G.meetsTick) G.meetsTick();
-    if (G.woesTick) G.woesTick(t);                                           // the ground, the river, the wind: js/22-disasters.js
+    if (G.skies) part(G.skies); else if (S.tick >= S.sky.until) weather();               // a sky of its own for every town: js/21-climate.js
+    part(G.voyages);
+    part(G.fraysTick);                                            // fights between the houses: js/49-feuds.js
+    if (S.meets && S.meets.length) part(G.meetsTick);
+    part(G.woesTick, t);                                           // the ground, the river, the wind: js/22-disasters.js
     list = S.people;
-    for (i = 0; i < list.length; i++) if (!list[i].day || list[i].town === undefined) fit(list[i]);
+    for (i = 0; i < list.length; i++) if (!list[i].day || list[i].town === undefined) part(fit, list[i]);
     for (j = 0; j < S.towns.length; j++) {
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
-      G.enterTown(town); G.animalsTick();
-      if (t === C.DUSK - 14) feedFires();
-      G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) G.live(p); } G.living = 0;
-      if (S.tick % 60 === 30) pileUp();
-      if (G.boats && S.tick % 30 === 10) G.boats.tick(town);                // is anybody on the other side of the water, and no boat? js/42-boats.js
+      G.enterTown(town); part(G.animalsTick, undefined, town);
+      if (t === C.DUSK - 14) part(feedFires, undefined, town);
+      G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) step(p, town); } G.living = 0;
+      if (S.tick % 60 === 30) part(pileUp, undefined, town);
+      if (G.boats && S.tick % 30 === 10) part(G.boats.tick, town, town);                // is anybody on the other side of the water, and no boat? js/42-boats.js
       if (M && M.end) M.end(town);
     }
-    if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at && G.owns(p.town)) { G.enterTown(G.townOf(p)); G.maybeIdea(p); } }
-    if (S.tick % 60 === 30) outings();
-    if (S.tick % 10 === 5 && S.trips && S.trips.length) roadDreams();
-    if (G.minesTick) G.minesTick();                                            // who is down there: js/41-digging.js
+    if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at && G.owns(p.town)) { G.enterTown(G.townOf(p)); part(G.maybeIdea, p); } }
+    if (S.tick % 60 === 30) part(outings);
+    if (S.tick % 10 === 5 && S.trips && S.trips.length) part(roadDreams);
+    part(G.minesTick);                                            // who is down there: js/41-digging.js
     G.enterTown(G.town(G.focus));
-  };
+  }
 
   /* A step between two ticks of the clock: feet, hands, words, animals, bands, blows and whoever is on the road go on. Nothing grows, nothing is decided for a town, and nobody gets hungrier. */
   function between() {
     var S = G.S, M = G.mine, list = S.people, i, j, town, p;
-    if (G.voyages) G.voyages();
-    if (G.fraysTick && S.frays && S.frays.length) G.fraysTick();
-    if (G.woeSteps && S.woe && S.woe.length) G.woeSteps();
+    part(G.voyages);
+    if (S.frays && S.frays.length) part(G.fraysTick);
+    if (S.woe && S.woe.length) part(G.woeSteps);
     G.living = G.steps();
     for (j = 0; j < S.towns.length; j++) {
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
-      G.enterTown(town); G.animalsTick(); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) G.live(p); }
+      G.enterTown(town); part(G.animalsTick, undefined, town); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) step(p, town); }
       if (M && M.end) M.end(town);
     }
     G.living = 0; G.enterTown(G.town(G.focus));
@@ -116,24 +151,23 @@
   function morning(n, between) {                                               // between: the chores that belong to no single town, done between two spans of several cores: G.midnight in js/50-together.js
     var S = G.S, d = G.date(), N = S.towns.length, t, now; if (G.mine && (n < 1 || n > N + 1 || (n <= N && !G.owns(S.towns[n - 1])))) return;
     if (n === 0) {
-      if (G.seasonsTurn) G.seasonsTurn(d); else if (G.today().newSeason) { S.seasons[d.season] = (S.seasons[d.season] || 0) + 1; G.emit('season', { season: d.season, year: d.year }); }
+      if (G.seasonsTurn) part(G.seasonsTurn, d); else if (G.today().newSeason) { S.seasons[d.season] = (S.seasons[d.season] || 0) + 1; G.emit('season', { season: d.season, year: d.year }); }
       G.enterTown(S.towns[0]);
-      if (G.peopleDaily) G.peopleDaily();
+      part(G.peopleDaily);
       G.folkChanged();
-      S.people.forEach(function (p) { fit(p); G.enterTown(G.townOf(p)); daily(p, d); });
+      S.people.forEach(function (p) { part(fit, p); G.enterTown(G.townOf(p)); part(function () { daily(p, d); }, null, G.townOf(p)); });
     } else if (n <= N) {
-      t = S.towns[n - 1]; G.enterTown(t); G.growNodes(); G.growAnimals(); G.fadePaths();
-      if (G.natureDaily) G.natureDaily(t);                                     // what comes up, grows old and spreads, and the bees: js/26-nature.js
-      if (G.knowingDaily) G.knowingDaily(t);
-      if (G.waysDaily) G.waysDaily(); reserve();
-      if (G.airDaily) { d = G.date(); G.airDaily(d); }                       // the season of this town, not that of the one in view
-      fields(d); spoil(d); homes(); plans(); tidyProjects(); lights(); usedUp(); harvestFeast(d);
-      if (G.diggingDaily) G.diggingDaily(t);
-    } else if (n === N + 1) { if (G.brainDaily && !between) G.brainDaily(); if (G.faithDaily && !G.mine) G.faithDaily(); }
-    else if (n <= 2 * N + 5) { if (G.voyagesDaily) G.voyagesDaily(n - N - 2); }
-    else if (n === 2 * N + 6) { if (G.lawsDaily) G.lawsDaily(); }
+      t = S.towns[n - 1]; G.enterTown(t); [G.growNodes, G.growAnimals, G.fadePaths].forEach(function (f) { part(f, undefined, t); });
+      part(G.natureDaily, t, t);                                     // what comes up, grows old and spreads, and the bees: js/26-nature.js
+      part(G.knowingDaily, t, t); part(G.waysDaily, undefined, t); part(reserve, undefined, t);
+      if (G.airDaily) { d = G.date(); part(G.airDaily, d, t); }                       // the season of this town, not that of the one in view
+      [fields, spoil, homes, plans, tidyProjects, lights, usedUp, harvestFeast].forEach(function (f) { part(f, d, t); });
+      part(G.diggingDaily, t, t);
+    } else if (n === N + 1) { if (!between) part(G.brainDaily); if (!G.mine) part(G.faithDaily); }
+    else if (n <= 2 * N + 5) { part(G.voyagesDaily, n - N - 2); }
+    else if (n === 2 * N + 6) { part(G.lawsDaily); }
     else if (n === 2 * N + 7) {
-      if (G.worksDaily) G.worksDaily();                                        // what somebody has dreamed of building: js/49-works.js
+      part(G.worksDaily);                                        // what somebody has dreamed of building: js/49-works.js
       S.asks = S.asks.filter(function (q) { var p = G.byId(S.people, q.who); return q.answer || (p && S.tick - q.since < C.DAY * 26 && (S.tick - q.since < C.DAY * 5 || (p.bother[q.want] || 0) > 22)); });
       if (S.log.length > 1400) { t = S.log.length - 700; S.log = S.log.filter(function (e, i) { return e.big || i >= t; }); }          // of the older days only what mattered
       now = S.towns.map(G.eraOf).sort(function (a, b) { return b.id - a.id; })[0]; if (S.eraWas !== undefined && now.id !== S.eraWas) G.emit('era', { era: now }); S.eraWas = now.id;          // the age of the town that is furthest ahead
@@ -714,7 +748,7 @@
   var LONG = /\.\d{4}|e-/;
   function* packed(w) {
     var S = G.S, o, i, out = [];
-    if (G.packMinds) for (i = 0; i < S.people.length; i += 6) { G.packMinds(S.people.slice(i, i + 6)); yield; }
+    if (G.packMinds) for (i = 0; i < S.people.length; i += 6) { try { G.packMinds(S.people.slice(i, i + 6)); } catch (e) { G.fault(e, 'saving the world'); } yield; }
     o = Object.assign({}, S);
     delete o.stock; delete o.projects; delete o.nodes; delete o.animals;             // they belong to the towns
     if (G.startKnowing) { delete o.known; delete o.shelved; delete o.nextIdea; delete o.nextOwn; }
@@ -725,7 +759,7 @@
       o.towns.push(q); G.enterTown(G.town(G.focus)); yield;
     }
     delete o.map; o.v = 2; o.focus = G.focus;
-    if (G.packHerds && o.beasts) o.beasts = G.packHerds(o.beasts);                 // js/29-herds.js
+    if (G.packHerds && o.beasts) o.beasts = Array.isArray(o.beasts) ? G.packHerds(o.beasts) : [];                 // js/29-herds.js
     yield* write(o, 3, out); w.text = out.join('');
   }
   /* What JSON.stringify would write, piece by piece. Most things hold no long numbers, and then the browser's quick way does it. */
@@ -761,7 +795,7 @@
     for (var k in o.ties) later(o.ties[k], 'asked');
   }
   G.unpack = function (text) {
-    var o = JSON.parse(text), before = G.S;
+    var o = JSON.parse(text), before = G.S, holes = o ? mend(o) : 0; if (holes) G.fault(new Error(holes + ' holes in the lists of a saved world'), 'opening a world');
     if (o && o.v === 1 && o.map && o.land && Array.isArray(o.towns) && o.towns.length) {           // a world from the first days of this program, when there was only the garden
       Object.assign(o.towns[0], { map: o.map, land: o.land, animals: o.animals || [], cx: 0, cy: 0 }); o.towns.length = 1; o.v = 2; delete o.land; delete o.map;
     }

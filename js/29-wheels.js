@@ -287,8 +287,8 @@
     if (c.who.length) { ok = c.who.filter(function (id) { var q = person(id); return q && (q.at === c.trip && c.trip || q.town === t.id && !q.at && (c.st === 'war' ? !q.sick : q.act && q.act.car === c.id)); }); if (ok.length < c.who.length) { c.who = ok; touch(); } }
   }
   function tick(t) {
-    var S = G.S, now = S.tick, l = cars(), i, r; if (now % 1 || !t) return; r = G.raceIn(t); if (r) racing(t, r); if (!l.length && !r) { if (now % 10 === 6) outings(t); return; }
-    if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) roads(); for (i = l.length - 1; i >= 0; i--) if (l[i] && l[i].land === t.id) look(l[i], t); if (now % 10 === 6) outings(t);
+    var S = G.S, now = S.tick, l = cars(), r; if (now % 1 || !t) return; r = G.raceIn(t); if (r) racing(t, r); if (!l.length && !r) { if (now % 10 === 6) outings(t); return; }
+    if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) roads(); G.each(l, function (c) { if (c.land === t.id) look(c, t); }, back); if (now % 10 === 6) outings(t);
   }
   var plainTick = G.animalsTick; G.animalsTick = function () { plainTick(); tick(G.hereTown()); };
   /* What the two of them do in a fight: the one with the bow stands where the other one drives. js/49-war.js moves them, this keeps them together. */

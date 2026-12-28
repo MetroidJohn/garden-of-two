@@ -6,7 +6,7 @@
   function say(m) { self.postMessage(m); }
   self.onmessage = function (e) {
     var m = e.data; try {
-      if (m.do === 'logic') { self.importScripts.apply(self, m.files); hear = self.G.helper(say, function () { return performance.now(); }); } else if (hear) hear(m);
+      if (m.do === 'logic') { self.importScripts.apply(self, m.files); self.G.strict = false; hear = self.G.helper(say, function () { return performance.now(); }); } else if (hear) hear(m);
     } catch (err) { hear = null; say({ is: 'broken', why: String(err && err.message || err) + ' ' + String(err && err.stack || '').split('\n').slice(1, 4).join(' ').replace(/\s+/g, ' ').slice(0, 300) }); }
   };
 })(self);

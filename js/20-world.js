@@ -43,7 +43,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
 
   var S = null, map = null;                                                  // the world these grids belong to
   var W = 0, H = 0, N = 0, next, colOf, rowOf;                               // map size; the eight neighbors, column and row of every tile
-  var cost, foot, nodeAt, region;                                            // time to cross a tile (0 blocked); what is built on it; node number + 1; piece of land
+  var cost, foot, nodeAt, region;                                            // time to cross a tile, 0 is blocked; what is built on it; node number + 1; piece of land
   var dist, mark, from, heapF, heapI, gapX, gapY, heapN = 0, round = 0, reached = 0;
   var SIDE = [0, 0, 0, 0, 0, 1, 0, 1], DOWN = [0, 0, 0, 0, 2, 2, 3, 3];      // neighbors: east west south north, then the corners between: which two sides each lies between
   var fastest = 1, version = 0, stale = true, labeled = false, labels = 0, regions = [], byItem = {}, nodeCount = -1, buildCount = -1;          // labels: counts how often the pieces of land have got new numbers
@@ -917,10 +917,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     for (i = 0; i < list.length; i++) {
       a = list[i]; b = BEASTS[a.k]; a.px = a.x; a.py = a.y;
       if (!b) continue;
+      try {
       if (a.hx === undefined) settle(a, a.x, a.y);
       if (a.st === 'flee' && !a.run) bolt(a, b, 5.5);                        // startled by something outside this file, such as a missed shot
       else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
       if (a.st !== 'stand') stride(a, b); else if (now >= a.t) decide(a, b, now);
+      } catch (e) { G.fault(e, a.k); settle(a, a.x, a.y); }                    // js/05-faults.js
     }
   };
   /* What an animal keeps in mind: hx, hy home; tx, ty where it is going; t when to think again; run; calm until when it will not shy again. */

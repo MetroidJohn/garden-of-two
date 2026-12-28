@@ -75,7 +75,7 @@
     /* At once, as when the page is closed. While everybody goes on living it is written a few milliseconds at a time instead: see keepOn. */
     save: function (packed) {
       if (game.state !== 'playing' || !G.S) return Promise.resolve(false);
-      var text = typeof packed === 'string' ? packed : G.pack(), s; keeping = null; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
+      var text, s; try { text = typeof packed === 'string' ? packed : G.pack(); } catch (e) { return Promise.resolve(notKept(e)); } keeping = null; size = text.length; sizeAt = performance.now(); s = summary(); saveSoon = 0; savedAt = performance.now();
       return Promise.resolve(G.claude && G.claude.keep ? G.claude.keep(text, s) : keepHere(text, s)).then(function (r) { game.savedAt = Date.now(); G.emit('saved'); return r; }, function () { return false; });
     },
     /* The same without anybody having to stop for it: done within a few pictures from now. */
@@ -95,10 +95,12 @@
   var keeping = null;
   function keepOn() {
     if (!keeping) return false; if (keeping.world !== G.S || keeping.tick !== G.S.tick) { keeping = null; return false; }
-    if (keeping.go(performance.now() + 6)) game.save(keeping.text);
+    try { if (keeping.go(performance.now() + 6)) game.save(keeping.text); } catch (e) { return notKept(e); }
     return true;
   }
-  function keepSoon() { if (G.cores && !G.cores.whole()) { if (!asked) { asked = true; G.cores.whenWhole(function () { asked = false; keepSoon(); }); } return; } if (G.packing) keeping = keeping || G.packing(); else game.save(); }
+  /* It could not be written down: life goes on, and in a minute or two it is tried again, not in every picture. */
+  function notKept(e) { keeping = null; saveSoon = 0; savedAt = performance.now(); G.fault(e, 'saving the world'); return false; }
+  function keepSoon() { if (G.cores && !G.cores.whole()) { if (!asked) { asked = true; G.cores.whenWhole(function () { asked = false; keepSoon(); }); } return; } try { if (G.packing) keeping = keeping || G.packing(); else game.save(); } catch (e) { notKept(e); } }
   var asked = false;
   function saveWhole() { if (G.cores) G.cores.whenWhole(function () { game.save(); }); else game.save(); }          // with several cores at work: as soon as everybody has told what has happened
   function nameOf(s) { s = clean(s); return /^\d*$/.test(s) ? '' : s; }                 // what they have typed, if it was a word
@@ -140,7 +142,7 @@
     var dt = Math.min(200, now - last), until, soon, start, n;
     last = now;
     if (!ready || !G.S) return;
-    measure(now); if (G.cores) { G.cores.look(dt); if (G.cores.hurry() && !keeping) { hurry(now); return; } }
+    measure(now); if (G.cores) { try { G.cores.look(dt); if (G.cores.hurry() && !keeping) { hurry(now); return; } } catch (e) { G.fault(e, 'the helpers'); } }
     if (game.state === 'playing' && game.speed > 0 && keepOn()) owed = Math.min(owed + dt / 1000 * C.TPS * Math.min(game.speed, 3), 1.9);
     else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) keepSoon(); }
     else if (game.state === 'playing' && game.speed > 0) {
@@ -153,7 +155,7 @@
     }
     if (G.cores && G.cores.hidden()) return;
     if (game.speed >= 30 && dt > 26 && !(skip ^= 1)) return;                           // at the highest speeds every second picture will do, and the time goes to those who live in it
-    if (G.view) G.view.draw(Math.min(1, owed), now);
+    if (G.view) try { G.view.draw(Math.min(1, owed), now); } catch (e) { G.fault(e, 'the picture'); }
   }
   function measure(now) {
     var c = G.calShown(), d; if (meter.S !== G.S || c < meter.cal || meter.mode !== game.speed + '/' + game.flow + '/' + !!game.trip) { meter = { t: now, cal: c, rate: 0, S: G.S, mode: game.speed + '/' + game.flow + '/' + !!game.trip }; return; }
@@ -161,7 +163,7 @@
   }
   /* As many ticks as are owed, as long as there is time. With several cores at work the page may have to wait for the others, or put the world together: then nothing is forgotten, and the next pictures make up for it. */
   function live(until) {
-    var n = 0, late = false, many = G.cores && G.cores.on(); while (owed >= 1) { if (many) { if (!G.cores.tick(until)) break; } else G.tick(); n++; owed--; if (performance.now() > until) { late = owed >= 1; if (!many) owed = Math.min(owed, 1.5); break; } } if (G.cores && !many) G.cores.late(late); return n;
+    var n = 0, late = false, many = G.cores && G.cores.on(); while (owed >= 1) { try { if (many) { if (!G.cores.tick(until)) break; } else G.tick(); } catch (e) { G.fault(e, 'a whole moment'); if (many) { owed = 0; break; } } n++; owed--; if (performance.now() > until) { late = owed >= 1; if (!many) owed = Math.min(owed, 1.5); break; } } if (G.cores && !many) G.cores.late(late); return n;
   }
   /* Somebody has paused, slowed down or chosen another town in the middle of a span: the page is quick with the rest of it. */
   function hurry(now) { var until = performance.now() + 26; while (G.cores.hurry() && performance.now() < until && G.cores.tick(until)); owed = 0; if (G.view && game.speed >= 10 && !G.cores.hidden()) G.view.draw(1, now); }
@@ -178,6 +180,13 @@
     if (n > 3) { cost = cost * 0.94 + (performance.now() - start) / n * 0.06; if (k >= 1 && soft >= 1) share = G.clamp(share * 0.97 + (performance.now() - start) / Math.max(1, dt) * 0.03, 0.2, 0.95); }
   }
   function important() { if (game.state === 'playing' && !saveSoon) saveSoon = performance.now() + (size > 400000 ? 50000 : 12000); }
+
+  /* Nobody has to stop because somebody else has stumbled, and what went wrong is written down: js/05-faults.js. Whoever tests the page hears it loudly, and with ?strict at the end of the address nothing is caught at all. What goes wrong
+     behind a click or in a card arrives here as well, if it comes from our own files. */
+  G.strict = /[?&]strict\b/.test(location.search); G.faults.loud = location.protocol === 'file:' || /^(localhost|127\.|\[?::1)/.test(location.hostname);
+  function outside(e) { if (G.strict || !e || typeof e !== 'object' || told.has(e) || !/(?:\d\d-[\w-]+|helper)\.js/.test(String(e.stack))) return; var loud = G.faults.loud; G.faults.loud = false; G.fault(e, 'behind a click or a card'); G.faults.loud = loud; }
+  var told = new WeakSet(), fault = G.fault; G.fault = function (e, who) { if (e && typeof e === 'object') told.add(e); return fault(e, who); };
+  window.addEventListener('error', function (e) { outside(e.error); }); window.addEventListener('unhandledrejection', function (e) { outside(e.reason); });
 
   function boot() {
     var canvas = document.getElementById('world');
