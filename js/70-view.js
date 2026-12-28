@@ -1246,9 +1246,10 @@
       if (extra && G.item(extra)) { b = bit(x, y - 26, 0, -7, 0, 2200); b.pics = [iconOf(extra)]; }
     }
   };
+  var ABOVE = { heart: 12, note: 12, tear: 6 };      // whatever rises from a head: the world says a tile above the feet, and people are two tiles tall
   function onFx(d) {
     if (!world || !tiny || !cv) return;
-    var x = d.x * T, y = d.y * T, many = d.type === 'new' ? 1 : speed() >= 30 ? 0.25 : speed() >= 10 ? 0.5 : 1;
+    var x = d.x * T, y = d.y * T - (ABOVE[d.type] || 0), many = d.type === 'new' ? 1 : speed() >= 30 ? 0.25 : speed() >= 10 ? 0.5 : 1;
     if (x < see.x0 - 40 || x > see.x1 + 40 || y < see.y0 - 40 || y > see.y1 + 60) return;
     if (many < 1 && dice() > many || (busy > 300 && d.type !== 'new')) return;
     (FX[d.type] || FX.puff)(x, y, d.extra);
@@ -1484,7 +1485,7 @@
       else if (!(b.k === 'campfire' && b.state) && e.lit && !LAP[b.k]) for (j = 0; j < e.lights.length; j++) { l = e.lights[j]; glow(e.px + l[0], e.py + l[1], l[2] * T, cool, !cool && !e.home, e.id * 7 + j); }
     }
     for (i = 0; i < fires.length; i++) glow(fires[i].x, fires[i].y, 46, false, true, fires[i].id);
-    for (i = 0; i < folk.length; i++) if (folk[i].out && /^(torch|oil_lamp|candle|lantern)$/.test(folk[i].p.tool)) glow(folk[i].x, folk[i].y - 10, 34, false, true, folk[i].id);
+    for (i = 0; i < folk.length; i++) if (folk[i].out && /^(torch|oil_lamp|candle|lantern)$/.test(folk[i].p.tool)) glow(folk[i].x + (folk[i].p.dir === 3 ? 7 : -7), folk[i].y - Math.max(8, headAt(folk[i]) - 8), 38, false, true, folk[i].id);
     if (V.more) V.more.lights();
   }
   function vehicleLight(e, t) {
