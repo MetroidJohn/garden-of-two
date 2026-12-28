@@ -5,6 +5,7 @@
    node tools/sheet.js animals out.png deer,rabbit        (every frame side by side)
    node tools/sheet.js people out.png                     (needs G._.personPx from js/62-people-art.js)
    node tools/sheet.js heads  out.png                     (the heads of the figures, js/62-heads.js)
+   node tools/sheet.js faces  out.png scale=3 [seed=2]     (forty portraits, large and small)
    Option scale=6 sets the zoom. Each picture is shown on grass, and icons on a dark panel as well. */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -62,9 +63,9 @@ if (what === 'icons') {
 } else if (what === 'people') {
   if (!G._.peopleSheet) { console.log('js/62-people-art.js has no G._.peopleSheet() yet'); process.exit(1); }
   cells = G._.peopleSheet().map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => GRASS) })); opt.scale = opt.scale || 4;
-} else if (what === 'heads') {
-  cells = G._.headSheet().map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => GRASS) })); opt.scale = opt.scale || 4;
-} else { console.log('Say what to draw: icons, builds, nodes, animals, people or heads.'); process.exit(1); }
+} else if (what === 'heads' || what === 'faces') {
+  cells = (what === 'heads' ? G._.headSheet() : G._.faceSheet(opt.seed)).map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => what === 'heads' ? GRASS : DARK) })); opt.scale = opt.scale || 4;
+} else { console.log('Say what to draw: icons, builds, nodes, animals, people, heads or faces.'); process.exit(1); }
 const s = opt.scale, pad = 8, width = opt.width || 1200;
 let x = pad, y = pad, rowH = 0; const place = [];
 for (const c of cells) {
