@@ -43,6 +43,8 @@ It begins with "Garden of Two, update N" and comes from the menu, "Behind the sc
 - Treaties are called and worded like real ones. Places have names nobody has read before.
 - Inventions come in the order they really came, and take their time: plastic around year 800 to 1000.
 - Stone and ore never grow back. A felled tree stays felled: only a seed or a planted one grows. What is scarce is something people quarrel and fight over.
+- What has been taken to the last piece is gone, reeds and herbs as well as clay and fish. New ones come only from a seed, a root, or somebody who plants them. Taking without thinking about the land has consequences, and people learn from them, slowly and each town for itself.
+- Whatever burns needs fuel that somebody brings: wood, charcoal, coal, oil. A campfire that has gone out takes new wood and a fire drill.
 - A building visibly takes its material out of the land.
 - A tool helps only whoever holds or wears it. Who has none can wait, make one, ask, trade, negotiate, steal or fight for it.
 - The player influences people through dreams, whenever somebody sleeps or rests. They may act on them over time, in their own way, and one can see what became of it.
