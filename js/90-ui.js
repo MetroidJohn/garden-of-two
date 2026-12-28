@@ -1743,6 +1743,7 @@
     if (b.k === 'pole') return 'It carries wires across the village.';
     if (b.k === 'lamp') return b.state ? 'It lights the way at night, without a flame.' : 'It lights the way at night.';
     if (b.k === 'stock') return 'Everything they gather and make is kept here, for everybody.';
+    if (G.boats) return G.boats.of(b);                                          // who has it, and where it lies: js/42-boats.js
     return '';
   }
   function placeName(b) { return b.k === 'stock' ? 'The shared pile' : b.k === 'lamp' ? (b.state ? 'Street lamp' : 'Lantern post') : b.k === 'pole' ? 'Wire pole' : b.k === 'site' ? 'Building site' : b.k === 'idol' ? 'An old figure' : name(b.k); }

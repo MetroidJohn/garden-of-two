@@ -118,6 +118,7 @@
     if (h) { if (now < h.t) { stand(p, h); return 0; } a.halt = undefined; if (over(p, a, h)) return 0; }
     if (!r.s) { r.wake = G.soon(40); r.m = 1; return 1; }
     r.wake = G.soon(5); if (r.n++ === 0) { plan(p, a, r); if (p.act !== a) return 0; r.m = r.pace = tempo(p, a); } else if (r.n % 5 === 0) r.pace = tempo(p, a);
+    if (r.n % 13 === 0 && r.r.length - r.i > 44 && a.steps[a.i][0] === 'go' && !astray(p)) r.again = true;          // a long way is walked in pieces: where are we, what is the fastest way from here, and has somebody left a boat?
     if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G.sideways(p); if (o) { r.wake = -1; turnAside(p, a, o); return 0; } }
     passing(p, r); if (r.n % 2 && strays(p, a)) return 0;
     if (r.kid) { k = (G.beat() + p.id * 17) % 50; r.m = r.pace * (k < 18 ? 1.4 : 0.95); if (k >= 18 && k < 23 && r.i > 4 && r.i < r.r.length - 6 && r.k !== now) { a.halt = { k: 'back', s: now, t: G.soon(6) }; r.k = now; r.wake = -1; p.dir ^= 1; stand(p, a.halt); return 0; } } else r.m = r.pace;          // ahead, and back to see where everybody is
@@ -202,7 +203,7 @@
     var T = G.hereTown(), due = T.stray, age, c, d, k, dark; if (!(due > 0.3) || !MAY.test(a.type) || a.busy || p.leaving || p.sick || p.seek || astray(p) || p.need.food < 25 || p.need.water < 25) return false;
     c = T.camp; d = G.dist(p.x, p.y, c.x, c.y); if (d < 12 || d > 44) return false; age = G.age(p); if (age < 5 || age > 78) return false; dark = G.darkness();
     if (!G.chance(0.011 * due * due * foul(T) * (dark > 0.5 ? 4 : 1) * (G.tileAt(p.x, p.y) === G.T.WOODS ? 1.8 : 1) * (age < 13 || p.guest ? 2 : 1))) return false; k = G.knowsWay(p, p.x, p.y); if (k > 0.66 || !G.chance((1 - k) * (1 - k))) return false;
-    if (small(p) || danger(T) || wayThing(p) && G.chance(0.8)) return false; G.goAstray(p); return true;
+    if (small(p) || danger(T) || wayThing(p) && G.chance(0.8) || (G.across && G.across(p.x, p.y))) return false; G.goAstray(p); return true;
   }
   /* Something in hand or on the belt that knows where north is. */
   function wayThing(p) { var g = p.gear, u = G.useOfGear; return g && u ? (g.belt && u(g.belt) === 'way' ? g.belt : g.hand && u(g.hand) === 'way' ? g.hand : null) : null; }
@@ -337,12 +338,12 @@
     if (p.posy && (now + p.id) % 8 === 0) hands(p);
     if (steps.has(id)) sideStep(p); else if (!astray(p) && !p.seek && !p.posy) odd.delete(id);
   };
-  /* Two who have come to stand in the very same spot: one of them takes half a step to the side. */
+  /* Two who have come to stand in the very same spot: one of them takes half a step to the side, and a whole one where half the town stands under the same tree. */
   function elbows(p) {
-    var l = G.folk(), i, q, k, x, y, u, v, s = p.act && p.act.steps && p.act.steps[p.act.i]; if (!s || s[0] === 'go' || s[0] === 'under') return;
+    var l = G.folk(), i, j, q, k, x, y, u, v, s = p.act && p.act.steps && p.act.steps[p.act.i]; if (!s || s[0] === 'go' || s[0] === 'under') return;
     for (i = 0; i < l.length; i++) {
       q = l[i]; if (q.y - p.y > 0.24 || p.y - q.y > 0.24 || q === p || q.in || q.pose === 'sleep' || p.id < q.id || Math.abs(G.dx(p.x, q.x)) > 0.3 || (q.lost && q.lost.on)) continue;
-      for (k = 0; k < 6; k++) { u = [0.62, -0.62, 0.45, -0.45, 0.1, -0.1][(k + p.id) % 6]; v = [0, 0, 0.4, 0.4, 0.6, -0.6][(k + p.id) % 6]; x = G.wrapX(p.x + u); y = p.y + v; if (G.canStand(x, y) && !l.some(function (o) { return o !== p && !o.in && Math.abs(o.y - y) < 0.3 && Math.abs(G.dx(o.x, x)) < 0.35; })) { steps.set(p.id, [u / 6, v / 6, 6]); odd.add(p.id); return; } } return;
+      for (k = 0; k < 12; k++) { j = k < 6 ? (k + p.id) % 6 : 6 + (k + p.id) % 6; u = [0.62, -0.62, 0.45, -0.45, 0.1, -0.1, 1.15, -1.15, 0.8, -0.8, 0.5, -0.5][j]; v = [0, 0, 0.4, 0.4, 0.6, -0.6, 0.1, 0.1, 0.8, 0.8, -0.8, 1.1][j]; x = G.wrapX(p.x + u); y = p.y + v; if (G.canStand(x, y) && !l.some(function (o) { return o !== p && !o.in && Math.abs(o.y - y) < 0.3 && Math.abs(G.dx(o.x, x)) < 0.35; })) { steps.set(p.id, [u / 6, v / 6, 6]); odd.add(p.id); return; } } return;
     }
   }
   function sideStep(p) { var s = steps.get(p.id); if (p.at || p.in || --s[2] < 0) { steps.delete(p.id); return; } if (p.x !== p.px || p.y !== p.py) { steps.delete(p.id); return; } p.x = G.wrapX(p.x + s[0]); p.y += s[1]; }

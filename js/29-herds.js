@@ -485,7 +485,7 @@
   function idle(t, f) { return best(G.beastsOf(t).filter(function (b) { return b.land === t.id && b.can >= 1 && able(b) && f(b); }), function (b) { return calm(b) + b.g.size * 0.3; }); }
   function atStep(a, f) { for (var i = a.i; i < a.steps.length; i++) if (f(a.steps[i])) return i; return -1; }
   function withBeast(p, a) {
-    var t = G.hereTown(), S = G.S, b, i, s, far; if (!a || a.beasts || a.hint || a.deal || !t || !t.herd || p.guest || p.at || p.leaving || G.age(p) < 13 || !(a.type === 'farm' || a.type === 'gather' || a.type === 'explore' || a.type === 'hunt') || !G.beastsOf(t).length) return a;
+    var t = G.hereTown(), S = G.S, b, i, s, far; if (!a || a.beasts || a.hint || a.deal || a.far || !t || !t.herd || p.guest || p.at || p.leaving || G.age(p) < 13 || !(a.type === 'farm' || a.type === 'gather' || a.type === 'explore' || a.type === 'hunt') || !G.beastsOf(t).length) return a;
     if (a.type === 'farm') {
       i = atStep(a, function (s) { return s[0] === 'do' && s[1] === 'sown'; }); if (i < 0 || !(S.stock.plow >= 1 || (G.owned && G.owned('plow') >= 1))) return a;
       b = idle(t, function (x) { return x.k === 'cow' || (x.k === 'horse' && S.stock.horse_collar >= 1); }) || idle(t, function (x) { return x.k === 'horse'; }); if (!b) return a;
@@ -546,6 +546,8 @@
      two or four of the others. S.herds.out = [{trip, home, to, ids, crew, who: {person: horse}, v: how much faster, here: the town they are in, 0 on the road, good: they are not coming back, sell, stolen}] */
   function party(id) { var l = (G.S.herds && G.S.herds.out) || NONE, i; for (i = 0; i < l.length; i++) if (l[i].trip === id) return l[i]; return null; }
   G.tripRide = function (t) { var r = party(t.id); return r && r.on ? r.v : 1; };
+  /* How much faster n people from a town would be on horseback, if there are horses for them: js/48-voyage.js weighs a ride against a boat. */
+  G.mountsFor = function (t, n) { var l = G.beastsOf(t).filter(function (b) { return b.k === 'horse' && b.land === t.id && !b.with && !b.sick && b.can >= 1 && able(b); }); return l.length && l.length * 2 >= n ? pace(t, l.slice(0, n), n) : 1; };
   function fitOut(t) {
     var home = town(t.home), crew = t.crew.map(person).filter(Boolean), walk = t.legs.every(function (l) { return !l.sea; }), here = G.beastsOf(home).filter(function (b) { return b.land === home.id && !b.with && !b.sick && !(b.young && b.young.due - G.cal() < DAY * 40); }), work = here.filter(function (b) { return b.can >= 1 && able(b); }), horses, pull, r, l, i, k;
     r = { trip: t.id, home: home.id, to: t.to || 0, ids: [], crew: t.crew.slice(), who: {}, v: 1, here: home.id };

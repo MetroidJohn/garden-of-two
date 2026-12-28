@@ -913,6 +913,7 @@
   function amongWhom(r) { if (r.x >= 0 && r.y >= 0 && r.x < M.w * T && r.y < M.h * T) movers[moving++] = r; else rovers.push(r); }
   var fires = [];                                   // travelers' fires this frame, for the night light
   function drawBoat(r) {
+    if (V.boats && V.boats.voyage(r)) return;                                // with everybody in it: js/77-boats-view.js
     var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
     cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
     for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
@@ -1010,6 +1011,7 @@
     return spot;
   }
   function drawPerson(r) {
+    if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
     var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
     if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);

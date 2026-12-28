@@ -47,3 +47,9 @@ harbor (place, era 4), ship (place, era 5), lighthouse (place, era 5).
 - The view tells which town it is near: when the middle of the view comes within 60 tiles of a town, it calls G.focusTown(id).
 - Panels: the clock counts everybody and names the town in view; the People tab groups people by town once there is more than one, with those at sea in a group of their own; Stores are those of the town in view, with its name; "Find them" goes through the towns and ships one after another; a list "Places" in the Story tab or the menu: towns and discovered
   lands with who found them and when, each clickable to fly there. Notices for 'voyage', 'discover' and 'town'.
+
+## By boat where that is faster (js/48-voyage.js)
+
+- Traders, envoys and families weigh walking all the way against sailing along the coast, going ashore where the whole journey takes the fewest days, and walking on: beside the goal, on the other side of the headland, or anywhere along the way one would walk (`byShip`). The boat has to save more than a tenth. Walkers sleep at night, sailors take turns; horses count. Whoever says how many they are (`{n, trade, to}`) gets the faster of the two; bands, diggers and those who meet halfway keep to the land as long as there is any.
+- The boat goes right up to the beach and waits there (`t.anchor`), and they walk back to it. Meanwhile nobody else can have it, and one can see it lying there.
+- About every half day they look at the rest of the way again (`again`): is there a pass by now, or has it been a detour from the beginning? What saves less than a tenth is not worth the argument. At most one party looks for a way in the same tick, and only if the crow would be there much sooner.
