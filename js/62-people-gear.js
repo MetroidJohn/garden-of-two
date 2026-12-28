@@ -69,7 +69,7 @@
   function stroke(P, x0, y0, x1, y1) { var flat = Math.abs(x1 - x0) > Math.abs(y1 - y0); P.line(x0 + (flat ? 0 : 1), y0 + (flat ? 1 : 0), x1 + (flat ? 0 : 1), y1 + (flat ? 1 : 0), 'c').line(x0, y0, x1, y1, 'e'); }
   /* The same thing half as large, for what one turns over in both hands. */
   function tiny(id) {
-    var p = pictured(id, B.POINTS[id] || 45, false, 0), key = id + '|small', q = turned[key], x, y, i, j, n, c, best, k; if (q) return q; q = new G.Px(10, 10); q.plain = true;
+    var p = pictured(id, B.POINTS[id] === undefined ? 45 : B.POINTS[id], false, 0), key = id + '|small', q = turned[key], x, y, i, j, n, c, best, k; if (q) return q; q = new G.Px(10, 10); q.plain = true;
     for (y = 0; y < 10; y++) for (x = 0; x < 10; x++) { n = {}; best = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { c = p.get(4 + Math.floor((x + i * 0.5 + 0.2) * 1.6), 4 + Math.floor((y + j * 0.5 + 0.2) * 1.6)); if (c === 'k' || c === 'K') c = '.'; n[c] = (n[c] || 0) + (c === '.' ? 0.9 : 1); if (best === null || n[c] > n[best]) best = c; } q.d[y * 10 + x] = best; }
     return (turned[key] = q);
   }
