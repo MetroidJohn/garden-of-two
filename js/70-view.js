@@ -1712,7 +1712,7 @@
       }
       if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
       o = wordSpot(r, r.leanTo, r.riseTo); l = laid[i] || (laid[i] = { x: 0, y: 0, w: 0, h: 0 }); l.x = o.x; l.y = o.y; l.w = o.w; l.h = o.h;
-      r.over = 0; if (r.soft) r.over = Math.max(0, behind(o) - o.w * o.h * 0.04); if (r.soft) for (j = 0; j < i; j++) r.over += overlap(o, laid[j].x, laid[j].y, laid[j].w, laid[j].h);
+      r.over = 0; if (r.soft) r.over = Math.max(0, behind(o) - Math.min(o.w * o.h * 0.04, 55 * dpr * dpr)); if (r.soft) for (j = 0; j < i; j++) r.over += overlap(o, laid[j].x, laid[j].y, laid[j].w, laid[j].h);
     }
   }
   /* Would there be room for a few words over somebody? How much of other bubbles, of faces and of the edge it would cover at best, in CSS pixels, or 1e9 where there is no view of them. */
