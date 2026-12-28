@@ -54,21 +54,21 @@
   function sownIn(id) { var l = G.S.sown || [], a = 0, b = l.length - 1, m; if (b < 0) return years(); while (a < b) { m = (a + b + 1) >> 1; if (l[m][0] <= id) a = m; else b = m - 1; } return l[a][1]; }
   function lifeOf(n, q) { return (q || kind(n.k) || KIND.oak).old * (0.72 + 0.56 * G.hash(n.id, 1, 71)) * (n.planted && q && q.room === 2 ? 2.2 : 1); }          // what somebody has planted is looked after
   /* In years. What stood there at the beginning was of any age. */
-  G.ageOfPlant = function (n, t) {
+  G._.ageOfPlant = function (n, t) {
     var w = wild(t), q; if (n.young) return Math.max(0, G.since(n.young)); if (!w) return 0;
     if (n.id >= w.id) return Math.max(0, years() - sownIn(n.id));
     q = kind(n.k) || KIND.oak; return Math.max(0, years() - w.y - (w.fresh ? 1 : 0) + G.hash(n.id, 2, 71) * lifeOf(n, q) * 0.97);          // in the first year of a new world nothing dies
   };
   function growsFor(n) { var q = kind(n.k) || KIND.oak; return q.up * (1.3 - 0.55 * soil(n.x, n.y)) * (0.9 + 0.2 * G.hash(n.id, 3, 71)); }
   /* How far a young one has come, 0..1. */
-  G.grownBy = function (n) { return !n.young ? 1 : G.clamp(G.since(n.young) / growsFor(n), 0, 1); };
+  G._.grownBy = function (n) { return !n.young ? 1 : G.clamp(G.since(n.young) / growsFor(n), 0, 1); };
   /* 0 grown, 1 only just up, 2 small, 3 nearly there. For js/70-view.js. */
-  G.youngSize = function (n) { var g; if (!n.young) return 0; g = G.grownBy(n); return g < 0.25 ? 1 : g < 0.62 ? 2 : 3; };
+  G.youngSize = function (n) { var g; if (!n.young) return 0; g = G._.grownBy(n); return g < 0.25 ? 1 : g < 0.62 ? 2 : 3; };
   /* js/20-world.js: does a stump sprout again? An oak does, a hazel does. A pine does not, and neither does a tree that fell because it was old. */
   G.springsUp = function (n) { return n.k !== 'pine' && !n.down; };
   /* What a young one gives: nothing at first, later a little. No logs before it is a tree. */
   G.shoots = function (n, def, open) {
-    var g = G.grownBy(n), k, q, top; if (g < 0.45 || n.cut) return;
+    var g = G._.grownBy(n), k, q, top; if (g < 0.45 || n.cut) return;
     for (k in def.gives) { q = def.gives[k]; if (!q.grow) continue; top = q.max * (g - 0.35) * 0.62; if ((n.have[k] || 0) < top) n.have[k] = r2(Math.min(top, (n.have[k] || 0) + q.grow * open * 0.5)); }
   };
 
@@ -109,14 +109,14 @@
     }
     return G.clamp(v, 0, 1);
   }
-  G.soilAt = function (x, y) {
+  G._.soilAt = function (x, y) {
     var b, v = soil(x, y), l = G.built ? G.built('field') : [], i; for (i = 0; i < l.length; i++) { b = l[i]; if (x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h) v -= 0.24 * (b.tired || 0); } return G.clamp(v, 0, 1);
   };
-  G.soilWords = function (v) { return v < 0.2 ? 'hardly any soil' : v < 0.38 ? 'thin soil' : v < 0.56 ? 'fair soil' : v < 0.7 ? 'good soil' : 'dark, rich soil'; };
+  G._.soilWords = function (v) { return v < 0.2 ? 'hardly any soil' : v < 0.38 ? 'thin soil' : v < 0.56 ? 'fair soil' : v < 0.7 ? 'good soil' : 'dark, rich soil'; };
   /* A field that is sown every year gets tired; one that lies fallow, or where the animals stand close by, rests. js/40-mind.js asks when the harvest comes in. */
   G.fieldGives = function (b) {
     var v = earthHere(b), pens = G.built('pen').some(function (q) { return G.dist(q.x + 2, q.y + 1, b.x + 1, b.y + 1) < 9; }), k;
-    k = (1.06 - 0.15 * (b.tired || 0)) * (1 + 0.45 * (v - 0.56)) * (0.97 + 0.06 * G.beesAt(b.x + 1, b.y)); if (!b.state) b.tired = r2((b.tired || 0) * 0.9 + (pens ? 0.05 : 0.1)); return G.clamp(k, 0.8, 1.2);
+    k = (1.06 - 0.15 * (b.tired || 0)) * (1 + 0.45 * (v - 0.56)) * (0.97 + 0.06 * G._.beesAt(b.x + 1, b.y)); if (!b.state) b.tired = r2((b.tired || 0) * 0.9 + (pens ? 0.05 : 0.1)); return G.clamp(k, 0.8, 1.2);
   };
   function earthHere(b) { return (soil(b.x, b.y) + soil(b.x + b.w - 1, b.y + b.h - 1)) / 2; }
 
@@ -243,13 +243,13 @@
       if (n.cut && (q || n.k === 'hive')) { if (!G.springsUp(n) && G.since(n.cut) > (G.stumpYears ? G.stumpYears(n) : n.down ? 7 : 5) * (0.8 + 0.4 * G.hash(n.id, 6, 71))) gone(n); if (n.k === 'hive') n.bees = 0; continue; }          // what is left of it crumbles
       if (!q) continue; sh = M.shade[n.y * M.W + n.x];
       if (n.young) {
-        if (G.grownBy(n) >= 1) { delete n.young; for (k in G.NODE[n.k].gives) { d = G.NODE[n.k].gives[k]; if (!d.grow) n.have[k] = d.max; } }
+        if (G._.grownBy(n) >= 1) { delete n.young; for (k in G.NODE[n.k].gives) { d = G.NODE[n.k].gives[k]; if (!d.grow) n.have[k] = d.max; } }
         else if (q.room < 2 && G.rnd() < dt * (0.03 + (q.sun > 0.7 && sh > 3 ? 0.3 : 0) + Math.max(0, M.n[q.room][cellOf(M, n.x, n.y)] / Math.max(0.5, M.cap[q.room][cellOf(M, n.x, n.y)]) - 1.25) * 0.5)) gone(n);          // too dark, too close
         continue;
       }
-      d = M.end.get(n.id); if (d === undefined) M.end.set(n.id, d = y - G.ageOfPlant(n, t) + lifeOf(n, q));          // the year in which it will have grown old
+      d = M.end.get(n.id); if (d === undefined) M.end.set(n.id, d = y - G._.ageOfPlant(n, t) + lifeOf(n, q));          // the year in which it will have grown old
       if (y < d && !(q.room === 2 && q.sun > 0.6 && sh > 4 && y > d - 0.55 * q.old)) continue;                      // grass under dense trees does not last
-      age = G.ageOfPlant(n, t);
+      age = G._.ageOfPlant(n, t);
       if (q.room) { gone(n); continue; }
       n.cut = Math.max(1, S.tick); n.down = 1; for (k in n.have) n.have[k] = 0; delete n.planted; w.light.push([n.x, n.y, r2(y)]); if (w.light.length > 14) w.light.shift(); w.fell = { k: n.k, x: n.x, y: n.y, t: S.tick, age: Math.round(age) };
       if (near(t, n.x, n.y) < 30 && age > 40) { tell(t, w, 'fell', 7, FELL, { age: age < 95 ? 'nearly a hundred' : age < 145 ? 'more than a hundred' : age < 195 ? 'more than a hundred and fifty' : 'two hundred', tree: low(G.NODE[n.k].name) }); G.emit('treefall', { town: t, node: n }); }
@@ -270,7 +270,7 @@
     }
   }
   /* How often bees come to a spot of the town one is in, 0..1. */
-  G.beesAt = function (x, y) { var t = G.hereTown(), w = wild(t), M; if (!w) return 0.5; M = sheets(t); if (!M.seen) look(t, w, M); x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= M.W || y >= M.H ? 0 : visits(M, y * M.W + x); };
+  G._.beesAt = function (x, y) { var t = G.hereTown(), w = wild(t), M; if (!w) return 0.5; M = sheets(t); if (!M.seen) look(t, w, M); x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= M.W || y >= M.H ? 0 : visits(M, y * M.W + x); };
   /* Every people of bees in a town: bee trees and baskets. */
   G.beeHomes = function (t) { var w = wild(t), l = (t && t.nodes || []).filter(function (n) { return n.k === 'hive' && !n.cut; }); return !w ? [] : l.concat(G.S.builds.filter(function (b) { return b.k === 'skep' && b.town === t.id; })); };
   function gap(a, b) { var dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y); return dx > dy ? dx + 0.4 * dy : dy + 0.4 * dx; }
@@ -300,7 +300,7 @@
     function homely(o) { var f = forage(M, o); return f / (f + 4); }                     // they look for flowers first
     function far(o) { return M.homes.every(function (q) { return q === o || !(q.bees > 0) || gap(q, o) > 6; }); }
     for (i = 0; i < M.homes.length; i++) { o = M.homes[i]; if (!skep(o)) hollow++; if (o === h || o.bees > 0 || o.cut) continue; d = gap(o, h); s = d < 40 ? (skep(o) ? 4 : 2.5) * (1 - d / 50) * (0.6 + G.rnd() * 0.8) * (0.25 + homely(o)) : 0; if (s > top) { top = s; best = o; } }
-    if (hollow < most) for (i = 0; i < 40 && M.trees.length; i++) { o = G.pick(M.trees); if (o.k !== 'oak' || o.planted || M.fence[o.y * M.W + o.x]) continue; d = gap(o, h); if (d < 7 || d > (h.afar ? 60 : 34) || !far(o) || G.ageOfPlant(o, t) < 60) continue; s = 1.4 * (1 - d / 70) * (0.6 + G.rnd() * 0.8) * (0.25 + homely(o)); if (s > top) { top = s; best = o; } }
+    if (hollow < most) for (i = 0; i < 40 && M.trees.length; i++) { o = G.pick(M.trees); if (o.k !== 'oak' || o.planted || M.fence[o.y * M.W + o.x]) continue; d = gap(o, h); if (d < 7 || d > (h.afar ? 60 : 34) || !far(o) || G._.ageOfPlant(o, t) < 60) continue; s = 1.4 * (1 - d / 70) * (0.6 + G.rnd() * 0.8) * (0.25 + homely(o)); if (s > top) { top = s; best = o; } }
     return best;
   }
   function moveIn(t, w, o, n, come, go) {
@@ -428,14 +428,14 @@
     if (w.keeper.id === p.id) { w.keeper.n = r2(w.keeper.n + n); if (w.keeper.n >= 6 && !w.keeper.told && tell(t, w, 'keeper', 4, KEEPER, { p: p.name, him: him(p), He: G.cap(he(p)) }, { who: [p.id], what: 'skep' })) w.keeper.told = 1; }
     else w.keeper.n = r2(w.keeper.n - 0.4 * n) <= 0 ? 0 : r2(w.keeper.n - 0.4 * n), w.keeper.n || (w.keeper = { id: p.id, n: n, name: p.name });
   }
-  G.beekeeper = function (t) { var w = wild(t), p = w && w.keeper && w.keeper.n >= 3 && person(w.keeper.id); return p && p.town === t.id ? p : null; };
+  G._.beekeeper = function (t) { var w = wild(t), p = w && w.keeper && w.keeper.n >= 3 && person(w.keeper.id); return p && p.town === t.id ? p : null; };
   /* The others leave the baskets to whoever has begun to look after them, as long as that one is around. */
   G.leavesBees = function (p) { var w = wild(), q = w && w.keeper && person(w.keeper.id); return !!q && q !== p && q.town === p.town && !q.at && !q.sick && G.age(q) < 78 && G.hash(p.id, G.date().days, 94) < 0.9; };
   /* Looking after the baskets, when there is something in them. js/40-mind.js, section 7. */
   G.beeJobs = function (t, jobs, taken) { G.built('skep').forEach(function (b) { if (b.bees > 0 && (b.honey || 0) >= 2 && (b.tended || 0) < G.date().days - 1 && G.S.stock.torch >= 1 && !taken(b.id)) jobs.push({ k: 'bees', build: b.id, u: 40 }); }); };
   /* One basket for every twelve people, near the fields, as long as there is something for them to fly to. */
   G.beePlan = function (t, pop) {
-    var w = wild(t), l = G.built('skep'), p; if (!w || !l.length || l.length >= Math.min(6, Math.ceil(pop / 12)) || l.some(function (b) { return !(b.bees > 0); }) || !G.rare(0.22)) return null; p = G.beekeeper(t);
+    var w = wild(t), l = G.built('skep'), p; if (!w || !l.length || l.length >= Math.min(6, Math.ceil(pop / 12)) || l.some(function (b) { return !(b.bees > 0); }) || !G.rare(0.22)) return null; p = G._.beekeeper(t);
     return { why: p ? p.name + ' wants one more basket for the bees.' : 'One basket of bees is not enough for all these apple trees.', by: p || null };
   };
   /* A new basket does not stay empty for long if there are bees around: somebody carries over a piece of comb with a few hundred of them on it. */
@@ -457,13 +457,13 @@
     if (n.cut && n.young) return ['It was still young, and it is broken.'];
     if (n.down) return ['It fell by itself, old and tired of standing. Mushrooms, flowers and young trees like it here now, in the light.'];
     if (n.cut) { d = G.NODE[n.k] && G.NODE[n.k].fells; return [n.burnt ? (d ? 'Burnt down to the root. The ash is good for whatever comes up here next.' : 'Burnt down to the root. It will come up again from there, and the ash is good for it.') : d ? 'Only a stump now, ' + yearsWord(G.since(n.cut)) + ' old. Nothing grows again from it. A new one has to come from a seed, or from somebody with a spade.' : 'Only a stump now, but this one sprouts again.'].concat(n.k === 'pine' ? [youngPines(t, n)] : []).filter(Boolean); }
-    age = w ? G.ageOfPlant(n, t) : 0; who = n.planted && G.person ? G.person(n.planted) : null; y = yearsWord(age);
+    age = w ? G._.ageOfPlant(n, t) : 0; who = n.planted && G.person ? G.person(n.planted) : null; y = yearsWord(age);
     if (n.young) { left = growsFor(n) - age; out.push((who ? who.name + ' planted it' : 'It came up') + (age < 0.12 ? ' only just now' : ' ' + y + ' ago') + (who ? '. ' : ', and nobody planted it. ') + (tree ? 'It will be a tree in ' + (left < 0.8 ? 'less than a year' : 'about ' + yearsWord(left)) + '.' : left < 0.4 ? 'It will be grown before long.' : 'It is still small.')); }
     else if (w) out.push(n.id < w.id && w.fresh && tree ? 'About ' + y + ' old. It stood here before anybody came.' : who ? who.name + ' planted it, ' + (age < 0.7 ? 'not long ago' : 'about ' + y + ' ago') + '.' : tree || q.room === 1 ? 'About ' + y + ' old' + (age > lifeOf(n, q) * 0.85 ? ', and that is old for one of its kind.' : '.') : age < 0.7 ? 'It came up here this year.' : 'It has been here for about ' + y + '.');
     if (HOW[n.k]) out.push(HOW[n.k]); if (!w) return out;
     l = 0; for (i = 0; i < t.nodes.length; i++) { d = t.nodes[i]; if (d.k === n.k && d.young && d !== n && Math.abs(d.x - n.x) < 6 && Math.abs(d.y - n.y) < 6) l++; }
-    v = G.soilWords(G.soilAt(n.x, n.y)); out.push('It stands in ' + v + (l && !n.young ? ', with ' + (l === 1 ? 'a young one' : spelled(l) + ' young ones') + ' beside it.' : '.'));
-    if (q.bees) { v = G.beesAt(n.x, n.y); out.push(v > 0.5 ? 'Bees come here all day long, and it bears the more for it.' : v > 0.2 ? 'Now and then a bee comes by.' : 'Hardly a bee comes here. With them it would bear about twice as much.'); }
+    v = G._.soilWords(G._.soilAt(n.x, n.y)); out.push('It stands in ' + v + (l && !n.young ? ', with ' + (l === 1 ? 'a young one' : spelled(l) + ' young ones') + ' beside it.' : '.'));
+    if (q.bees) { v = G._.beesAt(n.x, n.y); out.push(v > 0.5 ? 'Bees come here all day long, and it bears the more for it.' : v > 0.2 ? 'Now and then a bee comes by.' : 'Hardly a bee comes here. With them it would bear about twice as much.'); }
     return out;
   };
   function youngPines(t, n) { var l = t.nodes.filter(function (o) { return o.k === 'pine' && o.young && G.dist(o.x, o.y, n.x, n.y) < 7; }).length; return l ? (l === 1 ? 'A young one is' : G.cap(spelled(l)) + ' young ones are') + ' already standing around it.' : ''; }
@@ -473,7 +473,7 @@
     var b = Math.round(h.bees || 0), out = [], l = h.cut ? [] : meals(h, t), w = wild(t), i; if (h.cut) return ['Only a stump now. The bees are gone.']; if (h.bees === undefined) return out;
     out.push(b < 1 ? (skep(h) ? 'An empty basket. A swarm that is looking for a home might take it.' : 'Nobody lives here now. The comb is dry, and a swarm that is looking for a home might take it.') : b > 72 ? 'A strong people. It hums from the first light to the last.' : b > 48 ? 'They are doing well.' : b > 26 ? 'Not many of them, but busy.' : 'Only a handful is left, and they may not see another spring.');
     if (b) { out.push((l.length ? 'They live from ' + G.list(l) + ', as far as they can fly.' : 'There is hardly anything in flower around here, and they have to fly far.')); i = h.queen === undefined ? null : Math.floor(years()) - h.queen; if (i !== null) out.push(i < 1 ? 'Their queen is new this year.' : 'Their queen came ' + (i === 1 ? 'last year' : spelled(i) + ' years ago') + '.'); if (h.swarmed === Math.floor(years())) out.push('Half of them moved out this summer.'); }
-    if (skep(h)) { if (b && h.honey >= 1) out.push('There is honey in it.'); i = G.beekeeper(t); if (i) out.push(i.name + ' looks after it.'); } return out;
+    if (skep(h)) { if (b && h.honey >= 1) out.push('There is honey in it.'); i = G._.beekeeper(t); if (i) out.push(i.name + ' looks after it.'); } return out;
   }
   /* For the card of a beehive that somebody made, and for the card of a town. */
   G.hiveWords = function (b) { var t = G.town(b.town); return t && wild(t) ? hiveWords(b, t) : []; };
@@ -492,5 +492,5 @@
     return null;
   };
   /* For tests: the numbers of a town. */
-  G._nature = { sheets: sheets, look: look, begin: begin, kinds: KIND, forage: forage, years: years, lifeOf: lifeOf, leave: leave, settle: settle, hum: hum, rates: rates };
+  G._.nature = { sheets: sheets, look: look, begin: begin, kinds: KIND, forage: forage, years: years, lifeOf: lifeOf, leave: leave, settle: settle, hum: hum, rates: rates };
 })();

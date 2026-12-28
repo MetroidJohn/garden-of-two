@@ -144,7 +144,7 @@
   var wisps = [];                                   // old mist fading away: {on, t, x, y, w, h} in tiles
 
   function newSheet() {
-    var c = G.quilt(M.w * T, M.h * T);                // looks like a canvas, but only the parts exist that something is on: js/69-sheets.js
+    var c = G._.quilt(M.w * T, M.h * T);                // looks like a canvas, but only the parts exist that something is on: js/69-sheets.js
     return { cv: c, cx: c, done: new Uint8Array(cols * rows), left: cols * rows, stale: [], flag: new Uint8Array(M.w * M.h) };
   }
   function wearKind(v) { return v === 255 ? 3 : v === 254 ? 2 : v >= 90 ? 1 : 0; }
@@ -247,7 +247,7 @@
       if (M.seen[i] !== h.was.seen[i]) outdate(mist, x - 3, y - 3, x + 3, y + 3);
     }
   }
-  function painter() { return brush || (brush = G.makeGround()); }
+  function painter() { return brush || (brush = G._.makeGround()); }
   function placeOf(m) { return { x: G.P.wrap((m.cx || 0) * G.P.CW), y: (m.cy || 0) * G.P.CH }; }
   /* The ground around a place in another town's land, as far as it is seen from the smallest size: true when it is there. */
   function paintAhead(m, x, y, end) {
@@ -491,7 +491,7 @@
     if (G.mouthsIn) G.mouthsIn(w.land).forEach(drawMouth);
   }
   /* Where a tunnel comes out in the wild: js/25-passes.js. */
-  function drawMouth(q) { var img = safely('mouth' + [q.k, q.s, shown, sky.dark > 0.5 ? 1 : 0].join(), 32, 37, function () { return G.buildArt(q.k, { frame: 0, season: shown, night: sky.dark > 0.5, state: q.s, v: 0.5 }); }); put(img, q.x * T + T / 2 - Math.round(img.width / 2), q.y * T + T - img.height + 1); }
+  function drawMouth(q) { var img = safely('mouth' + [q.k, q.s, shown, sky.dark > 0.5 ? 1 : 0].join(), 32, 37, function () { return G._.buildArt(q.k, { frame: 0, season: shown, night: sky.dark > 0.5, state: q.s, v: 0.5 }); }); put(img, q.x * T + T / 2 - Math.round(img.width / 2), q.y * T + T - img.height + 1); }
   function drawWildMist(dt) {
     var end = performance.now() + 5, i;
     for (i = 0; i < around.length; i++) from(around[i].ox, around[i].oy, wildMist, around[i].w, end);
@@ -618,7 +618,7 @@
     var key = id + (turned ? '>' : ''), p, q, x, y;
     if (held[key]) return held[key];
     return (held[key] = safely(id, 12, 12, function () {
-      p = shrink(G.iconPx(id), 10);
+      p = shrink(G._.iconPx(id), 10);
       if (turned) { q = new G.Px(p.h, p.w); for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) q.set(p.h - 1 - y, x, p.get(x, y)); p = q; }   // a clean quarter turn
       return p.canvas();
     }));
@@ -673,7 +673,7 @@
   function newBuild(b) {
     var e = entry(b, 'build');
     e.season = shown; e.mid = (b.x + b.w / 2) * T; e.base = (b.y + b.h) * T; e.foot = e.base - 2;
-    e.flat = !!WALKED_ON[b.k] || !!(G.liesFlat && G.liesFlat(b)); if (lateNow()) roughly(e, b.w * T + 40, TALL); else lookBuild(e); hideInMist(e);
+    e.flat = !!WALKED_ON[b.k] || !!(G._.liesFlat && G._.liesFlat(b)); if (lateNow()) roughly(e, b.w * T + 40, TALL); else lookBuild(e); hideInMist(e);
     return e;
   }
   /* Drawing the picture of a house or a tree takes some milliseconds. When a frame has no time left for it, whatever has a picture keeps the old one a little longer, and what
@@ -689,11 +689,11 @@
   }
   /* Has this plant changed its looks? The code is one small number, so nothing is made while nothing changes. */
   function lookNode(e) {
-    var n = e.o, look = G.nodeLook ? G.nodeLook(n) : n.k, full = fullness(n), code = e.season * 64 + Math.floor(n.v * 4) * 8 + Math.round(full * 3) * 2 + (n.cut ? 1 : 0), img, pic, rx;
+    var n = e.o, look = G._.nodeLook ? G._.nodeLook(n) : n.k, full = fullness(n), code = e.season * 64 + Math.floor(n.v * 4) * 8 + Math.round(full * 3) * 2 + (n.cut ? 1 : 0), img, pic, rx;
     if (code === e.code && look === e.look) return;
     if (lateNow()) return;
     e.code = code; e.look = look;                    // a seedling, a young tree, an old trunk in the grass: js/63-young-art.js
-    img = safely(n.k, 16, 16, function () { return G.nodeArt(look, { season: e.season, v: n.v, full: full, cut: !!n.cut }); });
+    img = safely(n.k, 16, 16, function () { return G._.nodeArt(look, { season: e.season, v: n.v, full: full, cut: !!n.cut }); });
     if (e.flat) pic = { img: img, ox: 0, oy: 0 };
     else {
       rx = Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
@@ -709,20 +709,20 @@
 
   /* Which design a building is drawn with. Places Claude dreamed up use one of the ten all-purpose designs in their own colours;
      what people thought up themselves (it has a form) stands there as its own small picture. */
-  function buildKind(b) { return G.buildLook(b); }
+  function buildKind(b) { return G._.buildLook(b); }
   function lookBuild(e) {
     var b = e.o, k = buildKind(b), def = G.art.builds[k], done = b.k === 'site' ? Math.floor((b.done || 0) * 12) : 0;
     var state = e.trip && e.trip.on ? 1 : b.state || 0, code = e.season + (e.lit ? 4 : 0) + state * 8 + done * 128 + (b.wreck ? 1 + Math.floor(b.wreck * 6) : 0) * 2048 + (b.hurt || 0) * 65536;
-    if (b.look && G.lookCode) code += G.lookCode(b.look) * 524288;                       // an idol: people go on working on it, and gifts pile up in front
-    var dig = G.mineCode ? G.mineCode(b) : null; if (dig) code += dig.code * 34359738368;      // a mine, a quarry: they grow with what has been dug (js/76-mine-view.js)
-    if (G.joins && b.k === 'dike') code += G.joins(b) / 8;                               // a dike looks different where the next piece begins
+    if (b.look && G._.lookCode) code += G._.lookCode(b.look) * 524288;                       // an idol: people go on working on it, and gifts pile up in front
+    var dig = G._.mineCode ? G._.mineCode(b) : null; if (dig) code += dig.code * 34359738368;      // a mine, a quarry: they grow with what has been dug (js/76-mine-view.js)
+    if (G._.joins && b.k === 'dike') code += G._.joins(b) / 8;                               // a dike looks different where the next piece begins
     if (code === e.code && e.k === b.k) return;
     if (lateNow()) return;
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
-    e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G.liesFlat && G.liesFlat(b)); e.home = HOME.test(k);
+    e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G._.liesFlat && G._.liesFlat(b)); e.home = HOME.test(k);
     e.frames = (def && def.frames) || 1; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
     e.pics = []; e.state = state; e.kind = k;
-    if (b.look && G.idolLights) e.lights = G.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
+    if (b.look && G._.idolLights) e.lights = G._.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
     e.look = dig ? dig.look : null; if (dig) { if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
@@ -738,10 +738,10 @@
   function drawBuild(e, frame) {
     var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0 };
     if (e.look && !b.look) o.look = e.look;
-    if (b.look || e.look) return G.placePx(b, o).canvas();
-    if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G.buildArt(e.kind, o);
-    if (b.k === 'car') o.paint = G.carPaint(b);
-    return G.placePx(b, o).canvas();
+    if (b.look || e.look) return G._.placePx(b, o).canvas();
+    if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G._.buildArt(e.kind, o);
+    if (b.k === 'car') o.paint = G._.carPaint(b);
+    return G._.placePx(b, o).canvas();
   }
 
   /* Plants whose tile and neighbours nobody has seen are not drawn at all; the mist covers the rest. */
@@ -804,7 +804,7 @@
     }
   }
 
-  function rehearseOne(n, season) { safely(n.k, 16, 16, function () { return G.nodeArt(G.nodeLook ? G.nodeLook(n.o) : n.k, { season: season, v: n.o.v, full: fullness(n.o), cut: !!n.o.cut }); }); }
+  function rehearseOne(n, season) { safely(n.k, 16, 16, function () { return G._.nodeArt(G._.nodeLook ? G._.nodeLook(n.o) : n.k, { season: season, v: n.o.v, full: fullness(n.o), cut: !!n.o.cut }); }); }
 
   /* A gust crosses the land from the left every quarter minute; where it passes, crowns and grasses lean over by one pixel. */
   function gust(e) {
@@ -879,7 +879,7 @@
      them a pose without touching the person. */
   var roving = new Map();
   function moveTravelers(dt) {
-    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, k = 1 - Math.exp(-dt / 110 * G.clamp(clock.n, 1, 5)), crew, kids, key, x0, y0;
+    var list = (G.S.trips || []).concat(G.diggersBeyond ? G.diggersBeyond() : []), i, j, t, x, y, r, p, post, k = 1 - Math.exp(-dt / 110 * G.clamp(clock.n, 1, 5)), crew, kids, key, x0, y0;
     rovers.length = fires.length = 0;
     for (i = 0; i < list.length; i++) {
       t = list[i]; if (t.st === 'gather' || t.st === 'pack' || (t.st === 'stay' && t.to && !t.tail) || (t.inn && !t.tail)) continue;          // tail: those who have not stepped over the edge yet
@@ -897,15 +897,17 @@
         r = roving.get(p.id); if (!r || Object.getPrototypeOf(r.p) !== p) { r = newFolk(Object.create(p)); r.x = x; r.y = y; roving.set(p.id, r); if ((t.st === 'out' ? t.home : t.to) === G.focus && Math.abs(p.x * T - x) < 90 && Math.abs(p.y * T - y) < 90) { r.x = p.x * T; r.y = p.y * T; } }          // whoever has just walked out of the town goes on from there
         r.p.pose = t.camp ? 'sleep' : t.st === 'stay' && !t.tail || t.wait ? (j % 2 ? 'sit' : 'stand') : 'walk'; r.p.dir = t.camp || t.st === 'stay' && !t.tail || t.wait ? 0 : t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; r.p.say = null; r.p.tool = p.armed && !t.camp ? p.armed.w : null; r.p.carry = t.why === 'trade' && j === 0 && !t.camp ? { id: 'basket', n: 1 } : t.load && t.load[p.id] && !t.camp ? t.load[p.id] : null; r.p.in = null;
         if (t.why === 'dig' && t.st === 'stay' && !t.camp) { r.p.pose = 'work'; r.p.tool = G.digIcon ? G.digIcon(t) : 'stone_pick'; r.p.dir = t.up ? (t.up < 0 ? 1 : 0) : t.face < 0 ? 2 : 3; }
+        post = t.battle && V.fieldPose ? V.fieldPose(t, j, p) : null; if (post) { r.p.pose = post.pose; r.p.dir = post.dir; if (post.idle) r.p.tool = null; }          // they stand across from somebody: js/77-meeting-view.js
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        x0 = r.x; y0 = r.y; r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0);
+        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
-      if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
+      if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G._.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
       if (t.camp) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
     }
     if (roving.size > 80) roving.clear();
+    if (V.field) V.field(dt, amongWhom, roving);
     rovers.sort(function (a, b) { return a.foot - b.foot; });
   }
   /* In the village's own land they stand among the villagers; elsewhere among the trees of that land. */
@@ -913,7 +915,8 @@
   function amongWhom(r) { if (r.x >= 0 && r.y >= 0 && r.x < M.w * T && r.y < M.h * T) movers[moving++] = r; else rovers.push(r); }
   var fires = [];                                   // travelers' fires this frame, for the night light
   function drawBoat(r) {
-    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
+    if (V.boats && V.boats.voyage(r)) return;                                // with everybody in it: js/77-boats-view.js
+    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
     cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
     for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
     cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
@@ -942,7 +945,7 @@
   function dressed(r) {
     var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair + (p.umbrella && !p.carry ? 'u' : '') + (p.gear ? (p.gear.face || '') + (p.gear.wrap || '') : '');
     r.stage = stage; r.tall = stage === 'baby' ? 9 : stage === 'child' ? 14 : stage === 'teen' ? 16 : 18;
-    look += r.ribbon = G.ribbonOf && Z > dpr * 1.4 ? G.ribbonOf(p, stage) : '';              // the colors of their group, too small to see from far away
+    look += r.ribbon = G._.ribbonOf && Z > dpr * 1.4 ? G._.ribbonOf(p, stage) : '';              // the colors of their group, too small to see from far away
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
   function speech(r) {
@@ -987,7 +990,7 @@
     if (img) return img;
     o = { dir: dir, pose: r.p.pose in POSE ? r.p.pose : 'stand', frame: frame, stage: r.stage };
     if (POSE[o.pose] !== pose) o.pose = Object.keys(POSE)[pose]; if (pose !== 5) o.ribbon = r.ribbon;
-    return (r.arts[i] = safely('person ' + o.pose, 24, 24, function () { return G.personArt ? G.personArt(r.p, o) : plainPerson(r, o); }));
+    return (r.arts[i] = safely('person ' + o.pose, 24, 24, function () { return G._.personArt ? G._.personArt(r.p, o) : plainPerson(r, o); }));
   }
   /* Somebody plain, until js/62-people-art.js is there. */
   function plainPerson(r, o) {
@@ -1005,11 +1008,12 @@
   var spot = { x: 12, y: 12 };
   function hand0(r, pose, dir, frame) {
     var s, o;
-    if (G.handSpot) { o = { dir: dir, pose: r.p.pose, frame: frame, stage: r.stage }; s = G.handSpot(r.p, o); if (s) return s; }
+    if (G._.handSpot) { o = { dir: dir, pose: r.p.pose, frame: frame, stage: r.stage }; s = G._.handSpot(r.p, o); if (s) return s; }
     spot.x = dir === 2 ? 5 : dir === 3 ? 19 : dir === 1 ? 7 : 17; spot.y = pose === 3 && frame === 0 ? 9 : pose === 9 ? 12 : 15;
     return spot;
   }
   function drawPerson(r) {
+    if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
     var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
     if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
@@ -1025,7 +1029,7 @@
     if (load && dir !== 1) {
       put(load, x - 6 + (dir === 2 ? -6 : dir === 3 ? 6 : 0), y - (dir === 0 ? 12 : 14) - bob);
     }
-    if (p.tool && !load && pose !== 5 && dir !== 1 && !(p.umbrella && G.umbrellaOpen && G.umbrellaOpen(p, p.pose))) {
+    if (p.tool && !load && pose !== 5 && dir !== 1 && !(p.umbrella && G._.umbrellaOpen && G._.umbrellaOpen(p, p.pose))) {
       tool = pose === 3 && frame === 1; h = hand0(r, pose, dir, frame);
       drawTool(p.tool, tool, dir === 2, x - 12 + h.x, y - 22 + h.y);
     }
@@ -1055,7 +1059,7 @@
   function beastPic(r, frame, right) {
     var swims = r.p.k === 'duck' && G.tileAt(r.p.x, r.p.y) === G.T.SHALLOW, i = frame * 2 + (right ? 1 : 0) + (swims ? 8 : 0);
     if (r.season !== shown) { r.season = shown; r.arts.length = 0; }
-    return r.arts[i] || (r.arts[i] = safely(r.p.k, 12, 10, function () { return G.animalArt(r.p.k, { frame: frame, season: shown, state: r.p.k === 'butterfly' ? r.tone : swims ? 1 : 0 }, right); }));
+    return r.arts[i] || (r.arts[i] = safely(r.p.k, 12, 10, function () { return G._.animalArt(r.p.k, { frame: frame, season: shown, state: r.p.k === 'butterfly' ? r.tone : swims ? 1 : 0 }, right); }));
   }
   function drawBeast(r) {
     var a = r.p, def = G.art.animals[a.k], t = clock.life + r.off, frame = 0, img, rx;
@@ -1830,7 +1834,7 @@
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
     cx.imageSmoothingEnabled = false;
     if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;
-    if (G.S.trips && G.S.trips.length) { moveTravelers(dt); sortMovers(); } else rovers.length = fires.length = 0;
+    if ((G.S.trips && G.S.trips.length) || (G.S.battles && G.S.battles.length)) { moveTravelers(dt); sortMovers(); } else rovers.length = fires.length = 0;
     if (!atHome() && (coming >= 0 || sky.season !== shown)) { coming = -1; shown = sky.season; }          // far from any town it is the season of that place, at once: nothing here has to fade
     if (around.length) { drawWildGround(dt); drawWildThings(false); }
     if (atHome()) drawLand(dt);

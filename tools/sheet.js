@@ -3,7 +3,7 @@
    node tools/sheet.js builds out.png hut,kiln [season=3 frame=1 state=2 night=1]
    node tools/sheet.js nodes  out.png oak,pine            (every season side by side)
    node tools/sheet.js animals out.png deer,rabbit        (every frame side by side)
-   node tools/sheet.js people out.png                     (needs G.personPx from js/62-people-art.js)
+   node tools/sheet.js people out.png                     (needs G._.personPx from js/62-people-art.js)
    Option scale=6 sets the zoom. Each picture is shown on grass, and icons on a dark panel as well. */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -41,26 +41,26 @@ if (what === 'icons') {
       if (def.line && (/[^.]/.test(rows[0]) || /[^.]/.test(rows[15] || '') || rows.some(r => r[0] !== '.' || (r[15] || '.') !== '.'))) console.log(`${id}: art touches the edge, so its outline is cut off`);
       const bad = [...new Set(rows.join('').split(''))].filter(c => c !== '.' && !G.PAL[c]); if (bad.length) console.log(`${id}: unknown colours ${bad.join(' ')}`);
     } else if (!def) console.log(`${id}: not drawn yet`);
-    const p = G.iconPx(id); cells.push({ label: id, px: [p, p], bg: [GRASS, DARK] });
+    const p = G._.iconPx(id); cells.push({ label: id, px: [p, p], bg: [GRASS, DARK] });
   }
   opt.scale = opt.scale || 5;
 } else if (what === 'builds') {
-  for (const id of ids[0] === 'all' ? Object.keys(G.art.builds) : ids) { if (!G.art.builds[id]) console.log(`${id}: not drawn yet`); cells.push({ label: id, px: [G.buildPx(id, { season: opt.season === undefined ? 1 : opt.season, frame: opt.frame || 0, state: opt.state || 0, night: !!opt.night, v: opt.v === undefined ? 0.5 : opt.v })], bg: [opt.season === 3 ? SNOW : GRASS] }); }
+  for (const id of ids[0] === 'all' ? Object.keys(G.art.builds) : ids) { if (!G.art.builds[id]) console.log(`${id}: not drawn yet`); cells.push({ label: id, px: [G._.buildPx(id, { season: opt.season === undefined ? 1 : opt.season, frame: opt.frame || 0, state: opt.state || 0, night: !!opt.night, v: opt.v === undefined ? 0.5 : opt.v })], bg: [opt.season === 3 ? SNOW : GRASS] }); }
   opt.scale = opt.scale || 4;
 } else if (what === 'nodes') {
   for (const id of ids[0] === 'all' ? Object.keys(G.NODE) : ids) {
     if (!G.art.nodes[id]) console.log(`${id}: not drawn yet`);
-    const px = [0, 1, 2, 3].map(season => G.nodePx(id, { season, v: opt.v === undefined ? 0.4 : opt.v }));
-    px.push(G.nodePx(id, { season: 1, full: 0 })); if (G.NODE[id] && G.NODE[id].fells) px.push(G.nodePx(id, { season: 1, cut: true }));
+    const px = [0, 1, 2, 3].map(season => G._.nodePx(id, { season, v: opt.v === undefined ? 0.4 : opt.v }));
+    px.push(G._.nodePx(id, { season: 1, full: 0 })); if (G.NODE[id] && G.NODE[id].fells) px.push(G._.nodePx(id, { season: 1, cut: true }));
     cells.push({ label: id, px, bg: [GRASS, GRASS, GRASS, SNOW, GRASS, GRASS] });
   }
   opt.scale = opt.scale || 3;
 } else if (what === 'animals') {
-  for (const id of ids[0] === 'all' || !ids.length ? Object.keys(G.art.animals) : ids) { const d = G.art.animals[id] || { frames: 1 }; const px = []; for (let f = 0; f < d.frames; f++) px.push(G.animalPx(id, { frame: f, state: opt.state || 0 })); cells.push({ label: id, px, bg: px.map(() => GRASS) }); }
+  for (const id of ids[0] === 'all' || !ids.length ? Object.keys(G.art.animals) : ids) { const d = G.art.animals[id] || { frames: 1 }; const px = []; for (let f = 0; f < d.frames; f++) px.push(G._.animalPx(id, { frame: f, state: opt.state || 0 })); cells.push({ label: id, px, bg: px.map(() => GRASS) }); }
   opt.scale = opt.scale || 5;
 } else if (what === 'people') {
-  if (!G.peopleSheet) { console.log('js/62-people-art.js has no G.peopleSheet() yet'); process.exit(1); }
-  cells = G.peopleSheet().map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => GRASS) })); opt.scale = opt.scale || 4;
+  if (!G._.peopleSheet) { console.log('js/62-people-art.js has no G._.peopleSheet() yet'); process.exit(1); }
+  cells = G._.peopleSheet().map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => GRASS) })); opt.scale = opt.scale || 4;
 } else { console.log('Say what to draw: icons, builds, nodes, animals or people.'); process.exit(1); }
 const s = opt.scale, pad = 8, width = opt.width || 1200;
 let x = pad, y = pad, rowH = 0; const place = [];

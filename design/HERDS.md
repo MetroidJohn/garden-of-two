@@ -36,7 +36,7 @@ People get to know the wild ones, bring some of them home, keep them through the
 ## Living together
 - They want grass, water, company, and hay in winter. Somebody looks after them every day (js/40-mind.js, the job of a herder in js/49-trades.js). Too many animals eat the land bare: grass becomes earth around the pasture. Too little hay, and in autumn somebody has to decide.
 - **What they give**: milk (cow, goat, sheep, only after they have had young), wool (sheep, once a year, in one big shearing), eggs, meat and hide (seldom, and not lightly: people who gave it a name do not eat it), dung for the fields (better harvests), warmth in winter.
-- **What they do**: an ox or a horse in front of the plow (fields count half as much again), in front of a cart (a load of fifteen and more, js/43-gear.js), a donkey with bags on journeys (traders carry twice as much), a **horse to ride** (two to three times as fast, js/48-voyage.js; messages arrive while they are still true; riders in war, js/49-war.js), a **dog** that barks when somebody comes at night (thieves, js/49-thieves.js, and bands, js/49-war.js), finds game and herds sheep.
+- **What they do**: an ox or a horse in front of the plow (fields count half as much again), in front of a cart (a load of fifteen and more, js/43-gear.js) or of something one can sit in (WHEELS.md), a donkey with bags on journeys (traders carry twice as much), a **horse to ride** (two to three times as fast, js/48-voyage.js; messages arrive while they are still true; riders in war, js/49-war.js), a **dog** that barks when somebody comes at night (thieves, js/49-thieves.js, and bands, js/49-war.js), finds game and herds sheep.
 - Wolves take a sheep in a hard winter. Now and then a sickness goes through a herd.
 
 ## Breeding

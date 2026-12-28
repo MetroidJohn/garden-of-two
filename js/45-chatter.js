@@ -1,17 +1,17 @@
 /* Garden of Two — chatter: what people say to themselves and in passing. Only for whoever is watching: it reads the world and never changes it. Plan: design/CHATTER.md. The lines are in js/46-chatter-*.js.
 
-   G.moments(p)           [[weight, context, slots], ...]: everything that is true for somebody just now: what they do, need, feel and see, whom they are with, and what has happened lately to them,
+   G._.moments(p)           [[weight, context, slots], ...]: everything that is true for somebody just now: what they do, need, feel and see, whom they are with, and what has happened lately to them,
                           to their family and to their town. What is special today weighs more than the weather
-   G.mutter(p, seed)      {text, context, again} or null: one line for it. again: how many lines ago somebody said it last, 0 if that is too long ago to remember
-   G.passing(p, q, seed)  [what p says, what q answers] for two who are close to each other, or null
+   G._.mutter(p, seed)      {text, context, again} or null: one line for it. again: how many lines ago somebody said it last, 0 if that is too long ago to remember
+   G._.passing(p, q, seed)  [what p says, what q answers] for two who are close to each other, or null
    G.chatter              the same in two steps for js/78-chatter-view.js: find(p, seed, like) and meet(p, q, seed) look for a line, say(c) remembers that it has been said
 
    Nothing in here is saved, and nothing in here throws the dice of the world: a world lives the same life with and without anybody muttering. So it never enters a town
    (that would move what js/40-mind.js keeps in mind) and only asks functions that look and do not touch. */
 (function () {
   'use strict';
-  G.CHATTER = {};
-  G.chat = function (id, l) { var c = G.CHATTER[id] = G.CHATTER[id] || { early: [], old: [], late: [] }, k; for (k in c) if (l[k]) c[k] = c[k].concat(l[k]); };
+  G._.CHATTER = {};
+  G.chat = function (id, l) { var c = G._.CHATTER[id] = G._.CHATTER[id] || { early: [], old: [], late: [] }, k; for (k in c) if (l[k]) c[k] = c[k].concat(l[k]); };
 
   var C = G.C, DAY = C.DAY, NONE = [], EMPTY = {}, LEVELS = ['early', 'old', 'late'], TONGUE = [0, 1, 2, 2, 3, 3, 4, 4, 5];          // the ages, by how they talk: js/45-talk.js, G.speech
   function low(s) { s = String(s); return s.charAt(0).toLowerCase() + s.slice(1); }
@@ -333,7 +333,7 @@
   }
 
   /* ================================================================ all of it */
-  G.moments = function (p) {
+  G._.moments = function (p) {
     var S = G.S, out = [], t, f, a, h, i, q, near, l, n, y; function put(w, k, o) { if (w > 0.05 && o !== null) out.push([w, k, o || EMPTY]); } function more(w, k, o) { put(w * 5.5, k, o); }
     if (!S || !p || !p.need || p.died !== undefined || p.at || p.pose === 'sleep' || (p.act && p.act.type === 'fight')) return out;          // whoever is on a journey has other things to think about, and whoever is asleep does not talk
     a = G.age(p); if (a < 3) return out; t = G.townOf(p); if (!t || (p.guest && G.isFoe && G.isFoe(p))) return out; f = facts(t); h = S.tick % DAY; y = p.act ? p.act.type : '';
@@ -399,7 +399,7 @@
   function choose(l, f, r, who, like) {
     var i, j, q, c, w, order = [], pool, o, m, n, best = null, oldest, free, at, lv = f.lv, h = G.S.tick % DAY, here = f.here;
     for (i = 0; i < l.length; i++) {
-      q = l[i]; c = G.CHATTER[q[1]]; if (!c || !c[LEVELS[lv]].length) continue; w = q[0]; n = used[q[1]] === undefined ? 99 : count - used[q[1]]; if (n < 24) w *= 0.1 + 0.9 * n / 24; if (lastOf[who] === q[1]) w *= 0.12; if (like && like.indexOf(q[1]) >= 0) w *= 30; order.push([-Math.log(1 - r()) / w, q, c[LEVELS[lv]]]);
+      q = l[i]; c = G._.CHATTER[q[1]]; if (!c || !c[LEVELS[lv]].length) continue; w = q[0]; n = used[q[1]] === undefined ? 99 : count - used[q[1]]; if (n < 24) w *= 0.1 + 0.9 * n / 24; if (lastOf[who] === q[1]) w *= 0.12; if (like && like.indexOf(q[1]) >= 0) w *= 30; order.push([-Math.log(1 - r()) / w, q, c[LEVELS[lv]]]);
     }
     order.sort(function (a, b) { return a[0] - b[0]; });
     for (i = 0; i < order.length; i++) {
@@ -411,15 +411,15 @@
     return best;
   }
   function find(p, seed, like) {
-    var l = G.moments(p), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f, dice(p.id, seed), p.id, like); if (c) c.text = fill(c.raw, c.o); return c;
+    var l = G._.moments(p), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f, dice(p.id, seed), p.id, like); if (c) c.text = fill(c.raw, c.o); return c;
   }
   function meet(p, q, seed) {
     var l = pairs(p, q), f, c; if (!l.length) return null; f = facts(G.townOf(p)); c = choose(l, f, dice(p.id * 31 + q.id, seed), p.id, null); if (c) c.text = c.raw.map(function (s) { return fill(s, c.o); }); return c;
   }
   function say(c) { var h = read(c.raw).h; heard.delete(h); heard.set(h, ++count); used[c.context] = count; lastOf[c.who] = c.context; return c; }
 
-  G.mutter = function (p, seed) { var c = find(p, seed); return c ? { text: say(c).text, context: c.context, again: c.again } : null; };
-  G.passing = function (p, q, seed) { var c = meet(p, q, seed), r; if (!c) return null; say(c); r = [c.text[0], c.text[1]]; r.context = c.context; r.again = c.again; return r; };
+  G._.mutter = function (p, seed) { var c = find(p, seed); return c ? { text: say(c).text, context: c.context, again: c.again } : null; };
+  G._.passing = function (p, q, seed) { var c = meet(p, q, seed), r; if (!c) return null; say(c); r = [c.text[0], c.text[1]]; r.context = c.context; r.again = c.again; return r; };
   G.chatter = {
     find: find, meet: meet, say: say, pairs: pairs, facts: facts, thing: thing, just: now, forget: forget, MEMORY: MEMORY,
     /* What was said lately, as numbers, the oldest first, and the same back again: whoever closes the game does not hear yesterday's lines today. */

@@ -25,9 +25,14 @@ long-day|node tests/longday-test.js
 attack|node tests/attack-test.js saves=1
 attack-rush|node tests/attack-test.js from="The Garden" to=Longshore rush=1
 attack-page|node tests/attack-page.js $E/attack only=watch speed=3
+meeting|node tests/meeting-test.js
+meeting-steps|node tests/meeting-test.js steps=8 part=beaten,through,missed,friends,off,saved,news
+meeting-page|node tests/meeting-test.js part=beaten steps=8 keep=$E/m && node tests/meeting-page.js $E/m-beaten $E/meeting
 heist|node tests/heist-test.js from=$W/w5.txt
 ways|node tests/ways-test.js part=bend,straight,flow,days,lost,save,wish
 ways-old|node tests/ways-test.js part=old,trips
+boats|node tests/boats-test.js part=over,choice,two,bridge,cut,save,trips,again,words
+boats-left|node tests/boats-test.js part=left,years
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
 lands-new|node tests/world-check.js 120 1
 seed|node tests/seed-page.js $E/seed.png
@@ -67,6 +72,9 @@ morals|node tests/morals-test.js seed=3 years=30 limit=30
 woes|node tests/woes-test.js
 passes|node tests/passes-test.js
 items|node tests/more-items-test.js
+herds|node tests/herds-test.js
+wheels|node tests/wheels-test.js part=items,made,pace,ground,band,fight,race
+wheels2|node tests/wheels-test.js part=town,line,save,lost,hint,old,years
 works|node tests/works-test.js from=$W/w5.txt years=3 limit=30
 page|node tests/real-page.js
 goals|node tests/goals-test.js
@@ -85,5 +93,6 @@ sense|node tests/sense-test.js
 catalog|node tools/check-catalog.js
 tree|node tools/tree-check.js
 brain|node tests/brain-test.js
+room|node tests/room-test.js
 LIST
 wait; n=$(wc -l < "$E/done"); bad=$(grep -vc "exit 0 " "$E/done"); grep -v "exit 0 " "$E/done"; echo "$((n - bad)) of $n passed. The logs are in $E"; [ "$bad" = 0 ]

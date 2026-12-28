@@ -1,9 +1,9 @@
 /* Garden of Two — what has only just come up, and what is old enough to lie down: seedlings, young trees and bushes in two or three sizes, an old trunk in the grass, a bee tree nobody
-   lives in, the first beehive that people wove, and a swarm. Drawn with the same tools as js/63-nature-art.js (G.plantKit), so that the young look like the old ones they will be.
-   js/26-nature.js knows how far each of them has come; G.nodeLook says which picture that is. */
+   lives in, the first beehive that people wove, and a swarm. Drawn with the same tools as js/63-nature-art.js (G._.plantKit), so that the young look like the old ones they will be.
+   js/26-nature.js knows how far each of them has come; G._.nodeLook says which picture that is. */
 (function () {
   'use strict';
-  var K = G.plantKit, H = G.hash, crown = K.crown, limbs = K.limbs, plant = K.plant; if (!K) return;
+  var K = G._.plantKit, H = G.hash, crown = K.crown, limbs = K.limbs, plant = K.plant; if (!K) return;
   var LEAF = { oak: [K.SPRING, K.SUMMER, [K.ORANGE, K.RED, K.GOLD, K.RUSSET]], hazel: [K.SPRING, 'fghhi', [K.GOLD, K.GOLD, K.ORANGE, K.GOLD]], appletree: [K.SPRING, K.SUMMER, [K.GOLD, K.ORANGE, K.GOLD, K.ORANGE]], figtree: [K.SPRING, K.SUMMER, [K.ORANGE, K.GOLD, K.ORANGE, K.GOLD]],
     rubbertree: [K.SPRING, K.SUMMER, [K.SUMMER, K.SPRING, K.SUMMER, K.SPRING]], berrybush: [K.SPRING, K.SUMMER, [K.ORANGE, K.RED, K.GOLD, K.ORANGE]] };
   function leaves(id, k, se) { var l = LEAF[id] || LEAF.berrybush; return se === 2 ? l[2][k] : l[Math.min(se, 1)]; }
@@ -90,7 +90,7 @@
   G.defNode('hive_empty', plant(36, 37, function (px, k, se, o) { G.art.nodes.hive.draw(px, Object.assign({}, o, { full: 0, still: true })); }));
 
   /* Which picture stands for a plant right now. */
-  G.nodeLook = function (n) {
+  G._.nodeLook = function (n) {
     var y; if (n.down) return n.k === 'pine' ? 'down_pine' : 'down_oak'; if (n.k === 'hive') return n.bees !== undefined && n.bees < 1 && !n.cut ? 'hive_empty' : 'hive';
     if (!n.young || n.cut || !G.youngSize) return n.k; y = 'y' + G.youngSize(n) + '_' + n.k; return G.art.nodes[y] ? y : G.art.nodes['y2_' + n.k] ? 'y2_' + n.k : n.k;
   };
@@ -105,7 +105,7 @@
     }
   });
   /* A swarm: thousands of them in one dark drop, hanging from a bough. frame: they never keep still. */
-  G.swarmPic = function (frame) {
+  G._.swarmPic = function (frame) {
     var px = new G.Px(13, 18), y, w, x, n, W = [2, 3, 4, 5, 5, 5, 5, 4, 4, 3, 3, 2, 1, 1]; px.rect(4, 0, 5, 1, 'b');
     for (y = 0; y < 14; y++) { w = W[y] + (H(y, frame, 1) < 0.3 ? 1 : 0); for (x = -w; x <= w; x++) { n = H(x + 9, y, 40 + frame) + (x < 0 ? 0.12 : -0.08); px.set(6 + x, y + 1, n > 0.9 ? 'x' : n > 0.72 ? 'v' : n > 0.5 ? 'c' : n > 0.24 ? 'b' : 'a'); } }
     for (n = 0; n < 5; n++) px.set(Math.floor(H(n, frame, 6) * 13), Math.floor(H(n, frame, 7) * 18), 'v'); return px;

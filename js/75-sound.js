@@ -64,7 +64,7 @@
   G.sound.more = function (make) { var l = make({ note: note, hit: hit, tune: tune }), k; for (k in l) SOUNDS[k] = l[k]; };          // js/74-disaster-view.js brings its own
   G.sound.set = G.sound.setOn;                          // the switch in the menu
   function calm() { return !G.game || G.game.speed <= 3; }
-  function hear(what, fn) { G.on(what, function (e) { if (!G.EVENT_SOUNDS) fn(e); }); }          // js/76-life-sounds.js tells all of this better, if it is there
+  function hear(what, fn) { G.on(what, function (e) { if (!G._.EVENT_SOUNDS) fn(e); }); }          // js/76-life-sounds.js tells all of this better, if it is there
   /* Something that can be heard only from close by, and only at a speed ears can follow. x, y: tiles of the town in view. */
   G.sound.near = function (name, x, y) {
     var p, now = performance.now(); if (!on || !ctx || !SOUNDS[name] || !calm() || !G.view || !G.view.toScreen || (G.far && G.far.on)) return;

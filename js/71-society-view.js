@@ -21,8 +21,8 @@
   };
   /* How different two inks look, 0 to 255, green counting most, as it does for the eye. */
   function gap(a, b) { var p = G.rgb(a), q = G.rgb(b), r = p[0] - q[0], g = p[1] - q[1], u = p[2] - q[2]; return Math.sqrt(r * r * 0.3 + g * g * 0.59 + u * u * 0.11); }
-  G.ribbonOn = function (px, v, view, up, sits) {
-    var ink = (G.SIDE_INK || {})[v.ribbon], t, at = [], x0, y0;
+  G._.ribbonOn = function (px, v, view, up, sits) {
+    var ink = (G._.SIDE_INK || {})[v.ribbon], t, at = [], x0, y0;
     if (!ink) return;
     t = (sits ? BAND.sit : v.stage === 'teen' ? BAND.small : BAND.big)[view === 2 ? 1 : view === 1 ? 2 : 0];
     x0 = t[0] - (v.stage === 'elder' && view === 2 ? 1 : 0); y0 = t[1] - (sits ? 0 : up);
@@ -38,13 +38,13 @@
     });
   };
   /* The sign of the group somebody belongs to, if there is something to show; '' for the very young and for those who belong to none. */
-  G.ribbonOf = function (p, stage) {
-    var s = p.side && G.SIDE_INK && G.sideOf && stage !== 'baby' && stage !== 'child' ? G.sideOf(p) : null;
-    return s && G.SIDE_INK[s.symbol] ? s.symbol : '';
+  G._.ribbonOf = function (p, stage) {
+    var s = p.side && G._.SIDE_INK && G.sideOf && stage !== 'baby' && stage !== 'child' ? G.sideOf(p) : null;
+    return s && G._.SIDE_INK[s.symbol] ? s.symbol : '';
   };
 
   /* ================================================================ what stands at a meeting. Each has its feet on the bottom row. */
-  var Art = G.societyArt = {};
+  var Art = G._.societyArt = {};
   /* A broad old stump, cut low. Somebody stands on it, 7 pixels up. */
   Art.stump = function () {
     var px = new G.Px(20, 14);
@@ -164,7 +164,7 @@
     if (glyphs[id]) return glyphs[id];
     if (k && GLYPH[k[1]]) return (glyphs[id] = GLYPH[k[1]].replace(/\//g, ''));
     if (!id || !(G.art.icons[id] || (G.item && G.item(id)))) return null;
-    src = G.iconPx(id);
+    src = G._.iconPx(id);
     for (y = 0; y < 7; y++) for (x = 0; x < 7; x++) { for (n = j = 0; j < 2; j++) for (i = 0; i < 2; i++) { c = src.get(1 + x * 2 + i, 1 + y * 2 + j); if (c !== '.' && c !== 'k') n++; } out += n > 1 ? '#' : '.'; }
     return (glyphs[id] = out);
   }
@@ -180,7 +180,7 @@
   var SEAT = [[4, 2], null, null, [1, 1], [3, 2], [7, 2], null, null];
   function liftAt(x, frame) { return Math.round(Math.sin((x / 13 - (frame || 0) / 4) * Math.PI * 2) * Math.min(1.3, x * 0.16)); }
   /* On its pole, 40 pixels tall. frame 0 to 3: the wind goes through it from the pole outward, and the sign rides on it in one piece. */
-  G.flagArt = function (flag, frame) {
+  G._.flagArt = function (flag, frame) {
     var px = new G.Px(25, 44), cloth = new G.Px(25, 44), inks = inksOf(flag), s = glyph(flag.sign), seat = SEAT[cutOf(flag)], x, y, c, fold, ink;
     part(px, function (p) {
       p.rect(3, 3, 2, 38, 'c').rect(3, 3, 1, 38, 'e').rect(4, 30, 1, 11, 'b').rect(3, 1, 2, 2, 'v').set(3, 1, 'X');
@@ -198,7 +198,7 @@
     return px;
   };
   /* The same cloth, 5 by 4 on a short pole, for the map and the planet. */
-  G.flagMini = function (flag) {
+  G._.flagMini = function (flag) {
     var px = new G.Px(8, 11), x, y;
     px.rect(1, 1, 1, 9, 'E');
     for (y = 0; y < 4; y++) for (x = 0; x < 5; x++) if (x < 4 || y === 0 || y === 3) px.set(2 + x, 1 + y, clothAt(flag, x * 3, Math.round(y * 2.8 + 1)) || inksOf(flag)[0]);
@@ -210,17 +210,17 @@
   function pic(key, make) { var c = kept.get(key); if (!c) { c = make().canvas(); kept.set(key, c); } return c; }
   /* The flag of a town as a canvas, or null as long as it has none: nobody sews one before there is cloth. frame 0 to 3, or -1 for the tiny one. */
   var hung = new Map();
-  G.flagPicOf = function (t, frame) {
+  G._.flagPicOf = function (t, frame) {
     if (!t) return null; var h = hung.get(t.id), now = performance.now(), f;
     if (!h || h.S !== G.S || now - h.at > 1500) { h = { S: G.S, at: now, flag: G.flagOf && (G.knows ? G.knows(t, 'cloth') : G.S.known.cloth) ? G.flagOf(t) : null }; hung.set(t.id, h); }
     f = h.flag; if (!f) return null;
     if (!h.pics) h.pics = [];
-    return h.pics[frame + 1] || (h.pics[frame + 1] = pic('flag' + inksOf(f).join('') + cutOf(f) + (f.sign || '') + frame, function () { return frame < 0 ? G.flagMini(f) : G.flagArt(f, frame); }));
+    return h.pics[frame + 1] || (h.pics[frame + 1] = pic('flag' + inksOf(f).join('') + cutOf(f) + (f.sign || '') + frame, function () { return frame < 0 ? G._.flagMini(f) : G._.flagArt(f, frame); }));
   };
 
   /* What of the look of an idol can change, as one small number: js/70-view.js draws it again when this does. */
   var THEMES = ['tree', 'star', 'moon', 'sun', 'river', 'flame', 'hand', 'dream', 'grain', 'bird'];
-  G.lookCode = function (look) { return (look.stage | 0) + 4 * (look.gifts | 0) + 32 * (look.who === 'f' ? 1 : look.who === 'm' ? 2 : 0) + 128 * (1 + THEMES.indexOf(look.theme)); };
+  G._.lookCode = function (look) { return (look.stage | 0) + 4 * (look.gifts | 0) + 32 * (look.who === 'f' ? 1 : look.who === 'm' ? 2 : 0) + 128 * (1 + THEMES.indexOf(look.theme)); };
 
   /* ================================================================ where it all goes */
   var V = G.view, K = V && V.kit;
@@ -303,7 +303,7 @@
   /* A tool seen lying flat: half as high as it is wide, with a little shade under it. */
   function lying(id, left) {
     return pic('lying' + id + left, function () {
-      var src = G.iconPx(id), px = new G.Px(16, 10), x, y, c, d;
+      var src = G._.iconPx(id), px = new G.Px(16, 10), x, y, c, d;
       for (y = 0; y < 7; y++) for (x = 0; x < 14; x++) { c = src.get(1 + x, 1 + y * 2); d = src.get(1 + x, 2 + y * 2); if (c === '.' || c === 'k') c = d; if (c !== '.' && c !== 'k') px.set(left ? 14 - x : 1 + x, 1 + y, c); }
       return px.outline();
     });
@@ -366,7 +366,7 @@
   var post = { of: null, n: -1, x: 0, y: 0, ok: false, at: 0 };
   function flags() {
     var t = here(), img, x, y;
-    if (!t || !(img = G.flagPicOf(t, flick(210, 4)))) return;
+    if (!t || !(img = G._.flagPicOf(t, flick(210, 4)))) return;
     if (post.of !== t || post.n !== K.things.size) { if (post.of !== t || (post.ok ? !free(post.x, post.y) : K.clock.now - post.at > 4000)) plant(t); post.of = t; post.n = K.things.size; }        // it moves only if something is built there
     x = (post.x + 0.5) * T; y = (post.y + 0.8) * T;
     if (post.ok && !gone(x, y)) stand(x, y, y, pole, img);

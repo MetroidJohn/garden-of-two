@@ -64,10 +64,10 @@
   }
   var SCALE = 30;                                      // connections between -4.2 and 4.2
   /* Is this child born with more cells than its parents? */
-  function more(p) { var c = G.complexity(G.townOf && G.townOf(p)); return (G.chance(0.1 + c * 0.8) ? 1 : 0) + (c > 0.55 && G.chance((c - 0.45) * 0.9) ? 1 : 0); }
+  function more(p) { var c = G._.complexity(G.townOf && G.townOf(p)); return (G.chance(0.1 + c * 0.8) ? 1 : 0) + (c > 0.55 && G.chance((c - 0.45) * 0.9) ? 1 : 0); }
   function cellsOf(w) { return Math.round((w.length - 1) / (IN + 2)); }
   /* How much there is to deal with in the place where somebody grows up, 0..1: what is known, how many they are, how things are decided, laws, neighbors, faiths. */
-  G.complexity = function (t) {
+  G._.complexity = function (t) {
     var S = G.S, r = t && t.rule, n, e = G.era ? G.era().id : 0; if (!t) return e / 12;
     n = S.people.filter(function (p) { return p.town === t.id && !p.guest; }).length;
     return G.clamp(e / 8 * 0.42 + Math.min(1, n / 45) * 0.2 + (r ? { circle: 0.1, elders: 0.05, leader: 0.05, house: 0.05, strong: 0.03, keepers: 0.07, crafts: 0.13, council: 0.13, votes: 0.16 }[r.kind] || 0 : 0) + (r ? Math.min(0.12, r.laws.length * 0.012) : 0) + Math.min(0.1, (S.towns.length - 1) * 0.025), 0, 1);
@@ -353,6 +353,6 @@
   };
   /* How differently two towns have come to think, 0..1: the same forty questions, put to both. */
   G.mindsApart = function (a, b) { var x = G.cultureOf(a), y = G.cultureOf(b), d = 0; if (!x || !y) return 0; x.all.forEach(function (q) { var o = y.all.filter(function (r) { return r.k === q.k && r.dir === q.dir; })[0]; d += Math.abs(q.n - (o ? o.n : 0)); }); return Math.min(1, d / x.all.length * 6); };
-  G._sense = { cells: cellsIn, sense: sense, think: think2, learn: learn2, lesson: lesson, regard: regard, IN: IN2, SIZE: SIZE2, pack: pack, unpack: unpack };
-  G._brain = { cellsOf: cellsOf, mind: mind, think: think, learn: learn, look: look, pack: pack, unpack: unpack, IN: IN, SIZE: SIZE, cells: cells };     // for tests
+  G._.sense = { cells: cellsIn, sense: sense, think: think2, learn: learn2, lesson: lesson, regard: regard, IN: IN2, SIZE: SIZE2, pack: pack, unpack: unpack };
+  G._.brain = { cellsOf: cellsOf, mind: mind, think: think, learn: learn, look: look, pack: pack, unpack: unpack, IN: IN, SIZE: SIZE, cells: cells };     // for tests
 })();

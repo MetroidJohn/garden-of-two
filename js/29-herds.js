@@ -78,7 +78,7 @@
   }
   G.beast = function (id) { return (id && index().by.get(id)) || null; };
   G.beastsOf = function (t) { return (t && index().of[t.id]) || NONE; };       // all that belong to this town, wherever they are
-  G.beastsAt = function (t) { return (t && index().at[t.id]) || NONE; };       // all that stand on its land right now: its own, the wild ones, and the horses of guests
+  G._.beastsAt = function (t) { return (t && index().at[t.id]) || NONE; };       // all that stand on its land right now: its own, the wild ones, and the horses of guests
   G.rides = function (p) { var b = p.ride ? G.beast(p.ride) : null; return b && b.st === 'ridden' && b.with === p.id ? b : null; };
   function mine(t, k) { return G.beastsOf(t).filter(function (b) { return b.k === k; }); }
   function count(t, k) { return mine(t, k).reduce(function (n, b) { return n + head(b); }, 0); }
@@ -118,7 +118,7 @@
   }
   /* How strong it is: 1, and less if its parents were too closely related. From about 0.8 down one can see it. */
   function vigor(b) { return 1 - Math.max(0, (b.thin || 0) - 0.12) * 0.9; }
-  G.weakBeast = function (b) { return (b.thin || 0) > 0.22; };
+  G._.weakBeast = function (b) { return (b.thin || 0) > 0.22; };
   /* How it will be with somebody: what it was born with, and what it has learned about people. */
   function calm(b) { return clamp(b.g.calm * 0.65 + (b.trust || 0) * 0.45, 0, 1); }
   function make(k, o) {
@@ -154,7 +154,7 @@
     } return null;
   }
   function bandOf(id) { return G.byId(book().bands, id); }
-  function members(q) { return G.beastsAt(town(q.land) || EMPTY).filter(function (b) { return b.band === q.id; }); }
+  function members(q) { return G._.beastsAt(town(q.land) || EMPTY).filter(function (b) { return b.band === q.id; }); }
   function band(id, but) { var q = id && bandOf(id), l, n; if (!q) return; l = members(q); if (l.some(function (b) { return b.id === q.lead; })) return; n = best(l, function (b) { return (b.sex === 'f' ? 4 : 0) + age(b); }); if (n) q.lead = n.id; else book().bands.splice(book().bands.indexOf(q), 1); }
   function newBand(k, t) {
     return inTown(t, function () {
@@ -365,7 +365,7 @@
   function begin(t, k, p) { var h = herd(t), s = source(t, k); if (!s || !p) return null; return (h.tame = { k: k, id: s.id, band: s.band, by: p.id, n: 0, st: 'watch', since: Math.round(G.cal()), next: G.S.tick + 30 }); }
   function plans(t, h) {
     var z = h.tame, l, k, p, bare; if (z) {
-      p = person(z.by); if (!p || p.town !== t.id || !fitFor(p, z.k)) { p = tamer(t, z.k); if (p) z.by = p.id; } if ((z.tries || 0) > 7 || G.since2(z.since) > 3 || !p || !target(t, z)) { delete h.tame; h.next = Math.round(G.inYears(0.3)); } return;
+      p = person(z.by); if (!p || p.town !== t.id || !fitFor(p, z.k)) { p = tamer(t, z.k); if (p) z.by = p.id; } if ((z.tries || 0) > 7 || G._.since2(z.since) > 3 || !p || !target(t, z)) { delete h.tame; h.next = Math.round(G.inYears(0.3)); } return;
     }
     l = KEYS.map(function (k) { return [could(t, h, k), k]; }).filter(function (x) { return x[0] > 0; }); if (l.length) {
       bare = places().length && !G.beastsOf(t).some(function (b) { return pal(b).milk; }) && l.some(function (x) { return K[x[1]].milk; }); if (!bare && G.cal() < (h.next || 0)) return;
@@ -373,7 +373,7 @@
     }
     if (!h.teach) lesson(t, h);
   }
-  G.since2 = function (cal) { return (G.cal() - cal) / DAY / YEAR; };          // years since a moment on the calendar
+  G._.since2 = function (cal) { return (G.cal() - cal) / DAY / YEAR; };          // years since a moment on the calendar
   function target(t, z) { var q, a, s; if (z.band) { q = bandOf(z.band); return q && members(q).length ? q : null; } a = G.byId(t.animals || NONE, z.id); if (a && !a.pet) return { x: a.hx === undefined ? a.x : a.hx, y: a.hy === undefined ? a.y : a.hy }; s = source(t, z.k); if (!s) return null; z.id = s.id; return s; }
   /* When to go on: the next day, or, when a day stands for weeks, after a rest. */
   function soon(days) { return passed() > 20 ? G.S.tick + 90 : G.S.tick + DAY * (days || 1) - G.date().t + 45; }
@@ -387,10 +387,10 @@
   G.tameJob = function (t) { var z = t && t.herd && t.herd.tame; return z ? { k: 'herd', what: 'tame', kind: z.k, id: z.id, by: z.by, n: z.n, st: z.st } : null; };
   function tameAct(p, t, z) {
     var k = z.k, dog = k === 'dog', at, s, key; z.next = G.S.tick + 70; z.tries = (z.tries || 0) + 1; at = dog ? G.built('campfire')[0] || t.camp : target(t, z); if (!at) return null; s = G.acts.spot(at.x, at.y, z.st === 'watch' && !dog ? 6 : 3, 24); if (!s) return null;
-    key = fill(one(z.st + (dog ? '_dog' : '')), { k: K[k].wild, ks: K[k].wilds, a: G.anBeast(K[k].wild) });
+    key = fill(one(z.st + (dog ? '_dog' : '')), { k: K[k].wild, ks: K[k].wilds, a: G._.anBeast(K[k].wild) });
     return act('tame', key, z.st === 'watch' ? [goTo(s), ['pose', 'sit', 60], ['do', 'herd', 'watched']] : z.st === 'sit' ? [goTo(s), ['herd', 'sit', 72, dog ? 'bone' : 'grain'], ['do', 'herd', 'sat']] : [goTo(s), ['craft', 20, 'cord'], ['do', 'herd', 'rope']], { skill: 'farm', herd: k });
   }
-  G.anBeast = function (w) { return (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w; };
+  G._.anBeast = function (w) { return (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w; };
   function sat(p, t, z) {
     var q = K[z.k], now = G.cal() / DAY, gap = z.last === undefined ? Math.max(1, passed()) : Math.max(passed() > 20 ? passed() / 3 : 0.5, now - z.last), care = 0.5 + 0.5 * p.trait.kind + 0.35 * p.trait.careful + (p.skill.farm || 0) / 220 + (G.S.stock.halter >= 1 ? 0.25 : 0), o = slots(t, p, null, { k: q.wild, ks: q.wilds });
     z.last = r2(now); z.tries = 0; z.next = soon(q.take > 40 ? 2 : 1); if (p.skill) p.skill.farm = Math.min(100, (p.skill.farm || 0) + 0.5 * Math.max(0.05, G.share())); up(p, 'joy', 4);
@@ -485,7 +485,7 @@
   function idle(t, f) { return best(G.beastsOf(t).filter(function (b) { return b.land === t.id && b.can >= 1 && able(b) && f(b); }), function (b) { return calm(b) + b.g.size * 0.3; }); }
   function atStep(a, f) { for (var i = a.i; i < a.steps.length; i++) if (f(a.steps[i])) return i; return -1; }
   function withBeast(p, a) {
-    var t = G.hereTown(), S = G.S, b, i, s, far; if (!a || a.beasts || a.hint || a.deal || !t || !t.herd || p.guest || p.at || p.leaving || G.age(p) < 13 || !(a.type === 'farm' || a.type === 'gather' || a.type === 'explore' || a.type === 'hunt') || !G.beastsOf(t).length) return a;
+    var t = G.hereTown(), S = G.S, b, i, s, far; if (!a || a.beasts || a.hint || a.deal || a.far || !t || !t.herd || p.guest || p.at || p.leaving || G.age(p) < 13 || !(a.type === 'farm' || a.type === 'gather' || a.type === 'explore' || a.type === 'hunt') || !G.beastsOf(t).length) return a;
     if (a.type === 'farm') {
       i = atStep(a, function (s) { return s[0] === 'do' && s[1] === 'sown'; }); if (i < 0 || !(S.stock.plow >= 1 || (G.owned && G.owned('plow') >= 1))) return a;
       b = idle(t, function (x) { return x.k === 'cow' || (x.k === 'horse' && S.stock.horse_collar >= 1); }) || idle(t, function (x) { return x.k === 'horse'; }); if (!b) return a;
@@ -497,7 +497,7 @@
     }
     if (a.type === 'explore') { b = idle(t, function (x) { return x.k === 'horse'; }); i = b ? atStep(a, function (s) { return s[0] === 'go'; }) : -1; if (i < 0) return a; a.steps.splice(i, 0, toPens(b), ['do', 'herd', 'mount', b.id]); a.steps.push(toPens(b), ['do', 'herd', 'off', b.id]); a.label = 'Exploring on ' + (b.name || 'horseback'); return a; }
     if (a.type === 'hunt') {
-      i = atStep(a, function (s) { return s[0] === 'stalk'; }); if (i < 0) return a; b = wildGame(t); if (b) { G.S.herds.hunted = (G.S.herds.hunted || 0) + 1; a.steps[i] = ['go', Math.floor(whereabouts(b).x), Math.floor(whereabouts(b).y), 1, 1, 3]; s = atStep(a, function (s) { return s[0] === 'do' && s[1] === 'shoot'; }); if (s > 0) a.steps[s] = ['do', 'herd', 'shot', b.id]; a.label = 'Hunting ' + G.anBeast(K[b.k].wild); if (a.gain) a.gain = { id: 'meat', n: 6 }; }
+      i = atStep(a, function (s) { return s[0] === 'stalk'; }); if (i < 0) return a; b = wildGame(t); if (b) { G.S.herds.hunted = (G.S.herds.hunted || 0) + 1; a.steps[i] = ['go', Math.floor(whereabouts(b).x), Math.floor(whereabouts(b).y), 1, 1, 3]; s = atStep(a, function (s) { return s[0] === 'do' && s[1] === 'shoot'; }); if (s > 0) a.steps[s] = ['do', 'herd', 'shot', b.id]; a.label = 'Hunting ' + G._.anBeast(K[b.k].wild); if (a.gain) a.gain = { id: 'meat', n: 6 }; }
       b = best(G.beastsOf(t).filter(function (x) { return x.k === 'dog' && x.land === t.id && able(x); }), function (x) { return (x.own === p.id ? 1 : 0) + x.trust; }); if (b && G.dist(whereabouts(b).x, whereabouts(b).y, p.x, p.y) < 34) { a.steps.splice(i, 0, toBeast(b), ['do', 'herd', 'lead', b.id]); }
     }
     return a;
@@ -512,7 +512,7 @@
   G.houndHelps = function (p) { return !!(p.act && p.act.beasts && p.act.beasts.some(function (id) { var b = G.beast(id); return b && b.k === 'dog'; })); };
   /* How much goes into one load: a cart takes about fifteen, a wagon more. */
   function load(b) { return Math.round((wheels('wagon') ? 20 : 13) * (0.8 + 0.4 * b.g.size) * (b.k === 'donkey' ? 0.7 : b.k === 'horse' && !(G.S.stock.horse_collar >= 1) ? 0.8 : 1)); }
-  G.mounted = function (p) { var b = p.ride && G.beast(p.ride); return b && b.with === p.id ? 1.9 + 0.8 * b.g.fast + (G.S.stock.saddle >= 1 ? 0.15 : 0) : 1; };
+  G._.mounted = function (p) { var b = p.ride && G.beast(p.ride); return b && b.with === p.id ? 1.9 + 0.8 * b.g.fast + (G.S.stock.saddle >= 1 ? 0.15 : 0) : 1; };
 
   /* ================================================================ the steps
      js/40-mind.js: ['herd', 'sit', how long, with what in the hand] goes on until it returns 1, ['do', 'herd', what, ...] happens at once. */
@@ -546,6 +546,8 @@
      two or four of the others. S.herds.out = [{trip, home, to, ids, crew, who: {person: horse}, v: how much faster, here: the town they are in, 0 on the road, good: they are not coming back, sell, stolen}] */
   function party(id) { var l = (G.S.herds && G.S.herds.out) || NONE, i; for (i = 0; i < l.length; i++) if (l[i].trip === id) return l[i]; return null; }
   G.tripRide = function (t) { var r = party(t.id); return r && r.on ? r.v : 1; };
+  /* How much faster n people from a town would be on horseback, if there are horses for them: js/48-voyage.js weighs a ride against a boat. */
+  G.mountsFor = function (t, n) { var l = G.beastsOf(t).filter(function (b) { return b.k === 'horse' && b.land === t.id && !b.with && !b.sick && b.can >= 1 && able(b); }); return l.length && l.length * 2 >= n ? pace(t, l.slice(0, n), n) : 1; };
   function fitOut(t) {
     var home = town(t.home), crew = t.crew.map(person).filter(Boolean), walk = t.legs.every(function (l) { return !l.sea; }), here = G.beastsOf(home).filter(function (b) { return b.land === home.id && !b.with && !b.sick && !(b.young && b.young.due - G.cal() < DAY * 40); }), work = here.filter(function (b) { return b.can >= 1 && able(b); }), horses, pull, r, l, i, k;
     r = { trip: t.id, home: home.id, to: t.to || 0, ids: [], crew: t.crew.slice(), who: {}, v: 1, here: home.id };
@@ -561,11 +563,13 @@
       }
       if (!r.ids.length && horses.length * 2 >= crew.length && crew.every(function (p) { return G.age(p) >= 6; })) { horses = horses.slice(0, crew.length); horses.forEach(function (b, i) { r.who[crew[i].id] = b.id; r.ids.push(b.id); }); r.v = pace(home, horses, crew.length); }
     }
+    if (walk && G.hitchUp) G.hitchUp(t, r, home, crew, work);                    // in a carriage, a chariot, a sleigh: js/29-wheels.js
     book().out.push(r); return r;
   }
   function pace(home, l, n) { var f = l.reduce(function (s, b) { return s + b.g.fast; }, 0) / l.length, K = home.stock; return r2((1.95 + 0.9 * f + (K.saddle >= 1 ? 0.15 : 0) + (K.bridle >= 1 ? 0.1 : 0)) * (l.length < n ? 0.85 : 1)); }          // two on one horse are slower
   /* js/48-voyage.js, G.leaveAct: first to the horses, and then to the edge of the town. */
   function saddleUp(p, a) {
+    var w = G.boardUp ? G.boardUp(p, a) : null; if (w) return w;                 // they have a place in something on wheels: js/29-wheels.js
     var t = G.trip(p.leaving), r, b, i, more; if (!t || t.why === 'fray' || !a.steps.length || a.beasts || !Array.isArray(G.S.beasts)) return a; r = party(t.id) || (t.st === 'gather' ? fitOut(t) : null); if (!r || !r.ids.length || G.age(p) < 6) return a; r.tries = r.tries || {}; if ((r.tries[p.id] = (r.tries[p.id] || 0) + 1) > 2) return a;
     b = r.who[p.id] && G.beast(r.who[p.id]); if (b) { if (b.land !== p.town || (b.with && b.with !== p.id)) return a; if (b.with !== p.id) a.steps.unshift(toBeast(b), ['do', 'herd', 'saddle', b.id]); return a; }
     i = r.crew.map(person).filter(function (q) { return q && !r.who[q.id] && G.age(q) >= 12; })[0]; if (!i || i.id !== p.id) return a; more = r.ids.map(G.beast).filter(function (x) { return x && !x.with && x.land === p.town && x.st !== 'ridden'; }); if (more.length) a.steps.unshift(toBeast(more[0]), ['do', 'herd', 'gather', t.id]); return a;
@@ -581,7 +585,7 @@
     var from = r.here, n = 0; r.here = 0; r.tries = {};
     r.ids = r.ids.filter(function (id) {
       var b = G.beast(id), p; if (!b) return false; p = person(b.with);
-      if (!p || p.at !== t.id) { if (b.with) free(b); if (from === r.home) { dropped(r, id); return false; } b.with = crew[0].id; }          // nobody has fetched it, so it stays at home; but nothing is left behind in a strange town
+      if (!p || p.at !== t.id) { if (b.with) free(b); if (from === r.home) { dropped(r, id); if (!b.land) home(b); return false; } b.with = crew[0].id; }          // nobody has fetched it, so it stays at home; but nothing is left behind in a strange town
       if (b.st === 'ridden') n++; else b.st = 'away'; b.land = 0; delete b.tied; return true;
     });
     r.on = n ? n * 2 >= crew.length : !!(r.pack && r.ids.length); touch();
@@ -623,6 +627,12 @@
     if (e.what !== 'fought' || e.won !== 'a' || !t.to) return; o = town(t.to); l = G.beastsOf(o).filter(function (b) { return b.land === o.id && !b.with && b.k !== 'dog' && !pal(b).flock; }).sort(function (a, b) { return pal(b).hay - pal(a).hay; }).slice(0, chance(0.5) ? 2 : 1); if (!l.length) return; if (!r) book().out.push(r = { trip: t.id, home: t.home, to: t.to, ids: [], crew: t.crew.slice(), who: {}, v: 1, here: o.id });
     r.stolen = (r.stolen || []).concat(l.map(function (b) { return b.id; })); r.ids = r.ids.concat(r.stolen); r.tries = {}; tell('driven', slots(o, null, l[0], { h: low(town(t.home)), n: num(l.length) }), 0, { big: false });
   });
+  /* js/49-meeting.js: whoever drove them off has been caught on the road. They go home with the band m, or are there already. */
+  G.beastsBack = function (t, m, h) {
+    var r = party(t.id), l, o; if (!r || !r.stolen || !r.stolen.length) return; l = r.stolen.map(G.beast).filter(Boolean); r.ids = r.ids.filter(function (id) { return r.stolen.indexOf(id) < 0; }); delete r.stolen;
+    if (m) { o = party(m.id); if (!o) book().out.push(o = { trip: m.id, home: m.home, to: 0, ids: [], crew: m.crew.slice(), who: {}, v: 1, here: 0, on: 0 }); }
+    l.forEach(function (b) { if (o) { o.ids.push(b.id); b.with = m.crew[0]; b.st = 'away'; b.land = 0; } else { free(b); b.land = h.id; b.x = h.camp.x + 1; b.y = h.camp.y + 2; } }); touch();
+  };
   /* A wedding: somebody gives them a lamb. */
   G.on('love', function (e) { var a = e && e.a, t = a && town(a.town), b; if (!t || !Array.isArray(G.S.beasts) || a.town !== e.b.town || !chance(0.3)) return; b = G.beastsOf(t).filter(function (x) { return !x.own && !x.name && !x.with && x.land === t.id && (x.k === 'sheep' || x.k === 'goat' || x.k === 'cow') && age(x) < 2; })[0]; if (!b || mine(t, b.k).length < 4) return; b.own = a.id; christen(t, b, a); storyOf(b, fill(one('gift_s'), slots(t, a, b, { q: e.b.name }))); tell('gift', slots(t, a, b, { q: e.b.name }), 9, { who: [a.id, e.b.id] }); });
 
@@ -672,14 +682,14 @@
     var q = bandOf(b.band), z = t.herd && t.herd.tame, l, i, p, d, a, x, y; if (!q) return; l = G.folk(); for (i = 0; i < l.length; i++) { p = l[i]; if (p.in || (z && z.by === p.id && z.band === q.id && !(q.shy > now))) continue; d = G.dist(p.x, p.y, b.x, b.y); if (d < 3.6 || (q.shy > now && d < 9)) break; p = null; } if (!p || i >= l.length) return;
     a = Math.atan2(b.y - p.y, G.dx(p.x, b.x)) + (G.hash(b.id, now, 5) - 0.5); x = G.wrapX(b.x + Math.cos(a) * 5); y = b.y + Math.sin(a) * 4; if (G.canStand(Math.floor(x), Math.floor(y))) { g.x = r2(x); g.y = r2(y); g.run = 1; }
   }
-  function holds(b) { var p = person(b.with), r; if (!p) return false; r = (p.at || p.leaving) && party(p.at || p.leaving); return !!(r && r.ids.indexOf(b.id) >= 0) || !!(p.act && p.act.beasts && p.act.beasts.indexOf(b.id) >= 0); }
+  function holds(b) { var p = person(b.with), r; if (!p) return false; if (G.carHolds && G.carHolds(b)) return true; r = (p.at || p.leaving) && party(p.at || p.leaving); return !!(r && r.ids.indexOf(b.id) >= 0) || !!(p.act && p.act.beasts && p.act.beasts.indexOf(b.id) >= 0); }
   /* Nobody is lost: whoever let go of the rope, for whatever reason, the animal finds its way home. */
   function audit() {
     index().busy.slice().forEach(function (b) { var r, q; if (!G.owns(b.land) || holds(b)) return; if (b.land) { free(b); return; } r = ((G.S.herds && G.S.herds.out) || NONE).filter(function (r) { return r.ids.indexOf(b.id) >= 0; })[0]; q = r && r.crew.map(person).filter(function (p) { return p && p.at === r.trip; })[0]; if (q) { if (b.st === 'ridden') b.st = 'away'; b.with = q.id; touch(); } else if (!r) home(b); });
   }
   function home(b) { var t = town(b.town) || G.S.towns[0]; free(b); delete b.tied; b.town = b.town && t.id; b.land = t.id; b.x = t.camp.x + 1; b.y = t.camp.y + 2; touch(); }
   function herdsTick(t) {
-    var S = G.S, now = S.tick, l, i, seen; if (!t || !Array.isArray(S.beasts)) return; if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) { audit(); parties(); if (now % 10 === 2) { if (S.trips && S.trips.length) raiders(); wakers(); } } l = G.beastsAt(t); if (!l.length) return;
+    var S = G.S, now = S.tick, l, i, seen; if (!t || !Array.isArray(S.beasts)) return; if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) { audit(); parties(); if (now % 10 === 2) { if (S.trips && S.trips.length) raiders(); wakers(); } } l = G._.beastsAt(t); if (!l.length) return;
     seen = t.id === G.focus; if (!seen && (now + t.id) % 40) return; for (i = 0; i < l.length; i++) { live(l[i]); if (seen) stride(l[i], t, now); else put(l[i], t, now); }
   }
   var plainTick = G.animalsTick; G.animalsTick = function () { plainTick(); herdsTick(G.hereTown()); };
@@ -761,18 +771,18 @@
     if (n[1] === '' || n[1] === undefined) n[1] = '';  if (n[1] && n[1] !== 'wild' && (n[2] === n[0] || (n[0] === 'black' && n[2] === 'dark'))) n[2] = n[0] === 'white' ? 'dark' : 'white'; if (n[1] === '' && b.k !== 'horse' && b.k !== 'donkey') n[2] = n[0]; c = { base: n[0], spots: n[1], mane: n[2], of: b.coat }; looks.set(b, c); return c;
   };
   /* What one calls it: a ewe, an ox, a wolf, a foal. */
-  G.beastSort = function (b) { var q = pal(b); return !b.town && b.st === 'wild' ? q.wild : q.flock ? (b.n === 1 ? 'hen' : 'hens') : !grownUp(b) ? q.young : b.k === 'cow' && b.sex === 'm' && b.can >= 1 ? 'ox' : b.sex === 'f' ? q.she : q.he; };
-  G.beastTitle = function (b, the) { var c, w; if (b.name) return b.name; w = G.beastSort(b); if (pal(b).flock) return 'the ' + w; if (the) return 'the ' + w; c = G.coatOf(b); return G.anBeast((SPOTS[c.spots] || '') + (PLAIN[c.base] || c.base) + ' ' + w); };
+  G._.beastSort = function (b) { var q = pal(b); return !b.town && b.st === 'wild' ? q.wild : q.flock ? (b.n === 1 ? 'hen' : 'hens') : !grownUp(b) ? q.young : b.k === 'cow' && b.sex === 'm' && b.can >= 1 ? 'ox' : b.sex === 'f' ? q.she : q.he; };
+  G.beastTitle = function (b, the) { var c, w; if (b.name) return b.name; w = G._.beastSort(b); if (pal(b).flock) return 'the ' + w; if (the) return 'the ' + w; c = G.coatOf(b); return G._.anBeast((SPOTS[c.spots] || '') + (PLAIN[c.base] || c.base) + ' ' + w); };
   function temper(b) { var v = calm(b), s = G.hash(b.id, 4, 4); return b.st === 'wild' ? 'wild' : v > 0.72 ? (s < 0.5 ? 'gentle' : 'calm') : v > 0.56 ? (s < 0.5 ? 'friendly' : 'quiet') : v > 0.42 ? (s < 0.5 ? 'a little shy' : 'stubborn') : s < 0.5 ? 'nervous' : 'quick to kick'; }
   function span2(y) { var m = Math.round(y * 12); return m < 1 ? 'a few days' : m < 23 ? (m === 1 ? 'a month' : num(m) + ' months') : num(Math.floor(y)) + ' years'; }
   /* What there is to say about one of them: a list of sentences, with the single facts on it as well. */
   G.beastWords = function (b) {
     var q = pal(b), w = [], p = person(b.own), t = town(b.town), c = b.last && b.last.calf, milk = q.milk && b.sex === 'f' && c !== undefined && G.since(c) < q.lact, g = b.g, gives = [], y, kids; if (!b.coat) return w; y = age(b); kids = G.S.beasts.filter(function (x) { return x.mom === b.id || x.dad === b.id; });
     if (milk) gives.push(g.milk > 0.7 ? 'a great deal of milk' : g.milk > 0.45 ? 'good milk' : 'a little milk'); if (q.wool && grownUp(b)) gives.push(g.wool > 0.7 ? 'long, thick wool' : g.wool > 0.4 ? 'good wool' : 'short, rough wool'); if (q.flock) gives.push('eggs');
-    w.push(q.flock ? G.cap(num(b.n)) + ' ' + (b.town ? 'hens and a cock' : q.wilds) + '.' : G.cap(G.anBeast(String(G.beastTitle(Object.assign({}, b, { name: '' }))).replace(/^an? /, ''))) + ', ' + (b.st === 'wild' ? (grownUp(b) ? 'grown' : 'still young') : span2(y) + ' old') + '. ' + G.cap(temper(b)) + '.'); if (b.st === 'wild') { w.push('It belongs to nobody.'); }
+    w.push(q.flock ? G.cap(num(b.n)) + ' ' + (b.town ? 'hens and a cock' : q.wilds) + '.' : G.cap(G._.anBeast(String(G.beastTitle(Object.assign({}, b, { name: '' }))).replace(/^an? /, ''))) + ', ' + (b.st === 'wild' ? (grownUp(b) ? 'grown' : 'still young') : span2(y) + ' old') + '. ' + G.cap(temper(b)) + '.'); if (b.st === 'wild') { w.push('It belongs to nobody.'); }
     if (gives.length) w.push('Gives ' + G.list(gives) + '.'); if (b.can >= 1) w.push(b.k === 'horse' ? (g.fast > 0.75 ? 'Carries a rider faster than anything else on this land.' : 'Can be ridden.') : b.k === 'donkey' ? 'Carries two bags, and an opinion.' : 'Walks in front of a plow or a cart.'); else if (b.can > 0) w.push('Is learning to work with people.'); if (b.k === 'dog' && grownUp(b) && b.town) w.push('Barks when somebody comes at night.');
-    if (b.st !== 'wild') w.push(p ? 'Belongs to ' + p.name + '.' : 'Belongs to everybody in ' + low(t) + '.'); if (b.young) w.push('Is expecting ' + G.anBeast(q.young) + '.'); if (b.sick) w.push('Is not well.'); if (b.ate < 0.4) w.push('Is hungry. There is not enough hay.'); if (G.weakBeast(b)) w.push('Its parents were too closely related, and one can see it.');
-    w.name = b.name || ''; w.title = G.beastTitle(b); w.sort = G.beastSort(b); w.age = y; w.ageWords = span2(y); w.temper = temper(b); w.gives = gives; w.own = p; w.town = t; w.mom = once(b.mom); w.dad = once(b.dad); w.kids = kids; w.story = b.story || []; w.weak = G.weakBeast(b); return w;
+    if (b.st !== 'wild') w.push(p ? 'Belongs to ' + p.name + '.' : 'Belongs to everybody in ' + low(t) + '.'); if (b.young) w.push('Is expecting ' + G._.anBeast(q.young) + '.'); if (b.sick) w.push('Is not well.'); if (b.ate < 0.4) w.push('Is hungry. There is not enough hay.'); if (G._.weakBeast(b)) w.push('Its parents were too closely related, and one can see it.');
+    w.name = b.name || ''; w.title = G.beastTitle(b); w.sort = G._.beastSort(b); w.age = y; w.ageWords = span2(y); w.temper = temper(b); w.gives = gives; w.own = p; w.town = t; w.mom = once(b.mom); w.dad = once(b.dad); w.kids = kids; w.story = b.story || []; w.weak = G._.weakBeast(b); return w;
   };
   /* The animals of a town: sentences, and by: {kind: how many}. */
   G.herdWords = function (t) {
@@ -795,7 +805,7 @@
   };
 
   /* ================================================================ js/49-goals.js: somebody who lives for it. What of the wild ones around could be tamed by this person: {k, a, x} */
-  G.tameWish = function (p) { var t = G.hereTown(), l = KEYS.filter(function (k) { return K[k].band && k !== 'hen' && known('cord') && source(t, k) && (herd(t).seen[k] !== undefined || ripe(K[k], k)) && (k === 'dog' || places().length); }), k = l.length ? pick(l) : null; return k ? { k: k, a: G.anBeast(K[k].wild), x: K[k].wild } : null; };
+  G.tameWish = function (p) { var t = G.hereTown(), l = KEYS.filter(function (k) { return K[k].band && k !== 'hen' && known('cord') && source(t, k) && (herd(t).seen[k] !== undefined || ripe(K[k], k)) && (k === 'dog' || places().length); }), k = l.length ? pick(l) : null; return k ? { k: k, a: G._.anBeast(K[k].wild), x: K[k].wild } : null; };
   G.tameGoal = function (p, k) { var t = G.hereTown(), h = herd(t), z = h.tame; if (!z || (z.k !== k && z.by !== p.id && z.n < 0.3)) z = begin(t, k, p); return z && z.k === k ? (z.by = p.id, z) : null; };
 
   /* ================================================================ whispers: js/44-hints.js calls this before its own kinds
@@ -850,7 +860,7 @@
   function fitIn() {
     var choose = G.choose, gearPace = G.gearPace, leaveAct = G.leaveAct, gives = G.fieldGives; if (!choose) return;
     G.choose = function (p) { return withBeast(p, choose(p)); };                 // js/40-mind.js
-    G.gearPace = function (p) { var f = gearPace ? gearPace(p) : 1; return p.ride ? f * G.mounted(p) : f; };
+    G.gearPace = function (p) { var f = gearPace ? gearPace(p) : 1; return p.ride ? f * G._.mounted(p) : f; };
     if (leaveAct) G.leaveAct = function (p) { var a = leaveAct(p); return a ? saddleUp(p, a) : a; };                // js/48-voyage.js
     if (G.wintry) { var wintry = G.wintry; G.wintry = function (p) { return wintry(p) * (1 - Math.min(0.2, G.beastsOf(G.townOf(p)).length * 0.012)); }; }          // js/21-climate.js: a house with a cow next door is a warmer house
     /* js/26-nature.js: what an armful from a field comes to. More where an ox was in front of the plow, and a little more where many animals leave their dung. */

@@ -30,7 +30,7 @@
     for (i = 0; i < t.nodes.length; i++) { n = t.nodes[i]; d = G.NODE[n.k]; if (!d || !d.fells || G.dist(n.x, n.y, t.camp.x, t.camp.y) > RING) continue; if (n.cut) cut++; else if (n.young) young++; else all++; }
     w.day = day; w.stand = all; w.cut = cut; w.young = young; w.worry = Math.round(G.clamp((cut - young * 0.8) / Math.max(6, all + cut) * 1.7 - 0.18 + (all < 8 ? 0.35 : 0), 0, 1) * 100) / 100; return w;
   }
-  G.woodsOf = woods;
+  G._.woodsOf = woods;
   /* A job for js/40-mind.js: somebody goes out with a spade. Only where one can plant, and more gladly the longer the way to the next tree has become. */
   G.replantJob = function (t) {
     var S = G.S, w, law, s = G.date().season; if (s === 3 || !S.known.digging_stick || !t.nodes) return null; w = woods(t); law = !!(G.law && G.law('trees')); if ((w.worry < 0.12 && !law) || w.young > 6 + w.cut * 0.9) return null;

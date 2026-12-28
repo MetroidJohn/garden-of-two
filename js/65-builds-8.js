@@ -567,7 +567,7 @@
     flame: ['..R..', '.RUR.', 'RUYUR', 'UYZYU', 'abbcd'], hand: ['a.a.', 'a.ab', 'abbb', '.bbc', '.bc.'], dream: ['a.e.b', 'aaebc', 'afefc', '.b.c.'], grain: ['..a..', '.abc.', '..e..', '.abc.', '..e..', 'b.e.d'], bird: ['...a.', 'aa.ab', 'kabbc', '.bbcd', '..c..']
   };
   G.art._idol = {};
-  G.idolPic = function (look) {
+  G._.idolPic = function (look) {
     var f = known(look), key = [f.theme, f.stage, f.who || ''].join(), pic = G.art._idol[key], m, p, q, x, y;
     if (pic) return pic;
     pic = new G.Px(16, 16);
@@ -586,7 +586,7 @@
   };
 
   /* Where one shines at night, as [x, y, radius in tiles] like the lights of other buildings: its bowl of fire, the lamp somebody has put down. */
-  G.idolLights = function (look, state) {
+  G._.idolLights = function (look, state) {
     var f = known(look), l = [], r;
     if (state === 2) return l;
     r = f.theme === 'flame' && figure(f, { season: 1, frame: 0, state: 0 }).fire;

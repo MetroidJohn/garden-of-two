@@ -3,7 +3,8 @@
    Then some people take their spears and walk there, and others stand in front of their doors. It costs both sides people, stores and sleep, and
    both grow tired of it, until somebody ties a white cloth to a stick. What it leaves behind: stones with names on them, walls, swords, a law, a song.
 
-   tie.war: {id, name, by: the town that began it, since, next: tick of the next march, turn: town id, fights: [{tick, at, won, dead}], tired, lost, hurt: {town id: n}, sent}
+   tie.war: {id, name, by: the town that began it, since, next: tick of the next march, turn: town id, fights: [{tick, at, won, dead, field, battle: what it is called and its id, if they were met on the way: js/49-meeting.js}],
+     tired, lost, hurt: {town id: n}, sent}
    S.wars: the wars that are over: {id, name, a, b, by, since, until, fights, lost: {town id: n}, won: town id | null}      S.warEnd: tick of the last peace      S.noWar: switched off
    town.under: {to: town id, since, paid, sour: 0..100}      a beaten town that another one decides for, for a while
    A war band is a trip with why 'war' (js/48-voyage.js). Where it arrives: trip.fight = {since, until, a: [ids], d: [ids], hp: {id: strength}, arms: {id: {w, s, h}}, dead, walls, tower, guns, over, won} */
@@ -201,6 +202,7 @@
   /* They have left. js/48-voyage.js tells us. */
   G.marched = function (t) {
     var o = G.town(t.to), h = G.town(t.home), crew = crewOf(t), id = crew[0] && crew[0].armed ? crew[0].armed.w : 'stick';
+    if (G.fieldLeaves && G.fieldLeaves(t)) return;                               // they only go to meet somebody on the way: js/49-meeting.js
     if (G.friendsLeave && G.friendsLeave(t)) return;                             // it is not their war: js/49-realms.js
     G.log('war', namesOf(crew) + ' took ' + (id === 'stick' ? '' : 'their ') + plural(id) + ' and left ' + low(h.name) + (t.k === 'walk' ? ' on foot' : ' by ship') + ', to fight ' + low(o.name) + '.' + (t.no ? ' ' + t.no + ' would not go, and said so.' : G.pick([' Nobody waved.', ' They did not talk much.', ' Somebody had packed them bread.', ' The street was full of people and very quiet.', ' One of them looked back.'])), { who: t.crew });
     G.emit('war', { tie: G.tie(h, o), trip: t, what: 'march' });
@@ -211,6 +213,7 @@
   /* A war band has come to the end of its way. Nobody attacks what they cannot see: they wait for the light. */
   G.raid = function (t) {
     var S = G.S, town = G.town(t.to), home = G.town(t.home), tie = G.tie(home, town), w = tie.war, crew, list, f, n;
+    if (G.atPlace && G.atPlace(t)) return;                                       // the place where they wait for somebody: js/49-meeting.js
     if (G.holdBand && G.holdBand(t)) return;                                     // friends: they wait for the others, or have come to defend
     if (G.siege && G.siege(t)) return;                                         // they go under the wall and not over it: js/42-under.js
     if (w && !t.climb && (G.darkness() > 0.35 || (G.tooLate && G.tooLate()))) { t.wait = true; return; }
@@ -231,6 +234,7 @@
     inTown(town, function () {
       n = crew.length + (f.tower || f.watch ? 2 : 1) + (G.law('arms', town) ? 1 : 0);
       if (G.barks && G.barks(town) > 0.4) n++;                                 // a dog has woken somebody: js/29-herds.js
+      if (t.awaited) n++;                                                      // somebody had brought the news
       if (t.climb) n = G.fromBelow(t, f, n);
       list = called(t, town, n);
       f.d = list.map(function (p) { return p.id; }); f.arms = equip(town, list); f.rally = rally(t);
@@ -248,7 +252,7 @@
       .map(function (p) { return [G.dist(p.x, p.y, t.exit.x, t.exit.y) - p.trait.hardy * 14 + (p.from === 'garden' ? 25 : 0) + (hasBaby(p) ? 40 : 0), p]; }).sort(function (x, y) { return x[0] - y[0]; }).slice(0, n).map(function (q) { return q[1]; });
   }
   function hearty(town, p) { return Math.round(78 + p.trait.hardy * 24 + (p.armed && p.armed.h ? 10 : 0) + (G.law('arms', town) ? 12 : 0)); }
-  function bold(p) { return Math.round(70 + p.trait.hardy * 24 + (p.armed && p.armed.h ? 10 : 0)); }
+  function bold(p) { return Math.round((70 + p.trait.hardy * 24 + (p.armed && p.armed.h ? 10 : 0)) * (p.sick ? 0.5 : 1)); }          // whoever has been hurt on the way there is not much use
   /* Where the defenders wait: between the houses and the way the others come, behind the palisade if there is one. */
   function rally(t) {
     var c = G.S.map.camp, dx = t.exit.x - c.x, dy = t.exit.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1, far = 8, r, i, j, x, y;
@@ -318,13 +322,15 @@
     f.hp[q.id] = Math.round(f.hp[q.id] - (12 + G.rnd() * 14 + w.p * 4 - (o.h ? 5 : 0))); G.fx('spark', q.x, q.y - 0.7);
     if (f.hp[q.id] <= 0) { f.hp[q.id] = 0; fall(t, f, q, !mine); }
   }
+  /* Is it the end of somebody who cannot go on? Seldom, never for more than one or two of a side in one fight, and not in a town that has lost too many already. left: how many grown people it has. */
+  function fatal(w, home, left, here, helm) { return left > 7 && here < (left > 12 ? 2 : 1) && w.lost[home.id] < left / 5 && G.chance(0.3 - (helm ? 0.09 : 0) - Math.min(0.12, G.level('health') * 0.006)); }
   /* Somebody cannot go on. Most are helped away and lie in bed for some days. Not everybody. */
   function fall(t, f, q, attacker) {
     if (t.why === 'fray') { G.frayFall(t, q, attacker ? 'a' : 'd'); return; }      // a fight inside a town, js/49-feuds.js: no war to write it into
     var S = G.S, home = G.town(attacker ? t.home : t.to), town = G.town(t.to), w = G.tie(G.town(t.home), town).war, side = attacker ? 'a' : 'd', left = grown(home).length + (attacker ? crewOf(t).length : 0), here = f.dead.filter(function (d) { return d.side === side; }).length, rec;
     if (G.friendsHome && (rec = G.friendsHome(q))) { home = rec; left = grown(home).length + 3; }      // somebody who came to help is counted, and mourned, where they came from
     G.release(q); q.pose = 'stand'; G.fx('tear', q.x, q.y - 1.2);
-    if (w && left > 7 && here < (left > 12 ? 2 : 1) && w.lost[home.id] < left / 5 && G.chance(0.3 - ((f.arms[q.id] || {}).h ? 0.09 : 0) - Math.min(0.12, G.level('health') * 0.006))) {
+    if (w && fatal(w, home, left, here, (f.arms[q.id] || {}).h)) {
       q.town = home.id; rec = G.die(q, 'the fighting at ' + low(town.name));                                         // remembered at home
       if (rec) { w.lost[home.id]++; f.dead.push({ id: q.id, name: q.name, side: side }); G.folkChanged(); return; }
       q.town = town.id;
@@ -410,8 +416,9 @@
   }
   /* A band is home again. */
   G.bandHome = function (t) {
-    var home = G.town(t.home), crew = crewOf(t), f = t.fight, gone = f ? f.dead.filter(function (d) { return d.side === 'a'; }) : [];
+    var home = G.town(t.home), crew = crewOf(t), f = t.fight, gone = f ? f.dead.filter(function (d) { return d.side === 'a'; }).concat((f.held || []).map(function (n) { return { name: n }; })) : [];          // held: js/50-diplomacy.js
     crew.forEach(function (p) { disarm(p); p.took = undefined; });          // whatever they still had in their hands hangs on the wall by now
+    if (G.fieldHome && G.fieldHome(t)) return;                                   // they had gone to meet somebody, or never got to where they were going: js/49-meeting.js
     if (G.friendsBack && G.friendsBack(t)) return;
     if (!crew.length || !f) return;
     G.log('war', namesOf(crew) + ' came home to ' + low(home.name) + (gone.length ? ', without ' + G.list(gone.map(function (d) { return d.name; })) + '.' : f.won === 'none' ? '. When people asked how it had gone, they said the weather had been good.' : f.won === 'a' ? G.pick(['. There was a feast, and not everybody came to it.', '. They were cheered, and did not know where to look.', '. The little ones wanted to hear everything, and were told very little.']) : G.pick(['. All of them, and that was the only good thing anybody could say.', '. Nobody asked how it had been.', '. They hung everything back on the wall and went to bed.'])), { who: t.crew });
@@ -420,7 +427,7 @@
 
   /* ================================================================ what war makes people think of */
   var BORN = ['shield', 'palisade', 'watchtower', 'sword', 'helmet', 'gunpowder', 'cannon', 'musket'];
-  G.BORN_OF_WAR = BORN;
+  G._.BORN_OF_WAR = BORN;
   /* Somebody in this town who was there, or listened behind a door, has an idea they would rather not have needed. */
   function think(t, odds) {
     var list, p;
@@ -494,6 +501,7 @@
     x = 'It lasted ' + span(w.since, S.tick) + (!w.fights.length ? ', and nobody ever struck a blow.' : lost ? ' and cost ' + lives(lost) + '.' : ', and all who went came back.') + (after ? ' ' + after : '');
     end = how === 'beaten' ? G.cap(w.name) + ' is over, and ' + low(o.name) + ' has lost it. ' + G.cap(low(won.name)) + ' decides for ' + low(o.name) + ' now, and every autumn a full cart goes from one to the other. ' + x
       : how === 'truce' ? G.cap(w.name) + ' is over. ' + (who ? who.name : 'Somebody') + ' came with a white cloth on a stick, and this time somebody opened the door. ' + x
+      : how === 'field' ? G.cap(w.name) + ' is over. It ended beside a road, and ' + (who ? who.name : 'somebody') + ' was the first who put something down. ' + x
       : how === 'friend' ? G.cap(w.name) + ' is over. ' + (who ? who.name : 'A friend of both') + ' sat between them until they had run out of things to shout. ' + x
       : how === 'free' ? G.cap(w.name) + ' is over. ' + x : how === 'hush' ? 'One morning nobody in ' + low(a.name) + ' or ' + low(b.name) + ' could remember how to be angry. ' + G.cap(w.name) + ' is over. ' + x
       : G.cap(w.name) + ' is over. Nobody said so. At some point the ' + armsWord(a) + ' were simply still hanging on the wall. ' + x;
@@ -546,6 +554,6 @@
     G.emit('war', { what: 'switch' });
   };
   G.on('loaded', function () { var S = G.S; if (!S) return; if (!Array.isArray(S.wars)) S.wars = []; });
-  Object.assign(K.war, { decide: decide, declare: declare, NAME: NAME, AFTER: AFTER, called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed });       // for js/49-warpath.js
+  Object.assign(K.war, { decide: decide, declare: declare, NAME: NAME, AFTER: AFTER, called: called, hearty: hearty, bold: bold, rally: rally, namesOf: namesOf, armed: armed, fatal: fatal });       // for js/49-warpath.js and js/49-meeting.js
   G._war = { equip: equip, armed: armed, armsWord: armsWord, span: span };      // js/49-feuds.js fights with the same weapons, and counts time in the same words
 })();

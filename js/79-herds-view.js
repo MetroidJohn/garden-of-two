@@ -1,13 +1,13 @@
 /* Garden of Two — the animals that live with people, and people with them, in the picture: herds behind their fence and on the grass, heads that look out of a stable, somebody on a horse, somebody
    with a rope, milking, shearing, brushing, an ox in front of a plow, horses in front of a wagon, and the bare ground where too many of them graze. js/29-herds.js says who they are and what they do
    (design/HERDS.md), js/67-beast-art.js and js/65-builds-herds.js have the pictures. js/70-view.js asks four times: whether somebody is drawn here (V.herds.person), what lies under the pointer (at),
-   where an animal is (box), and once for the map of the planet (G.riderPic). Nothing in this file changes the world. */
+   where an animal is (box), and once for the map of the planet (G._.riderPic). Nothing in this file changes the world. */
 (function () {
   'use strict';
-  var V = G.view, K = V && V.kit; if (!K || !G.beastArt || !V.more || !V.more.move) return;                  // no display here
+  var V = G.view, K = V && V.kit; if (!K || !G._.beastArt || !V.more || !V.more.move) return;                  // no display here
   var T = K.T, see = K.see, clock = K.clock, sky = K.sky, hash = G.hash, o = { Z: 3, speed: 1 }, recs = new Map(), shown = [], hands = new Map(), town = null, stamp = 0, NONE = [];
   var POSES = { stand: 0, walk: 1, run: 2, graze: 3, lie: 4 }, FRAMES = [2, 4, 4, 2, 1], VIEWS = { horse: 1, donkey: 1, cow: 1, aurochs: 1, sheep: 1, goat: 1, pig: 1, dog: 1 }, BULK = { horse: 11, cow: 11, aurochs: 12, donkey: 9, sheep: 7, goat: 7, pig: 8, dog: 5, wolf: 7, hen: 4 }, STRIDE = { horse: 3.4, cow: 2.9, aurochs: 3.1, donkey: 3, sheep: 2.2, goat: 2.4, pig: 2, dog: 2.6, wolf: 3, hen: 1.5 };
-  if (G.paddock) G.paddock.live = true;
+  if (G._.paddock) G._.paddock.live = true;
   function inView(x, y, r) { return x > see.x0 - r && x < see.x1 + r && y > see.y0 - 8 && y < see.y1 + r + 14; }
   function known(id) { return !!(G.S.known && G.S.known[id]); }
   function safe(make) { try { return make(); } catch (e) { if (!safe.told) { safe.told = 1; console.error(e); } return null; } }
@@ -16,11 +16,11 @@
   function rec(b) {
     var r = recs.get(b.id), l, k; if (!r) { r = { type: 'prop', id: b.id, x: b.x * T, y: b.y * T, foot: 0, draw: drawBeast, arts: [], tacked: [], o: null, key: '', off: hash(b.id, 6, 12) * 4000, side: hash(b.id, 2, 13) < 0.5 ? 2 : 3, dir: 2, pose: 'stand', vx: 0, vy: 0, at: -1e9, w: 20, h: 16, still: 0, hid: 0, mark: 0, gait: 0, call: null, back: 0 }; recs.set(b.id, r); }
     r.b = b; if (clock.now - r.at < 1100 && r.at <= clock.now) return r;
-    r.at = clock.now; l = safe(function () { return G.beastLook(b); }) || { k: 'dog', coat: {} }; k = [l.k, l.coat.base, l.coat.spots, l.coat.mane, l.sex, l.young, l.bred, l.big, l.wool, l.shorn, l.milk].join(); if (k !== r.key) { r.key = k; r.o = l; r.arts.length = r.tacked.length = 0; } return r;
+    r.at = clock.now; l = safe(function () { return G._.beastLook(b); }) || { k: 'dog', coat: {} }; k = [l.k, l.coat.base, l.coat.spots, l.coat.mane, l.sex, l.young, l.bred, l.big, l.wool, l.shorn, l.milk].join(); if (k !== r.key) { r.key = k; r.o = l; r.arts.length = r.tacked.length = 0; } return r;
   }
   function pic(r, pose, frame, dir, more) {                                    // more: 1 with a halter, 2 with all it wears for riding or pulling, 3 asleep
     var list = more ? r.tacked : r.arts, i = ((POSES[pose] * 4 + frame) * 4 + dir) * 4 + (more | 0), a = list[i];
-    return a || (list[i] = safe(function () { return G.beastArt(r.o.k, Object.assign({}, r.o, { pose: pose, frame: frame, dir: dir, halter: more === 1 || more === 2, sleep: more === 3, ridden: more === 2 && r.b.st === 'ridden', tack: more === 2 ? tackOf(r) : '' })); }) || { img: K.pics().arrow, ax: 5, ay: 5, tx: 5, ty: 5, sx: 5, sy: 5, w: 10, h: 10 });
+    return a || (list[i] = safe(function () { return G._.beastArt(r.o.k, Object.assign({}, r.o, { pose: pose, frame: frame, dir: dir, halter: more === 1 || more === 2, sleep: more === 3, ridden: more === 2 && r.b.st === 'ridden', tack: more === 2 ? tackOf(r) : '' })); }) || { img: K.pics().arrow, ax: 5, ay: 5, tx: 5, ty: 5, sx: 5, sy: 5, w: 10, h: 10 });
   }
   function tackOf(r) { return r.b.st === 'pulling' ? 'collar' : r.b.k === 'cow' ? '' : r.b.st === 'ridden' ? known('saddle') ? 'saddle' : known('bridle') || known('woven_clothes') ? 'blanket' : '' : 'bags'; }
   /* What it does when nobody says so: by day it grazes, stands and rests, each for a while, and at night it sleeps. */
@@ -60,7 +60,7 @@
     if (pose === 'run' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 72) < 0.09) K.burst('dust', x, y - 1, 1, 8);
     if (led && (p = K.folk.get(r.b.with)) && p.out && Math.abs(p.x - x) < 74 && Math.abs(p.y - y) < 60) { h = handOf(p); hx = Math.round(p.x) - 12 + h.x; dots(x - a.ax + a.tx, y - a.ay + a.ty, hx, Math.round(p.y) - 22 + h.y, 'e', Math.max(1, 5 - Math.abs(p.x - x) / 12)); }
   }
-  function handOf(p) { var d = p.p.dir & 3, s = G.handSpot && G.handSpot(p.p, { dir: d, pose: p.p.pose === 'walk' ? 'walk' : 'stand', frame: 1, stage: p.stage }); return s || { x: d === 2 ? 6 : d === 3 ? 18 : 16, y: 15 }; }
+  function handOf(p) { var d = p.p.dir & 3, s = G._.handSpot && G._.handSpot(p.p, { dir: d, pose: p.p.pose === 'walk' ? 'walk' : 'stand', frame: 1, stage: p.stage }); return s || { x: d === 2 ? 6 : d === 3 ? 18 : 16, y: 15 }; }
 
   /* Hens are counted together, and yet every one of them has somewhere to be. */
   function drawFlock(r) {
@@ -69,7 +69,7 @@
     l.sort(function (p, q) { return p.y - q.y; });
     l.forEach(function (q) {
       i = q.i; look = i === 0 && n > 2 ? 'm' : 'f'; walk = q.walk; a = r.arts[900 + (look === 'm' ? 0 : i > 6 ? 40 : 20) + (walk ? 1 + (Math.floor(clock.life / 100 + i) & 3) : sky.dark > 0.6 ? 6 : Math.floor(clock.life / 300 + i * 3) % 5 < 2 ? 5 : 0) * 2 + (q.dir === 3 ? 1 : 0)];
-      if (!a) { a = safe(function () { return G.beastArt('hen', Object.assign({}, r.o, { sex: look, young: i > 6 ? 1 : 0, pose: walk ? 'walk' : sky.dark > 0.6 ? 'lie' : Math.floor(clock.life / 300 + i * 3) % 5 < 2 ? 'graze' : 'stand', frame: walk ? Math.floor(clock.life / 100 + i) & 3 : 0, dir: q.dir })); }); if (!a) return; r.arts[900 + (look === 'm' ? 0 : i > 6 ? 40 : 20) + (walk ? 1 + (Math.floor(clock.life / 100 + i) & 3) : sky.dark > 0.6 ? 6 : Math.floor(clock.life / 300 + i * 3) % 5 < 2 ? 5 : 0) * 2 + (q.dir === 3 ? 1 : 0)] = a; }
+      if (!a) { a = safe(function () { return G._.beastArt('hen', Object.assign({}, r.o, { sex: look, young: i > 6 ? 1 : 0, pose: walk ? 'walk' : sky.dark > 0.6 ? 'lie' : Math.floor(clock.life / 300 + i * 3) % 5 < 2 ? 'graze' : 'stand', frame: walk ? Math.floor(clock.life / 100 + i) & 3 : 0, dir: q.dir })); }); if (!a) return; r.arts[900 + (look === 'm' ? 0 : i > 6 ? 40 : 20) + (walk ? 1 + (Math.floor(clock.life / 100 + i) & 3) : sky.dark > 0.6 ? 6 : Math.floor(clock.life / 300 + i * 3) % 5 < 2 ? 5 : 0) * 2 + (q.dir === 3 ? 1 : 0)] = a; }
       x = Math.round(q.x); y = Math.round(q.y); K.put(K.shade(i > 6 ? 2 : 4, 1), x - (i > 6 ? 2 : 4), y - 2); put(a, x, y);
     });
   }
@@ -79,22 +79,22 @@
   var sat = new Map();
   function sitter(r, how, dir, frame, fast) {                                  // kept by what can be seen of them
     var key = r.id + '|' + r.look + '|' + how + dir + (fast ? 'f' : '') + frame, c = sat.get(key); if (c) return c; if (sat.size > 260) sat.clear();
-    c = safe(function () { return (how === 'milk' ? G.milkerPx(r.p, { dir: dir, frame: frame, stage: r.stage }) : G.sitterPx(r.p, { how: how, dir: dir, stage: r.stage, fast: fast })).canvas(); }) || K.pics().arrow; sat.set(key, c); return c;
+    c = safe(function () { return (how === 'milk' ? G._.milkerPx(r.p, { dir: dir, frame: frame, stage: r.stage }) : G._.sitterPx(r.p, { how: how, dir: dir, stage: r.stage, fast: fast })).canvas(); }) || K.pics().arrow; sat.set(key, c); return c;
   }
   function gone(m, r) { var d = m.lx === undefined ? 0 : Math.abs(r.x - m.lx) + Math.abs(r.y - m.ly); m.lx = r.x; m.ly = r.y; return d > 60 ? 0 : d; }          // how far they have come since the last picture
   function moves(r) { return r.p.pose === 'walk' || r.p.pose === 'carry'; }
   function drawRider(r, m) {
     var p = r.p, d = p.dir & 3, x = Math.round(r.x), y = Math.round(r.y), roams = r.rides !== stamp, far = gone(m, r), fast = moves(r) && (roams || m.b.pose === 'run' || (p.px !== undefined && Math.abs(p.x - p.px) + Math.abs(p.y - p.py) > 0.17)), pose = moves(r) ? fast ? 'run' : 'walk' : 'stand', f = (step(m, far, fast), frameOf(m, pose)), a = pic(m, pose, f, d, 2), hx = d === 3 ? 11 : 12, s = sitter(r, 'ride', d, 0, fast), sx = x - a.ax + a.sx - hx, sy = y - a.ay + a.sy - 18, h;
     m.x = r.x; m.y = r.y; m.side = d > 1 ? d : m.side; m.dir = d; shadow(m, x, y);
-    if (d === 0) { h = r.b0 && r.b0.key === m.key ? r.b0 : (r.b0 = { key: m.key, a: [] }); h.a[f] = h.a[f] || ['body', 'head'].map(function (q) { return G.beastArt(m.o.k, Object.assign({}, m.o, { pose: pose, frame: f, dir: 0, only: q, halter: true })); }); put(h.a[f][0], x, y); K.put(s, x - 12, y - h.a[f][0].ay + h.a[f][0].sy - 18); put(h.a[f][1], x, y); }
+    if (d === 0) { h = r.b0 && r.b0.key === m.key ? r.b0 : (r.b0 = { key: m.key, a: [] }); h.a[f] = h.a[f] || ['body', 'head'].map(function (q) { return G._.beastArt(m.o.k, Object.assign({}, m.o, { pose: pose, frame: f, dir: 0, only: q, halter: true })); }); put(h.a[f][0], x, y); K.put(s, x - 12, y - h.a[f][0].ay + h.a[f][0].sy - 18); put(h.a[f][1], x, y); }
     else { put(a, x, y); K.put(s, d === 1 ? x - 12 : sx, sy); if (d > 1) dots(sx + (d === 2 ? 5 : 18), sy + (fast ? 15 : 14), x - a.ax + a.tx, y - a.ay + a.ty, 'b', 2); }
     if (p.tool && d !== 1) { h = K.held(p.tool); K.put(d === 2 ? K.mirror(h) : h, d === 2 ? sx - 4 : sx + 16, sy + 3); } if (p.armed && p.armed.s && d) K.put(K.held('shield'), sx + (d === 2 ? 8 : 5), sy + 10);
     mark(m, a, x, y); if (fast && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 74) < 0.16) K.burst('dust', x + (d === 2 ? 12 : d === 3 ? -12 : 0), y - 1, 1, 6);
   }
   /* The two colors one sees most of in something: js/78-gear-view.js does the same for a basket. */
-  var tints = {}; function tint(id) { var n = {}, l; if (tints[id]) return tints[id]; safe(function () { G.iconPx(id).d.forEach(function (c) { if (c !== '.' && c !== 'k' && c !== 'K') n[c] = (n[c] || 0) + 1; }); }); l = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); return (tints[id] = (l[0] || 'd') + (l[1] || l[0] || 'c')); }
-  var carts = {}; function cart(opt) { var k = [opt.frame, opt.load, opt.cover ? 1 : 0, opt.dir, opt.cart ? 1 : 0].join(); return carts[k] || (carts[k] = G.wagonPx(opt).canvas()); }
-  var plows = {}; function plow(iron, right) { var k = (iron ? 1 : 0) + (right ? 2 : 0), p; if (!plows[k]) { p = G.plowPx(iron); plows[k] = (right ? p.flip() : p).canvas(); } return plows[k]; }
+  var tints = {}; function tint(id) { var n = {}, l; if (tints[id]) return tints[id]; safe(function () { G._.iconPx(id).d.forEach(function (c) { if (c !== '.' && c !== 'k' && c !== 'K') n[c] = (n[c] || 0) + 1; }); }); l = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); return (tints[id] = (l[0] || 'd') + (l[1] || l[0] || 'c')); }
+  var carts = {}; function cart(opt) { var k = [opt.frame, opt.load, opt.cover ? 1 : 0, opt.dir, opt.cart ? 1 : 0].join(); return carts[k] || (carts[k] = G._.wagonPx(opt).canvas()); }
+  var plows = {}; function plow(iron, right) { var k = (iron ? 1 : 0) + (right ? 2 : 0), p; if (!plows[k]) { p = G._.plowPx(iron); plows[k] = (right ? p.flip() : p).canvas(); } return plows[k]; }
   function has(id) { return !!((G.S.stock && G.S.stock[id] >= 1) || (G.owned && G.owned(id) >= 1)); }
   function drawTeam(r, l) {
     var p = r.p, d = p.dir & 3, x = Math.round(r.x), y = Math.round(r.y), go = moves(r), type = (p.act || {}).type, a, b, f, w, s, k, m = l[0], n = l[1], side = d > 1 ? d : m.side, load = p.carry && p.carry.id, two, far = gone(m, r); if (d > 1) m.side = d;
@@ -102,7 +102,7 @@
     if (type === 'farm') {                                                       // up and down the field, a few steps at a time
       k = (clock.life + m.off) / 5200; s = k - Math.floor(k); side = Math.floor(k) & 1 ? 3 : 2; x += Math.round((side === 2 ? 0.5 - s : s - 0.5) * 26); go = o.speed > 0; k = side === 2 ? 1 : -1; if (go) step(m, clock.dt * 0.005, false); f = frameOf(m, 'walk'); a = pic(m, go ? 'walk' : 'stand', go ? f : 0, side, 2);
       shadow(m, x - 30 * k, y); put(a, x - 30 * k, y - 1); if (n) { b = pic(n, go ? 'walk' : 'stand', go ? (f + 2) & 3 : 0, side, 2); shadow(n, x - 33 * k, y + 4); put(b, x - 33 * k, y + 4); mark(n, b, x - 33 * k, y + 4); } w = plow(known('iron') || known('steel'), side === 3); K.put(w, side === 2 ? x - 25 : x - 12, y - 19); mark(m, a, x - 30 * k, y - 1);
-      s = safe(function () { return G.personArt(p, { dir: side, pose: go ? 'work' : 'stand', frame: 1, stage: r.stage }); }); K.put(K.shade(6, 2), x + 13 * k - 6, y - 3); if (s) K.put(s, x + 13 * k - 12, y - 22 - (go && f & 1 ? 1 : 0)); if (go && o.speed < 4 && hash(clock.frame, r.id, 75) < 0.12) K.burst('dust', x - 8 * k, y - 1, 1, 5); return true;
+      s = safe(function () { return G._.personArt(p, { dir: side, pose: go ? 'work' : 'stand', frame: 1, stage: r.stage }); }); K.put(K.shade(6, 2), x + 13 * k - 6, y - 3); if (s) K.put(s, x + 13 * k - 12, y - 22 - (go && f & 1 ? 1 : 0)); if (go && o.speed < 4 && hash(clock.frame, r.id, 75) < 0.12) K.burst('dust', x - 8 * k, y - 1, 1, 5); return true;
     }
     two = !(has('wagon') || known('wagon')) || (p.gear && /cart/.test(p.gear.hand || '')); if (go) step(m, far, false); f = go ? Math.floor(m.gait * 1.4) & 3 : 0; load = load ? tint(p.carry.id) : null; if (n) n.gait = m.gait + 2;
     if (!go) { side = m.side; x += side === 2 ? 30 : -30; }                      // they have got off, and the wagon waits beside them
@@ -125,10 +125,10 @@
   var near = [], BRUSH = null;
   function drawJob(r) {
     if (!r.job.ready && r.scene !== r.job) return false; var j = r.job, m = j.m, x = Math.round(r.x), y = Math.round(r.y), f, c, k;
-    if (!j.ready) { c = safe(function () { return G.personArt(r.p, { dir: j.side, pose: 'stand', frame: 0, stage: r.stage }); }); K.put(K.shade(6, 2), x - 6, y - 3); if (c) K.put(c, x - (c.width >> 1), y - c.height + 2); return true; }          // here it comes
+    if (!j.ready) { c = safe(function () { return G._.personArt(r.p, { dir: j.side, pose: 'stand', frame: 0, stage: r.stage }); }); K.put(K.shade(6, 2), x - 6, y - 3); if (c) K.put(c, x - (c.width >> 1), y - c.height + 2); return true; }          // here it comes
     if (j.k === 'milk') { f = o.speed ? Math.floor(clock.life / 340) & 1 : 0; c = sitter(r, 'milk', j.side, f); K.put(K.shade(7, 2), x - 7, y - 2); K.put(c, x - (j.side === 3 ? 11 : 12), y - 21); return true; }
     if (j.k === 'shear') {
-      f = o.speed ? Math.floor(clock.life / 300) & 1 : 0; k = Math.min(4, Math.floor((clock.life - j.ready) / (LONG / 5))); c = r.look + '|' + f + k + m.key; if (j.key !== c) { j.key = c; j.pics = j.pics || {}; j.img = j.pics[c] || (j.pics[c] = safe(function () { return G.shearingPx(r.p, Object.assign({}, m.o, { frame: f, part: k / 4, stage: r.stage, shorn: 0 })).canvas(); })); }
+      f = o.speed ? Math.floor(clock.life / 300) & 1 : 0; k = Math.min(4, Math.floor((clock.life - j.ready) / (LONG / 5))); c = r.look + '|' + f + k + m.key; if (j.key !== c) { j.key = c; j.pics = j.pics || {}; j.img = j.pics[c] || (j.pics[c] = safe(function () { return G._.shearingPx(r.p, Object.assign({}, m.o, { frame: f, part: k / 4, stage: r.stage, shorn: 0 })).canvas(); })); }
       K.put(K.shade(11, 3), x - 11, y + 2); if (j.img) K.put(j.img, x - 14, y - 30); mark(m, { ax: 9, ay: 14, w: 18, h: 20 }, x, y + 6); return true;
     }
     return false;
@@ -143,7 +143,7 @@
     if (clock.now - q.at > 1600 || q.at > clock.now) {
       q.at = clock.now; n = 0; l = near; l.forEach(function (r) { if (r.b.pen === b.id || b.beasts && b.beasts.indexOf(r.id) >= 0) n += (WEIGH[r.b.k] || 0.4) * (r.b.n || 1) * (r.o.young ? 0.5 : 1); }); k = town && town.herd && town.herd.fodder !== undefined ? town.herd.fodder : 1;
       level = n < 0.4 ? 0 : Math.min(3, Math.max(n / (b.w * b.h) > 0.45 ? 2 : 1, k < 0.3 ? 3 : k < 0.6 ? 2 : 1)); q.level = level;
-      n = [b.w, b.h, s, level].join(); if (n !== q.key) { if (q.key && q.key.split(',').slice(0, 2).join() !== b.w + ',' + b.h) e.code = -1; q.key = n; q.bare = safe(function () { return G.paddock.bare(b.w, b.h, level, s, b.id % 97).canvas(); }); q.back.img = safe(function () { return G.paddock.back(b.w, b.h, { season: s, v: b.v || 0, b: b }).canvas(); }); }
+      n = [b.w, b.h, s, level].join(); if (n !== q.key) { if (q.key && q.key.split(',').slice(0, 2).join() !== b.w + ',' + b.h) e.code = -1; q.key = n; q.bare = safe(function () { return G._.paddock.bare(b.w, b.h, level, s, b.id % 97).canvas(); }); q.back.img = safe(function () { return G._.paddock.back(b.w, b.h, { season: s, v: b.v || 0, b: b }).canvas(); }); }
     }
     return q;
   }
@@ -154,16 +154,16 @@
   /* Who is at home looks out of the upper half of the door, one after the other. */
   var heads = [], used = 0;
   function doors(inside) {
-    var i, j, e, l, r, q, n, t; used = 0; if (!G.stableDoors) return;
+    var i, j, e, l, r, q, n, t; used = 0; if (!G._.stableDoors) return;
     for (i = 0; i < K.works.length; i++) {
       e = K.works[i]; if (e.o.k !== 'stable' || e.hid || !inView(e.mid, e.base, e.pw)) continue; l = inside.filter(function (b) { return VIEWS[b.k] && (b.pen === e.id || e.o.beasts && e.o.beasts.indexOf(b.id) >= 0); }); if (!l.length) continue;
-      for (j = 0; j < G.stableDoors.length; j++) {
+      for (j = 0; j < G._.stableDoors.length; j++) {
         t = Math.floor((clock.life + j * 3300 + e.id * 700) / 8000); if (l.length <= j || hash(t, e.id, 77 + j) > 0.72) continue; r = rec(l[(t + j) % l.length]); if (r.o.young) continue; q = heads[used] || (heads[used] = { type: 'prop', draw: drawHead }); used++;
-        q.r = r; q.x = e.px + G.stableDoors[j][0]; q.y = e.py + G.stableDoors[j][1]; q.foot = e.foot + 0.3; n = (clock.life + j * 3300 + e.id * 700) % 8000; q.up = n < 240 || n > 7760 ? 4 : 0; K.add(q);
+        q.r = r; q.x = e.px + G._.stableDoors[j][0]; q.y = e.py + G._.stableDoors[j][1]; q.foot = e.foot + 0.3; n = (clock.life + j * 3300 + e.id * 700) % 8000; q.up = n < 240 || n > 7760 ? 4 : 0; K.add(q);
       }
     }
   }
-  function drawHead(q) { var r = q.r, a = r.arts[999] || (r.arts[999] = safe(function () { return G.beastArt(r.o.k, Object.assign({}, r.o, { only: 'head', dir: 0 })); })); if (!a) return; K.put(a.img, Math.round(q.x - a.w / 2), Math.round(q.y + 4 - a.h + q.up)); r.bx = q.x - a.w / 2; r.by = q.y + 4 - a.h; r.w = a.w; r.h = a.h; shown.push(r); }
+  function drawHead(q) { var r = q.r, a = r.arts[999] || (r.arts[999] = safe(function () { return G._.beastArt(r.o.k, Object.assign({}, r.o, { only: 'head', dir: 0 })); })); if (!a) return; K.put(a.img, Math.round(q.x - a.w / 2), Math.round(q.y + 4 - a.h + q.up)); r.bx = q.x - a.w / 2; r.by = q.y + 4 - a.h; r.w = a.w; r.h = a.h; shown.push(r); }
 
   /* Milking takes as long as it takes. In a world that knows a lot the work itself is over in a second, and nobody would see it: so it is shown to the end, and whoever did it hurries after themselves. */
   var LONG = 2700;
@@ -221,10 +221,10 @@
   function trail(r, m, plain, dist) { var p = r.p, side = p.dir === 3 ? 3 : p.dir === 2 ? 2 : m.side, k = side === 2 ? 1 : -1, go = moves(r); m.side = side; if (go) step(m, gone(m, r), false); var x = Math.round(r.x) + (dist || 26) * k, y = Math.round(r.y) - 1, a = pic(m, go ? 'walk' : 'stand', frameOf(m, go ? 'walk' : 'stand'), side, plain ? 1 : 2); shadow(m, x, y); put(a, x, y); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(r.x) + 4 * k, Math.round(r.y) - 7, 'e', 2); mark(m, a, x, y); }
   /* For the map of the planet: somebody who rides, as a small picture, or null. js/72-far.js asks for every journey. */
   var riders = {};
-  G.riderPic = function (tripId, now) {
+  G._.riderPic = function (tripId, now) {
     var t = G.byId(G.S.trips || NONE, tripId), i, b = null, p, l = G.S.beasts || NONE, f, d, key, c, who; if (!t || t.sea || !t.crew) return null; for (i = 0; i < l.length && !b; i++) if (l[i].with && l[i].st === 'ridden' && t.crew.indexOf(l[i].with) >= 0) b = l[i]; if (!b || !(p = G.byId(G.S.people, b.with))) return null;
     f = t.camp || t.st === 'stay' ? 0 : Math.floor(now / 100) & 3; d = t.face < 0 ? 2 : 3; who = rec(b); key = who.key + p.id + p.wear.id + p.head + f + d + (t.camp ? 'c' : ''); if (riders[key]) return riders[key]; if (Object.keys(riders).length > 60) riders = {};
-    c = safe(function () { var a = G.beastPic(who.o.k, Object.assign({}, who.o, { pose: t.camp || t.st === 'stay' ? 'stand' : 'run', frame: f, dir: d, halter: true })), q = new G.Px(a.px.w + 4, a.px.h + 16), s = G.sitterPx(p, { how: 'ride', dir: d, fast: !t.camp }); q.blit(a.px, 2, 15); q.blit(s, 2 + a.sx - (d === 3 ? 11 : 12), 15 + a.sy - 18); return q.canvas(); }); return (riders[key] = c);
+    c = safe(function () { var a = G._.beastPic(who.o.k, Object.assign({}, who.o, { pose: t.camp || t.st === 'stay' ? 'stand' : 'run', frame: f, dir: d, halter: true })), q = new G.Px(a.px.w + 4, a.px.h + 16), s = G._.sitterPx(p, { how: 'ride', dir: d, fast: !t.camp }); q.blit(a.px, 2, 15); q.blit(s, 2 + a.sx - (d === 3 ? 11 : 12), 15 + a.sy - 18); return q.canvas(); }); return (riders[key] = c);
   };
   G.on('loaded', function () { recs.clear(); pens.clear(); sat.clear(); hands.clear(); shown.length = 0; riders = {}; });
 })();

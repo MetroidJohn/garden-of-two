@@ -29,11 +29,11 @@ if (o.from) {
 {
   const t = G.S.towns[0], lands = [t], seen = {};
   for (let i = 0; lands.length < 5 && i < 60; i++) { const cx = 3 + i * 11 % 180, cy = -30 + i * 7 % 60, l = G.P.piece(cx, cy), dry = l.t.reduce((n, k) => n + (k !== 5 && k !== 6 ? 1 : 0), 0); if (dry > 7000) lands.push({ id: 9000 + i, name: `land ${cx}, ${cy}`, cx, cy, camp: { x: 72, y: 40 }, nodes: l.nodes, map: { w: 144, h: 80, t: l.t } }); }
-  const spots = []; lands.forEach(l => { const b = G.landBelow(l); assert(b.has.length >= 4 && b.has.length <= 6, 'some places have everything, or nothing'); seen[l.name] = b.has.join(' '); [[14, -14], [-20, 12]].forEach(d => spots.push([l, G.lookBelow(l, l.camp.x + d[0], l.camp.y + d[1])])); console.log(`${l.name}: ${Object.entries(b.share).filter(q => q[1] > 0.08).map(q => q[0] + ' ' + Math.round(q[1] * 100)).join(', ')} percent. Below: ${b.has.join(', ')}. ${say(G.belowOf(l))}`); });
+  const spots = []; lands.forEach(l => { const b = G._.landBelow(l); assert(b.has.length >= 4 && b.has.length <= 6, 'some places have everything, or nothing'); seen[l.name] = b.has.join(' '); [[14, -14], [-20, 12]].forEach(d => spots.push([l, G.lookBelow(l, l.camp.x + d[0], l.camp.y + d[1])])); console.log(`${l.name}: ${Object.entries(b.share).filter(q => q[1] > 0.08).map(q => q[0] + ' ' + Math.round(q[1] * 100)).join(', ')} percent. Below: ${b.has.join(', ')}. ${say(G.belowOf(l))}`); });
   assert(new Set(Object.values(seen)).size > 2, 'it is the same everywhere');
   const c1 = process.hrtime.bigint(); let n = 0; for (let k = 0; k < 300; k++) for (let i = 0; i < 1120; i++) n += G.cellAt(spots[0][1], i % 28, i / 28 | 0) ? 1 : 0; const ns = Number(process.hrtime.bigint() - c1) / 336000; assert(n === 336000);
-  for (let r = 0; r < Math.min(o.pictures, spots.length); r += 5) { const p = spots.slice(r, r + 5).map(s => G.sketchBelow(s[1], 24)); console.log(''); for (let y = 0; y < 24; y++) console.log(p.map(q => q[y]).join('  ')); }
-  const again = spots.map(s => G.sketchBelow(s[1]).join('')); G.emit('loaded'); assert.deepStrictEqual(spots.map(s => G.sketchBelow(G.lookBelow(s[0], s[1].x, s[1].y)).join('')), again, 'it must be the same every time');
+  for (let r = 0; r < Math.min(o.pictures, spots.length); r += 5) { const p = spots.slice(r, r + 5).map(s => G._.sketchBelow(s[1], 24)); console.log(''); for (let y = 0; y < 24; y++) console.log(p.map(q => q[y]).join('  ')); }
+  const again = spots.map(s => G._.sketchBelow(s[1]).join('')); G.emit('loaded'); assert.deepStrictEqual(spots.map(s => G._.sketchBelow(G.lookBelow(s[0], s[1].x, s[1].y)).join('')), again, 'it must be the same every time');
   console.log(`\n.earth ~clay :gravel -rock #hard f flint C coal c copper t tin i iron G gold S salt * crystal O oil w water o hollow B bone ? lost.  A look at one cell: ${ns.toFixed(0)} ns.`);
 }
 
@@ -48,8 +48,8 @@ while (used() < o.cpu && !(first.mine && G.date().year > 45 && saved)) {
   G.tick();
   if (S.tick % 5 === 0) { inside(); const now = {}; S.mines.forEach(m => { m.inside.forEach(e => { now[e.id] = 1; below++; if (since[e.id] === undefined) since[e.id] = S.tick; longest = Math.max(longest, S.tick - since[e.id]); }); most = Math.max(most, m.inside.length); }); for (const k in since) if (!now[k]) delete since[k]; }
   if (!saved && first.mine && S.mines.some(m => m.inside.some(e => e.st === 'dig' && m.k === 'mine'))) {                   // somebody has the pick in the wall right now
-    const text = G.pack(), look = () => JSON.stringify([G.S.mines, G.S.people.map(p => [p.id, p.in, p.act, p.carry]), G.S.nodes.filter(n => n.k === 'digging')], (k, v) => typeof v === 'number' && v % 1 ? Math.round(v * 1000) / 1000 : v), a = look(), pic = S.mines.map(m => G.sketchBelow(m).join('\n')).join('\n'), who = S.mines.reduce((l, m) => l.concat(m.inside.map(e => e.id)), []);
-    G.unpack(text); assert.strictEqual(look(), a, 'the save has lost something'); assert.strictEqual(G.S.mines.map(m => G.sketchBelow(m).join('\n')).join('\n'), pic); assert.strictEqual(G.pack(), text);
+    const text = G.pack(), look = () => JSON.stringify([G.S.mines, G.S.people.map(p => [p.id, p.in, p.act, p.carry]), G.S.nodes.filter(n => n.k === 'digging')], (k, v) => typeof v === 'number' && v % 1 ? Math.round(v * 1000) / 1000 : v), a = look(), pic = S.mines.map(m => G._.sketchBelow(m).join('\n')).join('\n'), who = S.mines.reduce((l, m) => l.concat(m.inside.map(e => e.id)), []);
+    G.unpack(text); assert.strictEqual(look(), a, 'the save has lost something'); assert.strictEqual(G.S.mines.map(m => G._.sketchBelow(m).join('\n')).join('\n'), pic); assert.strictEqual(G.pack(), text);
     const t0 = G.S.tick; while (G.S.tick < t0 + 700) G.tick(); inside(); who.forEach(id => { const p = G.byId(G.S.people, id); assert(!p || !p.in || !G.mineAt(p.in) || G.S.tick - t0 < 760); }); saved = `${G.stamp(t0)}, ${who.length} inside, ${(JSON.stringify(G.S.mines).length / 1024).toFixed(1)} KB of ${(text.length / 1024).toFixed(0)}`;
     G.unpack(text); Object.assign(S, G.S); G.S = S; G.emit('loaded');
   }
@@ -69,5 +69,5 @@ S.towns.forEach(t => { G.enterTown(t); ITEMS.forEach(i => { const l = G.leftFor(
 }
 console.log(`\nFirst: ${Object.keys(first).map(k => k + ' ' + first[k]).join('; ') || 'nobody has dug'}. Now ${G.stamp()}, ${S.people.length} people, ${used().toFixed(0)} s.`);
 S.mines.forEach(m => console.log(`  ${G.cap(m.name)} in ${G.town(m.town).name}, since year ${G.date(m.since).year}, begun by ${m.byName}: ${G.mineWords(m)} ${m.story.length} lines, last: ${m.story[m.story.length - 1].text}`));
-const deep = S.mines.filter(m => m.k === 'mine').sort((a, b) => b.depth - a.depth)[0]; if (deep) console.log('\n' + G.sketchBelow(deep, Math.min(40, deep.depth + 3)).join('\n'));
+const deep = S.mines.filter(m => m.k === 'mine').sort((a, b) => b.depth - a.depth)[0]; if (deep) console.log('\n' + G._.sketchBelow(deep, Math.min(40, deep.depth + 3)).join('\n'));
 console.log(`\nUp to ${most} at once, the longest stay ${(longest / 480).toFixed(2)} days. Saved in the middle of it: ${saved || 'no chance yet'}. ${[...bad].join('\n') || 'All words filled in.'}`); assert(!bad.size);

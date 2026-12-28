@@ -28,7 +28,7 @@
 
   /* ================================================================ the places
      What can be carried along, and where. Everything else stands in a house, in a workshop or on a hill, and helps everybody. */
-  var SLOT = G.SLOT = {}, PLACES = G.PLACES = ['hand', 'back', 'belt', 'face', 'feet', 'wrap'], FORM = {}, USE = {}, base = {}, nope = {};
+  var SLOT = G._.SLOT = {}, PLACES = G._.PLACES = ['hand', 'back', 'belt', 'face', 'feet', 'wrap'], FORM = {}, USE = {}, base = {}, nope = {};
   function all(o, v, ids) { ids.split(' ').forEach(function (id) { o[id] = v; }); }
   all(SLOT, 'hand', 'rock_knife hand_axe digging_stick wooden_spear stone_spear stone_axe stone_pick bone_needle fish_hook bow lever net hoe sickle plow copper_axe bronze_knife bronze_tools saw iron_tools gold_pan sword musket torch basket cart lantern medicine_chest bone_flute drum lyre');
   all(SLOT, 'back', 'sledge shield'); all(SLOT, 'belt', 'water_skin compass hide_map astrolabe'); all(SLOT, 'face', 'spectacles'); all(SLOT, 'feet', 'ice_skates'); all(SLOT, 'wrap', 'umbrella');
@@ -139,7 +139,7 @@
     var g = p.gear, a = g ? power(g.hand, role) : 0, b = g ? power(g.belt, role) : 0, q; if (a || b) return a >= b ? { id: g.hand, power: a } : { id: g.belt, power: b };
     if (p.act && p.act.mate && (q = person(p.act.mate)) && !(q.act && q.act.mate) && G.dist(p.x, p.y, q.x, q.y) < 5) return inHand(q, role); return { id: null, power: 0 };          // two at the same tree take turns with one axe
   }
-  G.bestHeld = inHand;
+  G._.bestHeld = inHand;
   function reach(p, role) {
     var h = inHand(p, role), l = ROLE[role] || NONE, i, w; if (h.id && !turnKept(p, h.id)) h = { id: null, power: 0 }; if (G.age(p) < 12) return h;
     for (i = 0; i < l.length; i++) { w = power(l[i], role); if (w <= h.power * 1.25) break; if (canGet(p, l[i])) return { id: l[i], power: w }; }          // for a little better nobody walks back
@@ -148,7 +148,7 @@
   function turnKept(p, id) { var t = homeOf(p); return !t.turns || !!(p.gear.of && p.gear.of[has(p, id)]) || myTurn(t, id, p); }
   var who = null, deciding = false, cap = null, inner = 0;
   G.toolFor = function (role) { return !who ? G.townTool(role) : deciding ? reach(who, role) : inHand(who, role); };
-  G.toolOf = reach;
+  G._.toolOf = reach;
   G.bareHanded = function (p, role) { return !inHand(p, role).id; };
   /* What is needed to shape something: the first tool of its recipe that somebody has to hold, or null. A better one of the same kind will do. */
   G.shapes = function (it) { return it.with.filter(function (t) { return G.slotOf(t) && G.INV[t] && !G.INV[t].fx.carry; })[0] || null; };
@@ -210,7 +210,7 @@
   function chilly() { var t = G.hereTown(); return t.air && t.air.temp !== undefined ? t.air.temp < 4 : G.date().season === 3; }
   /* Who sees badly: about one in nine from the beginning, and most people sooner or later. */
   function squints(p) { var a = G.age(p); return a >= 8 && a > (G.hash(p.id, 3, 43) < 0.11 ? 8 : 44 + G.hash(p.id, 9, 43) * 26); }
-  G.squints = squints;
+  G._.squints = squints;
   function limps(p) { return G.age(p) > 61 + G.hash(p.id, 5, 47) * 9; }
   function first(p, ids) { for (var i = 0; i < ids.length; i++) if (canGet(p, ids[i])) return ids[i]; return null; }
   var INDOORS = { sleep: 1, eat: 1 }, FAR = { gather: 1, hunt: 1, explore: 1, dig: 1, leave: 1 };
@@ -280,7 +280,7 @@
 
   /* ================================================================ when somebody needs a thing and another one has it
      They can wait, make another one, ask, trade for it, agree on something, take it at night, or fight for it. */
-  var WAYS = G.GEARWAYS = ['wait', 'make', 'ask', 'trade', 'agree', 'steal', 'fight'];
+  var WAYS = G._.GEARWAYS = ['wait', 'make', 'ask', 'trade', 'agree', 'steal', 'fight'];
   function missed(p, need, n) { var t = homeOf(p), m; if (p.guest || G.age(p) < 12) return; m = t.miss || (t.miss = {}); m[need] = Math.round(Math.min(12, (m[need] || 0) + n) * 100) / 100; }
   function did(way) { var w = G.S.gearWays || (G.S.gearWays = {}); w[way] = (w[way] || 0) + 1; }
   function thing(id) { return low(G.nameOf(id)); }
@@ -567,7 +567,7 @@
     G.note(p, 'feeling', icon || o.id || 'ui_question', fill(s, { x: thing(o.id), an: G.an(o.id), is: several(o.id) ? 'are' : 'is', it: several(o.id) ? 'them' : 'it', q: o.q ? o.q.name : '', he: f ? 'she' : 'he', him: f ? 'her' : 'him', his: f ? 'her' : 'his' }), '', null);
   }
   function log(t, key, o) { var W = G.GEARWORDS, l = W && W.log[key]; if (l) G.log('note', fill(G.pick(l), { p: o.p.name, q: o.q ? o.q.name : '', x: thing(o.id), an: G.an(o.id), t: String(t.name).replace(/^The /, 'the ') }), { who: [o.p.id].concat(o.q ? [o.q.id] : []) }); }
-  G.gearCount = function () { return { ways: Object.assign({}, G.S.gearWays), miss: G.S.towns.map(function (t) { return t.miss || {}; }) }; };
+  G._.gearCount = function () { return { ways: Object.assign({}, G.S.gearWays), miss: G.S.towns.map(function (t) { return t.miss || {}; }) }; };
   /* For tests: one way, on purpose. */
   G._gear = { go: go, weigh: weigh, holder: holder, over: over, take: take, put: put, putAll: putAll, reach: reach, inHand: inHand, ready: ready, needs: needs, aid: aid, free: free, turns: turns, lootDay: lootDay, daily: daily, stockUp: stockUp, acting: acting, lifted: lifted, might: might, words: words, place: has, now: now, hold: hold, strip: strip };
 })();

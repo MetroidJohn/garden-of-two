@@ -3,7 +3,7 @@
    tools/recordings.py cuts them from the tapes and writes the table below: name:one letter for each take, m for mp3, w for wav; name/w and name/m are for the voice of a woman and of a man. */
 (function () {
   'use strict';
-  if (!G.sound || !G.SOUNDS) return;
+  if (!G.sound || !G._.SOUNDS) return;
   var TABLE = [
     'step_grass:wwww step_earth:wwww step_paved:wwww step_snow:wwww step_wood:wwww step_water:wwww climb:wwww cart:mmm horse_walk:mmm bicycle:m chop:www treefall:mm saw:wwww',
     'split:wmmm pry:mm dig:www hoe:www watering:www knap:www pick:www scrape:wwww knead:wwwww wheel:www weave:ww stitch:www hammer:www chisel:www anvil:wwww bellows:mm',
@@ -16,7 +16,7 @@
     'clock_strike:m clock:m knock_glass:ww pour:mm winch:mm steam:m steam_whistle:m motor:mm generator:m bulb:ww beep:ww television:m fridge:m siren_test:m quake:m volcano:m',
     'blast:mmm twister:m blizzard:mm flood:m bigfire:m rocks:mm battle:mmm applause:mm fire:w river:w sea:w trees:w rain:w crickets:w frogs:w waterwheel:w mill:w forge:w',
     'market:w factory:w street:w'
-  ].join(' ').split(' '), R = G.RECORDED = {}, S = G.SOUNDS, NEWS = G.EVENT_SOUNDS || {};
+  ].join(' ').split(' '), R = G._.RECORDED = {}, S = G._.SOUNDS, NEWS = G._.EVENT_SOUNDS || {};
   /* Disasters and battles only had simple voices of their own: js/74-disaster-view.js. These have no calculated twin. */
   function only(id, group, len, o) { S[id] = Object.assign({ group: group, len: len, foreign: true, make: function (s) { s.add(0, 0.01, function () {}); } }, o); }
   only('quake', 'big', 4, { say: 'the ground itself', gap: 2700, max: 2, db: 2 }); only('volcano', 'big', 4, { say: 'a mountain that throws fire', gap: 3000, max: 2, db: 2 }); only('blast', 'big', 2.6, { say: 'an explosion', gap: 900, max: 2, db: 2 });
@@ -39,6 +39,7 @@
   /* A band that has come to fight shouts, and a new leader who was voted for gets a hand. */
   function also(k, f) { var old = NEWS[k]; NEWS[k] = function (e) { if (old) old(e); f(e); }; }
   also('war:fight', function (e) { if (e.trip && e.trip.to === G.focus && G.sound.ready('battle')) G.sound.tell('battle', { g: 0.9 }); });
+  ['field:blows', 'field:round'].forEach(function (k) { var old = NEWS[k]; NEWS[k] = function (e) { var b = e.battle, near = b && G.view && G.view.where && !(G.far && G.far.on) && G.P.dist(G.view.where().x, G.view.where().y, b.x, b.y) < 30; if (near && G.sound.ready('battle')) G.sound.tell('battle', { g: 0.9 }); else if (old) old(e); }; });          // out on the road, if one stands beside it
   var rule = NEWS.rule; NEWS.rule = function (e) { if (e.how === 'vote' && e.town && (e.town.id || e.town) === G.focus && Math.random() < 0.5 && G.sound.ready('applause')) G.sound.tell('applause'); else if (rule) rule(e); };
   /* So that nobody has to wait for the first horn: what is loud and rare is sent for early. */
   G.sound.early = ['cowhorn', 'trumpets', 'horses_off', 'horses_in', 'alarmbell', 'peace', 'battle', 'quake'];

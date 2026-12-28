@@ -108,7 +108,7 @@ G.Px = class {
   batter(n, seed) {
     if (!(n > 0)) return this;
     var first = this.d.findIndex(function (c) { return c !== '.'; }), h, x, y, cx, cy, r, d, i, e;
-    if (G.woeBatter && G.woeBatter(this, n, seed)) return this;               // cracks, a missing roof, soot: js/65-builds-10.js
+    if (G._.woeBatter && G._.woeBatter(this, n, seed)) return this;               // cracks, a missing roof, soot: js/65-builds-10.js
     if (first < 0) return this;
     first = Math.floor(first / this.w); this.crumble(0.05 * n, seed);
     for (h = 0; h < 1 + n * 2; h++) {
@@ -133,17 +133,17 @@ G.Px = class {
     return cv;
   }
 };
-G._rgb = {};
+G._.rgb = {};
 G.rgb = function (letter) {
-  var c = G._rgb[letter], h;
-  if (!c) { h = G.PAL[letter] || '#ff00ff'; c = G._rgb[letter] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  var c = G._.rgb[letter], h;
+  if (!c) { h = G.PAL[letter] || '#ff00ff'; c = G._.rgb[letter] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
   return c;
 };
 
 /* ---- item pictures: 16 x 16, art inside the middle 14 x 14, the ink outline is added for you ---- */
 G.art = { icons: {}, builds: {}, nodes: {}, animals: {}, _c: {} };
 G.defIcon = function (id, rows, opt) { G.art.icons[id] = { rows: rows, line: !(opt && opt.line === false) }; };
-G.iconPx = function (id) {
+G._.iconPx = function (id) {
   var def = G.art.icons[id], it, p, form;
   if (!def) {
     it = G.item && G.item(id);
@@ -157,9 +157,9 @@ G.iconPx = function (id) {
   p = new G.Px(16, 16).stamp(0, 0, typeof def.rows === 'function' ? def.rows().d.join('').match(/.{16}/g) : def.rows);
   return def.line ? p.outline() : p;
 };
-G.icon = function (id) { return G.art._c['i:' + id] || (G.art._c['i:' + id] = G.iconPx(id).canvas()); };
+G.icon = function (id) { return G.art._c['i:' + id] || (G.art._c['i:' + id] = G._.iconPx(id).canvas()); };
 /* Call after a custom item's picture changes. */
-G.forgetArt = function (id) { delete G.art._c['i:' + id]; };
+G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
 
 /* ---- buildings: G.defBuild('hut', {sw, sh, frames, lights, smoke, draw(px, o)})
    sw, sh  size of the picture in pixels; its bottom edge sits on the bottom edge of the footprint, centred
@@ -167,7 +167,7 @@ G.forgetArt = function (id) { delete G.art._c['i:' + id]; };
    lights  [[x, y, radius in tiles], ...] glowing at night, in picture pixels
    smoke   [x, y] where smoke rises, or null ---- */
 G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, lights: [], smoke: null, line: true, snow: true }, def); };
-G.buildPx = function (id, o) {
+G._.buildPx = function (id, o) {
   var def = G.art.builds[id], it, w, h, p;
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
   if (!def) {                                                         // not drawn yet: a plain block the size of its footprint
@@ -181,7 +181,7 @@ G.buildPx = function (id, o) {
 };
 /* Which design stands for a kind of building: its own, one of the ten all-purpose ones in the colors of a place that was thought up later,
    or, for small things people dreamed up themselves, the picture of the thing. */
-G.buildKind = function (id) {
+G._.buildKind = function (id) {
   var it;
   if (G.art.builds[id]) return id;
   it = G.item && G.item(id);
@@ -189,15 +189,15 @@ G.buildKind = function (id) {
   return it && it.look && G.art.builds['any_' + it.look] ? 'any_' + it.look : id;
 };
 var CAR_PAINT = ['rs', 'mn', 'vx', 'Fo', 'zA', 'gi'];
-G.carPaint = function (b) { return CAR_PAINT[Math.floor(G.hash(b.id, 5, 17) * CAR_PAINT.length)]; };
+G._.carPaint = function (b) { return CAR_PAINT[Math.floor(G.hash(b.id, 5, 17) * CAR_PAINT.length)]; };
 /* A fence that runs toward us instead of across looks different. */
-G.buildLook = function (b) { return b.k === 'palisade' && b.h > b.w ? 'palisade_side' : G.buildKind(b.k); };
+G._.buildLook = function (b) { return b.k === 'palisade' && b.h > b.w ? 'palisade_side' : G._.buildKind(b.k); };
 /* One building of the world, drawn new each time (sites come in any size, dreamed-up places in any color, old ones half taken down). */
-G.placePx = function (b, o) {
-  var id = G.buildLook(b), def = G.art.builds[id], it = G.item && G.item(b.k), px;
+G._.placePx = function (b, o) {
+  var id = G._.buildLook(b), def = G.art.builds[id], it = G.item && G.item(b.k), px;
   o = Object.assign({ frame: 0, season: 1, night: false, state: b.state || 0, v: b.v === undefined ? 0.5 : b.v }, o);
-  if (id === 'own') { px = G.iconPx(b.k).clone(); if (o.season === 3) px.snow(1); return px.crumble(b.wreck, b.id).batter(b.hurt, b.id); }
-  if (!def) return G.buildPx(b.k, o).crumble(b.wreck, b.id).batter(b.hurt, b.id);
+  if (id === 'own') { px = G._.iconPx(b.k).clone(); if (o.season === 3) px.snow(1); return px.crumble(b.wreck, b.id).batter(b.hurt, b.id); }
+  if (!def) return G._.buildPx(b.k, o).crumble(b.wreck, b.id).batter(b.hurt, b.id);
   o.w = b.w; o.h = b.h; o.b = b; o.done = b.done || 0; o.what = b.what; o.paint = o.paint || (it && it.paint); o.look = o.look || b.look || null;
   px = b.k === 'site' ? new G.Px(b.w * 16, b.h * 16 + 8) : new G.Px(def.sw, def.sh);
   def.draw(px, o);
@@ -205,15 +205,15 @@ G.placePx = function (b, o) {
   px.crumble(b.wreck, b.id).batter(b.hurt, b.id);
   return def.line ? px.outline() : px;
 };
-G.buildArt = function (id, o) {
+G._.buildArt = function (id, o) {
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
   var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4)].join();
-  return G.art._c[key] || (G.art._c[key] = G.buildPx(id, o).canvas());
+  return G.art._c[key] || (G.art._c[key] = G._.buildPx(id, o).canvas());
 };
 
 /* ---- nature: G.defNode('oak', {sw, sh, draw(px, o)})  o = {season, v (0..1 variety), full (0..1 how much is left to take), cut (true: a stump)} ---- */
 G.defNode = function (id, def) { G.art.nodes[id] = Object.assign({ sw: 16, sh: 16, line: true, snow: true, flat: false }, def); };
-G.nodePx = function (id, o) {
+G._.nodePx = function (id, o) {
   var def = G.art.nodes[id], p;
   o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false }, o);
   if (!def) { p = new G.Px(16, 16); p.disc(8, 9, 5, 'h').disc(6, 7, 2, 'i'); return p.outline(); }
@@ -222,15 +222,15 @@ G.nodePx = function (id, o) {
   if (def.snow && o.season === 3) p.snow(def.sh > 20 ? 2 : 1);
   return def.line ? p.outline() : p;
 };
-G.nodeArt = function (id, o) {
+G._.nodeArt = function (id, o) {
   o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false }, o);
   var key = 'n:' + id + ':' + [o.season, Math.floor(o.v * 4), Math.round(o.full * 3), o.cut ? 1 : 0].join();
-  return G.art._c[key] || (G.art._c[key] = G.nodePx(id, Object.assign({}, o, { v: Math.floor(o.v * 4) / 4 + 0.125, full: Math.round(o.full * 3) / 3 })).canvas());
+  return G.art._c[key] || (G.art._c[key] = G._.nodePx(id, Object.assign({}, o, { v: Math.floor(o.v * 4) / 4 + 0.125, full: Math.round(o.full * 3) / 3 })).canvas());
 };
 
 /* ---- animals: G.defAnimal('deer', {sw, sh, frames, draw(px, o)})  o = {frame, season, state}; drawn facing left ---- */
 G.defAnimal = function (id, def) { G.art.animals[id] = Object.assign({ sw: 16, sh: 16, frames: 2, line: true }, def); };
-G.animalPx = function (id, o) {
+G._.animalPx = function (id, o) {
   var def = G.art.animals[id], p;
   o = Object.assign({ frame: 0, season: 1, state: 0 }, o);
   if (!def) { p = new G.Px(12, 10); p.rect(2, 3, 8, 4, 'c').rect(2, 7, 2, 2, 'b').rect(7, 7, 2, 2, 'b'); return p.outline(); }
@@ -238,9 +238,9 @@ G.animalPx = function (id, o) {
   def.draw(p, o);
   return def.line ? p.outline() : p;
 };
-G.animalArt = function (id, o, flip) {
+G._.animalArt = function (id, o, flip) {
   o = Object.assign({ frame: 0, season: 1, state: 0 }, o);
   var key = 'a:' + id + ':' + [o.frame, o.season, o.state, flip ? 1 : 0].join(), p;
-  if (!G.art._c[key]) { p = G.animalPx(id, o); G.art._c[key] = (flip ? p.flip() : p).canvas(); }
+  if (!G.art._c[key]) { p = G._.animalPx(id, o); G.art._c[key] = (flip ? p.flip() : p).canvas(); }
   return G.art._c[key];
 };

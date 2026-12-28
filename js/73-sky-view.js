@@ -350,8 +350,8 @@
   /* What burns in a house at night: whatever its picture has by night and not by day. */
   var lamps = {};
   function windows(b, season) {
-    var id = G.buildLook(b), key = id + ':' + season + ':' + (b.state || 0) + ':' + Math.floor((b.v || 0) * 4), o, day, night, i, c, g, m, n = 0; if (lamps[key] !== undefined) return lamps[key];
-    o = { frame: 0, season: season, state: b.state || 0, v: b.v || 0 }; try { day = G.placePx(b, Object.assign({ night: false }, o)); night = G.placePx(b, Object.assign({ night: true }, o)); } catch (e) { return (lamps[key] = null); }
+    var id = G._.buildLook(b), key = id + ':' + season + ':' + (b.state || 0) + ':' + Math.floor((b.v || 0) * 4), o, day, night, i, c, g, m, n = 0; if (lamps[key] !== undefined) return lamps[key];
+    o = { frame: 0, season: season, state: b.state || 0, v: b.v || 0 }; try { day = G._.placePx(b, Object.assign({ night: false }, o)); night = G._.placePx(b, Object.assign({ night: true }, o)); } catch (e) { return (lamps[key] = null); }
     c = paper(night.w, night.h); g = c.getContext('2d'); m = g.createImageData(night.w, night.h);
     for (i = 0; i < night.d.length; i++) if (night.d[i] !== '.' && (night.d[i] !== day.d[i] || (/[rqxXvu]/.test(night.d[i]) && /campfire|temple|forge|smelter|kiln|oven|lamp/.test(id))) && /[xXvuwErq]/.test(night.d[i])) { o = G.rgb(night.d[i]); m.data[i * 4] = o[0]; m.data[i * 4 + 1] = o[1]; m.data[i * 4 + 2] = o[2]; m.data[i * 4 + 3] = 255; n++; }
     g.putImageData(m, 0, 0); return (lamps[key] = n ? c : null);
@@ -371,9 +371,9 @@
     S.builds.forEach(function (b) {
       if (b.town !== T.id) return; if (b.k === 'field') for (y = 0; y < b.h; y++) for (x = 0; x < b.w; x++) field[(b.y + y) * M.w + b.x + x] = b.state > 1 ? 2 : 1;
       if (b.k === 'campfire') { add(b.x + 0.5 - vx, b.y + 1 - vy, null, false, b); land.fires.push(items.pop()); return; } if (LOW[b.k]) return;
-      add(b.x + b.w / 2 - vx, b.y + b.h - vy, function () { var q = { frame: 0, season: se, night: false, state: b.state || 0, v: b.v || 0 }; return b.k !== 'site' && b.k !== 'car' && G.buildLook(b) === b.k && !b.wreck && !b.hurt && !b.look ? G.buildArt(b.k, q) : G.placePx(b, q).canvas(); }, false, b);
+      add(b.x + b.w / 2 - vx, b.y + b.h - vy, function () { var q = { frame: 0, season: se, night: false, state: b.state || 0, v: b.v || 0 }; return b.k !== 'site' && b.k !== 'car' && G._.buildLook(b) === b.k && !b.wreck && !b.hurt && !b.look ? G._.buildArt(b.k, q) : G._.placePx(b, q).canvas(); }, false, b);
     });
-    nodes.forEach(function (n) { if (TREES[n.k] && !n.cut) add(n.x + 0.5 - vx, n.y + 1 - vy, function () { return G.nodeArt(n.k, { season: se, v: n.v, full: 1, cut: false }); }, n.k !== 'oldtree'); });
+    nodes.forEach(function (n) { if (TREES[n.k] && !n.cut) add(n.x + 0.5 - vx, n.y + 1 - vy, function () { return G._.nodeArt(n.k, { season: se, v: n.v, full: 1, cut: false }); }, n.k !== 'oldtree'); });
     items.sort(function (p, q) { return q.d - p.d; });
 
     /* the far country: mountains, woods or open water, as they lie there */
@@ -404,7 +404,7 @@
       try { img = q.make(); } catch (e) { return; } if (!big) img = half(img); if (!q.b && q.d > 44) img = half(img);
       q.x = q.a / TAU * PW - img.width / 2; q.y = up + reach(q.d) + (q.b && big ? 3 : 1) - img.height; wrapped(t.getContext('2d'), img, q.x, q.y); if (q.b) { q.big = big; land.homes.push(q); }
     });
-    land.homes.forEach(function (q) { var def = G.art.builds[G.buildLook(q.b)]; q.smoke = def && def.smoke && G.item(q.b.k) && G.item(q.b.k).beds ? def.smoke : null; q.turn = G.hash(q.b.id, 3, 77); });
+    land.homes.forEach(function (q) { var def = G.art.builds[G._.buildLook(q.b)]; q.smoke = def && def.smoke && G.item(q.b.k) && G.item(q.b.k).beds ? def.smoke : null; q.turn = G.hash(q.b.id, 3, 77); });
     /* the rise we stand on: grass, close enough to see the blades */
     g = near.getContext('2d');
     for (x = 0; x < PW; x++) { a = x / PW * TAU; hill = browAt(x); for (y = hill; y < down; y++) { k = G.hash(x, y >> 1, 21); g.fillStyle = G.PAL[(y - hill < 2 ? ['i', 'h', 'e', 'w'] : k < 0.16 + (y - hill) / (down - hill) * 0.7 ? ['g', 'g', 'd', '1'] : k > 0.9 ? ['i', 'i', 'e', 'O'] : ['h', 'h', 'd', 'w'])[se]]; g.fillRect(x, up + y, 1, 1); } if (G.hash(x, 4, 21) < 0.42) { k = 1 + Math.floor(G.hash(x, 5, 21) * 5); g.fillStyle = G.PAL[['h', 'g', 'd', 'e'][se]]; g.fillRect(x, up + hill - k, 1, k); if (k > 3) g.fillRect(x + (x & 1 ? 1 : -1), up + hill - k - 1, 1, 2); } if (se < 2 && G.hash(x, 6, 21) < 0.035) { g.fillStyle = G.PAL['wxCA'[x % 4]]; g.fillRect(x, up + hill - 4, 2, 2); g.fillStyle = G.PAL.g; g.fillRect(x, up + hill - 2, 1, 3); } }
@@ -446,7 +446,7 @@
     var on = land.homes.filter(function (q) { return burns(q, s); }), key = on.map(function (q) { return q.b.id; }).join() + (s.dark > 0.5), g, i, y, x, r, d; if (key === land.glowKey) return;
     land.glowKey = key; if (!land.glow || land.glow.width !== land.w || land.glow.height !== land.up + land.down) land.glow = paper(land.w, land.up + land.down); g = land.glow.getContext('2d'); g.clearRect(0, 0, land.w, land.up + land.down);
     on.forEach(function (q) {
-      var img = windows(q.b, s.season), def = G.art.builds[G.buildLook(q.b)], k = q.big ? 1 : 0.5; if (!img) return; img = q.big ? img : half(img, true);
+      var img = windows(q.b, s.season), def = G.art.builds[G._.buildLook(q.b)], k = q.big ? 1 : 0.5; if (!img) return; img = q.big ? img : half(img, true);
       ((def && def.lights) || []).forEach(function (l) { r = Math.round((q.b.k === 'lamp' ? 13 : 9) * k); for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) { d = Math.sqrt(x * x + y * y * 1.5) / r; if (d > 1 || (1 - d) * 1.3 < BAYER[(y & 3) * 4 + (x & 3)]) continue; g.fillStyle = d < 0.5 ? 'rgba(247,181,56,0.3)' : 'rgba(226,122,38,0.17)'; g.fillRect(mod(Math.round(q.x + l[0] * k + x), land.w), Math.round(q.y + l[1] * k + y), 1, 1); } });
       wrapped(g, img, q.x, q.y);
     });
@@ -463,7 +463,7 @@
       cx.globalAlpha = 1;
     }
     for (i = 0; i < land.fires.length; i++) {
-      q = land.fires[i]; if (q.b.state) continue; x = mod(Math.round(x0 + q.a / TAU * land.w), land.w); if (x > w + 20) x -= land.w; if (x < -20) continue; y = low + Math.round(reach(q.d)) + 2; img = G.buildArt('campfire', { frame: speed() ? Math.floor(clock / 130) % (G.art.builds.campfire ? G.art.builds.campfire.frames : 1) : 0, season: s.season, night: true, state: 0, v: 0.5 });
+      q = land.fires[i]; if (q.b.state) continue; x = mod(Math.round(x0 + q.a / TAU * land.w), land.w); if (x > w + 20) x -= land.w; if (x < -20) continue; y = low + Math.round(reach(q.d)) + 2; img = G._.buildArt('campfire', { frame: speed() ? Math.floor(clock / 130) % (G.art.builds.campfire ? G.art.builds.campfire.frames : 1) : 0, season: s.season, night: true, state: 0, v: 0.5 });
       if (s.dark > 0.3) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = part(0.3, 0.7, s.dark) * (calm ? 0.9 : 0.86 + 0.1 * Math.sin(clock / 95) + 0.05 * Math.sin(clock / 41)); c = halo(); cx.drawImage(c, (x - (c.width >> 1)) * Z, (y - 4 - (c.height >> 1)) * Z, c.width * Z, c.height * Z); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
       cx.drawImage(img, (x - (img.width >> 1)) * Z, (y - img.height) * Z, img.width * Z, img.height * Z);
     }
@@ -492,9 +492,9 @@
     l.forEach(function (p) { if (seats.list.length > 6 || seats.list.some(function (o) { return o.id === p.id; })) return; for (i = 0; i < 7; i++) if (!seats.list.some(function (o) { return o.n === i; })) break; seats.list.push({ id: p.id, n: i, a: seats.a + [-0.07, -0.145, 0.27, -0.46, 0.05, 0.345, 0.56][i] * Math.min(1, w / 2 / R) + (G.hash(p.id, 2, 5) - 0.5) * 0.02 }); });
     if (people.size > 60) people.clear();
     for (i = 0; i < seats.list.length; i++) {
-      q = seats.list[i]; p = G.byId(S.people, q.id); if (!p || !G.personPx) continue; up = F.cheer && clock - F.cheer < 900 && clock - F.cheer > 160 && (p.id % 3); a = G.stage(p);
+      q = seats.list[i]; p = G.byId(S.people, q.id); if (!p || !G._.personPx) continue; up = F.cheer && clock - F.cheer < 900 && clock - F.cheer > 160 && (p.id % 3); a = G.stage(p);
       key = [p.id, a, p.wear && p.wear.id, p.head, up ? 1 : 0, land.toneKey].join(); img = people.get(key);
-      if (!img) { try { img = G.personPx(Object.assign({}, p, { tool: null, umbrella: null }), { dir: 1, pose: up ? 'talk' : 'sit', frame: up ? 1 : 0, stage: a }).canvas(); } catch (e) { continue; } img = tinted(img, toneOf(3, Object.assign({}, s, { dark: s.dark * 0.88 }))); people.set(key, img); }
+      if (!img) { try { img = G._.personPx(Object.assign({}, p, { tool: null, umbrella: null }), { dir: 1, pose: up ? 'talk' : 'sit', frame: up ? 1 : 0, stage: a }).canvas(); } catch (e) { continue; } img = tinted(img, toneOf(3, Object.assign({}, s, { dark: s.dark * 0.88 }))); people.set(key, img); }
       x = Math.round(mid + (mod(q.a - az + PI, TAU) - PI) * land.w / TAU); if (x < -20 || x > w + 20) continue; y = low + browAt(mod(x - x0, land.w)) + 4 + Math.round(G.hash(p.id, 4, 5) * 7);
       cx.drawImage(img, (x - 12) * Z, (y - 22) * Z, 24 * Z, 24 * Z); if (p.id === F.beside) label(p.name, x, y - 32, false);
     }

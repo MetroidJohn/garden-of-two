@@ -8,7 +8,7 @@ const DAY = G.C.DAY, cpu0 = process.cpuUsage().user, cpu = () => (process.cpuUsa
 if (from === 'new') G.newWorld({ seed: (1 + (+shake || 0)) * 7919, her: 'Wren', him: 'Ash' }); else { const text = fs.readFileSync(path.resolve(from), 'utf8'), o = JSON.parse(text); G.unpack(typeof o === 'string' ? o : text); G.S.rng = (G.S.rng + (+shake || 0) * 7919) | 0; }
 G.S.flow = 1; const S = G.S; while (S.tick % DAY) G.tick(); G.tick();
 const o = { days: 0, body: 0, walked: 0, food: 0, brought: 0, made: 0, firsts: 0, built: 0, hungry: 0, thirsty: 0, cold: 0, sick: 0, died: 0, lost: 0, found: 0, searched: 0, stood: 0 }, ways = [], open = new Map(), was = new Map(), kinds = {}, tale = [], gone = new Map(); let all = 0, ruler = 0, still = 0;
-if (G.sideways) { const plain = G.sideways; G.sideways = p => { const w = plain(p); if (w) kinds[w.k] = (kinds[w.k] || 0) + 1; return w; }; }
+if (G._.sideways) { const plain = G._.sideways; G._.sideways = p => { const w = plain(p); if (w) kinds[w.k] = (kinds[w.k] || 0) + 1; return w; }; }
 G.on('lost', e => { if (!e.what || !e.p) return; if (e.what === 'lost') gone.set(e.p.id, { t: G.S.tick, why: e.p.lost.why, name: e.p.name }); else if (gone.has(e.p.id)) gone.get(e.p.id)[e.what] = e.by ? 1 : 0; });
 G.on('made', () => o.made++); G.on('new', () => o.firsts++); G.on('death', () => o.died++); G.on('lost', e => { if (o[e.what] !== undefined) o[e.what]++; });
 const sites = () => S.builds.reduce((n, b) => n + (b.k === 'site' ? b.done || 0 : 1), 0), b0 = sites(), c0 = cpu(), t0 = S.tick; let busy = 0;

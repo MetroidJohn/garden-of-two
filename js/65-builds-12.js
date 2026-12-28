@@ -68,8 +68,8 @@
     };
   }
   [['w_mouthw', true], ['w_mouths', false]].forEach(function (q) { G.defBuild(q[0], { sw: 32, sh: 37, line: false, snow: false, lights: [[8, 21, 1.6], [24, 21, 1.6]], draw: mouth(q[1]) }); });
-  var look = G.buildLook, site = G.art.builds.site, plain = site.draw;
-  G.buildLook = function (b) { return b.k === 'portal_w' ? 'w_mouthw' : b.k === 'portal_s' ? 'w_mouths' : look(b); };
+  var look = G._.buildLook, site = G.art.builds.site, plain = site.draw;
+  G._.buildLook = function (b) { return b.k === 'portal_w' ? 'w_mouthw' : b.k === 'portal_s' ? 'w_mouths' : look(b); };
   site.draw = function (px, o) { if (!/^portal_/.test(o.what || '')) { plain(px, o); return; } px.w = 32; px.h = 37; px.d = new Array(32 * 37).fill('.'); mouth(o.what === 'portal_w')(px, Object.assign({}, o, { raw: 1 })); };
 
   /* ---- small, for lists, notices and cards ---- */

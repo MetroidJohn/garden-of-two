@@ -190,7 +190,7 @@
   ]);
 
   /* The ribbon that members wear: light, base, shadow. Each has the main colour of its sign, and the fourteen bases lie as far apart as the palette allows. */
-  G.SIDE_INK = {
+  G._.SIDE_INK = {
     sd_own1: ['A', 'z', 'y'], sd_own2: ['j', 'i', 'h'],
     sd_open1: ['x', 'v', 'u'], sd_open2: ['H', 'F', 'D'],
     sd_new1: ['B', 'C', 'q'], sd_new2: ['2', '3', '4'],

@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), o = { seed: 3, years: 14 }; process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); o[k] = k === 'only' ? v.split(',') : +v; });
 for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
-const NEW = Object.keys(G.INV).filter(k => G.INV[k].more), X = G._things, wrong = [], oops = s => { wrong.push(s); }, DAY = G.C.DAY;
+const NEW = Object.keys(G.INV).filter(k => G.INV[k].more), X = G._.things, wrong = [], oops = s => { wrong.push(s); }, DAY = G.C.DAY;
 G.newWorld({ seed: o.seed * 7919, her: 'Wren', him: 'Ash' }); const S = G.S, A = S.towns[0]; S.flow = G.C.LEAP;
 while (G.cal() < o.years * G.C.YEAR * DAY) G.tick();
 
@@ -40,7 +40,7 @@ while (G.date().season !== 1 || S.tick % DAY !== 120) G.tick();                 
 G.enterTown(A); S.calm = false; A.rule = A.rule || { kind: 'elders', since: S.tick, head: null, seats: [], laws: [], no: {}, next: G.inYears(9), trust: 60 };
 const on = (id, n) => { const it = G.INV[id]; if (it.w) for (let i = 0; i < (n || 1); i++) put(id, 4 + i * 5, 4); else S.towns.forEach(t => { t.stock[id] = 5; }); know(A, id); G.knowledgeChanged(); X.look(); };
 NEW.forEach(off);
-let P, p, men, hut; const fresh = () => { G.enterTown(A); P = grown().filter(q => !q.preg); men = P.filter(q => q.sex === 'm').length > 1 ? P.filter(q => q.sex === 'm') : P.filter(q => q.sex === 'f'); p = P[0]; const pairs = men.flatMap(a => men.map(b => [a, b])).filter(([a, b]) => a !== b && !G.related(a, b) && G.age(a) > 17 && G.age(b) > 17 && G.age(a) < 50 && G.age(b) < 50); if (pairs.length) men = pairs[0]; if (!hut || !G.byId(S.builds, hut.id)) hut = put('brick_house', 30, 30); };
+let P, p, men, hut; const fresh = () => { G.enterTown(A); P = grown().filter(q => !q.preg && !q.leaving); men = P.filter(q => q.sex === 'm').length > 1 ? P.filter(q => q.sex === 'm') : P.filter(q => q.sex === 'f'); p = P[0]; const pairs = men.flatMap(a => men.map(b => [a, b])).filter(([a, b]) => a !== b && !G.related(a, b) && G.age(a) > 17 && G.age(b) > 17 && G.age(a) < 50 && G.age(b) < 50); if (pairs.length) men = pairs[0]; if (!hut || !G.byId(S.builds, hut.id)) hut = put('brick_house', 30, 30); };
 const B = { id: G.id(), name: 'Farside', x: 60, y: 40, camp: { x: 60, y: 40 }, stock: {}, projects: [], known: Object.assign({}, A.known), shelved: {}, map: A.map, nodes: A.nodes, animals: [], founded: S.tick, cx: 5, cy: 0, sown: 1, odd: {} };
 const two = fn => () => { S.towns.push(B); X.look(); G.enterTown(A); try { return fn(G.tie(A, B, 80)); } finally { S.towns.splice(S.towns.indexOf(B), 1); G.enterTown(A); delete S.ties[Object.keys(S.ties).filter(k => k.split('|').includes(String(B.id)))[0]]; } };
 const times = n => Array.from({ length: n }, (_, i) => i), woe = (k, plan, more) => { const w = Object.assign({ id: 1, k, town: A.id, from: S.tick, at: S.tick + 100, dur: 300, force: 3, st: 'on', plan, dead: [], hurt: 0 }, more); G.emit('woe', { woe: w, what: 'begins' }); return w; };

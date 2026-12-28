@@ -92,7 +92,7 @@
      Words: words: fits into "wants {words}". how: what they do for it. far: how far they are. got: the moment itself, for the thoughts log. was: the same, years later. no: they never got there. dream: what a dream about it looks like.
      say: what goes through their head. */
   var K = {};
-  G.GOALS = K;
+  G._.GOALS = K;
 
   /* ---------------------------------------------------------------- love, family, friends */
   K.love = {
@@ -349,9 +349,9 @@
     was: ['Had walked to all four ends by {n}, and could tell which wind came from where by the smell.', 'Did it at {n}. After that nobody could get lost with {him}.', 'Walked all of it by {n}, and liked the way home best each time.'],
     no: ['Got to {c} of the four. The others are still there.', 'Never got around to the last one, and liked knowing that there was one left.'], dream: ['a path that bit its own tail', 'four corners, and a bird sitting on each of them'], say: ['What is behind the thing behind the hill?']
   };
-  function craft(ids) { var i, l; for (i = 0; i < ids.length; i++) { l = G.built(ids[i]).filter(function (b) { return !b.state; }); if (l[0]) return l[0]; } return null; }
+  function craft(ids) { var i, l; for (i = 0; i < ids.length; i++) { l = G.built(ids[i]).filter(function (b) { return !b.state && !(G.boats && G.boats.out(b)); }); if (l[0]) return l[0]; } return null; }
   function hasOne(ids) { return ids.some(function (k) { return G.built(k).length > 0; }); }
-  function ride(p, b, label) { return act(label, [go(b, 1), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], end('ride', b.k)], { busy: true }); }
+  function ride(p, b, label) { if (G.boats && G.boats.kind[b.k]) return act(label, [go(b, 1), ['row', b.id, 'round'], end('ride', b.k)], { busy: true, boat: b.id }); return act(label, [go(b, 1), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], end('ride', b.k)], { busy: true }); }
   K.fly = {
     icon: 'balloon', w: 1.7, age: [8, 12, 70, 90], young: 1, suit: { curious: 0.4, playful: 0.5 }, need: 4, small: 1,
     can: function (p) { return mem(p).fly === undefined && hasOne(['balloon', 'airplane']) ? { words: 'to see the land from above' } : null; }, n: function (p, g) { return mem(p).fly !== undefined ? 1 : Math.min(0.9, (g.m.c || 0) * 0.9); }, gone: function () { return !hasOne(['balloon', 'airplane']); },
@@ -411,7 +411,7 @@
     icon: 'ui_idea', w: 1.7, age: [13, 17, 60, 80], suit: { curious: 0.9 }, holds: { new: 0.6 }, need: 9,
     can: function (p) { return p.made.length || G.S.projects.some(function (q) { return q.first && q.by === p.id; }) ? null : { words: 'to invent something nobody has thought of' }; },
     n: function (p, g) { var id = p.made.length > (g.m.had || 0) ? p.made[p.made.length - 1] : null; if (id && G.item(id)) { g.x = lower(G.nameOf(id)).replace(/^the /, ''); g.y = G.an(id); return 1; } return p.idea ? 0.8 : Math.min(0.6, 0.1 + (g.m.c || 0) * 0.5); }, gone: function (p) { return G.age(p) > 84; },
-    act: function (p) { var id = G.pick(Object.keys(G.S.stock).filter(function (k) { var it = G.INV[k]; return it && (it.kind === 'tool' || it.kind === 'goods'); })) || 'stone'; return act('Turning something over in both hands', [go(byHome(p) || camp(), 1), ['hold', 56, id], end('tinker')]); },
+    act: function (p) { var id = G.pick(Object.keys(G.S.stock).filter(function (k) { var it = G.INV[k]; return it && !it.wheels && (it.kind === 'tool' || it.kind === 'goods'); })) || 'stone'; return act('Turning something over in both hands', [go(byHome(p) || camp(), 1), ['hold', 56, id], end('tinker')]); },
     did: function (p, g) { step(p, g); G.bother(p, 'craft', 16); G.bother(p, 'learn', 16); },
     how: ['Takes things apart that were working.', 'Stops in the middle of a meal and looks at the spoon.', 'Says \u201cwhat if\u201d so often that people have begun to leave the room.'],
     far: function (p, g) { return p.idea ? 'Is working on something, and holds a hand over it when somebody comes in.' : g.n > 0.4 ? 'Has thought of many things. Somebody else always had, too.' : 'Nothing yet. It is on the tip of the hand.'; },
@@ -1113,5 +1113,5 @@
     var l = (q.goals || []).filter(function (e) { return e.how !== 'changed' && e.k !== 'even'; }), e = l.length ? l[Math.floor(G.rnd() * l.length)] : null, g = q.goal; if (!e && g && g.done === undefined && g.k !== 'even') e = { words: g.words, how: 'too late' }; if (!e || !G.chance(0.4)) return null;
     return { topic: e.how === 'reached' ? 'life_yes' : 'life_no', w: 13, slots: { goal: e.words }, after: function () { G.bond(p, q, 3); q.need.joy = Math.min(100, q.need.joy + 10); if (e.k && K[e.k] && K[e.k].young && K[e.k].w) mem(p).heard = [e.k, q.name]; } };
   };
-  G._goals = { understand: understand, choose: choose, weight: weight, begin: begin, reach: reach, offered: offered, kind: kind, next: next, measure: measure, fill: fill, WHY: WHY, lists: { WANTS: WANTS, TURNS: TURNS, LATE: LATE, DONE: DONE, FOR: FOR, CHANGED: CHANGED, FOLLOW: FOLLOW, ASBEFORE: ASBEFORE, ENOUGH: ENOUGH, ROOTED: ROOTED, SHAKEN: SHAKEN, THERE: THERE, CANNOT: CANNOT, LETGO: LETGO } };          // for tests
+  G._.goals = { understand: understand, choose: choose, weight: weight, begin: begin, reach: reach, offered: offered, kind: kind, next: next, measure: measure, fill: fill, WHY: WHY, lists: { WANTS: WANTS, TURNS: TURNS, LATE: LATE, DONE: DONE, FOR: FOR, CHANGED: CHANGED, FOLLOW: FOLLOW, ASBEFORE: ASBEFORE, ENOUGH: ENOUGH, ROOTED: ROOTED, SHAKEN: SHAKEN, THERE: THERE, CANNOT: CANNOT, LETGO: LETGO } };          // for tests
 })();

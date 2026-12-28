@@ -11,7 +11,7 @@
    trip.part   {k, by, name, x}, why these people are on the road
 
    G.partings(t)          once a day for every town      G.placeFor(town, reason, crew, x)   {goal, road} of the best place they can get to, or null
-   G.townName(...)        a name nobody has had          G.endTown(t, how, to)               it is over: everything that belonged to it is let go of
+   G.townName(...)        a name nobody has had          G._.endTown(t, how, to)               it is over: everything that belonged to it is let go of
    G.whyTown(t)           why it was founded             G.partWord(p)                       {text, k, lead} if somebody means to leave, for the cards      G.ruinOf(cx, cy), G.careOf(t) */
 (function () {
   'use strict';
@@ -50,7 +50,7 @@
   function stir(n) { var s = G.S.stir, v = s ? s[0] * Math.exp(-years(s[1]) / 5) : 0; G.S.stir = [Math.round(G.clamp(v + n, -0.4, 1.4) * 100) / 100, Math.round(now())]; }
   var MOVES = { canoe: 0.25, sailboat: 0.4, ship: 0.8, wheel: 0.15, cart: 0.35, wagon: 0.35, hide_map: 0.2, compass: 0.5, steam_train: 0.8, car: 0.6, airplane: 0.5, road: 0.2, saddle: 0.2 };
   G.on('new', function (e) { if (e && !e.again && MOVES[e.id]) stir(MOVES[e.id]); });
-  G.townsFull = full; G.wanderMood = mood;
+  G._.townsFull = full; G._.wanderMood = mood;
 
   /* ================================================================ who has been where, and how one says where something is */
   /* js/48-voyage.js asks when somebody at home thinks about a land: whose tale was it? */
@@ -74,7 +74,7 @@
     post: { size: [4, 6], wait: [0.4, 1.2], far: 0 }, company: { size: [10, 22], wait: [0.6, 1.4], far: 0.9 }, sea: { size: [6, 10], wait: [0.5, 1.4], far: 0.9 }, far: { size: [4, 8], wait: [0.4, 1.6], far: 0.3 }, grief: { size: [4, 6], wait: [0.4, 1.2], far: -0.3 },
     woe: { size: [4, 10], wait: [0, 0], far: 0.1, flight: 1 }, war: { size: [4, 10], wait: [0, 0.2], far: 1, flight: 1 }, dream: { size: [4, 7], wait: [0, 0], far: 0, flight: 1 }, rule: { size: [4, 10], wait: [0, 0], far: 0.8, flight: 1 }
   };
-  G.WHYTOWN = WHY;
+  G._.WHYTOWN = WHY;
   var woods = {};                                                            // how many trees stand near each town, looked at now and then
   G.on('loaded', function () { woods = {}; });
   function trees(t) { var w = woods[t.id]; if (!w || G.S.tick - w.at > DAY * 9 || G.S.tick < w.at) { w = woods[t.id] = { at: G.S.tick, n: 0 }; t.nodes.forEach(function (n) { if ((n.k === 'oak' || n.k === 'pine') && !n.cut && !n.young && G.dist(n.x, n.y, t.camp.x, t.camp.y) < 40) w.n++; }); } return w.n; }
@@ -404,12 +404,12 @@
   function closing(t) {
     var S = G.S, l = folk(t), busy; if (l.length && !l.some(function (p) { return p.leaving; })) { if (t.over.how === 'empty') { delete t.over; return; } leaveAll(t); return; }          // somebody has come after all
     if (S.people.some(function (p) { return p.town === t.id && !p.at; })) return; if (G.fightIn && G.fightIn(t)) return; busy = S.trips.some(function (q) { return (q.to === t.id && (q.st === 'stay' || q.st === 'pack' || q.fight || q.wait)) || (q.home === t.id && (q.st === 'gather' || q.why === 'war')); }); if (busy && S.tick - t.over.since < DAY * 30) return;
-    G.endTown(t, t.over.how, t.over.to);
+    G._.endTown(t, t.over.how, t.over.to);
   }
   var LASTING = { mine: 1, quarry: 1, oil_well: 1, well: 1, memorial: 1, standing_stones: 1, bridge: 1 };
   function lasts(b) { var it = G.item(b.k), u, k, n = 0; if (!it || b.doomed || b.idol) return 0; if (LASTING[b.k]) return 60; u = it.uses || {}; if (!it.w) return 0; for (k in u) n = Math.max(n, /stone|brick|glass|steel|concrete/.test(k) ? 45 : /log|plank|timber/.test(k) ? 16 : 0); return n; }
   /* A town does not exist anymore. Everything that counted on it is told, its place is written down, and what may still stand there in fifty years as well. */
-  G.endTown = function (t, how, to) {
+  G._.endTown = function (t, how, to) {
     var S = G.S, i = S.towns.indexOf(t), o = town(to) || (town(t.from) !== t && town(t.from)) || S.towns[0], r, k, q, a; if (i < 1 || S.towns.length < 2) return null; if (o === t) o = S.towns[0];
     r = { id: t.id, name: t.name, cx: t.cx || 0, cy: t.cy || 0, x: t.camp.x, y: t.camp.y, hue: t.hue, from: t.founded, until: S.tick, how: how, to: how === 'empty' ? null : o.id, toName: o.name, why: t.why || null, last: folkNames(t), most: Math.max(t.peak || 0, (t.care || {}).n || 0), builds: [] };
     q = spent(t); r.left = q.l; r.spent = q.part; r.builds = S.builds.filter(function (b) { return b.town === t.id && lasts(b); }).sort(function (a, b) { return lasts(b) - lasts(a) || a.tick - b.tick; }).slice(0, 14).map(function (b) { b = Object.assign({}, b); delete b.town; return b; });
@@ -475,7 +475,7 @@
     return null;
   };
   G.partsIn = function (t) { return (G.S.partings || NONE).filter(function (q) { return q.town === t.id; }); };
-  G.leaveNow = function (t, k) { var v = look(t), o; if (!FELT[k]) return null; FELT[k](v); o = v.out[k]; return o ? begin(t, k, o, folk(t).length) : null; };          // for tests
-  G._settling = { begin: begin, talk: talk, go: go, crewFor: crewFor, look: look, felt: FELT, say: SAY, words: words, care: care, quit: quit, closing: closing, doubt: doubt, send: send, follow: follow, home: home, wild: wild, units: units, reach: reach, over: over, whereTo: whereTo, lists: [FETCH, TALKS, NOPLACE, LETBE, LEFT, LEFTSEA, FLED, HERE, HERESEA, HERECO, AGAIN, WAVER, SENDS, COMES, HOLDS, QUIT, LAST, BACKHOME, INSTEAD, ENDS.quit, ENDS.last, ENDS.empty, NAMED.see, NAMED.home, NAMED.long, NAMED.who, NAMED.word, NAMED.kin] };
+  G._.leaveNow = function (t, k) { var v = look(t), o; if (!FELT[k]) return null; FELT[k](v); o = v.out[k]; return o ? begin(t, k, o, folk(t).length) : null; };          // for tests
+  G._.settling = { begin: begin, talk: talk, go: go, crewFor: crewFor, look: look, felt: FELT, say: SAY, words: words, care: care, quit: quit, closing: closing, doubt: doubt, send: send, follow: follow, home: home, wild: wild, units: units, reach: reach, over: over, whereTo: whereTo, lists: [FETCH, TALKS, NOPLACE, LETBE, LEFT, LEFTSEA, FLED, HERE, HERESEA, HERECO, AGAIN, WAVER, SENDS, COMES, HOLDS, QUIT, LAST, BACKHOME, INSTEAD, ENDS.quit, ENDS.last, ENDS.empty, NAMED.see, NAMED.home, NAMED.long, NAMED.who, NAMED.word, NAMED.kin] };
   G.on('loaded', function () { var S = G.S; if (!S) return; if (!Array.isArray(S.partings)) S.partings = []; if (!Array.isArray(S.ruins)) S.ruins = []; });
 })();

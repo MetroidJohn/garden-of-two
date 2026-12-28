@@ -89,11 +89,11 @@ const SCENES = {
    more than the number of frames when others are at work on the same machine. */
 async function fps(p) {
   return p.evaluate(async () => {
-    const res = {}, V = G.view, more = V.more, ribbon = G.ribbonOf, draw = V.draw; let times = null;
+    const res = {}, V = G.view, more = V.more, ribbon = G._.ribbonOf, draw = V.draw; let times = null;
     V.draw = function (a, b) { const t = performance.now(); draw(a, b); if (times) times.push(performance.now() - t); };
     const run = ms => new Promise(done => { let n = 0; const t0 = performance.now(); (function f() { n++; const t = performance.now() - t0; if (t > ms) done(n / t * 1000); else requestAnimationFrame(f); })(); });
     const t = W.town(), c = W.fire(t), set = (way, speed) => {
-      G.game.setSpeed(speed); V.more = way === 'on' ? more : null; G.ribbonOf = way === 'on' ? ribbon : null; V.goTo(c.x, c.y, { zoom: 3, ms: 1 });
+      G.game.setSpeed(speed); V.more = way === 'on' ? more : null; G._.ribbonOf = way === 'on' ? ribbon : null; V.goTo(c.x, c.y, { zoom: 3, ms: 1 });
       if (speed === 1) { W.at(150); W.meet(t, { kind: 'sit', how: 'sit' }, 20); W.fray(t, 'brawl', [[-2.6, 3, 1.1, 0], [0.9, 3.4, 1.1, 0.1], [2.4, 4.4, 1.1, 0]], c.x, c.y); }
     };
     for (const way of ['on', 'off']) { set(way, 30); await run(4000); }                  // every picture has been made once
@@ -102,6 +102,6 @@ async function fps(p) {
       for (let round = 0; round < rounds; round++) for (const way of round % 2 ? ['off', 'on'] : ['on', 'off']) { set(way, speed); times = null; await run(500); times = sum[way].t; sum[way].f += await run(1500) / rounds; times = null; }
       for (const way in sum) { const l = sum[way].t.sort((a, b) => a - b), at = q => l[Math.floor(l.length * q)].toFixed(2); res['speed ' + speed + ', ' + way] = sum[way].f.toFixed(1) + ' frames a second, one takes ' + at(0.5) + ' ms (median), ' + at(0.9) + ' ms (nine of ten)'; }
     }
-    V.more = more; G.ribbonOf = ribbon; V.draw = draw; return res;
+    V.more = more; G._.ribbonOf = ribbon; V.draw = draw; return res;
   });
 }

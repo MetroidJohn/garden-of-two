@@ -8,7 +8,7 @@
    it has to be remembered: what one town has today, its neighbor in the east may have tomorrow. What a place makes of it, rain or snow or a storm, is up to its climate.
 
    G.date().season, G.today() and G.S.sky always answer for the town one is in (js/40-mind.js, G.enterTown calls G.airHere). For any other town: G.seasonOf(t),
-   t.sky, G.warmth(t). For any place on the planet: G.climateAt(x, y), G.skyAt(x, y).
+   t.sky, G.warmth(t). For any place on the planet: G._.climateAt(x, y), G.skyAt(x, y).
    What a town remembers: t.sky {kind, until}, t.air {at, damp: 0..100 how wet the ground is, snow: 0..1 how deep it lies, white, slow: how well one walks in it}.
    A journey remembers t.over, the sky it is under. */
 (function () {
@@ -68,7 +68,7 @@
     return (places[t.id] = c);
   };
   /* Of any place on the planet, near enough for a journey or a glance. */
-  G.climateAt = function (x, y) {
+  G._.climateAt = function (x, y) {
     var a = Math.floor(P.wrap(x) / 160), b = Math.floor(y / 40), key = a + ',' + b, k; fresh(); if (cells[key]) return cells[key];
     k = G.landAt(a * 160 + 80, b * 40 + 20, 24); return (cells[key] = climate(b * 40 + 20, { sea: k === 6 || k === 5 ? 1 : 0, hills: k === 7 || k === 4 ? 1 : 0, green: k === 2 || k === 12 ? 0.6 : 0, dry: k === 11 || k === 3 ? 0.7 : 0 }));
   };
@@ -179,11 +179,11 @@
     if (rank(press(x + 4000, y - 900, tick)) < m.wind * 1.25) return 'wind';
     return 'clear';
   }
-  G.skyAt = function (x, y, tick) { tick = Math.floor((tick === undefined ? G.S.tick : tick) / 40) * 40; return kindAt(G.climateAt(x, y), P.wrap(x), y, tick, Math.floor(P.wrap(x) / 300) * 97 + Math.floor(y / 300)); };
+  G.skyAt = function (x, y, tick) { tick = Math.floor((tick === undefined ? G.S.tick : tick) / 40) * 40; return kindAt(G._.climateAt(x, y), P.wrap(x), y, tick, Math.floor(P.wrap(x) / 300) * 97 + Math.floor(y / 300)); };
   function placeOf(t) { return { x: P.wrap((t.cx || 0) * P.CW + t.camp.x), y: (t.cy || 0) * P.CH + t.camp.y }; }
   function townKind(t, tick) { var q = placeOf(t); return kindAt(G.climateOf(t), q.x, q.y, tick, t.id); }
   /* How many ticks until it rains or snows in a town, or -1 if it will not within so many. Old knees know this. */
-  G.wetIn = function (t, most) { for (var n = 40; n <= most; n += 40) if (/^(rain|storm|snow|blizzard)$/.test(townKind(t, G.S.tick + n))) return n; return -1; };
+  G._.wetIn = function (t, most) { for (var n = 40; n <= most; n += 40) if (/^(rain|storm|snow|blizzard)$/.test(townKind(t, G.S.tick + n))) return n; return -1; };
 
   /* ================================================================ the sky over a town, as it goes on */
   /* No kind of weather is over before one has noticed it, in ticks. */
@@ -208,7 +208,7 @@
     t = G.hereTown(); if (t && t.sky) mine = S.sky = t.sky;
   };
   /* Somebody else decides about the weather for a while. */
-  G.setSky = function (t, kind, ticks) { if (!LEAST[kind]) return; t.sky = { kind: kind, until: G.S.tick + Math.round(ticks) }; if (t === G.hereTown()) mine = G.S.sky = t.sky; };
+  G._.setSky = function (t, kind, ticks) { if (!LEAST[kind]) return; t.sky = { kind: kind, until: G.S.tick + Math.round(ticks) }; if (t === G.hereTown()) mine = G.S.sky = t.sky; };
   function cents(v) { return Math.round(v * 1000) / 1000; }                   // no more than a saved world keeps
   function soak(t) {
     var a = t.air, c = G.climateOf(t), days = (G.S.tick - a.at) / C.DAY, k = a.k, warm, wet; if (!(days > 0)) return; a.at = G.S.tick;
@@ -424,7 +424,7 @@
   };
   G.skyThought = function (p, r) {
     var t = G.townOf(p), a = t.air, c = G.climateOf(t), k = skyOf(t).kind, n = Math.floor(G.S.tick / 170), u = G.hash(p.id, n, 21), list;
-    if (G.age(p) > 58 && u < 0.3 && k !== 'rain' && G.wetIn(t, 240) > 0) return 'My knees say rain.';      // and the knees are right
+    if (G.age(p) > 58 && u < 0.3 && k !== 'rain' && G._.wetIn(t, 240) > 0) return 'My knees say rain.';      // and the knees are right
     list = u < 0.55 ? THINK[k] : c.zone === 'equator' ? (u < 0.72 ? THINK[G.wetNow(t) ? 'wet' : 'waits'] : u < 0.8 ? THINK.none : null) : a && a.dry && u < 0.75 ? THINK.dry : c.zone === 'cold' && G.seasonOf(t) === 3 && u < 0.75 ? THINK.long : null;
     return list ? list[Math.floor(G.hash(p.id, n, 22) * list.length)] : null;
   };
@@ -476,14 +476,14 @@
      What the land should look like at a place: 0..3 as the painters know them. The view may be with a ship on the other side of the planet, so it says where it is. */
   function homeOf(x, y) { var t = G.S && (G.town(G.focus) || G.S.towns[0]), q; if (!t || !t.camp) return null; if (x === undefined) return t; q = placeOf(t); return Math.abs(P.dx(q.x, x)) < 190 && Math.abs(y - q.y) < 130 ? t : null; }
   G.lookSeason = function (tick, x, y) {
-    var t = homeOf(x, y), c = t ? G.climateOf(t) : G.climateAt(x, y), k = dayOf(tick), s = seasonIn(c, k), a = t && t.air;
+    var t = homeOf(x, y), c = t ? G.climateOf(t) : G._.climateAt(x, y), k = dayOf(tick), s = seasonIn(c, k), a = t && t.air;
     if (c.plain || c.zone === 'equator') return s;
     if (a && a.white) return 3;                                               // it lies, whatever the calendar says
     return s === 3 && c.w < 0.42 ? 2 : s;                                      // a winter that does not mean it is brown, not white
   };
   G.lookSky = function (x, y) { var t = homeOf(x, y); return t ? skyOf(t).kind : G.skyAt(x, y); };
   /* {wet: the rains, dry: the wait for them, near: 1 at the line .. 0 where winter begins} */
-  G.lookAir = function (x, y) { var t = homeOf(x, y), c = t ? G.climateOf(t) : G.climateAt(x, y), k = dayOf(); return { zone: c.zone, wet: wetIn(c, k), dry: c.zone === 'equator' && !wetIn(c, k), damp: t && t.air ? t.air.damp : 50, snow: t && t.air ? t.air.snow : 0, w: c.w }; };
+  G.lookAir = function (x, y) { var t = homeOf(x, y), c = t ? G.climateOf(t) : G._.climateAt(x, y), k = dayOf(); return { zone: c.zone, wet: wetIn(c, k), dry: c.zone === 'equator' && !wetIn(c, k), damp: t && t.air ? t.air.damp : 50, snow: t && t.air ? t.air.snow : 0, w: c.w }; };
 
   /* ================================================================ worlds from before the weather had a mind of its own */
   G.on('loaded', function () {
@@ -491,5 +491,5 @@
     if (!S.skies) { S.skies = {}; if (S.tick > C.DAY * 12) for (k in FIRST) S.skies[k] = 1; }                      // people of sixty do not marvel at their first fog
     S.towns.forEach(skyOf);
   });
-  G._climate = { press: press, rank: rank, kindAt: kindAt, climate: climate, seasonIn: seasonIn, warmIn: warmIn, wetIn: wetIn, mixOf: mixOf, townKind: townKind, crossed: [CROSS, AGAIN] };      // for tests
+  G._.climate = { press: press, rank: rank, kindAt: kindAt, climate: climate, seasonIn: seasonIn, warmIn: warmIn, wetIn: wetIn, mixOf: mixOf, townKind: townKind, crossed: [CROSS, AGAIN] };      // for tests
 })();

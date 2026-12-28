@@ -363,9 +363,9 @@
     layer(px, o, 1, function (p) { p.stamp(41, 33, ['..cddc..', '.c....c.', 'EcddcdcE', 'edecedec', 'cedcedeb', '.dcdcdb.'].map(function (r) { return r; })); }, 'a');
     foot(px, o, 3, 44, 41, 7);
   });
-  /* ================================================================ dike: earth, stones and patience between a town and its river. Several of them join: G.joins says on which sides */
+  /* ================================================================ dike: earth, stones and patience between a town and its river. Several of them join: G._.joins says on which sides */
   function dike(px, o) {
-    var b = o.b, X = (b ? b.x : 0) * 16, W = 48, j = G.joins ? G.joins(b) : 0, winter = o.season === 3, turf = ['jihg', 'jihg', 'xedc', 'wwOo'][o.season], i;
+    var b = o.b, X = (b ? b.x : 0) * 16, W = 48, j = G._.joins ? G._.joins(b) : 0, winter = o.season === 3, turf = ['jihg', 'jihg', 'xedc', 'wwOo'][o.season], i;
     function top(x) { var l = j & 1 ? 99 : x, r = j & 2 ? 99 : W - 1 - x, d = Math.min(l, r); return Math.round(5 + (d < 12 ? Math.pow(1 - d / 12, 2) * 16 : 0) + (wave(x + X, 6, 3) - 0.5) * 1.6); }
     layer(px, o, 0, function (p) {
       area(p, j & 1 ? 0 : 1, 3, W - (j & 1 ? 0 : 1) - (j & 2 ? 0 : 1), 26, function (x, y) {
@@ -380,7 +380,7 @@
     foot(px, o, 1, 46, 28, 5);
   }
   function dikeSide(px, o) {                                                  // the same, running away from us: grass and a path between two rows of stones
-    var b = o.b, H = 48, Y = (b ? b.y : 0) * 16, j = G.joins ? G.joins(b) : 0, winter = o.season === 3, turf = ['jihg', 'jihg', 'xedc', 'wwOo'][o.season], y0 = j & 1 ? 12 : 13;
+    var b = o.b, H = 48, Y = (b ? b.y : 0) * 16, j = G._.joins ? G._.joins(b) : 0, winter = o.season === 3, turf = ['jihg', 'jihg', 'xedc', 'wwOo'][o.season], y0 = j & 1 ? 12 : 13;
     layer(px, o, 0, function (p) {
       area(p, 1, y0, 24, 62 - y0, function (x, y) {
         var u = x - 12.5, v = y + Y, end = j & 2 ? 0 : Math.max(0, y - 46), up = j & 1 ? 0 : Math.max(0, 17 - y), half = 11.4 + (wave(v, 5, 4) - 0.5) - up * up * 0.35 - (end > 9 ? (end - 9) * 0.45 : 0), a = Math.abs(u), r, k; if (a > half) return null;
@@ -393,7 +393,7 @@
   }
   build('dike', 48, 31, {}, dike); build('dike_side', 26, 63, {}, dikeSide);
   /* Which neighbors a piece runs into: 1 on the left or above, 2 on the right or below. */
-  G.joins = function (b) {
+  G._.joins = function (b) {
     var j = 0, up, list, i, q; if (!b || b.k !== 'dike' || !G.S || !G.S.builds) return b && b.join ? b.join : 0; up = b.h > b.w; list = G.S.builds;
     for (i = 0; i < list.length; i++) { q = list[i]; if (q.k !== 'dike' || q === b) continue; if (up ? q.x < b.x + b.w && q.x + q.w > b.x : q.y < b.y + b.h && q.y + q.h > b.y) { if (up ? q.y + q.h === b.y : q.x + q.w === b.x) j |= 1; if (up ? q.y === b.y + b.h : q.x === b.x + b.w) j |= 2; } }
     return j;
@@ -548,9 +548,9 @@
 
   /* ================================================================ how they stand in the world */
   build('dike_row', 48, 31, {}, dike);
-  var look = G.buildLook, flat = G.liesFlat;
+  var look = G._.buildLook, flat = G._.liesFlat;
   /* A dike is drawn for its own place, so that several of them join; one that runs away from us looks different. */
-  G.buildLook = function (b) { return b.k === 'dike' ? (b.h > b.w ? 'dike_side' : 'dike_row') : look(b); };
+  G._.buildLook = function (b) { return b.k === 'dike' ? (b.h > b.w ? 'dike_side' : 'dike_row') : look(b); };
   /* People walk on the sand of the ring and along the edge of the pond, so both are drawn before everybody who stands. */
-  G.liesFlat = function (b) { return b.k === 'wrestling_ring' || b.k === 'fish_pond' || (flat ? flat(b) : false); };
+  G._.liesFlat = function (b) { return b.k === 'wrestling_ring' || b.k === 'fish_pond' || (flat ? flat(b) : false); };
 })();

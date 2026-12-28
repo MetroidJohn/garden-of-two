@@ -2,7 +2,7 @@
    of a town; and on the card of a person, theirs. js/29-herds.js knows it all (design/HERDS.md). Nothing in here changes the world. */
 (function () {
   'use strict';
-  const UI = G.ui, K = UI && UI.kit; if (!K || !G.beastArt) return;
+  const UI = G.ui, K = UI && UI.kit; if (!K || !G._.beastArt) return;
   const { el, button, put, show, swap, keep, paint, pic, icon, fit, part, every, note, bar, when, tiles, tile, face } = K, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], num = n => NUM[n] || String(n), cap = s => G.cap(s);
   const sheet = document.createElement('style'); sheet.textContent = '.beasts { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; } .beast { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 44px; padding: 6px 8px 4px; background: var(--raised); box-shadow: 0 0 0 3px var(--ink); font-size: 14px; line-height: 1.1; text-align: center; } button.beast:hover { background: var(--lit); } .beast .dim { font-size: 13px; } .beast.gone canvas { opacity: 0.55; } .kin { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .kin .beast { min-height: 92px; } .traits { display: grid; gap: 5px; } .traits li { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 9px; font-size: 15px; } .flock { display: grid; gap: 9px; }';
   document.head.append(sheet);
@@ -10,9 +10,9 @@
   /* ---- words, where js/29-herds.js has none yet ---- */
   const HE = { dog: 'dog', goat: 'billy goat', sheep: 'ram', pig: 'boar', cow: 'bull', hen: 'cock', donkey: 'donkey', horse: 'stallion' }, SHE = { dog: 'dog', goat: 'goat', sheep: 'ewe', pig: 'sow', cow: 'cow', hen: 'hen', donkey: 'jenny', horse: 'mare' }, YOUNG = { dog: 'puppy', goat: 'kid', sheep: 'lamb', pig: 'piglet', cow: 'calf', hen: 'chick', donkey: 'donkey foal', horse: 'foal' };
   const MANY = { dog: 'dogs', goat: 'goats', sheep: 'sheep', pig: 'pigs', cow: 'cows', hen: 'hens', donkey: 'donkeys', horse: 'horses' }, WILDLY = { dog: 'wolf', cow: 'aurochs', pig: 'wild boar', hen: 'jungle hen' };
-  const beast = id => (id && ((G.beast && G.beast(id)) || (G.beastOnce && G.beastOnce(id)) || G.byId(G.S.beasts || [], id))) || null, look = b => G.beastLook(b), wild = b => b.st === 'wild' && !b.town;
+  const beast = id => (id && ((G.beast && G.beast(id)) || (G.beastOnce && G.beastOnce(id)) || G.byId(G.S.beasts || [], id))) || null, look = b => G._.beastLook(b), wild = b => b.st === 'wild' && !b.town;
   const kindOf = b => wild(b) ? WILDLY[b.k] || 'wild ' + b.k : look(b).young ? YOUNG[b.k] || b.k : (b.sex === 'm' ? HE : SHE)[b.k] || b.k;
-  const nameOf = b => b.name || (b.k === 'hen' && b.n > 1 ? cap(num(b.n)) + ' hens' : cap(kindOf(b))), age = b => b.born === undefined || b.gone ? null : Math.max(0, G.beastAge(b));
+  const nameOf = b => b.name || (b.k === 'hen' && b.n > 1 ? cap(num(b.n)) + ' hens' : cap(kindOf(b))), age = b => b.born === undefined || b.gone ? null : Math.max(0, G._.beastAge(b));
   function old(b) { const a = age(b); if (a === null) return ''; if (a < 0.08) return 'only just born'; if (a < 0.9) { const m = Math.max(1, Math.round(a * 12)); return m === 1 ? 'one month old' : num(m) + ' months old'; } const y = Math.floor(a + 0.1); return y <= 1 ? 'a year old' : num(y) + ' years old'; }
   const said = (fn, other) => { const r = G.S.rng; let x; try { x = fn(); } catch (e) { if (!said.told) { said.told = 1; console.error(e); } x = other; } G.S.rng = r; return x; };
   function temper(b) {
@@ -26,7 +26,7 @@
   }
 
   /* ---- a small picture, and a button with one ---- */
-  function shot(b, how) { const l = look(b); return said(() => G.beastArt(l.k, Object.assign({}, l, { pose: how || 'stand', frame: 0, dir: 2 })).img, null) || G.icon('ui_heart'); }
+  function shot(b, how) { const l = look(b); return said(() => G._.beastArt(l.k, Object.assign({}, l, { pose: how || 'stand', frame: 0, dir: 2 })).img, null) || G.icon('ui_heart'); }
   function chip(b, scale, extra) { const c = pic(shot(b), scale), n = el('span', 'name', nameOf(b)), box = button('beast' + (b.gone ? ' gone' : ''), () => openBeast(b.id), c, n, extra ? el('span', 'dim', extra) : null); box.title = nameOf(b) + (age(b) === null ? '' : ', ' + old(b)); return box; }
   const key = b => b.id + ':' + (b.name || '') + ':' + (look(b).young ? 'y' : '') + (look(b).shorn ? 's' : '') + (b.n || ''), small = n => n > 9 ? 1 : 2;
 
@@ -77,7 +77,7 @@
   /* ================================================================ the chronicle, and notices */
   const kinds = Object.keys(MANY), art1 = UI.entryArt; UI.entryArt = e => {
     if (e.kind !== 'herd') return art1 ? art1(e) : null; if (e.what && G.item(e.what)) return icon(e.what, 2); const b = e.beast ? beast(e.beast) : null; if (b) return pic(shot(b), 1);
-    const k = kinds.indexOf(e.what) >= 0 ? e.what : kinds.find(q => new RegExp('\\b(' + [q, HE[q], SHE[q], YOUNG[q], MANY[q]].join('|') + ')\\b', 'i').test(e.text || '')); if (!k) return icon('ui_heart', 2); const c = G.BEASTCOATS[k][1]; return pic(said(() => G.beastArt(k, { coat: { base: c[0], spots: c[1], mane: c[2] }, bred: 1 }).img, null) || G.icon('ui_heart'), 1);
+    const k = kinds.indexOf(e.what) >= 0 ? e.what : kinds.find(q => new RegExp('\\b(' + [q, HE[q], SHE[q], YOUNG[q], MANY[q]].join('|') + ')\\b', 'i').test(e.text || '')); if (!k) return icon('ui_heart', 2); const c = G._.BEASTCOATS[k][1]; return pic(said(() => G._.beastArt(k, { coat: { base: c[0], spots: c[1], mane: c[2] }, bred: 1 }).img, null) || G.icon('ui_heart'), 1);
   };
   G.on('beast', e => {
     if (!K.playing() || !e || !e.b || e.what !== 'tamed') return; const b = e.b, f = G.S.herds && G.S.herds.first && G.S.herds.first[b.k], first = f ? f.t === G.S.tick : (G.S.beasts || []).filter(q => q.k === b.k && q.town).length <= 1; if (!first) return;

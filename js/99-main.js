@@ -18,11 +18,11 @@
 
   /* How long a day is, in steps for every tick of the clock: js/00-core.js. Kept for this computer. */
   var DAYS = { short: 1, long: 4, full: 8, slow: 16 };
-  G.dayLength = function (k) {
+  G._.dayLength = function (k) {
     if (k === undefined) { try { k = localStorage.getItem('garden-day'); } catch (e) { k = null; } return DAYS[k] ? k : 'full'; }
     if (DAYS[k]) { G.C.STEPS = DAYS[k]; try { localStorage.setItem('garden-day', k); } catch (e) { /* no storage: fine */ } G.emit('game'); } return k;
   };
-  G.C.STEPS = DAYS[G.dayLength()];
+  G.C.STEPS = DAYS[G._.dayLength()];
 
   var game = G.game = {
     speed: 1, flow: 1, state: 'title', hasSave: null, suggested: names(), savedAt: 0, trip: null,

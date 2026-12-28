@@ -162,13 +162,13 @@
   } });
 
   /* Where the light is, for the picture of each stage. */
-  G.mineLights = function (k, look) {
+  G._.mineLights = function (k, look) {
     var s = look && look.stage !== undefined ? look.stage + 1 : k === 'oil_well' ? 1 : 2;
     return k === 'mine' ? [[s === 3 ? 13 : 11, s === 3 ? 46 : 44, 2.2]] : k === 'quarry' ? [[s === 3 ? 60 : s === 2 ? 6 : 10, s === 3 ? 31 : 33, 2.2]] : k === 'oil_well' ? [[s === 1 ? 43 : 48, 45, 2.2]] : null;
   };
   var KINDS = { quarry: 1, mine: 1, oil_well: 1 };
   /* How a place looks: what js/41-digging.js has written down in b.look, or else worked out from what has been dug there. */
-  G.mineLook = function (b, m) {
+  G._.mineLook = function (b, m) {
     var g, n = 0, i, c, wide; if (!b || !KINDS[b.k]) return null; if (b.look) return b.look;
     m = m || (G.mineAt && G.mineAt(b.id)); if (!m) return null; g = m.gear || {};
     for (i = 0; i < m.dug.length; i++) for (c = m.dug.charCodeAt(i); c; c &= c - 1) n++;
@@ -178,7 +178,7 @@
   };
   function count(m) { for (var y = 0, n = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) if (G.isDug(m, x, y)) n++; return n; }
   /* What stands at the edge of a pit when one looks at it from the side: a heap, a few blocks, later an arm to lift them. For js/76-mine-view.js. */
-  G.mineTop = function (k, look, season) {
+  G._.mineTop = function (k, look, season) {
     var px = new G.Px(74, 50), l = lookOf({ look: look }, 2), foot = 48;
     heap(px, 18, foot, Math.max(1, l.heap), 97); part(px, function (p) { p.stamp(36, foot - 7, ['.ww1111..', 'w11112223', '222223334', '122222334', '122223344', '222233445', '.33334455']); if (l.stage > 1) p.stamp(39, foot - 13, ['ww111..', '1112223', '2222334', '2223344', '.334455']); });
     if (l.stage > 1) part(px, function (p) { strut(p, 53, foot, 53, 12, 3); strut(p, 53, 14, 68, 5, 2); strut(p, 54, 24, 62, 10, 2); strut(p, 47, foot, 53, 34, 2); p.rect(50, foot - 2, 10, 3, 'c').rect(50, foot - 2, 10, 1, 'e'); p.rect(68, 7, 1, 20, 'e'); p.stamp(65, 27, ['.4334.', 'w11223', '122334', '233445', '.3445.']); });

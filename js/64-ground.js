@@ -4,7 +4,7 @@
    Every pixel depends on nothing but its place and the tiles near it, so pieces painted one by one always join. That holds for whole
    lands too: every pattern repeats after one land, up and down as well as sideways, and the painter knows the tiles past the edges.
    So any two lands of the planet, painted at different times, fit together without a seam. */
-G.makeGround = function () {
+G._.makeGround = function () {
   var GRASS = 0, MEADOW = 1, WOODS = 2, SAND = 3, GRAVEL = 4, SHALLOW = 5, DEEP = 6, CLIFF = 7, HEDGE = 8, GARDEN = 9, ICE = 10, DRY = 11, JUNGLE = 12, NONE = 255;
   var W = 0, H = 0, PW = 0, PH = 0;                       // the map in tiles and in pixels
 
@@ -116,7 +116,7 @@ G.makeGround = function () {
   var PAD = 32, SPAN = 256 + 2 * PAD, bx = 0, by = 0;
   var kind = new Uint8Array(SPAN * SPAN), shore = new Uint8Array(SPAN * SPAN), near = new Uint8Array(SPAN * SPAN);
 
-  var common = G.makeGround.common || (G.makeGround.common = {}), known = new Map();
+  var common = G._.makeGround.common || (G._.makeGround.common = {}), known = new Map();
   function setUp(w, h) {
     var a;
     W = w; H = h; PW = w * 16; PH = h * 16; P = w + 2 * R; ROW = PW + 2 * RIM;
@@ -733,4 +733,4 @@ G.makeGround = function () {
 
   return { paint: paint, fog: fog, ready: ready, shimmer: function () {} };
 };
-G.ground = G.makeGround();
+G.ground = G._.makeGround();

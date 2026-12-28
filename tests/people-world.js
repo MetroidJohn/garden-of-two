@@ -67,7 +67,7 @@ class Ledger {
     if (G.comfort && G.comfort().food < 35) this.bad(`${p.name} came while people were hungry`);
     if (p.arrived !== at) this.bad(`${p.name} does not know when they came`);
     if (n <= 12) {
-      r.gift = p.gift; r.folk = G._people.folk(p);
+      r.gift = p.gift; r.folk = G._.people.folk(p);
       if (age > 32) this.bad(`${p.name}, one of the twelve, is ${age.toFixed(1)}`);
       if (at < lit + 3 * DAY) this.bad(`${p.name} came before there was any smoke to follow`);
       const best = SKILLS.slice().sort((a, b) => p.skill[b] - p.skill[a]); if (best[0] !== p.gift || p.skill[best[0]] < p.skill[best[1]] + 12) this.bad(`${p.name} is not clearly good at anything`);

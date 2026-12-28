@@ -856,5 +856,5 @@
     if (se === 3) snowfoot(px, 6, 15, 31); else px.stamp(6, 29, paint(['1..2...1', '21.21.12'], ['hg', 'hg', 'dc'][se]));
   }));
   /* The tools of this file, for js/63-young-art.js. */
-  G.plantKit = { plant: plant, crown: crown, limb: limb, limbs: limbs, bare: bare, drift: drift, snowfoot: snowfoot, needles: needles, tuft: tuft, soften: soften, mirror: mirror, litter: litter, SPRING: SPRING, SUMMER: SUMMER, ORANGE: ORANGE, RED: RED, GOLD: GOLD, RUSSET: RUSSET };
+  G._.plantKit = { plant: plant, crown: crown, limb: limb, limbs: limbs, bare: bare, drift: drift, snowfoot: snowfoot, needles: needles, tuft: tuft, soften: soften, mirror: mirror, litter: litter, SPRING: SPRING, SUMMER: SUMMER, ORANGE: ORANGE, RED: RED, GOLD: GOLD, RUSSET: RUSSET };
 })();

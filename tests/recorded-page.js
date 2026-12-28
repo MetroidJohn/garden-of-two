@@ -11,7 +11,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await p.evaluate(s => { const o = JSON.parse(s); G.game.importText(typeof o === 'string' ? o : s); G.sound.setOn(true); G.game.setSpeed(1); }, w); await p.mouse.click(550, 420); await p.waitForTimeout(600);
   /* 1. every file */
   const files = await p.evaluate(async () => {
-    const ctx = new OfflineAudioContext(1, 1000, 22050), out = [], all = []; for (const id in G.RECORDED) { const r = G.RECORDED[id]; (Array.isArray(r) ? r : (r.w || []).concat(r.m || [])).forEach(u => all.push([id, u])); }
+    const ctx = new OfflineAudioContext(1, 1000, 22050), out = [], all = []; for (const id in G._.RECORDED) { const r = G._.RECORDED[id]; (Array.isArray(r) ? r : (r.w || []).concat(r.m || [])).forEach(u => all.push([id, u])); }
     await Promise.all(all.map(async ([id, u]) => { try { const a = await ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()), d = a.getChannelData(0); let i = 0, top = 0; while (i < d.length && Math.abs(d[i]) < 0.006) i++; for (const v of d) top = Math.max(top, Math.abs(v)); out.push([id, u, a.duration, i / a.sampleRate, top]); } catch (e) { out.push([id, u, 0, 0, 0]); } })); return out;
   });
   const broken = files.filter(f => !(f[2] > 0.08) || f[4] < 0.4), late = files.filter(f => f[3] > 0.075); assert.strictEqual(broken.length, 0, 'broken: ' + broken.map(f => f[1]).join(', '));
@@ -19,9 +19,9 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   /* 2. played by the game */
   const played = await p.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), log = []; G.sound.heard = (id, o, len) => log.push([id, len]); const ids = ['chop', 'cowhorn', 'beast_cow', 'coins', 'battle', 'quake', 'fanfare', 'step_grass']; ids.forEach(id => G.sound.ready(id)); for (let i = 0; i < 60 && !ids.every(id => G.sound.ready(id)); i++) await wait(100);
-    const ready = ids.filter(id => G.sound.ready(id)), n0 = G.soundStats.decoded; for (const id of ids) { G.sound.start(id, { news: true, more: true }); await wait(60); }
+    const ready = ids.filter(id => G.sound.ready(id)), n0 = G._.soundStats.decoded; for (const id of ids) { G.sound.start(id, { news: true, more: true }); await wait(60); }
     G.sound.start('laugh', { news: true, more: true, how: { w: 1 }, wait: true }); G.sound.start('laugh', { news: true, more: true, how: { w: 0 }, wait: true }); await wait(2500); G.S.woe = G.S.woe || []; G.sound.play('rumble'); await wait(300);
-    return { ready, log, n0, decoded: G.soundStats.decoded, bytes: G.soundStats.bytes, real: G.sound.real(), loops: Object.keys(G.sound.loops()) };
+    return { ready, log, n0, decoded: G._.soundStats.decoded, bytes: G._.soundStats.bytes, real: G.sound.real(), loops: Object.keys(G.sound.loops()) };
   }); if (show) console.log(JSON.stringify(played).slice(0, 900));
   assert.strictEqual(played.ready.length, 8, 'ready: ' + played.ready.join()); const len = id => (played.log.filter(l => l[0] === id).pop() || [])[1]; assert(len('cowhorn') > 4, 'the horn is not the real one: ' + len('cowhorn')); assert(played.log.some(l => l[0] === 'laugh'), 'nobody laughs'); assert(played.log.some(l => l[0] === 'quake'), 'the earthquake is not the real one');
   console.log('played: ' + played.log.slice(-14).map(l => l[0] + ' ' + l[1].toFixed(1)).join(', ') + '. Around: ' + played.loops.join(', ') + '. ' + (played.bytes / 1048576).toFixed(1) + ' MB.');

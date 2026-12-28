@@ -697,7 +697,7 @@
   }
 
   /* Called when a dream is over. seen: how the note was understood (G.readWish, or Claude). Gives the work, or null if there is nothing to build in it. */
-  G.wishFromDream = function (p, text, seen) {
+  G._.wishFromDream = function (p, text, seen) {
     seen = seen || G.readWish(text, p); if (!seen || !p || G.age(p) < 6) return null;
     return inTown(G.townOf(p), function () {
       var S = G.S, t = town(), w = G.workOf(p), k = seen.k, o, n, q;
@@ -726,7 +726,7 @@
   };
   /* The end of a dream that was about building: js/50-sim.js asks before anything else is made of it. True if all has been said. it: an invention the note points to, or null. */
   G.wishDreamt = function (p, d, it) {
-    var w = G.wishFromDream(p, d.text, d.work); if (!w || it) return false;     // what nobody can build yet is still an idea to be had
+    var w = G._.wishFromDream(p, d.text, d.work); if (!w || it) return false;     // what nobody can build yet is still an idea to be had
     if (d.want) G.bother(p, d.want, 30); if (G.wonder) G.wonder(p, 'dream', 26); G.note(p, 'dream', 'ui_sleep', 'Dreamed of ' + d.saw + '. ' + G.cap(w.name) + ', then. One day.', '', null);
     G.log('note', p.name + ' dreamed of ' + d.saw + ', and woke with a wish: ' + w.name + '.', { who: [p.id] }); G.emit('dream', { p: p }); return true;
   };
@@ -902,7 +902,7 @@
   }
 
   /* A piece stands. G.complete asks first; true if it was one of ours. */
-  G.pieceDone = function (pr, p) {
+  G._.pieceDone = function (pr, p) {
     var S = G.S, w = work(pr.work), q = w && w.parts[pr.part], b = build(pr.site), t = town(), it, first, l;
     if (!w || !q) { if (w || !pr.what || !PART[pr.what]) return false; if (b) G.takeDown(b.id); G.setProjects(S.projects.filter(function (x) { return x !== pr; })); return true; }
     first = !w.parts.some(function (x) { return x.done > 0; }); w.hands[p.id] = (w.hands[p.id] || 0) + 1; w.last = p.id; w.moved = S.tick; delete q.site;
@@ -1147,7 +1147,7 @@
       w.name = christen(w); all().push(w); G.note(p, 'idea', icon(w), why, '', null); say(w, 'wish'); return w;
     });
   };
-  var complete = G.complete; G.complete = function (pr, p) { if (!pr.work || !G.pieceDone(pr, p)) complete(pr, p); };
+  var complete = G.complete; G.complete = function (pr, p) { if (!pr.work || !G._.pieceDone(pr, p)) complete(pr, p); };
   /* Anybody can carry a stone: to lend a hand with a piece one does not have to know how a thing is made (js/38-knowing.js). */
   ['canMake', 'someCan'].forEach(function (k) { var ask = G[k]; if (ask) G[k] = function (a, b) { return !!PART[k === 'canMake' ? b : a] || ask(a, b); }; });
   G.on('loaded', function () { if (G.S && !Array.isArray(G.S.works)) G.S.works = []; });

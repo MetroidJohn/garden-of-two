@@ -3,7 +3,7 @@
    out of palette letters; nothing in this file knows when they are needed. */
 (function () {
   'use strict';
-  var hash = G.hash, TAU = Math.PI * 2, Art = G.woeArt = {};
+  var hash = G.hash, TAU = Math.PI * 2, Art = G._.woeArt = {};
   function tone(row, v) { return row.charAt(G.clamp(Math.round(v), 0, row.length - 1)); }
   function each(px, x0, y0, w, h, paint) { for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) { var c = paint(x, y); if (c) px.set(x, y, c); } return px; }
   function soft(x, s) { var i = Math.floor(x), u = x - i; u = u * u * (3 - 2 * u); return hash(i, s, 41) * (1 - u) + hash(i + 1, s, 41) * u; }
@@ -47,7 +47,7 @@
 
   /* ================================================================ what a house looks like afterward
      G.Px.batter (js/60-art.js) knocks charred holes into it: that is right for fire and fighting. The ground, the wind, the water and a heavy sky each leave a mark of their own. */
-  G.woeBatter = function (px, n, id) {
+  G._.woeBatter = function (px, n, id) {
     var b = G.S && G.byId(G.S.builds, id), k = b && b.hurtBy, first, i, x, y, c, w = px.w, h = px.h, len, cx, cy, r, d; if (!k || k === 'fire') return false;
     first = px.d.findIndex(function (c) { return c !== '.'; }); if (first < 0) return true; first = Math.floor(first / w);
     if (k === 'flood' || k === 'wave') {                                       // a line on the wall, and mud below it

@@ -473,7 +473,7 @@
       if (!r.item) { out.refused.push({ name: r.name || 'Something', why: r.why }); return; }
       G.S.custom[r.item.id] = r.item; G.newKind();
       env.idx[key(r.item.name)] = r.item.id; near[r.item.id] = 1;
-      if (G.forgetArt) G.forgetArt(r.item.id);
+      if (G._.forgetArt) G._.forgetArt(r.item.id);
       out.added.push(r.item.id);
       if (ask) out.answers.push({ ask: ask.id, id: r.item.id });
       else if (!(opt && opt.now)) pool().push(r.item.id);

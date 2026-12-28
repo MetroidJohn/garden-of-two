@@ -23,8 +23,8 @@ const ore = t => t.nodes.reduce((m, q) => m + (q.have.copper_ore || 0) + ((q.kep
 
 /* ---- everything, nothing, and the same hill ---- */
 const base = ['stone', 'copper_ore', 'tin_ore', 'iron_ore']; [A, D].forEach(t => empty(t)); empty(B); base.forEach(i => give(B, i, 24)); fresh();
-assert.deepStrictEqual(B.lack.filter(q => base.includes(q.item)), [], 'a town that has everything lacks nothing'); base.forEach(i => { assert(G.richOf(B).some(q => q.item === i), 'and is rich in ' + i); const q = lack(A, i); assert(q && q.n > 0.5, 'a town without ' + i + ' lacks it'); words(q.words); });
-assert.deepStrictEqual(A.lack.map(q => q.n), A.lack.map(q => q.n).sort((a, b) => b - a), 'worst first'); assert(!G.richOf(A).length); assert.strictEqual(G.lackOf(A), A.lack);
+assert.deepStrictEqual(B.lack.filter(q => base.includes(q.item)), [], 'a town that has everything lacks nothing'); base.forEach(i => { assert(G._.richOf(B).some(q => q.item === i), 'and is rich in ' + i); const q = lack(A, i); assert(q && q.n > 0.5, 'a town without ' + i + ' lacks it'); words(q.words); });
+assert.deepStrictEqual(A.lack.map(q => q.n), A.lack.map(q => q.n).sort((a, b) => b - a), 'worst first'); assert(!G._.richOf(A).length); assert.strictEqual(G.lackOf(A), A.lack);
 { const a = JSON.stringify(again(A).map(q => [q.item, q.n, q.k])); S.flow = 1; assert.strictEqual(JSON.stringify(again(A).map(q => [q.item, q.n, q.k])), a, 'the same at every speed'); S.flow = G.C.LEAP; }
 { const r = {}; for (let i = 0; i < 400; i++) { calm(tie); const q = G.scarceRow(tie); r[q ? q.id : '-'] = (r[q ? q.id : '-'] || 0) + 1; if (q) { assert.strictEqual(q.n.by, A.id); assert.strictEqual(q.n.of, B.id); } } assert(r.ore > 20 && r.hill > 10 && Object.keys(r).length > 3 && r['-'] > 0, JSON.stringify(r)); /* with quarries plain stone is rarely what they fight about */ calm(tie); }
 
