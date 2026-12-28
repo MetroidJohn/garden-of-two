@@ -100,7 +100,7 @@
 
   /* It turns, and there is always another shore. */
   const EARTH = ['nnnnnnnnnnnnnnnnnnnnnnnnnnnn', 'nnnnhhnnnnnnnnnnnnnhhhnnnnnn', 'nnnhhhhinnnnnnnhnnhhhhhhnnnn', 'nnhhhghhinnnnnhhnnnhghhhhnnn', 'nnnhhgghnnnnnnnnnnnnhhghhhnn', 'nnnnhhhnnnnnnnnnnnnnnhhhgnnn', 'nnnnnhnnnhhnnnnnnnnnnnhhnnnn', 'nnnnnnnnhhhhnnnnnnhnnnnnnnnn', 'nnnnnnnnhghhhnnnnhhhnnnnnnnn', 'nnnnnnnnnhhgnnnnnnhhhnnnnnnn', 'nnnnnnnnnnhhnnnnnnnnhnnnnnnn', 'nnnnnnnnnnnnnnnnnnnnnnnnnnnn'];
-  drawn('ui_globe', 28, 130, function (px, f) {
+  drawn('ui_globe', 28, 190, function (px, f) {
     for (let y = 1; y < 14; y++) for (let x = 1; x < 15; x++) { const u = (x - 7.5) / 7, v = (y - 7.3) / 6.7, d = u * u + v * v; if (d > 1) continue; const wide = Math.sqrt(1 - v * v), a = Math.asin(Math.max(-1, Math.min(1, u / (wide || 1)))) / Math.PI, l = -u * 0.6 - v * 0.8; let c = Math.abs(v) > 0.86 ? 'w' : EARTH[Math.min(11, Math.max(0, y - 1))][mod(Math.floor((a + 0.5) * 14) + f, 28)]; if (l > 0.52) c = { n: 'o', h: 'i', g: 'h', w: 'w' }[c] || c; if (l < -0.5) c = { n: 'm', h: 'g', i: 'h', g: 'f', w: '2' }[c] || c; if (l < -0.86) c = { m: 'l', g: 'f' }[c] || c; px.set(x, y, c); }
     px.set(4, 4, 'O').set(5, 3, 'O').set(4, 3, 'w');
   });
