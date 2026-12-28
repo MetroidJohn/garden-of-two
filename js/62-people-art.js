@@ -164,7 +164,8 @@
     var lN = fig.lN = leg(J.n, 1), lF = fig.lF = leg(J.f, -1), twist = J.twist || 0, slant = J.slant || 0, part = top / long, shoN, shoF, aN, aF;
     shoN = fig.shoN = [hip[0] + lean * part + sn * top + twist - (side ? 0.6 : 0), hip[1] + tilt * part + z.wide, hip[2] + top * cs + rise - slant]; shoF = fig.shoF = [hip[0] + lean * part + sn * top - twist + (side ? 1.6 : 0), hip[1] + tilt * part - z.wide, hip[2] + top * cs + rise + slant];
     function arm(sho, a, s, l) {
-      var h = a.h, k = z.k, c = sho, on = a.on; if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' || on === 'tool' ? aN[1] : sho; k = on === 'ground' ? z.l : 1; if (on === 'tool') { q = J.tool.deg * Math.PI / 180; c = [c[0] + (side ? Math.sin(q) * J.tool.to : 0), c[1] + (side ? 0 : Math.sin(q) * J.tool.to), c[2] + Math.cos(q) * J.tool.to]; return bend(sho, c, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); } }
+      var h = a.h, k = z.k, c = sho, on = a.on; if (side && a.palm && !on && h[2] > 2 && Math.abs(h[0]) < 5) h = [s > 0 ? -3.6 : 6, h[1], h[2] - 0.6];          /* raised hands never cover the face */
+      if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' || on === 'tool' ? aN[1] : sho; k = on === 'ground' ? z.l : 1; if (on === 'tool') { q = J.tool.deg * Math.PI / 180; c = [c[0] + (side ? Math.sin(q) * J.tool.to : 0), c[1] + (side ? 0 : Math.sin(q) * J.tool.to), c[2] + Math.cos(q) * J.tool.to]; return bend(sho, c, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); } }
       h = [c[0] + h[0] * k, c[1] + h[1] * k * s, c[2] + h[2] * k]; h = bend(sho, h, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); h.palm = a.palm; return h;
     }
     aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
@@ -173,7 +174,7 @@
     function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
     /* ---- what is farthest away first ---- */
     if (J.under) J.under(P, fig);
-    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0); } }
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
     q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
     if (wear.before && !sits && !J.lies) wear.before(P, fig);
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
@@ -184,25 +185,30 @@
     if (!sits) { legs(); if (wear.below) wear.below(P, fig); trunk(); }
     else {          /* a long skirt lies over everything, a short one only over the thighs */
       var far = wear.below && wear.below.lap.long && !J.bare; if (side) B.leg(P, fig, lF, true); if (!back) trunk();
-      if (far) { if (side) B.leg(P, fig, lN, false); else { B.leg(P, fig, lF, false); B.leg(P, fig, lN, false); } B.lap(P, fig); }
+      if (J.astride) { q = view === 0 ? [lF, lN] : [lF, lN]; if (!side) q.forEach(function (l) { B.leg(P, fig, l, false); }); else B.leg(P, fig, lN, false); J.bare = 1; B.lap(P, fig); if (!side && back) q.forEach(function (l) { B.leg(P, fig, l, false, 'shin'); }); }
+      else if (far) { if (side) B.leg(P, fig, lN, false); else { B.leg(P, fig, lF, false); B.leg(P, fig, lN, false); } B.lap(P, fig); }
       else if (side) { B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, lN, false, 'shin'); }
       else { q = lN.ankle[0] > lF.ankle[0]; B.leg(P, fig, lF, false, 'thigh'); B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, q ? lF : lN, true, 'shin'); B.leg(P, fig, q ? lN : lF, false, 'shin'); }
       if (back) trunk();
     }
-    if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; }
+    if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; } if (J.over) J.over(P, fig);
     hangHead(P, headFor(v, faces(view, J.look), J, fig), fig);
     if (J.lies) return laid(P, N, fig, function () { B.arm(N, fig, aN, shoN, false); if (!side) B.arm(N, fig, aF, shoF, false); }, o.dir === 1 || o.dir === 3);
     P.contour();
     /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
     if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
     if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f2 || 0); }
-    if (tool && !back) { q = at(aN[1]); B.held(N, tool, q[0], q[1], deg, toolX, J.f2 || 0); }
+    if (tool && !back) { q = at(aN[1]); B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
     if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
-    N.contour(); P.over(N); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
-    return P.cut(X0, Y0);
+    N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
+    return P.cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
+  /* Something with a line of its own on top of a finished picture. */
+  B.lined = function (P, fn) { var N = sheets[3].wipe(); if (fn(N) !== true) N.contour(); P.over(N); };
   var NIL = [0, 0, 0];
+  /* Whoever stands in the water ends at the waterline, with a ring of light around them. */
+  function water(P, g) { var y0 = Y0 - 3, x, y, f = g.o.frame & 3, a = X0 - 7 - (f >> 1), b = X0 + 7 + (f >> 1); for (y = y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) P.d[y * W + x] = '.'; for (x = a; x <= b; x++) { P.set(x, y0 + (x < a + 3 || x > b - 3 ? 0 : 1), (x + f) % 5 ? 'O' : 'w'); if (x > a + 3 && x < b - 3 && (x + f) % 3) P.set(x, y0, 'o'); } }
   /* Somebody who lies on the ground is the same figure, laid on its back: up becomes left, the side the light falls on becomes the upper one. right: with the head to the right. */
   function laid(P, N, g, arm, right) {
     var A = sheets[2].wipe(), C = sheets[3].wipe(), x, y, c, low = -99, tall = g.z.neck + 8; if (g.J.puff) for (y = Y0 - g.z.sho + 1; y < Y0 - g.z.hip + 1; y++) { for (x = P.x0; x < X0 && (c = P.d[y * W + x]) === '.'; x++); if (x < X0) P.set(x - 1, y, c); }
@@ -230,13 +236,15 @@
 
   /* An arm in its sleeve, with a hand. */
   B.arm = function (P, g, a, sho, far, only) {
-    var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid;
+    var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid, d, q;
     if (only !== 'up') B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
     if (w.up === 'S') B.limb(P, [S, E], z.wrist + 0.4, sk); else { if (w.short) B.limb(P, [S, E], z.wrist, sk); B.limb(P, [S, mid], z.sleeve + (w.wide || 0), up); }
+    if (g.J.band && !w.short || g.J.band && only !== 'low') { t = g.J.band; d = [E[0] - S[0], E[1] - S[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; mid = [S[0] + d[0] * 0.62, S[1] + d[1] * 0.62]; B.limb(P, [[mid[0] - d[0] / q * 0.6, mid[1] - d[1] / q * 0.6], [mid[0] + d[0] / q * 0.6, mid[1] + d[1] / q * 0.6]], z.sleeve + 0.4, [t[0], t[0], t[1], t[2], t[2]]); }
     if (!only) B.hand(P, g, F, E, sk, a.palm);
   };
   /* A hand is a mitten of four pixels; open and raised it shows its fingers. */
   B.hand = function (P, g, F, E, sk, palm) {
+    if (g && g.J && g.J.mitt) sk = g.J.mitt;
     if (palm && E && F[1] <= E[1] + 1) { var up = E[1] - F[1] > Math.abs(F[0] - E[0]) * 0.6, d = F[0] < E[0] ? -1 : 1; if (up) P.set(F[0] - 2 + (d > 0 ? 1 : 0), F[1] - 2, sk[1]).set(F[0] + (d > 0 ? 1 : 0), F[1] - 2, sk[2]).set(F[0] - 1 + (d > 0 ? 1 : 0), F[1] - 1, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[d > 0 ? 2 : 1]); else P.set(F[0] + (d > 0 ? 1 : -2), F[1] - 1, sk[1]).set(F[0] + (d > 0 ? 0 : -1), F[1] - 2, sk[2]).set(F[0] + (d > 0 ? 1 : -2), F[1], sk[2]); } P.set(F[0], F[1], sk[2]).set(F[0] - 1, F[1], sk[1]).set(F[0], F[1] - 1, sk[2]).set(F[0] - 1, F[1] - 1, sk[1]); };
   function deeper(r, n) { return n ? [r[1], r[2], r[3], r[3], r[4]] : r; }
   B.deeper = deeper;
@@ -298,7 +306,7 @@
 
   /* ---- what others call ---- */
   G._.personPx = function (p, o) {
-    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
+    o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); if (J.view !== undefined) view = J.view; if (B.equip) B.equip(J, name, f, v, view, p, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
   };
   G._.personArt = function (p, o) { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; };
 })();

@@ -121,7 +121,7 @@
   /* Everything one can see somebody do, by their pose: which movement it is. js/40-mind.js says what the poses are. */
   var BY = {
     stand: function (p, r, t, stage) { return p.tool || p.carry ? 'stand' : pick(p, r, t, IDLE[stage] || IDLE.adult); },
-    walk: function (p) { return p.carry && p.carry.id ? 'carry' : 'walk'; }, carry: function () { return 'carry'; },
+    walk: function (p) { return p.carry && p.carry.id && !B.loadIn(p) ? 'carry' : 'walk'; }, carry: function (p) { return B.loadIn(p) ? 'walk' : 'carry'; },
     sleep: function (p, r) { return r && r.bed ? 'bed' : 'sleep'; },
     sit: function (p, r, t, stage) { var a = p.act && p.act.type; return a === 'fireside' ? 'sit_fire' : a === 'shelter' || a === 'hide' || a === 'woe' ? 'sit_knees' : a === 'stars' ? 'sit_back' : pick(p, r, t, always(p, stage === 'elder' ? [['sit', 0.4, 'sit_look', 0.5, 'sit_scratch', 0.1]] : [['sit', 0.4, 'sit_look', 0.45, 'sit_scratch', 0.15], ['sit_knees', 1], ['sit_back', 1], ['sit', 0.5, 'sit_look', 0.35, 'sit_scratch', 0.15]])); },
     talk: function (p, r, t) { return pick(p, r, t, speaks(p) || !(p.act && /^(talk|teach)$/.test(p.act.type)) || hash(p.id || 0, Math.floor(t / 9000), 49) < 0.3 ? SPEAKS : HEARS, TALKS); },
