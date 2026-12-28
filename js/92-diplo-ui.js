@@ -4,8 +4,8 @@
   'use strict';
   const UI = G.ui, K = UI && UI.kit; if (!K || !G.diploWords) return;
   const { el, button, put, show, keep, paint, pic, part } = K;
-  const sheet = document.createElement('style'); sheet.textContent = '.treaties{display:grid;gap:9px;margin:8px 0}.treaty{display:grid;gap:3px;padding:9px 11px 10px;background:#fdf8e8;color:#2c1b33;box-shadow:0 0 0 3px var(--ink);font-size:15px;line-height:1.25}.treaty b{font-size:16px}.treaty .dim{color:#7a5a6e}'
-    + '.treaty ul{margin:3px 0 2px;padding:0;list-style:none;display:grid;gap:3px}.treaty li{padding-left:13px;position:relative}.treaty li::before{content:"";position:absolute;left:1px;top:7px;width:6px;height:6px;background:#b8476b}.treaty.old{background:#d9cdbd}.treaty.old li::before{background:#8d7a80}.diplo-rows{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:5px;font-size:15px;line-height:1.25}.diplo-rows .person{width:100%}';
+  const sheet = document.createElement('style'); sheet.textContent = '.treaties{display:grid;gap:9px;margin:8px 0}.treaty{display:grid;gap:3px;padding:6px 8px 10px 16px;border:6px solid transparent;border-image:var(--b-sheet);color:var(--ink);font-size:15px;line-height:1.25}.treaty b{font-size:16px}.treaty .dim{color:var(--c-b)}'
+    + '.treaty ul{margin:3px 0 2px;padding:0;list-style:none;display:grid;gap:3px}.treaty li{padding-left:13px;position:relative}.treaty li::before{content:"";position:absolute;left:1px;top:7px;width:6px;height:6px;background:var(--c-q)}.treaty.old{opacity:.62}.treaty.old li::before{background:var(--c-3)}.diplo-rows{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:5px;font-size:15px;line-height:1.25}.diplo-rows .person{width:100%}';
   document.head.append(sheet);
   const text = o => String(o || ''), sure = fn => { try { return fn(); } catch (e) { if (!sure.told) { sure.told = 1; console.error(e); } return null; } };
   function paper(q) {

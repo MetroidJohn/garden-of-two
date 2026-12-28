@@ -5,8 +5,8 @@
   'use strict';
   const UI = G.ui, K = UI && UI.kit; if (!K || !UI.townLine) return;
   const { el, button, put, show, keep, paint, pic, icon, part, every, named, attr, plural } = K, low = n => String(n).replace(/^The /, 'the '), ask = (fn, other) => { try { return fn(); } catch (e) { if (!ask.told) { ask.told = 1; console.error(e); } return other; } };
-  const sheet = document.createElement('style'); sheet.textContent = '.all-towns .tools{display:grid;gap:8px;margin-bottom:10px}.all-towns .group{margin:10px 0 2px;color:var(--dim);font-size:15px}.all-towns .group:first-child{margin-top:0}.town-pick .all{color:var(--ink);background:var(--gold,#fde37a)}'
-    + '.ruin{display:grid;gap:2px;padding:7px 9px 8px;background:var(--raised);color:var(--dim);font-size:14px;line-height:1.25}.ruin b{color:var(--text,#fdf8e8);font-weight:600;font-size:16px}.town-why{margin-top:4px}.town-care{margin-top:2px}';
+  const sheet = document.createElement('style'); sheet.textContent = '.all-towns .tools{display:grid;gap:8px;margin-bottom:10px}.all-towns .group{margin:10px 0 2px;color:var(--dim);font-size:15px}.all-towns .group:first-child{margin-top:0}.town-pick .all,.pick.all{color:var(--ink);border-image:var(--b-paper)}'
+    + '.ruin{display:grid;gap:2px;padding:4px 8px 5px;border:4px solid transparent;border-image:var(--b-tag);color:var(--dim);font-size:14px;line-height:1.25}.ruin:hover{border-image:var(--b-taglit);color:var(--text)}.ruin b{color:var(--text);font-weight:600;font-size:16px}.town-why{margin-top:4px}.town-care{margin-top:2px}';
   document.head.append(sheet);
   const year = t => G.date(Math.max(0, t || 0)).year, spot = t => ({ x: G.P.wrap((t.cx || 0) * G.P.CW + (t.camp ? t.camp.x : t.x)), y: (t.cy || 0) * G.P.CH + (t.camp ? t.camp.y : t.y) });
   /* How many live where, counted once for all of them. */
