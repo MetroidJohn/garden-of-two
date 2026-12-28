@@ -42,20 +42,14 @@ js/65-builds-4.js, the electric and modern ages, and buildings Claude dreams up
   any_garden, any_machine, any_pool, each 2x2 (32x40): main surfaces in the first letter of o.paint, details in the second, so that every
   pair of palette letters gives a new look. Add their light and shadow with a small table of lighter and darker neighbours for each letter.
 
-## People: js/62-people-art.js
+## People: js/62-people-*.js
 
-`G.personPx(p, o)` gives a 24 x 24 picture with the feet at (12, 22). o.dir 0 down, 1 up, 2 left, 3 right (right is left flipped).
-Big round heads, sturdy little bodies, a face with two eyes and no more: friendly, alert, easy to tell apart. These two people are what
-everybody will look at, so this is the most important picture in the game.
-- Ages (o.stage or G.stage(p)): baby (wrapped bundle; crawling when walking), child (about 13 high), teen (15), adult (17), elder (grey hair, a little stooped, a
-  walking stick when walking). Women and men differ by hair, a little by shape, and by cut of clothes.
-- p.look: skin 0..5 (from very light to very dark, each with a shade), hair 0..7 (black, dark brown, brown, auburn, copper, blond, grey, white), style 0..5 (clearly different
-  shapes for women and for men), beard 0|1 for grown men, dye 0..7 (the colour of their dyed clothes)
-- p.wear.id: leaf (green leaf clothes that cover well: a leaf dress for her, a leaf tunic for him), reed_cape (straw cape over leaves), hide_coat (brown, fluffy
-  collar), woven_clothes (cream tunic or dress with a belt), dyed_clothes (the same in their dye colour with trim), wool_cloak (long cloak in the dye colour),
-  modern_clothes (T-shirt in the dye colour and blue jeans, sneakers). Anything else that is worn: a tunic in item.paint's two letters.
-- o.pose with o.frame: stand (2 frames, a slow breath), walk (4), carry (4, arms up in front; the display draws the load), work (2, arms raised then down; the display draws the tool), sit, sleep
-  (lying down, seen from above, eyes closed, a blanket colour if they own clothes), talk (2), think (hand at chin), dance (4), eat (2)
+How they are drawn is in design/ART.md, "People"; how the figure is built in design/ENGINE.md. What a picture is made from:
+- Ages (o.stage or G.stage(p)): baby (sits, waves, crawls, sleeps wrapped up), child (three sizes, they grow), teen, adult (three builds, three heights), elder (gray hair, a little stooped, shorter steps).
+- p.look: skin 0..5 (from very light to very dark), hair 0..7 (black, dark brown, brown, chestnut, ginger, blond, gray, white), style 0..5, beard 0|1 for grown men, dye 0..7 (the color of their dyed clothes).
+- p.wear.id: leaf (leaves around the hips, and over the chest for her), reed_cape (a cape of reeds over the shoulders, a skirt of reeds), hide_coat (brown, with a collar and a hem of fur), woven_clothes (cream dress with pleats, or shirt and
+  short trousers, trimmed in their color), dyed_clothes (blouse, bodice and long skirt, or shirt, vest and trousers), wool_cloak (a cloak in their color over linen), modern_clothes (T-shirt, blue jeans, sneakers). Anything else that is worn:
+  a tunic in item.paint's two letters with one of four patterns.
 `G.facePx(p)` is a 20 x 20 portrait, head and shoulders, with a calm face and a little more detail than the sprite: brows, mouth, cheeks.
 `G.peopleSheet()` returns rows that show all of this for tools/sheet.js: every skin and hair, both sexes, every age, every garment, every pose and direction.
 Cache canvases by what is visible, not by person. The palette has no

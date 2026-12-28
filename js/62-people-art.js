@@ -174,7 +174,7 @@
     function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
     /* ---- what is farthest away first ---- */
     if (J.under) J.under(P, fig);
-    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); heap(P, q, p, J, fig); } if (tool) { q = at(aN[1]); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
     q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
     if (wear.before && !sits && !J.lies) wear.before(P, fig);
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
@@ -198,7 +198,7 @@
     /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
     if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
     if (load && J.load === 'arms' && view === 0) { arms('up'); N.contour(); P.over(N); N.wipe(); }
-    if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f2 || 0); }
+    if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); heap(P, q, p, J, fig); }
     if (tool && !back) { q = at(aN[1]); if (J.tool.slide) { bow = deg * Math.PI / 180; q = [q[0] + Math.round(Math.sin(bow) * toolX * J.tool.slide), q[1] - Math.round(Math.cos(bow) * J.tool.slide)]; } B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
     if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
@@ -230,6 +230,9 @@
     if (J.arm) { c = wear.arm.low ? wear.tones[wear.arm.low] : wear.tones.S; B.limb(P, [[X0 - w + 1, y0 + 3], [X0 - 1, y0 + 4]], 2, c); B.hand(P, null, [X0, y0 + 4], null, wear.tones.S); }
     return P.contour().cut(X0, Y0);
   };
+  /* What they carry; for a building site that is several things at once, the others peep out from behind the first. */
+  function heap(P, q, p, J, g) { var l = B.loads(p), i, m = g.m; for (i = Math.min(2, l.length - 1); i > 0; i--) B.lined(P, function (N) { B.little(N, l[i], q[0] + (g.side ? (i === 1 ? 5 : 0) * m : i === 1 ? 6 : -6), q[1] - (g.side ? (i === 1 ? 7 : 9) : i === 1 ? 5 : 4)); }); B.thing(P, l[0], q[0], q[1], J.f2 || 0); }
+  B.loads = function (p) { var c = p.carry, l; if (!c || !c.id) return []; if (!c.parts) return [c.id]; l = Object.keys(c.parts).filter(function (k) { return c.parts[k] > 0 && k !== c.id; }); return [c.id].concat(l); };
   /* Where a load is: before the belly, or standing on the head. */
   function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
   /* They look to one side while the body stays as it is. */
@@ -315,7 +318,7 @@
   /* The same as a canvas, from the shelf of js/62-figure.js if anybody has looked like this before. */
   G._.personArt = function (p, o) {
     o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p), g = p.gear, c = p.carry, a = p.armed;
-    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? c.id + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0].join();
+    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? B.loads(p).slice(0, 3).join('+') + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0].join();
     return G._.remembered(key, function () { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; });
   };
   /* How high the head of somebody is who stands, how much lower it is in a movement (sitting, kneeling), and whether they carry something on it. */

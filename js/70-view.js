@@ -1024,7 +1024,7 @@
     return m.seq ? m.seq[f] : f;
   }
   /* What lies in their hands, on their back and on their arm: when any of it changes, new pictures are needed. */
-  function holds(p) { var g = p.gear, c = p.carry, a = p.armed; return (p.tool || '') + '|' + (c && c.id || '') + (c && c.parts ? '+' : '') + (g ? '|' + g.hand + g.back + g.belt + g.feet + g.wrap + g.face : '') + (p.umbrella ? 'u' : '') + (a ? '|' + a.w + (a.s ? 's' : '') + (a.h ? 'h' : '') : ''); }
+  function holds(p) { var g = p.gear, c = p.carry, a = p.armed; return (p.tool || '') + '|' + (c && c.id || '') + (c && c.parts ? '+' + Object.keys(c.parts).length : '') + (g ? '|' + g.hand + g.back + g.belt + g.feet + g.wrap + g.face : '') + (p.umbrella ? 'u' : '') + (a ? '|' + a.w + (a.s ? 's' : '') + (a.h ? 'h' : '') : ''); }
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
