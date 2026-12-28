@@ -2,6 +2,7 @@
    Every file hangs its functions on the one global object, G. Plain scripts, no build step,
    so the same files run in the page and in Node tests. */
 var G = globalThis.G || (globalThis.G = {});
+G._ = G._ || {};                                                                // what only one file and the tests need. G itself has room for about a thousand names, and above that every look at it takes longer: tests/room-test.js
 
 G.C = {
   W: 144, H: 80,       // size of the world in tiles; it is round, so the last column touches the first again. design/PLANET.md says how it grows

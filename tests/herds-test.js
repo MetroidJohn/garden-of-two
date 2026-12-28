@@ -23,7 +23,7 @@ part('genes', () => {
   assert(odd / n / 6 < 0.02, 'genes from nowhere: ' + odd); assert(Math.abs(white / n - 0.25) < 0.04, 'white foals: ' + white / n); assert(G.coatOf(m).base === 'brown' && G.coatOf(d).base === 'brown');
   /* two of a kind, and what becomes of their grandchildren */
   const a = beast(t, 'sheep', { sex: 'f' }), b = beast(t, 'sheep', { sex: 'm' }), kid = (x, y) => beast(t, 'sheep', Object.assign(H.child(x, y.id, H.fromDad(y)))), c1 = kid(a, b), c2 = kid(a, b), g1 = kid(c1, c2), g2 = kid(c1, c2), far = kid(c1, beast(t, 'sheep', { sex: 'm' }));
-  assert(!c1.thin && !G.weakBeast(c1), 'children of strangers are strong'); assert(g1.thin >= 0.2 && G.weakBeast(g1) && G.weakBeast(g2), 'grandchildren of a herd of two are weak'); assert(!far.thin, 'fresh blood'); assert(kid(g1, g2).thin > g1.thin);
+  assert(!c1.thin && !G._.weakBeast(c1), 'children of strangers are strong'); assert(g1.thin >= 0.2 && G._.weakBeast(g1) && G._.weakBeast(g2), 'grandchildren of a herd of two are weak'); assert(!far.thin, 'fresh blood'); assert(kid(g1, g2).thin > g1.thin);
   return 'one gene of each pair from each parent (' + (odd / n / 6 * 100).toFixed(1) + ' % new ones), white foals of two brown horses ' + (white / n * 100).toFixed(0) + ' %, grandchildren of a herd of two: strength ' + H.vigor(g1).toFixed(2);
 });
 

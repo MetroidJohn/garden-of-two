@@ -11,8 +11,8 @@ const bad = new Set(), wrong = new Set(), t0 = Date.now();
 G.on('thought', e => words(e.text + ' ' + (e.then || ''))); G.on('work', e => words(e.work.name));
 function words(s) { if (/undefined|NaN|\{|\}|  |\u2014|!|\[object|\bnull\b/.test(s)) bad.add(s.slice(0, 160)); }
 /* Whatever a piece is made of has really been carried there from the stores. */
-let pieces = 0; const complete = G.pieceDone;
-G.pieceDone = function (pr, p) { const it = G.item(pr.what); if (!G.testing) { pieces++; for (const k in it.uses) if (!((pr.have || {})[k] >= it.uses[k])) wrong.add(pr.what + ' was finished with ' + ((pr.have || {})[k] || 0) + ' of ' + it.uses[k] + ' ' + k); } return complete(pr, p); };
+let pieces = 0; const complete = G._.pieceDone;
+G._.pieceDone = function (pr, p) { const it = G.item(pr.what); if (!G.testing) { pieces++; for (const k in it.uses) if (!((pr.have || {})[k] >= it.uses[k])) wrong.add(pr.what + ' was finished with ' + ((pr.have || {})[k] || 0) + ' of ' + it.uses[k] + ' ' + k); } return complete(pr, p); };
 function invariants() {
   const S = G.S, seen = {};
   (S.works || []).forEach(w => {
@@ -77,10 +77,10 @@ function table(given) {
 function everything(m) {
   const S = G.S, t = S.towns[0], c = t.camp; G.testing = 1; G.enterTown(t); let shut = 0, n = 0; const out = [], folk = G.folk().filter(p => G.age(p) >= 14);
   ['build a wall around the town', 'a town square', 'an avenue of trees', 'an orchard', 'a flower garden', 'lamps along the paths', 'a tall tower', 'a big monument', 'a statue of Wren', 'a great hall', 'steps at the water', 'a road to the river', 'a fountain'].forEach((text, i) => {
-    const p = folk[i % folk.length], w = G.wishFromDream(p, text); assert(w, text); w.m = m; w.state = 'building'; w.began = S.tick; w.alone = 0; w.parts = G._works.planFor(w); const all = w.parts.length; let guard = 0; if (!all) { out.push(w.k + ' has no place'); G._works.end(w, 'room', true); return; }
+    const p = folk[i % folk.length], w = G._.wishFromDream(p, text); assert(w, text); w.m = m; w.state = 'building'; w.began = S.tick; w.alone = 0; w.parts = G._works.planFor(w); const all = w.parts.length; let guard = 0; if (!all) { out.push(w.k + ' has no place'); G._works.end(w, 'room', true); return; }
     while (w.state === 'building' && guard++ < 600 && w.parts.some(q => q.done < 1)) {
       w.next = 0; let pr = S.projects.filter(q => q.work === w.id)[0]; if (!pr) { G._works.next(w, p); pr = S.projects.filter(q => q.work === w.id)[0]; } if (!pr) break; if (!G.workStart(p, pr, {})) { guard += 3; continue; }
-      const q = w.parts[pr.part]; if (!q) continue; if (!q.build || q.done < 1) { const old = S.builds.find(b => b.id === q.build), b = old || { id: G.id(), k: 'site', what: pr.what, x: q.x, y: q.y, w: q.w, h: q.h, done: 0, tick: S.tick, by: p.id, v: 0.5, state: 0, town: t.id }; if (!old) S.builds.push(b); pr.site = b.id; G.workMarked(pr, b); G.buildsChanged(); G.pieceDone(pr, p); n++; }
+      const q = w.parts[pr.part]; if (!q) continue; if (!q.build || q.done < 1) { const old = S.builds.find(b => b.id === q.build), b = old || { id: G.id(), k: 'site', what: pr.what, x: q.x, y: q.y, w: q.w, h: q.h, done: 0, tick: S.tick, by: p.id, v: 0.5, state: 0, town: t.id }; if (!old) S.builds.push(b); pr.site = b.id; G.workMarked(pr, b); G.buildsChanged(); G._.pieceDone(pr, p); n++; }
       G.folk().forEach(z => { if (!z.in && G.canStand(z.x, z.y) && G.path(z.x, z.y, { x: c.x - 2, y: c.y - 2, w: 5, h: 5, near: 1 }) === null) shut++; });
     }
     out.push(w.k + ' ' + w.parts.filter(q => q.done >= 1).length + '/' + w.parts.length);
@@ -96,7 +96,7 @@ else {
   /* The same town with a dozen more people and everything one needs to know, first in wood and then in stone. */
   const young = JSON.stringify(G.pack()); ['w', 's'].forEach(m => { load(young); const S = G.S, t = S.towns[0], c = t.camp; G.enterTown(t); G._works.end && S.works.slice().forEach(w => { if (w.finished === null) G._works.end(w, 'faded', true); }); while (G.folk().length < 14) { const p = G.newPerson({ sex: G.folk().length % 2 ? 'f' : 'm', age: 20 + G.folk().length, x: c.x + 1, y: c.y + 2, town: t.id }); if (S.people.indexOf(p) < 0) S.people.push(p); } everything(m); });
   /* Nothing in the stores, no know-how to speak of, two people. */
-  G.newWorld({ seed: 5 * 7919, her: 'Wren', him: 'Ash' }); G.S.flow = G.C.LEAP; const p = G.S.people[0]; for (let i = 0; i < 900; i++) G.tick(); const w = G.wishFromDream(p, 'build a wall around the town'); assert(w); w.state = 'agreed'; w.next = 0; for (const k in G.S.stock) if (!(G.RAW[k] || {}).food) G.S.stock[k] = 0; live(2, 8, true); console.log('two people who said yes to a wall: ' + w.k + ', ' + (G.S.works.find(q => q.id === w.id) || w).state + ', ' + ((G.S.works.find(q => q.id === w.id) || w).note || 'nothing in the way') + ', ' + G.S.people.length + ' people');
+  G.newWorld({ seed: 5 * 7919, her: 'Wren', him: 'Ash' }); G.S.flow = G.C.LEAP; const p = G.S.people[0]; for (let i = 0; i < 900; i++) G.tick(); const w = G._.wishFromDream(p, 'build a wall around the town'); assert(w); w.state = 'agreed'; w.next = 0; for (const k in G.S.stock) if (!(G.RAW[k] || {}).food) G.S.stock[k] = 0; live(2, 8, true); console.log('two people who said yes to a wall: ' + w.k + ', ' + (G.S.works.find(q => q.id === w.id) || w).state + ', ' + ((G.S.works.find(q => q.id === w.id) || w).note || 'nothing in the way') + ', ' + G.S.people.length + ' people');
 }
 wrong.forEach(s => console.log('X ' + s)); bad.forEach(s => console.log('X text: ' + s));
 assert.strictEqual(wrong.size + bad.size, 0); console.log('All good. ' + ((Date.now() - t0) / 1000).toFixed(0) + ' s');

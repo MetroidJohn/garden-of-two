@@ -719,7 +719,7 @@
     return sentence('death', start, d) + ' ' + sentence('death', life, d) + (G.goalBye ? G.goalBye(p) : '');
   }
   /* Where on the planet somebody is right now, on a journey and as a guest somewhere, too: [x, y]. */
-  G.placeOf = function (p) {
+  G._.placeOf = function (p) {
     var P = G.P, t = p.at && G.trip ? G.trip(p.at) : null, o; if (!P) return null;
     if (t && t.x !== undefined && !(t.st === 'stay' && t.to) && t.st !== 'gather') return [Math.round(P.wrap(t.x)), Math.round(t.y)];
     t = p.guest && G.trip ? G.trip(p.guest) : null; o = P.originOf(t && t.to && t.st === 'stay' ? t.to : p.town); return [Math.round(P.wrap(o.x + p.x) * 10) / 10, Math.round((o.y + p.y) * 10) / 10];
@@ -734,7 +734,7 @@
       id: p.id, name: p.name, sex: p.sex, born: p.born, bc: bornDay(p), died: S.tick, mom: p.mom, dad: p.dad, mate: p.mate || (late && late.id) || null, kids: p.kids.slice(),
       look: Object.assign({}, p.look), calling: G.calling(p), made: p.made.slice(), why: why, town: p.town
     };
-    if ((late = G.placeOf(p))) rec.spot = late;                            // so that one can go there: js/90-ui.js
+    if ((late = G._.placeOf(p))) rec.spot = late;                            // so that one can go there: js/90-ui.js
     if (p.faith) rec.faith = p.faith.id;
     if (p.from !== 'born') rec.from = p.from;                              // the first two and travelers are remembered as such
     if (G.goalsKept) G.goalsKept(p, rec);                                  // what they wanted from life, and what became of it
@@ -989,7 +989,7 @@
     hearts(w); say(w, 'ui_heart');
   }
 
-  G._people = { pace: PACE, related: related, folk: folk };                // for tests and tuning
+  G._.people = { pace: PACE, related: related, folk: folk };                // for tests and tuning
 
   G.peopleDaily = function () {
     var S = G.S;

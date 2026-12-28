@@ -141,7 +141,7 @@
   var JOIN = ['Has joined {side}. It felt like coming in from the rain.', 'Sat with {side} tonight, and nodded so often that they gave {him} a cup.', 'Belongs to {side} now. {q} is glad, and shows it.'], LEAVE = ['Does not go along with {side} anymore. Nobody did anything wrong.', 'Has left {side}. It had begun to sound like somebody else talking.', 'Was the only one of {side} who did not nod, and noticed.'];
   function told(list, s, p, q) { return fill(G.pick(list), { side: s.name, him: p.sex === 'f' ? 'her' : 'him', q: q ? q.name : 'Somebody' }); }
   function join(p, s, q) { p.side = s.id; G.noteFeeling(p, 'side', s.symbol, told(JOIN, s, p, q)); }
-  G.joinSide = join;
+  G._.joinSide = join;
   function groups(t) {
     var S = G.S, all = adults(t), here = present(t), p, l, k, dir, v, top, great = here.filter(function (s) { return all.filter(function (q) { return q.side === s.id; }).length > all.length * 0.36; })[0];
     all.forEach(function (p) {

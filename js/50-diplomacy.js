@@ -66,7 +66,7 @@
   function sideWord(tr, s) { return called(tr[s]); }
   function of(tr, t) { return isOn(tr.a, t) ? 'a' : isOn(tr.b, t) ? 'b' : null; }
   function mainTie(tr) { var a = A(tr), b = B(tr); return a && b && a !== b ? G.tie(a, b) : null; }
-  G.treatiesOf = function (t) { return list().filter(function (tr) { return isOn(tr.a, t) || isOn(tr.b, t); }).sort(function (x, y) { return rankOf(x) - rankOf(y) || (y.since || 0) - (x.since || 0); }); };
+  G._.treatiesOf = function (t) { return list().filter(function (tr) { return isOn(tr.a, t) || isOn(tr.b, t); }).sort(function (x, y) { return rankOf(x) - rankOf(y) || (y.since || 0) - (x.since || 0); }); };
   function rankOf(tr) { return tr.st === 'talks' ? 0 : tr.st === 'holds' ? 1 : 2; }
   /* The treaty between two towns, or their countries, that holds this now, or null. from: only if this town is the one who gives it. */
   G.termFor = function (k, a, b, from) { var q = find(k, a, b, from); return q ? q.tr : null; };
@@ -81,7 +81,7 @@
   function between(a, b) { return list().filter(function (tr) { return (tr.st === 'holds' || tr.st === 'talks') && (isOn(tr.a, a) && isOn(tr.b, b) || isOn(tr.b, a) && isOn(tr.a, b)); }); }
   function wordOf(t) { return t.word === undefined ? 60 : t.word; }
   function believe(t, n) { t.word = Math.round(clamp(wordOf(t) + n, 0, 100) * 10) / 10; }
-  G.wordOf = wordOf;
+  G._.wordOf = wordOf;
 
   /* The four old promises, tie.pacts, are what is left of it for everybody who only wants to know whether one trades, travels, helps and talks: worked out anew whenever something has changed. */
   var OLD = { market: 'trade', price: 'trade', same: 'trade', pass: 'road', aid: 'help', stand: 'help', truce: 'peace', court: 'peace', guests: 'peace' }, dirty = true;
@@ -110,7 +110,7 @@
   }
   function stuffWord(id) { return (G.STUFF && G.STUFF[id] && G.STUFF[id].word) || goods(id, 2); }
   function clauses(tr, l) { var x; l = (l || tr.terms).map(function (q) { return clause(tr, q); }); x = l.length > 2 && l.some(function (s) { return s.indexOf(',') >= 0; }) ? '; ' : ', '; return l.length < 2 ? l[0] || 'nothing changes' : l.slice(0, -1).join(x + 'that ') + x + 'and that ' + l[l.length - 1]; }
-  G.termWords = function (tr, q) { return G.cap(clause(tr, q)) + '.'; };
+  G._.termWords = function (tr, q) { return G.cap(clause(tr, q)) + '.'; };
   function slots(tr, more) { var a = A(tr), b = B(tr), x = a && K.headOf(a), y = b && K.headOf(b); return Object.assign({ a: sideWord(tr, 'a'), b: sideWord(tr, 'b'), x: x ? x.name : 'somebody', y: y ? y.name : 'somebody', t: tr.name || 'the treaty', at: low((town(tr.at) || b || a || { name: 'the road' }).name) }, more); }
 
   /* ================================================================ what it is worth to them
@@ -322,14 +322,14 @@
     if (!it && n > 5) { it = best(g); n = Math.ceil(n / 2); if (!canSpare(g, it, n)) it = null; }          // a smaller cart is better than none
     if (it) { t = carry(g, r, (function (o) { o[it] = n; return o; })({}), { k: 'owed', tr: tr.id, i: tr.terms.indexOf(q), n: n, item: it }, ' with what is owed'); if (t) { q.next = q.next + YEAR < d ? d + 300 : q.next + YEAR; q.sent = d; return; } }
     if (d < q.next + 330) return; q.next += YEAR; q.missed = (q.missed || 0) + 1; believe(g, -2);
-    if (q.missed < 2 + (tie.warmth > 45 ? 1 : 0)) { tell('trade', fill(one('late', W.life.late), { g: sideWord(tr, q.by), r: sideWord(tr, other(tr, q.by)) }), [], false, tr); return; } G.breakTreaty(tr, q.by, 'hungry', q);
+    if (q.missed < 2 + (tie.warmth > 45 ? 1 : 0)) { tell('trade', fill(one('late', W.life.late), { g: sideWord(tr, q.by), r: sideWord(tr, other(tr, q.by)) }), [], false, tr); return; } G._.breakTreaty(tr, q.by, 'hungry', q);
   }
   var LIFE = {
     truce: {}, court: {
       day: function (tr, q, a, b, tie) {                                      // something has come between them, and it goes before a third town
         var c = town(q.who), r = tie.row, x, l; if (!r || tie.war || !c || r.id === 'free' || r.judged || G.since(r.since) < 0.15 || !yearly(0.9)) return; if (tieOf(c, a) && tieOf(c, a).war || tieOf(c, b) && tieOf(c, b).war) return; r.judged = 1;
         if (G.chance(0.8 + (tie.warmth - 50) / 300)) { settle(tie, one('judged', W.life.judged), { a: calledT(a), b: calledT(b), c: low(c.name), end: '' }); return; }
-        x = K.kind(a) < K.kind(b) ? 'a' : 'b'; l = speaks(tr[x]); if (G.chance(kindOf(l) === 'strong' ? 0.5 : 0.16)) G.breakTreaty(tr, x, 'proud', q); else r.heat += 6;
+        x = K.kind(a) < K.kind(b) ? 'a' : 'b'; l = speaks(tr[x]); if (G.chance(kindOf(l) === 'strong' ? 0.5 : 0.16)) G._.breakTreaty(tr, x, 'proud', q); else r.heat += 6;
       }
     },
     border: { start: function (tr, q, a, b, tie) { agree(tie, tr.id); }, stop: function (tr, q, a, b, tie, how) { if (tie.line && how === 'broken') { tie.line.st = 'claimed'; tie.line.since = G.S.tick; delete tie.line.told; } } },
@@ -361,7 +361,7 @@
   function strike(tr, q, why) { var i = tr.terms.indexOf(q); if (tr.terms.length < 2) { over(tr, why || 'done'); return; } if (i >= 0) tr.terms.splice(i, 1); (tr.gone = tr.gone || []).push(q); dirty = true; }
   var ARMS = ['sword', 'musket'];
   function weapons(t) { return ARMS.reduce(function (n, k) { return n + stock(t, k); }, 0); }
-  G.weaponsOf = weapons;
+  G._.weaponsOf = weapons;
   function lay(tr, q, g) { membersOf(sideOf(g)).forEach(function (t) { var n = weapons(t) - q.n, m; ARMS.forEach(function (k) { m = Math.min(n, stock(t, k)); if (m > 0) { t.stock[k] -= m; n -= m; if (!(t.stock[k] > 0)) delete t.stock[k]; if (knows(t, 'iron')) t.stock.iron = stock(t, 'iron') + Math.floor(m / 2); } }); }); tell('peace', fill(one('melted', W.life.melted), { g: calledT(g), n: q.n < 11 ? count(q.n) : q.n, t: tr.name }), [], false, tr); }
   function release(t, o) {
     var l = heldBy(t, o), ps = l.map(function (z) { return person(z.p); }).filter(Boolean); if (!l.length) return; l.forEach(function (z) { if (z.k === 'captive') homeward(z, 'S.abroad'); else { z.st = 'called home'; z.why = 'freed'; } });
@@ -388,12 +388,12 @@
       var g = s[1], r = s[2], h = K.headOf(g), mine = tr.terms.filter(function (z) { return !z.by || z.by === s[0]; }), n = 0.005 + mine.length * 0.002, why = 'cold', fresh = h && tr.heads && tr.heads[s[0] === 'a' ? 0 : 1] !== h.id, owe = mine.filter(function (z) { return z.by; }), z; if (!mine.length || g.under && g.under.to === r.id) return false;
       n *= (law('promise', g) ? 0.35 : 1) * (h && h.moral ? clamp(1.35 - h.moral.duty / 110, 0.6, 1.35) : 1) * (q.warmth < 38 ? 2.1 : q.warmth > 66 ? 0.45 : 1) * (kindOf(g) === 'strong' ? 2 : alone(g) ? 1.25 : 0.85) * (wordOf(g) < 35 ? 1.5 : 1) * (stock(g, 'seal') || built(g, 'seal') ? 0.75 : 1) * (tr.until === null ? 0.35 : 1); if (kindOf(g) === 'strong') why = 'proud';
       if (fresh && alone(g) && G.since(g.rule.headSince || g.rule.since) < 2 && !tr.after) { n *= 2.6; why = 'new'; } if (tr.hard > 0.45 && owe.length) { n *= 1.7; why = 'old'; } if (owe.some(function (y) { return y.k === 'pay'; }) && fed(g) < 40) { n += 0.12; why = 'hungry'; } if (owe.some(function (y) { return y.k === 'only'; }) && q.warmth < 70) { n += 0.03; if (why === 'cold') why = 'greed'; }
-      if (!yearly(n)) return false; z = G.pick(owe.length && G.chance(0.7) ? owe : mine); if (why === 'hungry') z = owe.filter(function (y) { return y.k === 'pay'; })[0] || z; if (/^(captives|back|under|wedding|truce)$/.test(z.k)) { z = mine.filter(function (y) { return !/^(captives|back|under|wedding|truce)$/.test(y.k); })[0]; if (!z) return false; } G.breakTreaty(tr, s[0], why, z); return true;
+      if (!yearly(n)) return false; z = G.pick(owe.length && G.chance(0.7) ? owe : mine); if (why === 'hungry') z = owe.filter(function (y) { return y.k === 'pay'; })[0] || z; if (/^(captives|back|under|wedding|truce)$/.test(z.k)) { z = mine.filter(function (y) { return !/^(captives|back|under|wedding|truce)$/.test(y.k); })[0]; if (!z) return false; } G._.breakTreaty(tr, s[0], why, z); return true;
     });
   }
   var HEAVY = { truce: 26, stand: 24, arms: 22, border: 18, land: 20, captives: 16 };
   /* side does not keep to it: 'a' or 'b'. why: a key of W.why. q: the line it is about. */
-  G.breakTreaty = function (tr, side, why, q) {
+  G._.breakTreaty = function (tr, side, why, q) {
     var g, r, tie, w, h, c, S = G.S, n, l; if (!tr || tr.st !== 'holds') return false; g = speaks(tr[side]); r = speaks(tr[other(tr, side)]); if (!g || !r) return false; tie = G.tie(g, r); h = K.headOf(g); q = q || tr.terms.filter(function (z) { return !z.by || z.by === side; })[0] || tr.terms[0]; why = why || 'cold';
     tr.st = 'broken'; tr.broke = side; tr.ended = today(); tr.over = q.k; w = { g: sideWord(tr, side), r: sideWord(tr, other(tr, side)), t: tr.name, h: h ? h.name : 'Somebody' }; stopAll(tr, 'broken'); dirty = true; mirror();
     n = HEAVY[q.k] || 14; if (why === 'hungry') n *= 0.55; if (q.k === 'pay' && tr.hard > 0.4) n *= 0.6; believe(g, -n); K.warm(tie, -n * 0.75); tie.talkAt = inDays(G.range(3, 6)); tie.wronged = { by: g.id, since: S.tick };
@@ -463,10 +463,10 @@
   }
 
   /* ================================================================ ambassadors */
-  G.ambassador = function (a, b) { return (G.S.posts || NONE).filter(function (q) { return q.from === a.id && q.at === b.id; })[0] || null; };          // whom a has sent to b
+  G._.ambassador = function (a, b) { return (G.S.posts || NONE).filter(function (q) { return q.from === a.id && q.at === b.id; })[0] || null; };          // whom a has sent to b
   function sendPost(a, b, who) { var p = who || talkers(a, 3).filter(function (z) { return G.age(z) > 24 && G.age(z) < 62 && !(z.mate && z.kids.some(function (id) { var k = person(id); return k && G.age(k) < 14; })) && !(a.rule && a.rule.head === z.id); })[0], t; if (!p || pop(a) < 8) return null; t = G.sendSome(a, b, [p], { k: 'post' }); if (t) t.title = p.name + ', with two chests and a flag'; return t; }
   function settleIn(p, from, at, trip) {
-    var old = G.ambassador(from, at), q; if (old) return; q = { id: G.id(), p: p.id, from: from.id, at: at.id, since: G.S.tick, house: null, trust: Math.round(clamp(38 + G.tie(from, at).warmth * 0.25 + p.trait.kind * 14, 20, 80)), st: 'there', fond: 0, until: inDays(G.range(4, 10)) }; posts().push(q); fetch(p, trip); p.guest = q.id; p.post = q.id; G.homesChanged = true;
+    var old = G._.ambassador(from, at), q; if (old) return; q = { id: G.id(), p: p.id, from: from.id, at: at.id, since: G.S.tick, house: null, trust: Math.round(clamp(38 + G.tie(from, at).warmth * 0.25 + p.trait.kind * 14, 20, 80)), st: 'there', fond: 0, until: inDays(G.range(4, 10)) }; posts().push(q); fetch(p, trip); p.guest = q.id; p.post = q.id; G.homesChanged = true;
     tell('pact', fill(one(both(from, at, 'writing') ? 'there' : 'guest', both(from, at, 'writing') ? W.post.there : W.post.guest), { p: p.name, a: calledT(from), b: low(at.name) }), [p], true); G.emit('post', { post: q, what: 'there' }); K.warm(G.tie(from, at), 3);
   }
   function posting() {
@@ -498,7 +498,7 @@
     if (r) s -= 15 * faded(r.since, 25); S.wars.forEach(function (w) { if (isIn(w.a, a) && isIn(w.b, b) || isIn(w.a, b) && isIn(w.b, a)) s -= 15 * faded(w.until, 32); });
     if (q.line) s += q.line.st === 'agreed' ? 2 : q.line.st === 'claimed' ? -7 : 0; if (q.row) s -= 6; if (q.closed) s -= 10; if (q.press) s -= 6; if (G.oneCountry(a, b)) s += 13; else if (G.sameSide && G.sameSide(a, b)) s += 8; if (S.league && S.league.towns.indexOf(a.id) >= 0 && S.league.towns.indexOf(b.id) >= 0) s += 3;
     [a, b].forEach(function (t) { if (law('open', t)) s += 1.6; if (law('shut', t)) s -= 3; if (law('secret', t)) s -= 1.6; if (law('guests', t)) s += 1.2; }); if (law('measure', a) && law('measure', b)) s += 1.2; if (a.under && a.under.to === b.id || b.under && b.under.to === a.id) s -= 10;
-    x = cousins(q, a, b); s += Math.min(6, x * 0.7); if (G.ambassador(a, b) || G.ambassador(b, a)) s += 2.5; return Math.round(clamp(s, 4, 93) * 10) / 10;
+    x = cousins(q, a, b); s += Math.min(6, x * 0.7); if (G._.ambassador(a, b) || G._.ambassador(b, a)) s += 2.5; return Math.round(clamp(s, 4, 93) * 10) / 10;
   }
   var kinAt = {}, kinOf = null;
   function cousins(q, a, b) {                                                // family on the other side, counted once a year
@@ -524,7 +524,7 @@
   }
   function agree(q, by) { var l = q.line || newLine(q); if (!l) return; l.st = 'agreed'; l.since = G.S.tick; l.stones = Math.max(l.stones || 0, G.int(5, 13)); l.by = by || null; G.emit('border', { tie: q, what: 'agreed' }); }
   /* Where the stones stand: [{x, y}] on the planet. For whoever draws them. */
-  G.borderStones = function (q) { var l = q && q.line, out = [], i, r, P = G.P; if (!l || !l.stones) return out; for (i = 0; i < l.stones; i++) { r = (i - (l.stones - 1) / 2) * 9; out.push({ x: Math.round(P.wrap(l.x + l.dx * r + (G.hash(q.a, q.b, i) - 0.5) * 5)), y: Math.round(l.y + l.dy * r + (G.hash(q.b, q.a, i + 40) - 0.5) * 5) }); } return out; };
+  G._.borderStones = function (q) { var l = q && q.line, out = [], i, r, P = G.P; if (!l || !l.stones) return out; for (i = 0; i < l.stones; i++) { r = (i - (l.stones - 1) / 2) * 9; out.push({ x: Math.round(P.wrap(l.x + l.dx * r + (G.hash(q.a, q.b, i) - 0.5) * 5)), y: Math.round(l.y + l.dy * r + (G.hash(q.b, q.a, i + 40) - 0.5) * 5) }); } return out; };
   function lines() {
     var S = G.S, k, q, a, b, l, g, r, n, m; for (k in S.ties) {
       q = S.ties[k]; a = town(q.a); b = town(q.b); if (!a || !b || q.war || G.oneCountry(a, b)) continue; l = q.line;
@@ -626,13 +626,13 @@
   G.on('war', function (e) {
     var q = e && e.tie, S = G.S, w, a, b, g; if (!q || !S.treaties) return; a = town(q.a); b = town(q.b); if (!a || !b) return; w = q.war;
     if (e.what === 'begins' && w) {
-      g = town(w.by); delete q.press; between(a, b).slice().forEach(function (tr) { var z = tr.terms.filter(function (y) { return y.k === 'truce'; })[0]; if (tr.st === 'talks') { gone(tr); return; } if (z) G.breakTreaty(tr, of(tr, g), 'proud', z); else over(tr, 'war'); });
+      g = town(w.by); delete q.press; between(a, b).slice().forEach(function (tr) { var z = tr.terms.filter(function (y) { return y.k === 'truce'; })[0]; if (tr.st === 'talks') { gone(tr); return; } if (z) G._.breakTreaty(tr, of(tr, g), 'proud', z); else over(tr, 'war'); });
       posts().slice().forEach(function (p) { var x = town(p.from), y = town(p.at), l; if (!x || !y || !(isIn(x.id, speaker(a)) && isIn(y.id, speaker(b)) || isIn(x.id, speaker(b)) && isIn(y.id, speaker(a))) || p.st !== 'there') return; l = { p: (person(p.p) || { name: 'Somebody' }).name, a: calledT(x), b: low(y.name) }; if (G.chance(0.34 + (kindOf(y) === 'strong' ? 0.3 : 0) - (p.trust - 50) / 200)) { p.st = 'held'; tell('war', fill(one('held', W.post.held), l), [person(p.p)], true); G.emit('post', { post: p, what: 'held' }); } else { p.st = 'called home'; p.why = 'warhome'; } });
       if (S.league && S.league.towns.indexOf(g.id) >= 0 && S.league.house && S.league.house.court) { S.league.barred = { id: g.id, since: S.tick }; tell('pact', fill(one('leagueout', W.league.out), { g: calledT(g), l: S.league.name }), [], true); }
     } else if (e.what === 'friends' && w) broken2(q, w); else if (e.what === 'fought' && e.trip && w) caught(e.trip, q, w); else if (e.what === 'peace') toTable(q, e, a, b); else if (e.what === 'free') { dirty = true; }
   });
   function broken2(q, w) {                                                      // who had promised to come, and who came although they had promised not to
-    Object.keys(w.with || {}).forEach(function (id) { var o = town(+id), foe = town(q.a === +id ? q.b : q.a), begun = w.by === +id; w.with[id].forEach(function (e) { var c = town(e.town), f, x; if (!c || !o || !foe || e.seen) return; e.seen = 1; if (e.how === 'sorry') { f = !begun && find('stand', c, o, c); if (f && !/few|far|hungry/.test(e.words || '')) G.breakTreaty(f.tr, of(f.tr, c), 'cold', f.q); } else { f = find('out', c, foe); if (f) G.breakTreaty(f.tr, of(f.tr, c), 'cold', f.q); x = !begun && find('stand', c, o, c); if (x) { believe(c, 5); if (e.how === 'band') tell('war', fill(one('stood', W.life.stood), { g: calledT(c), r: low(o.name), t: x.tr.name }), []); } } }); });
+    Object.keys(w.with || {}).forEach(function (id) { var o = town(+id), foe = town(q.a === +id ? q.b : q.a), begun = w.by === +id; w.with[id].forEach(function (e) { var c = town(e.town), f, x; if (!c || !o || !foe || e.seen) return; e.seen = 1; if (e.how === 'sorry') { f = !begun && find('stand', c, o, c); if (f && !/few|far|hungry/.test(e.words || '')) G._.breakTreaty(f.tr, of(f.tr, c), 'cold', f.q); } else { f = find('out', c, foe); if (f) G._.breakTreaty(f.tr, of(f.tr, c), 'cold', f.q); x = !begun && find('stand', c, o, c); if (x) { believe(c, 5); if (e.how === 'band') tell('war', fill(one('stood', W.life.stood), { g: calledT(c), r: low(o.name), t: x.tr.name }), []); } } }); });
   }
   /* What a prisoner had in the hand and on the back hangs in the stores of the others from now on. */
   function handOver(p, from, at) {
@@ -685,7 +685,7 @@
   }
   function undo(c, t, p) {
     var o = town(c.to), q, tr, w; if (!o || G.oneCountry(t, o)) { G._causes.end(c, 'let go'); return false; } q = G.tie(t, o); if (q.war) { G._causes.end(c, 'won'); return true; } causeSays(c, 'undo', { town: calledT(t), x: calledT(o) }, true); tr = between(t, o).filter(function (z) { return holds(z) && z.after; })[0];
-    if (tr) { w = tr.terms.filter(function (z) { return z.by && speaks(tr[z.by]) === speaker(t); })[0]; if (w) G.breakTreaty(tr, of(tr, t), 'old', w); } if (!q.row) K.quarrel(q, 'old', { a: low(t.name), b: low(o.name), x: c.item || 'what was ours', n: c.old === undefined ? 'many' : Math.round(G.since(c.old)), by: t.id, of: o.id }, 0.42); q.row.heat = Math.max(q.row.heat, 64); if (!q.press && q.row) press(q, t, o, 'cold'); G._causes.end(c, 'won'); return true;
+    if (tr) { w = tr.terms.filter(function (z) { return z.by && speaks(tr[z.by]) === speaker(t); })[0]; if (w) G._.breakTreaty(tr, of(tr, t), 'old', w); } if (!q.row) K.quarrel(q, 'old', { a: low(t.name), b: low(o.name), x: c.item || 'what was ours', n: c.old === undefined ? 'many' : Math.round(G.since(c.old)), by: t.id, of: o.id }, 0.42); q.row.heat = Math.max(q.row.heat, 64); if (!q.press && q.row) press(q, t, o, 'cold'); G._causes.end(c, 'won'); return true;
   }
   function causeSays(c, k, o, big) { var p = person(c.by); tell('cause', K.fill(one('did' + k, W.did[k]), Object.assign({ p: c.byName, x: c.toName, town: low(town(c.town).name), item: c.item || 'it' }, o)), [p], big); }
 
@@ -821,10 +821,10 @@
   PUT.undo = undo;
   PUT.treaty = function (c, t) { var o = town(c.to), tr = o && G.offerTreaty(t, o, null, 'whisper'); return tr ? done(c, 'treaty') : not(c, 'notreaty'); };
   PUT.ask = function (c, t) { var o = town(c.to), it = c.item || 'grain', x = o && speaker(o), a = speaker(t), l, food = G.item(it) && G.item(it).food, tr; if (!o || !(food ? pantry(x) > pop(x) * 90 : rich(x, it) || stock(x, it) > 12)) return not(c, 'noask', { item: stuffWord(it) }); l = G.STUFF[it] && !G.tie(a, x).dig ? [{ k: 'dig', by: 'b', item: it }] : [{ k: 'pay', by: 'b', item: food ? best(x) : it, n: G.int(5, 9) }]; l.push({ k: 'pay', by: 'a', item: both(a, x, 'coins') ? 'coins' : food ? surplus(a, x) || best(a, l[0].item) : best(a), n: G.int(4, 7) }); if (l[1].item === l[0].item) l.pop(); tr = G.offerTreaty(a, x, l, 'whisper'); return tr ? done(c, 'ask', { item: stuffWord(it) }) : not(c, 'noask', { item: stuffWord(it) }); };
-  PUT.post = function (c, t) { var o = town(c.to), m = o && !G.ambassador(t, o) && !G.tie(t, o).war && sendPost(t, o); return m ? done(c, 'post', { q: names(crewOf(m)) }) : not(c, 'nopost'); };
+  PUT.post = function (c, t) { var o = town(c.to), m = o && !G._.ambassador(t, o) && !G.tie(t, o).war && sendPost(t, o); return m ? done(c, 'post', { q: names(crewOf(m)) }) : not(c, 'nopost'); };
   function owes(t) { var out = null; list().some(function (tr) { return holds(tr) && tr.terms.some(function (q) { if (q.k === 'pay' && speaks(tr[q.by]) === speaker(t)) { out = { tr: tr, q: q }; return true; } return false; }); }); return out; }
   PUT.pay = function (c, t) { var f = owes(t), g, r, it, x; if (!f) return not(c, 'nopayowed'); g = speaks(f.tr[f.q.by]); r = speaks(f.tr[other(f.tr, f.q.by)]); it = canSpare(g, f.q.item, f.q.n) ? f.q.item : best(g); if (!(stock(g, it) >= f.q.n)) return not(c, 'nopayowed'); x = {}; x[it] = f.q.n; if (!carry(g, r, x, { k: 'owed', tr: f.tr.id, i: f.tr.terms.indexOf(f.q), n: f.q.n, item: it }, ' with what is owed')) return not(c, 'nopayowed'); f.q.next = Math.max(f.q.next || 0, today()) + YEAR; f.q.missed = 0; believe(g, 3); return done(c, 'pay'); };
-  PUT.nopay = function (c, t) { var f = owes(t); if (f) { causeSays(c, 'nopay', {}, true); G._causes.end(c, 'won'); G.breakTreaty(f.tr, f.q.by, 'cause', f.q); return true; } if (t.under && G.askLeave) { if (G.askLeave(t, c)) { G._causes.end(c, 'won'); return true; } c.zeal -= 20; return false; } return not(c, 'nopayowed'); };
+  PUT.nopay = function (c, t) { var f = owes(t); if (f) { causeSays(c, 'nopay', {}, true); G._causes.end(c, 'won'); G._.breakTreaty(f.tr, f.q.by, 'cause', f.q); return true; } if (t.under && G.askLeave) { if (G.askLeave(t, c)) { G._causes.end(c, 'won'); return true; } c.zeal -= 20; return false; } return not(c, 'nopayowed'); };
   PUT.gate = function (c, t) { var o = town(c.to), q = o && G.tie(t, o); if (!o || G.oneCountry(t, o) || q.war || q.press) return not(c, 'nogate'); causeSays(c, 'gate', { x: low(o.name) }, true); if (!q.row) K.quarrel(q, 'cause', { a: low(t.name), b: low(o.name), x: c.byName, by: t.id }, 0.12); press(q, t, o, 'shut'); G._causes.end(c, 'won'); return true; };
   /* Whatever t has taken from o in a war goes back: a strip of land, a hill, a figure, and the last word. */
   function returns(t, o) {
@@ -850,7 +850,7 @@
     else if (o && / (ask|beg|buy|request|get|trade|need|want) /.test(w)) { for (i in THING) if (w.indexOf(' ' + i + ' ') >= 0) { k = 'ask'; r = THING[i]; break; } if (k) return { k: 'ask', to: o.id, toName: low(o.name), item: r }; }
     if (!k) return null; if (k === 'charter' || k === 'house') return { k: k, to: null, toName: low(t.name) }; return o ? { k: k, to: o.id, toName: low(o.name) } : k === 'pay' || k === 'nopay' ? { k: k, to: null, toName: 'them' } : null;
   }
-  G.readDiplo = readNote;
+  G._.readDiplo = readNote;
   var read0 = G.readCause, hint0 = G.hintOf, heart0 = G.takeToHeart; G.readCause = function (text, p) { return readNote(text, p) || read0(text, p); };
   G.hintOf = function (text, p) { return readNote(text, p) ? null : hint0 ? hint0(text, p) : null; };
   function hasSay(p) { var r = (town(p.town) || {}).rule; return !!r && (r.head === p.id && r.kind !== 'votes' || r.kind === 'votes' && r.head === p.id || !K.ALONE[r.kind] && r.seats.indexOf(p.id) >= 0 && r.seats.length < 4); }
@@ -858,7 +858,7 @@
   function sureOnes() { (G.S.causes || NONE).forEach(function (c) { var p; if (!c.sure || c.over !== undefined || c.tried || G.S.tick - c.since < DAY * 0.3) return; p = person(c.by); if (p && p.town === c.town && !p.at) G._causes.put(c); }); }
   var ideas0 = G.hintIdeas; if (ideas0) G.hintIdeas = function (p) {
     var l = ideas0(p), t = G.homeTown ? G.homeTown(p) : town(p.town), S = G.S, o, q, m = [], r, i; if (!t || G.age(p) < 16 || S.towns.length < 2) return l; o = S.towns.filter(function (x) { return x !== t && tieOf(x, t) && tieOf(x, t).met; }); if (!o.length) return l; i = G.hash(p.id, G.date().days, 3); o = o[Math.floor(i * o.length)]; q = tieOf(o, t); r = G.realmOf(t);
-    if (!between(t, o).length && !G.oneCountry(t, o)) m.push('Offer ' + low(o.name) + ' a treaty'); if (q.press || q.row) m.push('Make peace with ' + low(o.name)); (G.lackOf(t) || NONE).slice(0, 1).forEach(function (L) { if (rich(o, L.item)) m.push('Ask ' + low(o.name) + ' for ' + stuffWord(L.item)); }); if (!G.ambassador(t, o) && knows(t, 'writing') && !G.oneCountry(t, o)) m.push('Send somebody to live in ' + low(o.name)); if (owes(t)) m.push('Do not pay them'); if (r && houseOf(r).kind === 'seat') m.push('Let every town have a say'); if (r && !houseOf(r).charter && knows(t, 'printing_press')) m.push('Write down our rights'); if (q.line && q.line.give && q.line.give.to === t.id) m.push('Give the land back to ' + low(o.name));
+    if (!between(t, o).length && !G.oneCountry(t, o)) m.push('Offer ' + low(o.name) + ' a treaty'); if (q.press || q.row) m.push('Make peace with ' + low(o.name)); (G.lackOf(t) || NONE).slice(0, 1).forEach(function (L) { if (rich(o, L.item)) m.push('Ask ' + low(o.name) + ' for ' + stuffWord(L.item)); }); if (!G._.ambassador(t, o) && knows(t, 'writing') && !G.oneCountry(t, o)) m.push('Send somebody to live in ' + low(o.name)); if (owes(t)) m.push('Do not pay them'); if (r && houseOf(r).kind === 'seat') m.push('Let every town have a say'); if (r && !houseOf(r).charter && knows(t, 'printing_press')) m.push('Write down our rights'); if (q.line && q.line.give && q.line.give.to === t.id) m.push('Give the land back to ' + low(o.name));
     if (m.length && G.hash(p.id, G.date().days, 8) < 0.55) l[l.length - 1] = m[Math.floor(G.hash(p.id, G.date().days, 9) * m.length)]; return l;
   };
 
@@ -875,7 +875,7 @@
      treaties: [{id, name, st, other, lines: [...], text, kept: [...]}]     posts, press, borders: [{text, ...}]     house: {text, kind, charter: [...], votes: [...], seats} | null     word: {n, text} */
   G.diploWords = function (t) {
     var S = G.S, P = W.page, out = { treaties: [], posts: [], press: [], borders: [], house: null, word: null }, me = low(t.name), n = Math.round(wordOf(speaker(t))), k, e, o, r, h, i; if (S.towns.length < 2) return out;
-    out.treaties = G.treatiesOf(t).map(function (tr) {
+    out.treaties = G._.treatiesOf(t).map(function (tr) {
       var s = of(tr, t) || 'a', x = called(tr[other(tr, s)]), text, kept = []; text = tr.st === 'talks' ? P.talks : (tr.since ? K.fill(P.first, { y: G.date(tr.since).year }) + ', ' : '') + (tr.st === 'broken' ? K.fill(P.broke, { g: tr.broke ? called(tr[tr.broke]) : 'somebody', y: yearOf(tr.ended || today()) }) : tr.st === 'over' ? K.fill(P.ended, { y: yearOf(tr.ended || today()) }) : tr.until === null ? P.always : K.fill(P.until, { y: yearOf(tr.until) }));
       tr.terms.forEach(function (q) { if (q.k === 'pay' && tr.st === 'holds') kept.push(G.cap(called(tr[q.by])) + (q.paid ? ' has brought it ' + (q.paid === 1 ? 'once' : count(q.paid) + ' times') : ' has not had to bring it yet') + (q.missed ? ', and is late this time.' : '.')); }); return { id: tr.id, name: tr.name ? G.cap(tr.name) : 'No name yet', st: tr.st, other: x, with: tr[other(tr, s)], lines: tr.terms.map(function (q) { return { k: q.k, icon: q.k, text: G.cap(clause(tr, q)) + '.' }; }), text: G.cap(text) + '.', kept: kept, who: tr.who.slice(), story: tr.story.slice(), after: tr.after };
     });

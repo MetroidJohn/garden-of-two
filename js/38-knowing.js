@@ -50,7 +50,7 @@
   /* ================================================================ asking: who knows what */
   G.knows = function (t, id) { var k = (t && t.known) || G.S.known; return !!(k && k[id]); };
   G.firstOf = function (id) { return (G.S.firsts || {})[id] || null; };
-  G.whoKnows = function (id) { return (G.S.towns || []).filter(function (t) { return !!(t.known && t.known[id]); }); };
+  G._.whoKnows = function (id) { return (G.S.towns || []).filter(function (t) { return !!(t.known && t.known[id]); }); };
   G.eraOf = function (t) { var e = G.ERAS[0], i; for (i = 1; i < G.ERAS.length; i++) if (G.knows(t, G.ERAS[i].by)) e = G.ERAS[i]; return e; };
   /* What no other town knows, newest first. As long as there is only one town, there is nobody to compare with. */
   G.onlyHere = function (t) {
@@ -365,7 +365,7 @@
     who = crew.slice().sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; v = opens(t, home); l = at(home, function () { return news(t, home); });
     if (l.length) { if (G.rare(0.8 * v * (0.6 + who.trait.curious * 0.7))) { id = choose(l); if (id) trip.eye = { id: id, from: t.id }; } else if (v < 0.24 && G.rare(0.6)) trip.eye = { id: G.pick(l), from: t.id, hush: 1 }; }      // somebody looks around, and asks
     if (G.rare(0.5 * opens(home, t))) { id = choose(at(t, function () { return news(home, t); })); if (id) G.learnFrom(t, home, id, 'learned', null, 'guest'); }                                             // and is asked
-    rare = law('secret', home) && (got || []).some(function (k) { return !t.known[k] && G.whoKnows(k).length === 1; });                                                                                    // what nobody else can make has its price
+    rare = law('secret', home) && (got || []).some(function (k) { return !t.known[k] && G._.whoKnows(k).length === 1; });                                                                                    // what nobody else can make has its price
     if (rare) for (k in trip.cargo) if (G.RAW[k] || (G.item(k) || {}).food) { l = Math.min(trip.cargo[k], Math.floor((t.stock[k] || 0) * 0.5)); if (l > 0) { trip.cargo[k] += l; t.stock[k] -= l; if (!(t.stock[k] > 0)) delete t.stock[k]; } }
   };
   G.backHome = function (trip, home) {

@@ -3,7 +3,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), o = { seed: 3, years: 14 }; process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); o[k] = k === 'only' ? v.split(',') : +v; });
 for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
-const NEW = Object.keys(G.INV).filter(k => G.INV[k].more), X = G._things, wrong = [], oops = s => { wrong.push(s); }, DAY = G.C.DAY;
+const NEW = Object.keys(G.INV).filter(k => G.INV[k].more), X = G._.things, wrong = [], oops = s => { wrong.push(s); }, DAY = G.C.DAY;
 G.newWorld({ seed: o.seed * 7919, her: 'Wren', him: 'Ash' }); const S = G.S, A = S.towns[0]; S.flow = G.C.LEAP;
 while (G.cal() < o.years * G.C.YEAR * DAY) G.tick();
 

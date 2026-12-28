@@ -9,7 +9,7 @@ const path = require('path'), fs = require('fs'), o = { limit: 50, story: 1, ido
 process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); o[k] = k === 'from' || k === 'save' ? v : +v; });
 for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
 if (!G.TALK.idol) G.TALK.idol = [0, 1, 2, 3, 4, 5].map(() => [['Who is that?', 'That is {idol}.', 'Why?']]);          // the real words are in js/46-talk-7.js
-const I = G._idols, DAY = G.C.DAY, bad = new Map(), fail = (what, more) => { if (!bad.has(what)) bad.set(what, more === undefined ? '' : ' ' + String(more).slice(0, 220)); };
+const I = G._.idols, DAY = G.C.DAY, bad = new Map(), fail = (what, more) => { if (!bad.has(what)) bad.set(what, more === undefined ? '' : ' ' + String(more).slice(0, 220)); };
 const wrong = s => typeof s !== 'string' || !s.trim() || /undefined|NaN|\{|\}|  |\u2014|null|\[object| ,| \.(?!\w)/.test(s);
 const low = s => String(s).replace(/^The /, 'the ');
 
@@ -55,7 +55,7 @@ function live(until, limit) {
   while (G.cal() < until && cpu() - t0 < limit) {
     G.tick(); const S = G.S;
     if (S.tick % 40 === 0) S.people.forEach(p => { const a = p.act, w = acts.get(p.id); if (!a || !/^(figure|worship|push)$/.test(a.type)) { acts.delete(p.id); return; } if (!w || w[0] !== a) { acts.set(p.id, [a, S.tick]); return; } if (S.tick - w[1] > 700) fail('somebody is stuck', p.name + ' ' + a.label + ' ' + JSON.stringify(a.steps[a.i])); });
-    if (S.tick % DAY === 60) { if (G.today().newYear && (G.date().year - 1) % 10 === 0) marks.push((G.date().year - 1) + ': ' + Object.keys(S.known).length); sound('day by day'); S.people.forEach(p => { if (p.faith && G.age(p) >= 14 && !p.at && G.idolOf(p.faith.id, p.town)) believerDays++; }); }
+    if (S.tick % DAY === 60) { if (G.today().newYear && (G.date().year - 1) % 10 === 0) marks.push((G.date().year - 1) + ': ' + Object.keys(S.known).length); sound('day by day'); S.people.forEach(p => { if (p.faith && G.age(p) >= 14 && !p.at && G._.idolOf(p.faith.id, p.town)) believerDays++; }); }
   }
   return cpu() - t0;
 }
@@ -91,7 +91,7 @@ function trouble() {
   /* by somebody of another faith, by somebody disappointed, by the wind */
   function pushedOver(how) {
     const i = one(how === 'sore' ? 1 : 0); if (!i) return; const id = i.id, p = S().people.find(x => x.town === i.town && !x.at && G.age(x) > 16 && x.faith && (x.faith.id === i.faith) === (how === 'sore')); if (how !== 'wind' && !p) return;
-    if (!G.toppleIdol(id, how === 'wind' ? null : how === 'rival' ? p.id : p)) fail(how + ': it did not fall'); if (G.toppleIdol(id, p)) fail(how + ': it fell twice'); sound(how); saved(how);
+    if (!G._.toppleIdol(id, how === 'wind' ? null : how === 'rival' ? p.id : p)) fail(how + ': it did not fall'); if (G._.toppleIdol(id, p)) fail(how + ': it fell twice'); sound(how); saved(how);
     const n = until(() => stands(id), 16); if (!stands(id)) fail(how + ': it was never raised', i.name); if (n < 2) fail(how + ': raised in no time', n); done.push(how + ', up after ' + n + ' days');
   }
   /* somebody has made up their mind, and goes out at night by themselves */

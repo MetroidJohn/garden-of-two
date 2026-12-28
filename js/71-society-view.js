@@ -198,7 +198,7 @@
     return px;
   };
   /* The same cloth, 5 by 4 on a short pole, for the map and the planet. */
-  G.flagMini = function (flag) {
+  G._.flagMini = function (flag) {
     var px = new G.Px(8, 11), x, y;
     px.rect(1, 1, 1, 9, 'E');
     for (y = 0; y < 4; y++) for (x = 0; x < 5; x++) if (x < 4 || y === 0 || y === 3) px.set(2 + x, 1 + y, clothAt(flag, x * 3, Math.round(y * 2.8 + 1)) || inksOf(flag)[0]);
@@ -215,7 +215,7 @@
     if (!h || h.S !== G.S || now - h.at > 1500) { h = { S: G.S, at: now, flag: G.flagOf && (G.knows ? G.knows(t, 'cloth') : G.S.known.cloth) ? G.flagOf(t) : null }; hung.set(t.id, h); }
     f = h.flag; if (!f) return null;
     if (!h.pics) h.pics = [];
-    return h.pics[frame + 1] || (h.pics[frame + 1] = pic('flag' + inksOf(f).join('') + cutOf(f) + (f.sign || '') + frame, function () { return frame < 0 ? G.flagMini(f) : G.flagArt(f, frame); }));
+    return h.pics[frame + 1] || (h.pics[frame + 1] = pic('flag' + inksOf(f).join('') + cutOf(f) + (f.sign || '') + frame, function () { return frame < 0 ? G._.flagMini(f) : G.flagArt(f, frame); }));
   };
 
   /* What of the look of an idol can change, as one small number: js/70-view.js draws it again when this does. */

@@ -35,8 +35,8 @@
   }
   /* What everybody comes to sooner or later. A sword needs a war, a dike needs a flood, a harbor needs a sea: those come when they come. */
   function plain(it) { return !it.war && !it.dig && !it.more && it.on !== 'coast' && it.on !== 'sea' && it.from !== 'claude'; }
-  order(); G.historyOrder = function () { return LIST.slice(); };
-  G.realDate = function (id) { return dated(G.INV[id]); };                       // before it is made to fit what it needs: tools/tree-check.js
+  order(); G._.historyOrder = function () { return LIST.slice(); };
+  G._.realDate = function (id) { return dated(G.INV[id]); };                       // before it is made to fit what it needs: tools/tree-check.js
 
   /* ================================================================ is it time for it
      1: yes. 0: too much that is older is still unknown in this town. In between: now and then somebody is ahead of the others. */
@@ -74,6 +74,6 @@
   G.historyCatch = function () { var v = speed(), s = count(G.hereTown()), n = s[s.length - 1], due = 1 + (yearFor(n) - 1) * v, y = G.cal() / (C.DAY * C.YEAR) + 1; if (due - y > 3) G.S.ahead = Math.round(due - y); };
   /* Ideas that nobody else ever had get rarer, too, when there are already so many of them. js/40-mind.js */
   G.ownPace = function () { var v = speed(); return v < 0.3 ? 1 : 1.7 * G.clamp((G.cal() / (C.DAY * C.YEAR) + (G.S.ahead || 0)) / 60 * v, 1, 9); };
-  G.historyYear = yearFor;
+  G._.historyYear = yearFor;
   G.PACES = [{ v: 0.13, word: 'Very quick', say: 'From the first knife to the first computer in about 125 years.' }, { v: 0.35, word: 'Quick', say: 'From the first knife to the first computer in about 340 years.' }, { v: 1, word: 'As it comes', say: 'From the first knife to the first computer in about a thousand years.' }, { v: 2, word: 'Slow', say: 'From the first knife to the first computer in about two thousand years.' }];
 })();

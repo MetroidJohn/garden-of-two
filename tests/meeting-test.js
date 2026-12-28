@@ -7,7 +7,7 @@ const path = require('path'), fs = require('fs'), assert = require('assert'), J 
 process.argv.slice(2).forEach(a => { const i = a.indexOf('='), k = a.slice(0, i), v = a.slice(i + 1); o[k] = /^(world|from|to|part|friend|keep)$/.test(k) ? v : +v; });
 for (const f of fs.readdirSync(J).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(J, f));
 G.C.STEPS = o.steps;
-const DAY = G.C.DAY, F = G._field, K = G.politics, open = f => { const raw = fs.readFileSync(f, 'utf8'), q = JSON.parse(raw); return typeof q === 'string' ? q : raw; }, text = open(o.world), wrong = new Map(), fail = (k, s) => { if (!wrong.has(k)) wrong.set(k, []); wrong.get(k).push(s); };
+const DAY = G.C.DAY, F = G._.field, K = G.politics, open = f => { const raw = fs.readFileSync(f, 'utf8'), q = JSON.parse(raw); return typeof q === 'string' ? q : raw; }, text = open(o.world), wrong = new Map(), fail = (k, s) => { if (!wrong.has(k)) wrong.set(k, []); wrong.get(k).push(s); };
 const ARMS = ['musket', 'sword', 'bow', 'stone_spear', 'wooden_spear', 'shield', 'helmet'], HOLE = /undefined|NaN|null|\{\w*\}|!|\u2014|\u2013|  | \.|,\.| ,|\.\.|\bthe the\b|\bThe the\b|out out/;
 const town = n => G.S.towns.find(t => t.name === n), band = () => G.S.trips.find(F.main), theirs = () => { const t = band(); return G.S.trips.filter(q => q.word && t && q.word.trip === t.id); }, real = { ask: G._realms.ask, chance: G.chance, rnd: G.rnd, skyAt: G.skyAt };
 const here = () => `${G.stamp()} ${G.date().t.toFixed(0)}`, said = []; let part = '', done = [], seen = {};

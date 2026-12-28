@@ -427,7 +427,7 @@
 
   /* ================================================================ what war makes people think of */
   var BORN = ['shield', 'palisade', 'watchtower', 'sword', 'helmet', 'gunpowder', 'cannon', 'musket'];
-  G.BORN_OF_WAR = BORN;
+  G._.BORN_OF_WAR = BORN;
   /* Somebody in this town who was there, or listened behind a door, has an idea they would rather not have needed. */
   function think(t, odds) {
     var list, p;

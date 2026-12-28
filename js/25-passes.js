@@ -5,7 +5,7 @@
    S.passes = [{id, k: 'pass' | 'tunnel', name, town, by, byName, since, done: tick or null, work: the great work it is (js/49-works.js), to: the town behind it,
      tiles: [[x, y, state]] from one side to the other, state 0 rock, 1 dug, 2 buried again, 3 open ground on the way; ends: [[x, y], [x, y]] the ground in front of it on both sides,
      now: [work done on the next tile, on either side], next: [when it may be finished], stone: how much came out, used: how often somebody has walked through, shut: tick or undefined, story: [{t, text}]}]
-   G.passAt(x, y): the pass a tile belongs to, or null. G.cutAt(x, y): has this tile been dug? Both in tiles of the planet; G.passHere(x, y) asks for a tile of the town whose turn it is. */
+   G.passAt(x, y): the pass a tile belongs to, or null. G.cutAt(x, y): has this tile been dug? Both in tiles of the planet; G._.passHere(x, y) asks for a tile of the town whose turn it is. */
 (function () {
   'use strict';
   var P = G.P, T = G.T, C = G.C, CLIFF = T.CLIFF, GRAVEL = T.GRAVEL;
@@ -33,7 +33,7 @@
   function found(x, y) { if (of !== G.S) fresh(); return cut.size ? cut.get(key(x, y)) : undefined; }
   G.passAt = function (x, y) { var q = found(x, y); return q ? q[0] : null; };
   G.cutAt = function (x, y) { var q = found(x, y); return !!q && q[0].tiles[q[1]][2] === 1; };
-  G.passHere = function (x, y) { var t = town(), o = t && origin(t); return t ? G.passAt(o.x + Math.floor(x), o.y + Math.floor(y)) : null; };
+  G._.passHere = function (x, y) { var t = town(), o = t && origin(t); return t ? G.passAt(o.x + Math.floor(x), o.y + Math.floor(y)) : null; };
   /* The ground of a tile that was cut open, for js/15-planet.js, or undefined. Under a tunnel the mountain is still there. */
   /* Nothing may stand in the way: is this tile part of an open way, or the ground right in front of it? For what grows and lies in the wild. */
   G.wayAt = function (x, y) { if (of !== G.S) fresh(); if (!cut.size) return false; var i, q, s, c = found(x, y); if (c && c[0].tiles[c[1]][2] !== 0) return true; for (i = 0; i < G.S.passes.length; i++) for (q = G.S.passes[i], s = 0; s < 2; s++) if (q.ends[s][1] === y && P.dx(q.ends[s][0], P.wrap(x)) === 0) return true; return false; };
@@ -100,7 +100,7 @@
   var TOOLS = [['rock_drill', 60, 220], ['blasting', 120, 130], ['steel', 280, 90], ['iron_tools', 390, 60], ['bronze_tools', 600, 32], ['stone_pick', 900, 18]];
   function tools(t) { for (var i = 0; i < TOOLS.length; i++) if (knows(t, TOOLS[i][0]) || (TOOLS[i][0] === 'iron_tools' && knows(t, 'steel'))) return TOOLS[i]; return ['hand_axe', 1500, 6]; }
   function toil(t) { return tools(t)[1] / (G.levelHelps ? G.levelHelps(t) : 1); }                  // with a water level nobody digs in the wrong direction
-  G.digPower = tools;
+  G._.digPower = tools;
   /* The best place for a way from a town to somewhere: {k, a, b, rock, len, home: can they dig from their own land, steps, score}, or null. kind: 'pass', 'tunnel', or null for whatever suits the mountain. */
   function placeFor(t, goal, kind, any) {
     var c = campOf(t), pts = [c.x, c.y, goal.x, goal.y], far = P.dist(c.x, c.y, goal.x, goal.y), w = G.wayOver && far < 2600 ? G.wayOver(c.x, c.y, goal.x, goal.y, false) : null, most = any || tools(t)[2], list = [], n, i, over = w && mountainOn(w.pts), straight = far < 1400 ? mountainOn(pts) : null;
@@ -133,7 +133,7 @@
   function plan(t, kind, to, any) {
     var i, l = goalsOf(t, to), q, best = null; for (i = 0; i < l.length; i++) { q = placeFor(t, l[i], kind, any); if (q) { q.to = l[i].to || null; if (to && i === 0) return q; if (!best || q.score < best.score) best = q; } } return best;
   }
-  G.passPlan = plan;
+  G._.passPlan = plan;
 
   /* ================================================================ journeys: js/48-voyage.js asks while it looks for a way */
   /* From a town to a place: is it shorter through one of the passes? w: the way without them, or null; exit: where that one leaves the town's land. Gives a road as js/48-voyage.js makes them, or null. */
@@ -142,7 +142,7 @@
     if (of !== G.S) fresh(); if (!open.length) return null; if (roadsOf !== open) { roads.clear(); roadsOf = open; }
     var name = t.id + ':' + Math.round(x / 6) + ':' + Math.round(y / 6), c = campOf(t), straight = P.dist(c.x, c.y, x, y), now, best = null, r = roads.get(name); if (r !== undefined && (!r || r.when === G.date().year)) return r && copy(r);
     now = w ? inTown(t, function () { return G.stepsTo(exit.x, exit.y); }) + w.len + CLIMB * rockOn(w.pts) : straight * 2.4 + 200;
-    if (exit && inTown(t, function () { return G.passHere(exit.x, exit.y); })) now = straight * 2.4 + 200;          // whoever leaves by the pass has to follow it to the end
+    if (exit && inTown(t, function () { return G._.passHere(exit.x, exit.y); })) now = straight * 2.4 + 200;          // whoever leaves by the pass has to follow it to the end
     open.forEach(function (q) { for (var s = 0; s < 2; s++) { r = by(q, s); if (r && r.cost < now - 6) { now = r.cost; best = r; } } });
     if (best) best.when = G.date().year; roads.set(name, best); return best && copy(best);
     function by(q, s) {
@@ -227,7 +227,7 @@
     if (q.to && G.S.ties && G.tie) { var a = G.town(q.town), b = G.town(q.to); if (a && b) { var tie = G.tie(a, b); tie.next = Math.min(tie.next || 0, S.tick + C.DAY); } }          // somebody will want to be the first to go and tell them
   }
   /* The plan becomes a place where people work. */
-  G.passBegin = function (w, p) {
+  G._.passBegin = function (w, p) {
     var l = w.line, q, s, n, i, x, y, dx, dy; if (!l || w.pass) return G.byId(all(), w.pass);
     if (taken(l)) {                                                          // two had the same thought, on both sides of the mountain perhaps
       q = all().filter(function (o) { return !o.done && !o.left && P.dist(o.ends[0][0], o.ends[0][1], l.a[0], l.a[1]) < 160; })[0]; n = q && G.workById(q.work); if (!n) l = plan(G.town(w.town), w.k, (w.to && w.to.town) || null);
@@ -299,7 +299,7 @@
   /* ---- a party that goes there, stays, and digs: the far side, and everything out in the wild ---- */
   /* Once a day for a pass that is being dug (js/49-works.js): somebody goes where nobody can go home from in the evening. */
   G.digDaily = function (w, t, p) {
-    var q = w.pass ? G.byId(all(), w.pass) : G.passBegin(w, p), S = G.S, s, i, a, list, from, crew, best, n; if (!q) return; if (w.parts[0] && /^portal/.test(w.parts[0].k) && w.parts[0].done < 1) return;
+    var q = w.pass ? G.byId(all(), w.pass) : G._.passBegin(w, p), S = G.S, s, i, a, list, from, crew, best, n; if (!q) return; if (w.parts[0] && /^portal/.test(w.parts[0].k) && w.parts[0].done < 1) return;
     if (!left(q)) return; if (G.date().season === 3 || S.trips.length > 9 + G.S.towns.length / 2) return;
     for (s = 0; s < 2; s++) {
       i = face(q, s); a = standBy(q, s, i); if (left(q) < 9 && s && sideHome(q, 0, t)) return; if (S.trips.some(function (r) { return r.why === 'dig' && r.word.pass === q.id && r.word.side === s; })) continue;
@@ -343,20 +343,20 @@
 
   /* ================================================================ what the mountain does about it */
   /* Part of it comes down again: js/22-disasters.js calls this for a tremor or a landslide. n: how many tiles. Nobody is in it when it happens. */
-  G.buryPass = function (q, n, quiet) {
+  G._.buryPass = function (q, n, quiet) {
     if (typeof q !== 'object') q = G.byId(all(), q); if (!q || !q.done || q.shut) return false; var i, j, m = q.tiles.length; n = G.clamp(n || G.int(2, 4), 1, m); j = q.tiles.map(function (c, k) { return c[2] === 1 ? k : -1; }).filter(function (k) { return k >= 0; }); if (!j.length) return false; j = G.clamp(G.pick(j) - G.int(0, n - 1), 0, m - n); q.shut = G.S.tick;          // never only the open ground between two mountains, or there would be nothing to dig free
     q.sum = (q.sum || 0) + 1; for (i = j; i < Math.min(m, j + n); i++) if (q.tiles[i][2] === 1) setTile(q, i, 2);
     fresh(); G.S.towns.forEach(function (t) { inTown(t, function () { G.refreshGrid(); var c = t.camp; G.folk().forEach(function (p) { if (!p.in && G.under(p.x, p.y, t)) { p.x = p.px = c.x + 0.5; p.y = p.py = c.y + 2.5; } }); }); }); if (!quiet) chron(q, BURIED, {}, null, true); G.emit('pass', { pass: q, what: 'shut' }); return true;
   };
   /* When the earth shakes, or a mountain opens: js/22-disasters.js says so. The stronger and the nearer, the more likely it is that something comes down. */
   G.on('woe', function (e) {
-    var w = e.woe; if (e.what !== 'strikes' || !w || !/^(tremor|quake|eruption|slide)$/.test(w.k)) return; all().slice().forEach(function (q) { var far = P.dist(w.x, w.y, q.ends[0][0], q.ends[0][1]), r = 70 * (w.force || 1); if (q.done && !q.shut && far < r && G.chance(((w.force || 1) * 0.16 * (1 - far / r) + 0.05) * (w.k === 'tremor' ? 0.35 : 1))) G.buryPass(q, 1 + (w.force || 1)); });
+    var w = e.woe; if (e.what !== 'strikes' || !w || !/^(tremor|quake|eruption|slide)$/.test(w.k)) return; all().slice().forEach(function (q) { var far = P.dist(w.x, w.y, q.ends[0][0], q.ends[0][1]), r = 70 * (w.force || 1); if (q.done && !q.shut && far < r && G.chance(((w.force || 1) * 0.16 * (1 - far / r) + 0.05) * (w.k === 'tremor' ? 0.35 : 1))) G._.buryPass(q, 1 + (w.force || 1)); });
   });
   /* Once a day: does somebody dig it free again, does the mountain move by itself, and does anybody miss a way through? */
   G.passesDaily = function () {
     var S = G.S, l = all(), i, q, t, w; for (i = 0; i < l.length; i++) {
       q = l[i]; if (q.done && q.shut && !left(q)) { delete q.shut; delete q.again; delete q.left; fresh(); }          // closed, and nothing in the way: from the time when a landslide could miss
-      if (q.done && !q.shut && !q.used && !q.seen && G.since(q.done) > 0.1 && G.date().season !== 3) lookBehind(q); if (!q.shut) { if (q.done && !q.praised && S.tick - q.done > C.DAY * 3) { q.praised = 1; w = G.workById(q.work); chron(q, G.PASSWORK[q.k].done, { p: q.byName, q: someone(q), the: q.name }, null); } if (q.done && G.rare(q.k === 'pass' ? 0.0025 : 0.001)) G.buryPass(q); continue; }
+      if (q.done && !q.shut && !q.used && !q.seen && G.since(q.done) > 0.1 && G.date().season !== 3) lookBehind(q); if (!q.shut) { if (q.done && !q.praised && S.tick - q.done > C.DAY * 3) { q.praised = 1; w = G.workById(q.work); chron(q, G.PASSWORK[q.k].done, { p: q.byName, q: someone(q), the: q.name }, null); } if (q.done && G.rare(q.k === 'pass' ? 0.0025 : 0.001)) G._.buryPass(q); continue; }
       if (q.again || q.left || G.since(q.shut) < 0.12) continue; t = G.town(q.town) || G.town(q.to); w = G.workById(q.work); if (!t || !w || G.since(q.shut) > 6) { q.left = S.tick; chron(q, LEFT, {}, null); continue; }
       if (G.rare(0.35 + Math.min(1.2, (q.used || 0) * 0.05))) { q.again = 1; if (G.workAgain && G.workAgain(w, left(q), t)) chron(q, AGAIN, { p: (person(w.heir || w.by) || { name: w.byName }).name }, person(w.heir || w.by)); else { delete q.again; } }
     }
@@ -392,11 +392,11 @@
     if (!list) return; var t = G.town(q.town), w = Object.assign({ name: q.name, Name: G.cap(q.name), town: t ? low(t.name) : 'the town', she: she(p), old: q.byName }, o), text = G.pick(list).replace(/\{(\w+)\}/g, function (m, k) { return w[k] === undefined ? '' : w[k]; }).replace(/(^|[.!?]\u201d? )([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
     q.story.push({ t: G.S.tick, text: text }); if (q.story.length > 12) q.story.splice(1, 1); G.log('work', text, { who: p ? [p.id] : [], what: q.k === 'pass' ? 'pass_cut' : 'portal_s', big: !!big }); return text;
   }
-  G.passAbout = function (id) { var q = G.byId(all(), id); return q ? G.passWords(q) : ''; };
+  G.passAbout = function (id) { var q = G.byId(all(), id); return q ? G._.passWords(q) : ''; };
   G.passLeft = function (id) { var q = G.byId(all(), id); if (q && !q.done) q.left = G.S.tick; else if (q) delete q.again; };                 // nobody goes on with it
   G.digIcon = function (r) { var t = G.town(r.home); return t && knows(t, 'iron_tools') ? 'iron_tools' : t && knows(t, 'bronze_tools') ? 'bronze_tools' : 'stone_pick'; };
   /* One line for the cards. */
-  G.passWords = function (q) { var n = q.tiles.length, m = left(q); return (q.shut ? 'Buried since ' + G.stamp(q.shut).replace(/,.*/, '').toLowerCase() + '. ' : '') + (q.done ? G.cap(count(n)) + ' steps through the rock.' + (q.used ? ' ' + (q.used === 1 ? 'One journey has' : G.cap(count(q.used)) + ' journeys have') + ' gone through.' : ' Nobody has used it yet.') : G.cap(count(n - m)) + ' steps into the rock, ' + count(m) + ' to go.') + ' ' + G.cap(count(q.stone)) + ' stones came out of it.' + (q.logs ? ' ' + (q.logs === 1 ? 'One log out of the stores holds' : G.cap(count(q.logs)) + ' logs out of the stores hold') + ' up the roof' + (q.lamps ? q.lamps === 1 ? ', and a lamp burns in there' : ', and ' + count(q.lamps) + ' lamps burn in there' : '') + '.' : ''); };
+  G._.passWords = function (q) { var n = q.tiles.length, m = left(q); return (q.shut ? 'Buried since ' + G.stamp(q.shut).replace(/,.*/, '').toLowerCase() + '. ' : '') + (q.done ? G.cap(count(n)) + ' steps through the rock.' + (q.used ? ' ' + (q.used === 1 ? 'One journey has' : G.cap(count(q.used)) + ' journeys have') + ' gone through.' : ' Nobody has used it yet.') : G.cap(count(n - m)) + ' steps into the rock, ' + count(m) + ' to go.') + ' ' + G.cap(count(q.stone)) + ' stones came out of it.' + (q.logs ? ' ' + (q.logs === 1 ? 'One log out of the stores holds' : G.cap(count(q.logs)) + ' logs out of the stores hold') + ' up the roof' + (q.lamps ? q.lamps === 1 ? ', and a lamp burns in there' : ', and ' + count(q.lamps) + ' lamps burn in there' : '') + '.' : ''); };
   var WHY = ['Came home over the mountain from {to}, counted the days, and looked at the rock for a long time.', 'The way to {to} goes over bare rock. That is {d} days, there and back, for nothing but climbing.', 'Everybody who comes from {to} arrives with sore hands. Nobody should need hands to walk.', 'Drew the way to {to} into the sand. It would be short, if there were no mountain in it.', 'Stood in front of the mountain and thought that {to} is right behind it. It is only that the mountain is in front of it.'],
     WHYSTONE = ['There are hardly any stones left in the grass. The mountain is full of them.', 'Went a long way for three stones today, along a mountain made of nothing else.', 'Sat in front of the rock face and thought about how many wells are in there, and how many hearths.', 'The good stones are all built into something by now. Except for one very large one, in the north of every morning.'];
   var BEGUN = {
@@ -443,5 +443,5 @@
     if (new RegExp('\\b(dig|cut|blast|hack|carry|take|move)\\w*\\b.{0,12}' + hill + '.{0,12}\\b(away|down|apart|open|out of the way)\\b').test(s)) return 'pass'; return null;
   };
   G.on('loaded', function () { all(); asked = {}; fresh(); }); G.on('patched', fresh);
-  G._passes = { around: around, lineAt: lineAt, mountainOn: mountainOn, plan: plan, placeFor: placeFor, goalsOf: goalsOf, dig: dig, face: face, left: left, fresh: fresh, need: need, needOf: needOf, rockOn: rockOn, tools: tools, setTile: setTile, owner: owner };          // for tests
+  G._.passes = { around: around, lineAt: lineAt, mountainOn: mountainOn, plan: plan, placeFor: placeFor, goalsOf: goalsOf, dig: dig, face: face, left: left, fresh: fresh, need: need, needOf: needOf, rockOn: rockOn, tools: tools, setTile: setTile, owner: owner };          // for tests
 })();

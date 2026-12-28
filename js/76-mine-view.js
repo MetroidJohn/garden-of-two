@@ -1,7 +1,7 @@
 /* Garden of Two — the view into the ground: a slice through the earth under a mine, a quarry or a well, like an ant farm behind glass, and the card
    around it. What lies where and who is down there comes from js/24-ground.js and js/41-digging.js (design/GROUND.md). Nothing in here changes the world.
 
-   The first half draws and needs no browser. G.mineScene(m, b) keeps one picture of the whole slice, one byte for each pixel (the number of an ink), and
+   The first half draws and needs no browser. G._.mineScene(m, b) keeps one picture of the whole slice, one byte for each pixel (the number of an ink), and
    paints it again only when somebody has dug. A frame is a copy of what is in view, with the people, the cart and the drops on top, and then the light: a
    small grid in which lamps shine along the tunnels and a little way into the rock, and a table that says what each ink looks like in how much light.
    The second half is the card: G.openMine(b), called by js/90-ui.js when somebody clicks on such a place. */
@@ -10,9 +10,9 @@
   var C = 16, SKY = 80, hash = G.hash, clamp = G.clamp;
 
   /* What a cell is made of, from light to dark: for loads, heaps and small pictures. */
-  G.CELL_INK = { earth: 'dcba', clay: 'sutb', gravel: 'e2c4', stone: '1234', hard: '345K', flint: '245K', coal: '35Kk', copper: 'suFD', tin: 'wO23', iron: 'uutb', gold: 'Xxvu', salt: 'ww1B', gem: 'wBAz', oil: 'zKKk', water: 'Oonm', cave: 'BzyK', bone: 'wEed', lost: 'eutb', rubble: '234b' };
+  G._.CELL_INK = { earth: 'dcba', clay: 'sutb', gravel: 'e2c4', stone: '1234', hard: '345K', flint: '245K', coal: '35Kk', copper: 'suFD', tin: 'wO23', iron: 'uutb', gold: 'Xxvu', salt: 'ww1B', gem: 'wBAz', oil: 'zKKk', water: 'Oonm', cave: 'BzyK', bone: 'wEed', lost: 'eutb', rubble: '234b' };
   var CELL_OF = { copper_ore: 'copper', tin_ore: 'tin', iron_ore: 'iron', sand: 'gravel' };
-  function inkOf(item) { return G.CELL_INK[CELL_OF[item] || item] || G.CELL_INK.earth; }
+  function inkOf(item) { return G._.CELL_INK[CELL_OF[item] || item] || G._.CELL_INK.earth; }
 
   /* ================================================================ inks as numbers */
 
@@ -225,7 +225,7 @@
     this.XI = new Uint8Array(this.w); this.XF = new Float32Array(this.w); for (x = 0; x < this.w; x++) { u = (x - 7.5) / C; this.XI[x] = Math.floor(u) + 2; this.XF[x] = soft(u - Math.floor(u)); }
     this.survey();
   }
-  G.mineScene = function (m, b) { return new Scene(m, b); };
+  G._.mineScene = function (m, b) { return new Scene(m, b); };
   var seenNow = [];                                            // the slices somebody is looking at
   if (G.on) G.on('dug', function (e) { seenNow.forEach(function (s) { if (e && s.m === e.mine) s.chips(e.cx * C + 8, e.cy * C + 8, e.cell, 12, 60); }); });
   var S = Scene.prototype;
@@ -840,7 +840,7 @@
 
   /* The glass one looks through: {node, start(), zoom(by), size(), scene}. It draws only while it can be seen. big: the large one in the middle of the window. */
   function glass(K, m, b, big, closer) {
-    var el = K.el, attr = K.attr, scene = G.mineScene(m, b), cv = attr(attr(el('canvas', 'px slice'), 'tabindex', '0'), 'role', 'img'), thumb = el('i'), rail = el('span', 'slice-rail', thumb), say = attr(el('p', 'slice-say'), 'aria-live', 'polite');
+    var el = K.el, attr = K.attr, scene = G._.mineScene(m, b), cv = attr(attr(el('canvas', 'px slice'), 'tabindex', '0'), 'role', 'img'), thumb = el('i'), rail = el('span', 'slice-rail', thumb), say = attr(el('p', 'slice-say'), 'aria-live', 'polite');
     var box = el('div', 'slice-box' + (big ? ' big' : ''), cv, rail), g = { node: box, say: say, scene: scene, paused: false }, ctx = cv.getContext('2d'), image = null, out = null, scale = 2, x = 0, y = 0, w = 0, h = 0, raf = 0, last = 0, mouse = null, drag = null, touched = false, glide = null, born = 0, told = 0, hand = window.matchMedia && window.matchMedia('(pointer: coarse)').matches, hint = hand ? 'Touch anything to see what it is. A finger pulls the picture along.' : big ? 'Point at anything. The wheel goes deeper, and one can pull the picture along.' : 'Point at anything to see what it is.';
     attr(cv, 'aria-label', 'A cut through the ground, with the tunnels and everybody who is down there. The arrow keys move it.'); K.put(say, hint);
     function maxX() { return Math.max(0, scene.w - w); }

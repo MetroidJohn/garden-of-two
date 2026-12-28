@@ -16,7 +16,7 @@ if (o.drill) gear.drill = true;
 const m = G.standInMine({ id: o.seed, seed: o.seed, k: o.k, depth: o.depth, people: folk, gear, water: o.water === undefined ? null : o.water, kindOf: o.land || 'hill', fell: o.fell ? [{ cx: 9, cy: 9, t: 0 }] : [] });
 if (o.shut) { m.shut = 5; m.inside = []; }
 const b = { id: 5, k: o.b || (o.k === 'quarry' ? 'quarry' : o.k === 'well' ? 'oil_well' : 'mine'), x: 0, y: 0, w: 3, h: 2, v: 0.4 };
-const T0 = Date.now(), sc = G.mineScene(m, b), out = new Uint32Array(o.w * o.h), v = { x: o.x, y: o.y, w: o.w, h: o.h }, opt = { cool: !!o.drill, season: o.season, dark: o.dark, sun: o.dark > 0.5 ? -1.2 : 1.9, kind: o.sky || 'clear', find: id => folk.find(p => p.id === id) };
+const T0 = Date.now(), sc = G._.mineScene(m, b), out = new Uint32Array(o.w * o.h), v = { x: o.x, y: o.y, w: o.w, h: o.h }, opt = { cool: !!o.drill, season: o.season, dark: o.dark, sun: o.dark > 0.5 ? -1.2 : 1.9, kind: o.sky || 'clear', find: id => folk.find(p => p.id === id) };
 sc.frame(out, v, 1000, opt); const T1 = Date.now(); let n = 0; for (let t = 1000; t < 1000 + o.t; t += 50) { sc.frame(out, v, t, opt); n++; } const T2 = Date.now();
 if (o.lit) { sc.day.fill(255); sc.frame(out, v, 1000 + o.t, opt); }
 if (o.point) { const q = String(o.point).split('.'); opt.point = { cx: +q[0], cy: +q[1] }; sc.frame(out, v, 1000 + o.t, opt); }

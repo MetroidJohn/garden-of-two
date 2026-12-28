@@ -167,7 +167,7 @@ G.forgetArt = function (id) { delete G.art._c['i:' + id]; };
    lights  [[x, y, radius in tiles], ...] glowing at night, in picture pixels
    smoke   [x, y] where smoke rises, or null ---- */
 G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, lights: [], smoke: null, line: true, snow: true }, def); };
-G.buildPx = function (id, o) {
+G._.buildPx = function (id, o) {
   var def = G.art.builds[id], it, w, h, p;
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
   if (!def) {                                                         // not drawn yet: a plain block the size of its footprint
@@ -197,7 +197,7 @@ G.placePx = function (b, o) {
   var id = G.buildLook(b), def = G.art.builds[id], it = G.item && G.item(b.k), px;
   o = Object.assign({ frame: 0, season: 1, night: false, state: b.state || 0, v: b.v === undefined ? 0.5 : b.v }, o);
   if (id === 'own') { px = G.iconPx(b.k).clone(); if (o.season === 3) px.snow(1); return px.crumble(b.wreck, b.id).batter(b.hurt, b.id); }
-  if (!def) return G.buildPx(b.k, o).crumble(b.wreck, b.id).batter(b.hurt, b.id);
+  if (!def) return G._.buildPx(b.k, o).crumble(b.wreck, b.id).batter(b.hurt, b.id);
   o.w = b.w; o.h = b.h; o.b = b; o.done = b.done || 0; o.what = b.what; o.paint = o.paint || (it && it.paint); o.look = o.look || b.look || null;
   px = b.k === 'site' ? new G.Px(b.w * 16, b.h * 16 + 8) : new G.Px(def.sw, def.sh);
   def.draw(px, o);
@@ -208,7 +208,7 @@ G.placePx = function (b, o) {
 G.buildArt = function (id, o) {
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
   var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4)].join();
-  return G.art._c[key] || (G.art._c[key] = G.buildPx(id, o).canvas());
+  return G.art._c[key] || (G.art._c[key] = G._.buildPx(id, o).canvas());
 };
 
 /* ---- nature: G.defNode('oak', {sw, sh, draw(px, o)})  o = {season, v (0..1 variety), full (0..1 how much is left to take), cut (true: a stump)} ---- */

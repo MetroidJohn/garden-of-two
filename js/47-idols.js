@@ -237,13 +237,13 @@
   /* ================================================================ asking about them */
   G.idol = idol;
   /* The figure of a faith in a town: its own one first, otherwise one that was carried there. */
-  G.idolOf = function (faithId, townId) {
+  G._.idolOf = function (faithId, townId) {
     var l = G.S.idols || [], i, o, best = null;
     for (i = 0; i < l.length; i++) { o = l[i]; if (o.faith === faithId && o.town === townId && !o.trip && (!best || (best.state === 'taken' && o.state !== 'taken'))) best = o; }
     return best;
   };
   /* Where the evening gatherings of a faith are held: in front of it, also while it lies there. js/47-faith.js asks. */
-  G.idolSpot = function (f, t) { var o = G.idolOf(f.id, t.id), b = build(o); return b && !o.forgot ? { x: b.x + 0.5, y: b.y + 2.2 } : null; };
+  G.idolSpot = function (f, t) { var o = G._.idolOf(f.id, t.id), b = build(o); return b && !o.forgot ? { x: b.x + 0.5, y: b.y + 2.2 } : null; };
 
   /* ================================================================ putting it there and taking it away */
   function show(o) { var b = build(o); o.look = { theme: o.look.theme, stage: o.stage, who: o.who, gifts: Math.max(0, Math.min(6, o.gifts)) }; if (b) b.look = o.look; }
@@ -401,7 +401,7 @@
   /* Something small and real: whatever of the right kind the stores can spare. */
   function gift(o) { var l = SHAPE[o.look.theme] ? SHAPE[o.look.theme].likes : SHAPE.tree.likes, i, all = l.concat(Object.keys(GIFT)); for (i = 0; i < all.length; i++) if (has(all[i], i < l.length ? 2 : 6)) return all[i]; return null; }
   function standing(p) {
-    var S = G.S, o = G.idolOf(p.faith.id, p.town), b = build(o), day = G.date().days, why, id;
+    var S = G.S, o = G._.idolOf(p.faith.id, p.town), b = build(o), day = G.date().days, why, id;
     if (!b || o.forgot || o.state === 'toppled' || (p.stood !== undefined && S.tick - p.stood < DAY * 2) || !(why = reason(p)) || G.hash(p.id, day, 191) > why.n) return null;
     id = G.hash(p.id, day, 193) < (why.k === 'passing' ? 0.2 : 0.46) ? gift(o) : null; return visit(p, o, b, why.k, id, why.k === 'death' || why.k === 'birth' ? 67 : 61);
   }
@@ -412,12 +412,12 @@
   }
   /* Before a long way: js/48-voyage.js asks when somebody is about to leave. */
   G.idolStop = function (p, trip) {
-    var S = G.S, o = p.faith && !p.guest && G.age(p) >= 14 ? G.idolOf(p.faith.id, p.town) : null, b = build(o);
+    var S = G.S, o = p.faith && !p.guest && G.age(p) >= 14 ? G._.idolOf(p.faith.id, p.town) : null, b = build(o);
     if (!b || o.forgot || o.state === 'toppled' || trip.st !== 'gather' || p.need.food < 36 || p.need.water < 36 || p.need.rest < 28 || S.tick - trip.since > 140 || (p.stood !== undefined && S.tick - p.stood < DAY * 0.6) || G.dist(p.x, p.y, b.x, b.y) > 22 || G.hash(p.id, trip.id, 7) > 0.3 + p.faith.depth / 170) return null;
     return visit(p, o, b, 'journey', null, 99);
   };
   function raising(p, now) {
-    var S = G.S, o = G.idolOf(p.faith.id, p.town), b = build(o), up = o && o.up, day = G.date().days, n; if (!b || !up || o.state !== 'toppled' || now > C.DUSK || p.leaving || S.tick < up.from || up.day[p.id] === day) return null;
+    var S = G.S, o = G._.idolOf(p.faith.id, p.town), b = build(o), up = o && o.up, day = G.date().days, n; if (!b || !up || o.state !== 'toppled' || now > C.DUSK || p.leaving || S.tick < up.from || up.day[p.id] === day) return null;
     n = (up.on === day ? up.n : 0) + G.folk().filter(function (q) { return q !== p && q.act && q.act.idol === o.id; }).length; if (n >= Math.ceil(up.of / 3)) return null;       // a little every day
     return act('worship', 'Raising ' + o.name + ' again', [['do', 'idol', 'begin', o.id], ['go', b.x, b.y, 1, 1, 1], ['do', 'idol', 'face', o.id], ['craft', 54, G.S.known.lever ? 'lever' : 'cord'], ['do', 'idol', 'raise', o.id]], { idol: o.id, skill: 'build', u: 68 });
   }
@@ -478,7 +478,7 @@
       up.who.forEach(function (id) { var q = person(id); if (q && q !== p) G.bond(p, q, 3.2); }); if (up.who.indexOf(p.id) < 0) up.who.push(p.id);
       cheer(p, 6); p.need.company = Math.min(100, p.need.company + 14); if (G.chance(0.3)) think(p, o, 'raise'); if (up.done >= up.of) raised(o); return 1;
     },
-    shove: function (p, a, s) { p.shove = undefined; G.toppleIdol(s[3], p); return 1; }
+    shove: function (p, a, s) { p.shove = undefined; G._.toppleIdol(s[3], p); return 1; }
   };
   G.idolDo = function (p, a, s) { var f = DO[s[2]]; return f ? f(p, a, s) : 1; };
 
@@ -503,7 +503,7 @@
       if (!n || !G.rare(n)) return false; p.shove = { id: o.id, until: S.tick + Math.round(DAY * 1.4) }; return true;
     });
   }
-  G.toppleIdol = function (id, by) {
+  G._.toppleIdol = function (id, by) {
     var S = G.S, o = id && id.story ? id : idol(id), b = build(o), p = by && by.name ? by : person(by), t, f, g, key, w, list, q; if (!b || o.state !== 'stands' || o.forgot) return false;
     t = G.town(o.town); f = faith(o.faith); g = p && p.faith && p.faith.id !== o.faith ? faith(p.faith.id) : null; key = !p ? 'wind' : g ? 'rival' : 'sore';
     o.state = 'toppled'; o.fell = S.tick; o.pushed = p ? p.id : null; b.state = 2; lie(o, f, t);
@@ -587,7 +587,7 @@
   G.on('town', function (e) {
     var S = G.S, t = e && e.town, h = t && t.from && G.byId(S.towns, t.from), back = G.hereTown(); if (!h || !S.idols) return; G.enterTown(t);
     (S.faiths || []).some(function (f) {
-      var o = G.idolOf(f.id, h.id), l = believers(f, t), p = l.sort(function (a, b) { return skill(b) + b.faith.depth - skill(a) - a.faith.depth; })[0], th = themeOf(f), mat = SHAPE[th].from.concat(['stick', 'clay', 'bone', 'stone']).filter(function (k) { return has(Object.keys(MAT[k].need)[0], 1); })[0], n, w, s, name, q = G.person(f.founder);
+      var o = G._.idolOf(f.id, h.id), l = believers(f, t), p = l.sort(function (a, b) { return skill(b) + b.faith.depth - skill(a) - a.faith.depth; })[0], th = themeOf(f), mat = SHAPE[th].from.concat(['stick', 'clay', 'bone', 'stone']).filter(function (k) { return has(Object.keys(MAT[k].need)[0], 1); })[0], n, w, s, name, q = G.person(f.founder);
       if (!o || o.state !== 'stands' || o.forgot || l.length < 2 || !mat || !G.chance(0.66)) return false; s = place(t, { x: t.camp.x + 0.5, y: t.camp.y + 1.5 }); if (!s) return false;
       G.addStock(Object.keys(MAT[mat].need)[0], -1); name = /^(the )?Little /.test(o.name) ? o.name.replace(/Little /, 'Very Little ') : o.name.replace(/^(the )?/, '$1Little '); if (used(name)) name = fresh(SHAPE[th].names, {});
       w = about({ p: p.name, faith: f.name, x: name, t: low(t.name), a: low(h.name), mat: MAT[mat].one, f: q ? q.name : f.founderName, sign: SHAPE[th].sign, how: HOW.small }, '', p); about(w, 'f', q);
@@ -646,7 +646,7 @@
       if (list.length && G.chance(0.2)) think(G.pick(list), o, 'lying'); return;
     }
     if (o.look.theme === 'flame' && has('stick', 6)) G.addStock('stick', -1);       // the fire in the bowl is a real one
-    if (!o.stage && G.since(o.made) > 9 && S.sky.kind !== 'clear' && G.rare(0.002)) { G.toppleIdol(o, null); return; }                       // wood and clay do not stand forever
+    if (!o.stage && G.since(o.made) > 9 && S.sky.kind !== 'clear' && G.rare(0.002)) { G._.toppleIdol(o, null); return; }                       // wood and clay do not stand forever
     if (f) plot(o, f, t);
   }
   G.idolsDaily = function () {
@@ -659,5 +659,5 @@
     S.idols.forEach(function (o) { var b = G.byId(S.builds, o.build); if (b) b.look = o.look; });
   });
 
-  G._idols = { LOG: LOG, TALE: TALE, THINK: THINK, SHAPE: SHAPE, WHO: WHO, HOW: HOW, OLD: OLD, MAT: MAT, GIFT: GIFT, slots: slots, fill: fill, begin: begin, believers: believers, reason: reason };       // for tests
+  G._.idols = { LOG: LOG, TALE: TALE, THINK: THINK, SHAPE: SHAPE, WHO: WHO, HOW: HOW, OLD: OLD, MAT: MAT, GIFT: GIFT, slots: slots, fill: fill, begin: begin, believers: believers, reason: reason };       // for tests
 })();

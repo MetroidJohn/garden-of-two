@@ -4,7 +4,7 @@ function HERDS_FIXTURE(opts) {
   'use strict'; opts = opts || {};
   const S = G.S, t = G.town(G.focus), C = G.C, W = 34, H = 17; G.enterTown(t); S.beasts = []; let next = 990001;
   if (!G.beast) {
-    G.beast = id => G.byId(S.beasts, id); G.beastsAt = q => S.beasts.filter(b => b.land === q.id); G.beastsOf = q => S.beasts.filter(b => b.town === q.id); G.rides = p => S.beasts.find(b => b.with === p.id && b.st === 'ridden') || null;
+    G.beast = id => G.byId(S.beasts, id); G._.beastsAt = q => S.beasts.filter(b => b.land === q.id); G.beastsOf = q => S.beasts.filter(b => b.town === q.id); G.rides = p => S.beasts.find(b => b.with === p.id && b.st === 'ridden') || null;
     G.beastTitle = b => 'a ' + b.k; G.coatOf = b => { const l = G.BEASTCOATS[b.k], w = i => l[Math.min(l.length - 1, Math.min(b.coat[i][0], b.coat[i][1]))][i]; return { base: w(0), spots: w(1), mane: w(2) }; };
   }
   const make = G._fixtureCoat = (k, i, o) => { const l = G.BEASTCOATS[k], n = i % l.length, b = Object.assign({ id: next++, k, sex: i & 1 ? 'm' : 'f', born: G.back(k === 'horse' ? 6 : 3 + (i % 3)), mom: 0, dad: 0, coat: [[n, n], [n, n], [n, n]], g: { size: 0.5, calm: 0.3 + (i % 5) * 0.15, milk: 0.6, wool: 0.5 + (i % 3) * 0.12, fast: 0.6 }, town: t.id, own: 0, land: t.id, x: 0, y: 0, st: 'pasture', trust: 0.7, name: null, last: { calf: G.back(0.4) }, story: [] }, o); S.beasts.push(b); return b; };

@@ -119,7 +119,7 @@
     if (!r.s) { r.wake = G.soon(40); r.m = 1; return 1; }
     r.wake = G.soon(5); if (r.n++ === 0) { plan(p, a, r); if (p.act !== a) return 0; r.m = r.pace = tempo(p, a); } else if (r.n % 5 === 0) r.pace = tempo(p, a);
     if (r.n % 13 === 0 && r.r.length - r.i > 44 && a.steps[a.i][0] === 'go' && !astray(p)) r.again = true;          // a long way is walked in pieces: where are we, what is the fastest way from here, and has somebody left a boat?
-    if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G.sideways(p); if (o) { r.wake = -1; turnAside(p, a, o); return 0; } }
+    if (r.stop >= 0 && r.i >= r.stop) { r.stop = -1; o = G._.sideways(p); if (o) { r.wake = -1; turnAside(p, a, o); return 0; } }
     passing(p, r); if (r.n % 2 && strays(p, a)) return 0;
     if (r.kid) { k = (G.beat() + p.id * 17) % 50; r.m = r.pace * (k < 18 ? 1.4 : 0.95); if (k >= 18 && k < 23 && r.i > 4 && r.i < r.r.length - 6 && r.k !== now) { a.halt = { k: 'back', s: now, t: G.soon(6) }; r.k = now; r.wake = -1; p.dir ^= 1; stand(p, a.halt); return 0; } } else r.m = r.pace;          // ahead, and back to see where everybody is
     return r.m;
@@ -135,7 +135,7 @@
   /* When somebody sets out it is decided whether something will come in between, and about where. */
   function plan(p, a, r) {
     var n = r.r.length / 2, s = a.steps[a.i], age = G.age(p), long = p.round > G.S.tick, T, due; r.stop = -1; r.kid = age >= 3 && age < 13 && a.type !== 'lost' && manner(p) === 3; if (s[0] !== 'go' || n < 5 || !easy(p, a)) return;
-    T = G.hereTown(); due = T.stray || 0; if (age >= 4 && age < 12 && a.type === 'play' && due > 0.7 && G.chance(0.035 * due)) { G.goAstray(p, 'child', G.pick(CHASED)); return; }
+    T = G.hereTown(); due = T.stray || 0; if (age >= 4 && age < 12 && a.type === 'play' && due > 0.7 && G.chance(0.035 * due)) { G._.goAstray(p, 'child', G.pick(CHASED)); return; }
     if ((a.side || 0) >= (long || LEISURE.test(a.type) ? 2 : 1)) return;
     if (G.chance(Math.min(0.5, n * 0.0125 * (0.55 + p.trait.curious) * (age < 13 ? 1.6 : 1) * (LEISURE.test(a.type) ? 1.5 : 1) * (long ? 2.4 : 1)))) r.stop = 2 * G.int(1, Math.max(1, n - 3));
   }
@@ -150,7 +150,7 @@
   function low(id) { var s = G.nameOf(id, 1); return s.charAt(0).toLowerCase() + s.slice(1); }
   function sweet(p) { var q = person(p.mate), b = 45, id; if (!q) for (id in p.bond) if (p.bond[id] > b && (q = person(+id)) && q.town === p.town && !q.at && G.age(q) >= 12) b = p.bond[id]; else if (p.bond[id] > b) q = null; return q && !q.at && q.town === p.town ? q : null; }
   /* Something to do on the way, or null: {k, n: how long, w: what the card says, x, y: where to look, who} for a moment on the spot, {k, w, steps} for a few steps to the side, {k: 'nearer', node}. */
-  G.sideways = function (p) {
+  G._.sideways = function (p) {
     var S = G.S, a = p.act, T = G.hereTown(), l = [], sum = 0, t = p.trait, keen = 0.5 + t.curious, x = p.x, y = p.y, n = S.nodes, age, i, j, q, d, id, fl = null, fd = 3.4, eat = null, item = '', bd = 4.4, s, o, w; if (!a || !easy(p, a)) return null;
     function add(k, weight, o) { if (!(weight > 0)) return; o.k = k; l.push([weight, o]); sum += weight; }
     age = G.age(p); s = a.steps[a.i];
@@ -191,7 +191,7 @@
 
   /* ================================================================ who knows the way
      0: never been here, 1: could walk it asleep. Around the houses, along trails, and a little along the river; more with every year, less for children and guests. */
-  G.knowsWay = function (p, x, y) {
+  G._.knowsWay = function (p, x, y) {
     var T = G.hereTown(), c = T.camp, d = G.dist(x, y, c.x, c.y), w = 0, i, j, q, a = G.age(p), used, near; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) w = Math.max(w, G.wearAt(x + i, y + j));
     used = Math.min(1, 0.5 + 0.35 * G.since(Math.max(p.arrived || 0, T.tick || 0))) * (a < 13 ? 0.65 : a < 18 ? 0.85 : 1) * (p.guest ? 0.55 : 1) + (p.skill.explore || 0) * 0.002;
     near = 1 - Math.max(0, d - 9) / 32; q = G.waterNear(x, y); if (q && G.dist(x, y, q.x, q.y) < 3) near = Math.max(near, 0.3) + 0.12; return G.clamp(Math.max(near * used, Math.min(1, w / 90) * 0.95), 0, 1);
@@ -202,8 +202,8 @@
   function strays(p, a) {
     var T = G.hereTown(), due = T.stray, age, c, d, k, dark; if (!(due > 0.3) || !MAY.test(a.type) || a.busy || p.leaving || p.sick || p.seek || astray(p) || p.need.food < 25 || p.need.water < 25) return false;
     c = T.camp; d = G.dist(p.x, p.y, c.x, c.y); if (d < 12 || d > 44) return false; age = G.age(p); if (age < 5 || age > 78) return false; dark = G.darkness();
-    if (!G.chance(0.011 * due * due * foul(T) * (dark > 0.5 ? 4 : 1) * (G.tileAt(p.x, p.y) === G.T.WOODS ? 1.8 : 1) * (age < 13 || p.guest ? 2 : 1))) return false; k = G.knowsWay(p, p.x, p.y); if (k > 0.66 || !G.chance((1 - k) * (1 - k))) return false;
-    if (small(p) || danger(T) || wayThing(p) && G.chance(0.8) || (G.across && G.across(p.x, p.y))) return false; G.goAstray(p); return true;
+    if (!G.chance(0.011 * due * due * foul(T) * (dark > 0.5 ? 4 : 1) * (G.tileAt(p.x, p.y) === G.T.WOODS ? 1.8 : 1) * (age < 13 || p.guest ? 2 : 1))) return false; k = G._.knowsWay(p, p.x, p.y); if (k > 0.66 || !G.chance((1 - k) * (1 - k))) return false;
+    if (small(p) || danger(T) || wayThing(p) && G.chance(0.8) || (G.across && G.across(p.x, p.y))) return false; G._.goAstray(p); return true;
   }
   /* Something in hand or on the belt that knows where north is. */
   function wayThing(p) { var g = p.gear, u = G.useOfGear; return g && u ? (g.belt && u(g.belt) === 'way' ? g.belt : g.hand && u(g.hand) === 'way' ? g.hand : null) : null; }
@@ -214,7 +214,7 @@
 
   /* ================================================================ lost
      They believe that they are right, and walk the wrong way in a bow. Then they come past the same tree again. */
-  G.goAstray = function (p, why, saw) {
+  G._.goAstray = function (p, why, saw) {
     var S = G.S, T = G.hereTown(), c = T.camp, l, old = p.lost && p.lost.id ? p.lost : null, a = Math.atan2(p.y - c.y, G.dx(c.x, p.x)), n; if (p.at || p.in || astray(p) || !lived()) return null;
     l = { since: S.tick, why: why || reason(p), went: 0, saw: saw || null, st: 'sure', n: 0, a: Math.round((a + G.range(-0.8, 0.8)) * 100) / 100, turn: G.chance(0.5) ? 1 : -1, tries: 0 }; if (old) l.thing = old;
     n = G.nearestNode('leaf', p.x, p.y, {}); if (n && G.dist(p.x, p.y, n.x, n.y) < 9) l.tree = [n.x, n.y];
@@ -440,5 +440,5 @@
     }
   };
   STEP.smell = function (p, a, s) { p.pose = a.n < 10 ? 'stand' : 'think'; p.dir = 0; return a.n >= s[2] ? 1 : 0; };
-  G._ways = { manner: manner, easy: easy, sheet: sheet, lostAct: lostAct, seekAct: seekAct, found: found, missed: missed, arrive: arrive, end: end, bent: bent, moments: MOMENT, aside: ASIDE, turnAside: turnAside, plan: plan, why: WHERE, how: HOW, words: [DOUBT, DUSK, NOON, FOUND, SURE, FOUNDCHILD, ALONE, HOW, TALE, LAND, ASKED, EARLY, GLAD, CROSS, WRONG], fill: fill, since: since, when: when, place: place };          // for tests
+  G._.ways = { manner: manner, easy: easy, sheet: sheet, lostAct: lostAct, seekAct: seekAct, found: found, missed: missed, arrive: arrive, end: end, bent: bent, moments: MOMENT, aside: ASIDE, turnAside: turnAside, plan: plan, why: WHERE, how: HOW, words: [DOUBT, DUSK, NOON, FOUND, SURE, FOUNDCHILD, ALONE, HOW, TALE, LAND, ASKED, EARLY, GLAD, CROSS, WRONG], fill: fill, since: since, when: when, place: place };          // for tests
 })();

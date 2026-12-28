@@ -22,7 +22,7 @@ if (o.years || o.until || o.days) {
   if (o.from) open(fs.readFileSync(o.from, 'utf8')); else { G.newWorld({ seed: o.seed * 7919, her: 'Wren', him: 'Ash' }); G.allowWoes(false); G.S.flow = G.C.LEAP; while (G.cal() < 23 * YEAR * DAY && left()) G.tick(); G.allowWoes(true); } const text = G.pack(); G.S.flow = 1;
   console.log('What can happen where:'); G.S.towns.forEach(t => { const r = G.riskOf(t); console.log('  ' + t.name.padEnd(14) + (r.map(q => q.k + ' ' + q.n.toFixed(2)).join(', ') || 'nothing') + '. ' + (G.riskWords(t) || 'A quiet place.')); assert(r.every(q => q.n >= 0 && q.n <= 1 && q.words && !BAD.test(q.words))); });
   const begin = (k, soon) => { open(text); G.S.flow = k === 'drought' ? G.C.LEAP : 1;          // a drought takes a whole summer
-    seen = G.S.log.length; const t = o.town >= 0 ? G.S.towns[Math.min(o.town, G.S.towns.length - 1)] : biggest(); let w; if (k === 'eruption') { G.volcanoes(); w = G.callWoe(k, null, { force: o.force, peak: 1, soon }); } else w = G.callWoe(k, t, { force: o.force, hit: true, soon }); return [w, t]; };
+    seen = G.S.log.length; const t = o.town >= 0 ? G.S.towns[Math.min(o.town, G.S.towns.length - 1)] : biggest(); let w; if (k === 'eruption') { G._.volcanoes(); w = G._.callWoe(k, null, { force: o.force, peak: 1, soon }); } else w = G._.callWoe(k, t, { force: o.force, hit: true, soon }); return [w, t]; };
   console.log('Every kind once, force ' + o.force + ':');
   for (const k of o.only ? o.only.split(',') : ['tremor', 'quake', 'twister', 'flood', 'wave', 'storm', 'fire', 'slide', 'blizzard', 'eruption', 'drought']) {
     if (!left()) { console.log('  (out of time)'); break; }

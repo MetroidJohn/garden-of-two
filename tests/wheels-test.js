@@ -4,7 +4,7 @@
 const path = require('path'), fs = require('fs'), assert = require('assert'), o = { part: '' };
 process.argv.slice(2).forEach(a => { const i = a.indexOf('='); o[a.slice(0, i)] = a.slice(i + 1); });
 for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
-const H = G._herds, W = G._wheels, C = G.C, DAY = C.DAY, KINDS = G.WHEELITEMS, want = o.part ? o.part.split(',') : null, bad = new Set(), t0 = Date.now(), texts = {};
+const H = G._herds, W = G._.wheels, C = G.C, DAY = C.DAY, KINDS = G.WHEELITEMS, want = o.part ? o.part.split(',') : null, bad = new Set(), t0 = Date.now(), texts = {};
 const check = s => { if (/undefined|NaN|\{|\}|  |—|–|!|null|\[object/.test(s)) bad.add(s.slice(0, 200)); }; G.on('thought', e => check(e.text)); G.on('log', e => check(e.text));
 function part(name, fn) { if (want && want.indexOf(name) < 0) return; const a = Date.now(), said = fn(); console.log(name.padEnd(7) + (said || 'ok') + '   (' + ((Date.now() - a) / 1000).toFixed(1) + ' s)'); }
 /* ---- a world that has been lived in: two towns, nobody on the road, and nothing on wheels yet ---- */
@@ -28,7 +28,7 @@ const home = (t, n) => { assert.strictEqual(W.cars().length, 0, 'still out: ' + 
 
 part('items', () => {
   /* thought of when everything before it is there, and somebody has a use for it: not without a horse, not where it never snows, not in a village, not beside a car */
-  const S = world(), t = S.towns[0], X = G._things, out = [], wish = k => { G.enterTown(t); return X.wish[k](t); }, all = k => G.INV[k].needs.concat(G.INV[k].with), alone = () => { S.beasts.slice().forEach(b => { if (b.town === t.id) H.gone(b, 'x'); }); };
+  const S = world(), t = S.towns[0], X = G._.things, out = [], wish = k => { G.enterTown(t); return X.wish[k](t); }, all = k => G.INV[k].needs.concat(G.INV[k].with), alone = () => { S.beasts.slice().forEach(b => { if (b.town === t.id) H.gone(b, 'x'); }); };
   KINDS.forEach(k => { all(k).forEach(n => assert(G.item(n), k + ' needs ' + n)); assert(G.INV[k].when && G.INV[k].spark && X.first[k] && X.why[k].length > 1, k); }); alone(); know(t, ['wheel', 'cart', 'halter', 'wagon', 'saw', 'iron_tools', 'bronze_tools', 'post_house']); KINDS.forEach(k => { delete t.known[k]; }); build(t, 'post_house'); G.knowledgeChanged();
   delete t.known.bridle; G.knowledgeChanged(); assert(!G.feasible(G.item('chariot')), 'a chariot without a bridle'); know(t, ['bridle']); assert(G.feasible(G.item('chariot'))); delete t.known.saddle; G.knowledgeChanged(); assert(!G.feasible(G.item('carriage')), 'a carriage before the saddle'); know(t, ['saddle']);
   KINDS.forEach(k => assert.strictEqual(wish(k), 0, k + ' without a horse')); horses(t, 3); const w = G.climateOf; G.climateOf = () => ({ zone: 'equator', w: 0 }); assert.strictEqual(wish('sleigh'), 0, 'a sleigh where it never snows'); G.climateOf = () => ({ zone: 'north', w: 0.6 }); out.push(...KINDS.map(k => k + ' ' + wish(k).toFixed(1))); KINDS.forEach(k => assert(wish(k) > 0, 'nobody thinks of ' + k)); G.climateOf = w;
@@ -167,7 +167,7 @@ part('hint', () => {
 
 part('old', () => {
   /* worlds from before there was anything of all this; and what is written down is plain */
-  const out = []; ['w5.txt', 'y30.txt'].forEach(f => { const S = world(1, f, true), w = S.herds.wheels; assert(w && Array.isArray(w.cars) && Array.isArray(w.lines) && w.towns && w.told, f + ' has no room for them'); assert.strictEqual(G.cars(S.towns[0]).length, 0); for (let i = 0; i < 60; i++) G.tick(); S.towns.forEach(t => { G.enterTown(t); G.herdWords(t).forEach(check); }); assert.strictEqual(JSON.stringify(JSON.parse(JSON.stringify(w))), JSON.stringify(w)); out.push(f); });
+  const out = []; ['w5.txt', 'y30.txt'].forEach(f => { const S = world(1, f, true), w = S.herds.wheels; assert(w && Array.isArray(w.cars) && Array.isArray(w.lines) && w.towns && w.told, f + ' has no room for them'); assert.strictEqual(G._.cars(S.towns[0]).length, 0); for (let i = 0; i < 60; i++) G.tick(); S.towns.forEach(t => { G.enterTown(t); G.herdWords(t).forEach(check); }); assert.strictEqual(JSON.stringify(JSON.parse(JSON.stringify(w))), JSON.stringify(w)); out.push(f); });
   const S = world(1), a = S.towns[0]; horses(a, 4); a.stock.carriage = 1; know(a, ['halter', 'bridle']); time(90); up(folk(a)); G.sendSome(a, S.towns[1], folk(a).slice(0, 3), { k: 'hello' }); for (let i = 0; i < 100; i++) G.tick(); const w = S.herds.wheels, n = JSON.stringify(w).length; assert(w.cars.length === 1); assert.deepStrictEqual(JSON.parse(JSON.stringify(w)), w); return out.join(' and ') + ' open and go on; one carriage takes ' + n + ' letters in a save';
 });
 

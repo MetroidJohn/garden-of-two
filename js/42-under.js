@@ -30,7 +30,7 @@
     if (!(more && more.small)) G.log(g.k === 'siege' ? 'war' : 'dig', s, { who: who, what: g.k === 'siege' ? null : 'mine', big: !!(more && more.big) }); G.emit('under', { what: (more && more.what) || 'word', gallery: g }); return s;
   }
   function add(g) { var l = all(), i; g = Object.assign({ id: G.id(), a: null, b: null, done: 0, since: G.S.tick, open: null, shut: null, wood: 0, owed: 0, next: 0, why: '', story: [] }, g); l.push(g); for (i = 0; l.length > 40 && i < l.length; i++) if (l[i].shut) { l.splice(i, 1); break; } return g; }
-  G.galleryOf = function (id) { return G.byId(all(), id); };
+  G._.galleryOf = function (id) { return G.byId(all(), id); };
   G.galleriesAt = function (m) { return all().filter(function (g) { return !g.shut && (g.a === m.id || g.b === m.id); }); };
 
   /* ================================================================ from mine to mine */
@@ -61,7 +61,7 @@
     if (!best) return null; p = G.pick(grown(t)); g = add(Object.assign({ k: 'gallery', a: best.a.id, b: best.b.id, town: t.id, why: best.why }, best.w));
     tell(g, START[best.why], Object.assign(he(p), { a: best.a.name, b: best.b.name, w: G.inWords(g.len) }), { who: p ? [p.id] : [], what: 'begin' }); return g;
   }
-  G.growTogether = grow;
+  G._.growTogether = grow;
   /* The two mines share from now on what mines can share. */
   function join(g) {
     var m = mine(g.a), n = mine(g.b), deep, high; if (!m || !n) return; if (m.town !== n.town) return;
@@ -85,10 +85,10 @@
     var l = links(m).filter(function (q) { return G.reach(q.to).edge.some(function (c) { return c[3] && G.CELL[c[2]].gives[item] > 0; }) && q.to.inside.length < 5; })[0];
     if (!l || a.dig.far || !toward(p, a, m, e, cellIn(l.g, m))) return false; a.dig.over = l.g.id; return true;
   };
-  G.toBore = function (p, a, m, e) { var g = G.galleryOf(a.bore); return !!g && !g.open && !g.shut && toward(p, a, m, e, cellIn(g, m)); };
+  G.toBore = function (p, a, m, e) { var g = G._.galleryOf(a.bore); return !!g && !g.open && !g.shut && toward(p, a, m, e, cellIn(g, m)); };
   /* At the mouth of a gallery: on through it, or on with the digging of it. */
   G.atMouth = function (p, a, m, e) {
-    var d = a.dig, g = G.galleryOf(d.over || a.bore), n, c, t = G.S.tick % DAY, x; if (!g || g.shut) { d.over = null; return D.home(p, a, m, e); }
+    var d = a.dig, g = G._.galleryOf(d.over || a.bore), n, c, t = G.S.tick % DAY, x; if (!g || g.shut) { d.over = null; return D.home(p, a, m, e); }
     if (d.over) {
       if (!g.open) { d.over = null; return D.home(p, a, m, e); } e.st = 'over'; if (++d.t < g.len * (m.gear.cart ? 2 : 3)) return 0;
       n = mine(g.a === m.id ? g.b : g.a); if (!n || n.shut || D.closed(n)) { d.over = null; return D.home(p, a, m, e); }
@@ -116,14 +116,14 @@
   G.digNeeds = function (t) { var o = needBelow ? needBelow(t) : {}; all().forEach(function (g) { if (g.town === t.id && !g.open && !g.shut && g.k !== 'siege' && g.owed >= 0.7) o.log = (o.log || 0) + Math.ceil(g.owed); }); return o; };
   G.digJob = function (p, j) {
     if (j.k !== 'bore') return jobBelow ? jobBelow(p, j) : null;
-    var g = G.galleryOf(j.gallery), m = g && mine(g.a), n = m && G.mineNode(m), tool = G.toolFor('mine').id || G.toolFor('dig').id, b = G.built('stock')[0], home = b ? ['go', b.x, b.y, b.w, b.h, 1] : ['go', G.S.map.camp.x, G.S.map.camp.y, 1, 1, 1], c;
+    var g = G._.galleryOf(j.gallery), m = g && mine(g.a), n = m && G.mineNode(m), tool = G.toolFor('mine').id || G.toolFor('dig').id, b = G.built('stock')[0], home = b ? ['go', b.x, b.y, b.w, b.h, 1] : ['go', G.S.map.camp.x, G.S.map.camp.y, 1, 1, 1], c;
     if (!g || !tool || G.age(p) < 14 || p.preg || G.S.tick % DAY > C.DUSK - 60) return null; j.done = true;
     if (g.k === 'escape') { c = G.byId(G.S.builds, g.build); return c && { type: 'dig', label: 'Busy in the cellar, and will not say with what', steps: [['go', c.x, c.y, c.w, c.h, 1], ['do', 'enter', c.id], ['under', g.id, 'dig', SHIFT, tool], ['do', 'leave'], home], i: 0, n: 0, bore: g.id, skill: 'gather' }; }
     return n && { type: 'dig', label: 'Digging from ' + m.name + ' toward ' + mine(g.b).name, steps: [['go', n.x, n.y, 1, 1, 1], ['pick', n.id, null, 0, tool, 0], home, ['do', 'drop']], i: 0, n: 0, bore: g.id, node: n.id, skill: 'gather' };
   };
   /* A step of js/40-mind.js: digging in a cellar, or going through to the other end. */
   G.underStep = function (p, a, s) {
-    var g = G.galleryOf(s[1]), b; p.pose = 'work'; if (!g || g.shut) { p.in = null; return 1; }
+    var g = G._.galleryOf(s[1]), b; p.pose = 'work'; if (!g || g.shut) { p.in = null; return 1; }
     if (s[2] === 'dig') {
       if (g.open) return 1; a.dug = a.dug || 0; var was = Math.floor(g.done * g.len + 1e-6), ok = bite(g, p, { steps: [[0, 0, 0, 0, s[4]]], i: 0 }); a.dug += Math.floor(g.done * g.len + 1e-6) - was;
       if (g.done >= 1) { ready(g, p); return 1; } if (!ok || a.dug >= s[3] || p.need.food < 13 || p.need.water < 13) { g.next = Math.round(G.cal() + s[3] / PACE * DAY * C.YEAR); return 1; } return 0;
@@ -144,7 +144,7 @@
     if (all().some(function (q) { return q.k === 'escape' && q.town === t.id && !q.shut; })) return; w = plan(t); if (!w) return; p = grown(t).sort(function (a, b) { return b.trait.careful - a.trait.careful; })[0];
     g = add(Object.assign({ k: 'escape', town: t.id, who: p ? [p.id] : [] }, w)); t.wayOut = 2; tell(g, SECRET, Object.assign(he(p), { t: low(t), h: G.the(G.byId(G.S.builds, w.build).k) }), { who: p ? [p.id] : [], what: 'begin' });
   }
-  G.digEscape = function (t) { t.wayOut = 1; var w = plan(t), g; if (!w) return null; g = add(Object.assign({ k: 'escape', town: t.id, who: [] }, w)); t.wayOut = 2; return g; };
+  G._.digEscape = function (t) { t.wayOut = 1; var w = plan(t), g; if (!w) return null; g = add(Object.assign({ k: 'escape', town: t.id, who: [] }, w)); t.wayOut = 2; return g; };
   /* A town that has been broken into thinks about it once more. */
   G.on('war', function (e) { var t = e.what === 'fought' && e.won === 'a' && e.trip && G.byId(G.S.towns, e.trip.to); if (t && t.wayOut === 0 && G.chance(0.3)) t.wayOut = 1; });
   function ready(g, p) { var t = G.town(g.town), b = G.byId(G.S.builds, g.build); g.open = G.S.tick; if (p && g.who.indexOf(p.id) < 0) g.who.push(p.id); tell(g, FINISHED, Object.assign(he(p), { t: low(t), h: b ? G.the(b.k) : 'the old cellar' }), { who: p ? [p.id] : [], what: 'open' }); }
@@ -167,7 +167,7 @@
   function crewOf(t) { return t.crew.map(person).filter(Boolean); }
   /* Asked by js/49-war.js when a band stands before a town, as long as it is light: true while they are not going to attack, because they dig. */
   G.siege = function (t) {
-    var w, g; if (t.climb) return false; g = t.hole && G.galleryOf(t.hole); if (t.hole && (!g || g.shut)) { t.hole = 0; return false; }
+    var w, g; if (t.climb) return false; g = t.hole && G._.galleryOf(t.hole); if (t.hole && (!g || g.shut)) { t.hole = 0; return false; }
     w = warOf(t); if (g) { if (w) { t.wait = true; return true; } g.shut = G.S.tick; t.hole = 0; return false; }
     if (!w || t.hole !== undefined) return false; t.hole = 0; if (!clever(t, w)) return false; g = beginSiege(t, w); if (!g) return false; t.hole = g.id; t.wait = true; return true;
   };
@@ -230,14 +230,14 @@
     if (g.how === 'sit' && G.chance(0.4)) { crew = crewOf(t); g.shut = G.S.tick; t.hole = 0; tell(g, RING, Object.assign(he(crew[0]), { b: low(town), a: low(G.town(t.home)), who: names(crew) }), { who: t.crew.slice(), big: true, what: 'ring' }); w.tired[t.home] = Math.min(130, (w.tired[t.home] || 0) + 18); goHome(t, w); return; }
     t.climb = 1; g.open = G.S.tick; G.raid(t); g.shut = G.S.tick;
   }
-  G.surfaceNow = surface;
+  G._.surfaceNow = surface;
   /* Three places in the fight of js/49-war.js: where they stand, who is awake, and how it is told. */
   G.comeUp = function (t, town) {
-    var g = G.galleryOf(t.hole); if (!g) return; t.exit = { x: g.bx, y: g.by, w: 1, h: 1 };
+    var g = G._.galleryOf(t.hole); if (!g) return; t.exit = { x: g.bx, y: g.by, w: 1, h: 1 };
     inTown(town, function () { crewOf(t).forEach(function (p, i) { var k, x = g.bx, y = g.by; for (k = 0; k < 14; k++) { x = g.bx + [0, 1, 0, -1, 0, 1, -1, 1, -1, 2, -2, 0, 0, 2][(k + i) % 14]; y = g.by + [0, 0, 1, 0, -1, 1, 1, -1, -1, 0, 0, 2, -2, 1][(k + i) % 14]; if (G.canStand(x, y)) break; } p.x = p.px = x + 0.5; p.y = p.py = y + 0.5; }); G.fx('puff', g.bx + 0.5, g.by + 0.5); G.fx('chip', g.bx + 0.5, g.by + 0.2, 'stone'); });
   };
-  G.fromBelow = function (t, f, n) { var g = G.galleryOf(t.hole); f.walls = 0; f.tower = false; f.watch = false; f.guns = 0; f.below = g && g.how === 'sit' ? 'met' : 'sly'; return f.below === 'met' ? f.a.length + 2 : Math.max(2, f.a.length - 2); };
-  G.on('war', function (e) { var f = e.trip && e.trip.fight, m; if (e.what !== 'fight' || !f || !f.below) return; f.rally = null; m = f.below === 'met'; f.d.forEach(function (id) { var p = person(id); f.hp[id] = Math.round(f.hp[id] * (m ? 1.12 : 0.76)); if (!m && p && !f.from && G.chance(0.5)) p.armed = f.arms[id] = { w: 'stick', s: 0, h: 0, p: 0.5 }; }); /* out of bed, with whatever stood beside it */ if (m) f.a.forEach(function (id) { f.hp[id] = Math.round(f.hp[id] * 0.86); }); G.emit('under', { what: 'up', gallery: G.galleryOf(e.trip.hole), trip: e.trip }); });
+  G.fromBelow = function (t, f, n) { var g = G._.galleryOf(t.hole); f.walls = 0; f.tower = false; f.watch = false; f.guns = 0; f.below = g && g.how === 'sit' ? 'met' : 'sly'; return f.below === 'met' ? f.a.length + 2 : Math.max(2, f.a.length - 2); };
+  G.on('war', function (e) { var f = e.trip && e.trip.fight, m; if (e.what !== 'fight' || !f || !f.below) return; f.rally = null; m = f.below === 'met'; f.d.forEach(function (id) { var p = person(id); f.hp[id] = Math.round(f.hp[id] * (m ? 1.12 : 0.76)); if (!m && p && !f.from && G.chance(0.5)) p.armed = f.arms[id] = { w: 'stick', s: 0, h: 0, p: 0.5 }; }); /* out of bed, with whatever stood beside it */ if (m) f.a.forEach(function (id) { f.hp[id] = Math.round(f.hp[id] * 0.86); }); G.emit('under', { what: 'up', gallery: G._.galleryOf(e.trip.hole), trip: e.trip }); });
   G.holeWords = function (t, f, who) { return f.below ? G.pick(UP[f.below][who === 'a' ? 'a' : who === 'd' ? 'd' : 'none']) : null; };
   var endsAbove = G.woeEnds; G.woeEnds = function (why) { return /^the way under/.test(why) ? ['{p} was {n}, and did not come out of ' + why + '.', '{p} died in ' + why + ', at {n}.', 'They dug {p} out with their hands, and it was too late. {He} was {n}.'] : endsAbove ? endsAbove(why) : null; };
 
@@ -256,7 +256,7 @@
     else { g.shut = G.S.tick; tell(g, FOES, o, { who: [p.id, q.id], big: true, what: 'foes' }); if (!tie.war && !tie.row && G.fallOut) G.fallOut(tie, 'seam', { a: low(a), b: low(b), ore: o.x }); else tie.warmth = Math.max(0, tie.warmth - 7); }
     return g;
   }
-  G.meetUnder = meet;
+  G._.meetUnder = meet;
 
   /* ================================================================ every day, and every moment */
   var dailyBelow = G.diggingDaily; G.diggingDaily = function (t) {
@@ -277,7 +277,7 @@
     return G.galleriesAt(m).map(function (g) { var o = mine(g.a === m.id ? g.b : g.a), y = g.a === m.id ? g.ay : g.by; if (!o || g.k !== 'gallery') return ''; return g.open ? ' ' + G.cap(G.inWords(y + 1)) + ' down it meets ' + o.name + '.' : ' They are digging toward ' + o.name + ', ' + G.inWords(Math.max(1, Math.ceil(g.len * (1 - g.done)))) + ' steps to go.'; }).join('');
   };
   /* What a band outside a wall is doing, for the card of the journey. */
-  G.siegeWords = function (t) { var g = t.hole && G.galleryOf(t.hole); return g && !g.shut && !t.climb ? 'Camped out of sight of ' + low(G.town(g.town)) + ', and digging. ' + G.cap(G.inWords(Math.max(0, Math.ceil(g.len * (1 - g.done))))) + ' steps to go.' : null; };
+  G.siegeWords = function (t) { var g = t.hole && G._.galleryOf(t.hole); return g && !g.shut && !t.climb ? 'Camped out of sight of ' + low(G.town(g.town)) + ', and digging. ' + G.cap(G.inWords(Math.max(0, Math.ceil(g.len * (1 - g.done))))) + ' steps to go.' : null; };
 
   /* ================================================================ the words */
   var START = {

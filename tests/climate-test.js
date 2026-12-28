@@ -5,7 +5,7 @@
    node tests/climate-test.js cross=1                   a ship that goes over the line */
 'use strict';
 const path = require('path'), fs = require('fs'), assert = require('assert'), { world } = require('./climate-world.js'), o = { secs: 40, seed: 5 }; process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); o[k] = isNaN(+v) ? v : +v; });
-const C = G.C, K = G._climate, LATS = [0, 6, -9, 20, -24.5, 30, -38, 46, 54, -57], KINDS = ['clear', 'cloud', 'rain', 'storm', 'snow', 'blizzard', 'fog', 'heat', 'wind'], bad = new Set();
+const C = G.C, K = G._.climate, LATS = [0, 6, -9, 20, -24.5, 30, -38, 46, 54, -57], KINDS = ['clear', 'cloud', 'rain', 'storm', 'snow', 'blizzard', 'fog', 'heat', 'wind'], bad = new Set();
 const check = s => { if (/undefined|NaN|\{|\}|  |\u2014|null|\[object|!/.test(s)) bad.add(s.slice(0, 220)); }, pad = (s, n) => String(s).padEnd(n), num = (v, n) => String(v).padStart(n);
 
 function table() {
@@ -55,7 +55,7 @@ function saving() {
   world({ seed: 8, lats: [3, 50], people: 3, eras: 3 }); for (let i = 0; i < 700; i++) G.tick(); const text = G.pack(), run = () => { const l = []; for (let i = 0; i < 1900; i++) { G.tick(); if (i % 10 === 0) l.push(G.S.towns.map(t => t.sky.kind + t.air.damp + t.air.snow + t.air.slow).join()); } return l; };
   const before = JSON.stringify(G.S.towns.map(t => [t.sky, t.air])), first = run(); G.unpack(text); assert.strictEqual(JSON.stringify(G.S.towns.map(t => [t.sky, t.air])), before); assert.strictEqual(G.S.sky, G.town(G.focus).sky, 'S.sky is that of the town in view'); assert.deepStrictEqual(run(), first); console.log('Saved, opened again and left running: the same weather in all ' + G.S.towns.length + ' towns, tick by tick.');
   /* somebody who knows nothing about towns clears the sky for something to be seen up there */
-  G.S.sky = { kind: 'clear', until: G.S.tick + 200 }; for (let i = 0; i < 150; i++) { G.tick(); assert(G.S.towns.every(t => t.sky.kind === 'clear')); } G.setSky(G.S.towns[1], 'storm', 120); for (let i = 0; i < 60; i++) G.tick(); assert.strictEqual(G.S.towns[1].sky.kind, 'storm'); console.log('A sky set from outside holds, for one town or for all.');
+  G.S.sky = { kind: 'clear', until: G.S.tick + 200 }; for (let i = 0; i < 150; i++) { G.tick(); assert(G.S.towns.every(t => t.sky.kind === 'clear')); } G._.setSky(G.S.towns[1], 'storm', 120); for (let i = 0; i < 60; i++) G.tick(); assert.strictEqual(G.S.towns[1].sky.kind, 'storm'); console.log('A sky set from outside holds, for one town or for all.');
 }
 
 /* People in these places: do they get by, what do they say, does every word come out right? */

@@ -1115,8 +1115,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   /* No two worlds begin in the same valley. Where the mountains stand, how close they come and on how many sides the sea lies, all of it comes from the seed:
      up 1: to the north, -1: to the south; range 'wall' all along, 'high' and close by, 'corner' on one side only (side 1 east, -1 west), 'two' with a gap in the middle, 'far' away and not to be seen;
      seas 'both' or 'one', on the side of the woods. js/15-planet.js goes on with it beyond the edge. A world from before has no lay: mountains to the north, two seas. */
-  G.LAYS = ['wall', 'high', 'corner', 'corner', 'two', 'far'];
-  function layOf(seed) { var r = G.seeded(seed * 11 + 5); r(); return { up: r() < 0.5 ? 1 : -1, range: G.LAYS[Math.floor(r() * G.LAYS.length)], side: r() < 0.5 ? 1 : -1, seas: r() < 0.55 ? 'both' : 'one', woods: 1 }; }
+  G._.LAYS = ['wall', 'high', 'corner', 'corner', 'two', 'far'];
+  function layOf(seed) { var r = G.seeded(seed * 11 + 5); r(); return { up: r() < 0.5 ? 1 : -1, range: G._.LAYS[Math.floor(r() * G._.LAYS.length)], side: r() < 0.5 ? 1 : -1, seas: r() < 0.55 ? 'both' : 'one', woods: 1 }; }
   /* How much of the range stands so many tiles east of the garden, 0 to 1. */
   G.rangeAt = function (lay, dx) { var v; if (lay.range === 'far') return 0; if (lay.range === 'two') return 1 - Math.exp(-sq(dx / 17)); if (lay.range !== 'corner') return 1; v = G.clamp((dx * lay.side + 24) / 46, 0, 1); return v * v * (3 - 2 * v); };
   /* The land is always made with its mountains at the top. In every other world all of it is turned over in the end, with everything that stands on it. */
@@ -1710,7 +1710,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   G.wearAt = function (x, y) { ready(); var k = at(x, y); return k < N ? map.wear[k] : 0; };
   function chunkKey(x, y) { return Math.floor(y / CHUNK) * 4096 + Math.floor(x / CHUNK); }
   function showsNew(x, y) { var c = chunksOf === map && chunks[chunkKey(x, y)]; if (c) { c.v++; c.old = true; } }
-  G.chunk = function (cx, cy) {
+  G._.chunk = function (cx, cy) {
     ready();
     if (chunksOf !== map) { chunks = {}; chunksOf = map; }
     var c = chunks[cy * 4096 + cx], i, x, y, k, n;
@@ -1771,14 +1771,14 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (drinkFor === version && drinkWalk) { for (d = 0; d < 4; d++) { j = next[k * 8 + d]; g = drinkWalk[j] + (cost[k] + cost[j]) / 2; if (cost[j] > 0 && g < best) { best = g; drinkWalk[k] = g; drinkAt[k] = drinkAt[j]; } } }
     if (campWalkFor === version && campWalk) { for (best = 1e9, d = 0; d < 4; d++) { j = next[k * 8 + d]; g = campWalk[j] + (cost[k] + cost[j]) / 2; if (cost[j] > 0 && g < best) { best = g; campWalk[k] = g; } } }
   }
-  G.builtOn = function (x, y) { ready(); return foot[at(x, y)] || 0; };       // 0 nothing, 1 a wall, 2 something one can walk over, 3 a post
+  G._.builtOn = function (x, y) { ready(); return foot[at(x, y)] || 0; };       // 0 nothing, 1 a wall, 2 something one can walk over, 3 a post
   G.removeNode = function (id) {
     var n = G.nodeById(id);
     if (!n) return false;
     S.nodes.splice(S.nodes.indexOf(n), 1); stale = true; showsNew(n.x, n.y);
     return true;
   };
-  G.knowsWhere = function (item) { ready(); return (byItem[item] || []).some(function (n) { return map.seen[n.y * W + n.x] === 1; }); };
+  G._.knowsWhere = function (item) { ready(); return (byItem[item] || []).some(function (n) { return map.seen[n.y * W + n.x] === 1; }); };
 
   /* What has to be saved of the land, small. */
   function squeezed(a) { for (var out = [], i = 0, n; i < a.length; i += n) { for (n = 1; i + n < a.length && a[i + n] === a[i]; ) n++; out.push(a[i].toString(36) + (n > 1 ? '*' + n.toString(36) : '')); } return out.join(' '); }

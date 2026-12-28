@@ -45,7 +45,7 @@ if (what === 'icons') {
   }
   opt.scale = opt.scale || 5;
 } else if (what === 'builds') {
-  for (const id of ids[0] === 'all' ? Object.keys(G.art.builds) : ids) { if (!G.art.builds[id]) console.log(`${id}: not drawn yet`); cells.push({ label: id, px: [G.buildPx(id, { season: opt.season === undefined ? 1 : opt.season, frame: opt.frame || 0, state: opt.state || 0, night: !!opt.night, v: opt.v === undefined ? 0.5 : opt.v })], bg: [opt.season === 3 ? SNOW : GRASS] }); }
+  for (const id of ids[0] === 'all' ? Object.keys(G.art.builds) : ids) { if (!G.art.builds[id]) console.log(`${id}: not drawn yet`); cells.push({ label: id, px: [G._.buildPx(id, { season: opt.season === undefined ? 1 : opt.season, frame: opt.frame || 0, state: opt.state || 0, night: !!opt.night, v: opt.v === undefined ? 0.5 : opt.v })], bg: [opt.season === 3 ? SNOW : GRASS] }); }
   opt.scale = opt.scale || 4;
 } else if (what === 'nodes') {
   for (const id of ids[0] === 'all' ? Object.keys(G.NODE) : ids) {
@@ -59,8 +59,8 @@ if (what === 'icons') {
   for (const id of ids[0] === 'all' || !ids.length ? Object.keys(G.art.animals) : ids) { const d = G.art.animals[id] || { frames: 1 }; const px = []; for (let f = 0; f < d.frames; f++) px.push(G.animalPx(id, { frame: f, state: opt.state || 0 })); cells.push({ label: id, px, bg: px.map(() => GRASS) }); }
   opt.scale = opt.scale || 5;
 } else if (what === 'people') {
-  if (!G.peopleSheet) { console.log('js/62-people-art.js has no G.peopleSheet() yet'); process.exit(1); }
-  cells = G.peopleSheet().map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => GRASS) })); opt.scale = opt.scale || 4;
+  if (!G._.peopleSheet) { console.log('js/62-people-art.js has no G._.peopleSheet() yet'); process.exit(1); }
+  cells = G._.peopleSheet().map(c => ({ label: c.label, px: c.px, bg: c.px.map(() => GRASS) })); opt.scale = opt.scale || 4;
 } else { console.log('Say what to draw: icons, builds, nodes, animals or people.'); process.exit(1); }
 const s = opt.scale, pad = 8, width = opt.width || 1200;
 let x = pad, y = pad, rowH = 0; const place = [];

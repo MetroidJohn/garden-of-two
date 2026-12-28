@@ -52,7 +52,7 @@
   }
   function pull(x, y) { return strain(x, y) - deep().v * near(5200, 900, P.dist(72, 40, x, y)); }
   /* How many tiles it is from a place on the planet to the nearest fault, more or less. */
-  G.faultAt = function (x, y) {
+  G._.faultAt = function (x, y) {
     var h = 24, v = pull(x, y), gx = (pull(P.wrap(x + h), y) - pull(P.wrap(x - h), y)) / (2 * h), gy = (pull(x, y + h) - pull(x, y - h)) / (2 * h);
     return Math.min(9999, Math.abs(v) / Math.max(1e-7, Math.sqrt(gx * gx + gy * gy)));
   };
@@ -73,7 +73,7 @@
     for (i = 0; i < 1500; i++) {                                               // evenly over the ball
       x = r() * P.W; y = P.TOP + (0.5 - Math.asin(r() * 1.9 - 0.95) / Math.PI) * P.H; k = G.landAt(x, y, 8); s = 0; if (k === T.DEEP || k === T.ICE || k === T.SHALLOW || !room(x, y)) continue;
       if (k === T.CLIFF) s = 0.6; else { for (a = 0, d = 0; a < 8; a++) if (P.sea(P.wrap(x + Math.cos(a * 0.785) * 150), y + Math.sin(a * 0.785) * 150)) d++; if (d < 4) continue; s = d * 0.06; }
-      d = G.faultAt(x, y); s += near(900, 100, d) * 0.8 + r() * 0.5; if (s > 0.8) all.push([s, x, y]);
+      d = G._.faultAt(x, y); s += near(900, 100, d) * 0.8 + r() * 0.5; if (s > 0.8) all.push([s, x, y]);
     }
     all.sort(function (p, q) { return q[0] - p[0]; });
     function free(q, gap) { return list.every(function (o) { return P.dist(o.x, o.y, q[1], q[2]) > gap; }); }
@@ -82,7 +82,7 @@
     return list;
   }
   function peaks() { var S = G.S; if (!Array.isArray(S.peaks) || !S.peaks.length) S.peaks = raise(); return S.peaks; }
-  G.volcanoes = peaks;
+  G._.volcanoes = peaks;
   function peak(id) { return G.byId(peaks(), id); }
   function nearestPeak(x, y) { var best = null, bd = 1e9; peaks().forEach(function (q) { var d = P.dist(x, y, q.x, q.y); if (d < bd) { bd = d; best = q; } }); return best && { peak: best, d: bd }; }
 
@@ -138,7 +138,7 @@
     var l = lies.get(t), m = t.map, c = t.camp, x, y, k, d, n, p, wide, i, j, homes, near1 = {}; if (l && G.S.tick - l.at < DAY * 30 && G.S.tick >= l.at) return l;
     l = { at: G.S.tick, river: 0, sea: 99, woods: 0, dry: 0, steep: 0, plain: 0, hills: 0, low: 0 }; p = campOf(t); lies.set(t, l);
     if (!m || !m.t) return l;
-    l.lat = Math.abs(P.lat(p.y)) / (Math.PI / 2); l.fault = G.faultAt(p.x, p.y); n = nearestPeak(p.x, p.y); l.peak = n ? n.peak.id : null; l.peakAt = n ? n.d : 9999;
+    l.lat = Math.abs(P.lat(p.y)) / (Math.PI / 2); l.fault = G._.faultAt(p.x, p.y); n = nearestPeak(p.x, p.y); l.peak = n ? n.peak.id : null; l.peakAt = n ? n.d : 9999;
     wide = waters(t); homes = housesOf(t);
     for (y = Math.max(0, c.y - 34); y < Math.min(m.h, c.y + 34); y++) for (x = Math.max(0, c.x - 40); x < Math.min(m.w, c.x + 40); x++) {
       k = m.t[y * m.w + x]; d = Math.sqrt((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y)); i = y * m.w + x;
@@ -151,7 +151,7 @@
     if (homes.length) { d = G.woeField(t, false); homes.forEach(function (b) { if (lowest(b, d, m) < 6) l.low++; }); l.low /= homes.length; }
     for (y = -4; y <= 4; y++) for (x = -5; x <= 5; x++) { k = G.landAt(P.wrap(p.x + x * 26), p.y + y * 22, 8); if (k === T.GRASS || k === T.MEADOW || k === T.DRY || k === T.SAND || k === T.GARDEN) l.plain++; else if (k === T.CLIFF || k === T.GRAVEL) l.hills++; }
     l.plain /= 99; l.hills /= 99; l.steep = Object.keys(near1).length;
-    if (l.sea < 60) { for (d = 0, l.deep = 9999, i = 0; i < 24; i++) { x = P.wrap(p.x + Math.cos(i * 0.785) * (90 + (i >> 3) * 190)); y = p.y + Math.sin(i * 0.785) * (90 + (i >> 3) * 190); if (P.sea(x, y)) l.deep = Math.min(l.deep, G.faultAt(x, y) + 90 + (i >> 3) * 190); } }
+    if (l.sea < 60) { for (d = 0, l.deep = 9999, i = 0; i < 24; i++) { x = P.wrap(p.x + Math.cos(i * 0.785) * (90 + (i >> 3) * 190)); y = p.y + Math.sin(i * 0.785) * (90 + (i >> 3) * 190); if (P.sea(x, y)) l.deep = Math.min(l.deep, G._.faultAt(x, y) + 90 + (i >> 3) * 190); } }
     return l;
   }
   function climate(t) { return G.climateOf ? G.climateOf(t) : null; }
@@ -217,7 +217,7 @@
     S.woe.push(w); if (k !== 'tremor') S.woeAt = S.tick; if (w.force > 3) S.woeGreat = S.tick; if (t && k !== 'tremor') earth(t).at = S.tick;
     if (t) signs(w, t); G.emit('woe', { woe: w, what: 'signs' }); return w;
   }
-  G.callWoe = function (k, t, o) { return dice(function () { ready(); return begin(k, t, o); }); };          // for tests, and for whoever else wants to shake the world
+  G._.callWoe = function (k, t, o) { return dice(function () { ready(); return begin(k, t, o); }); };          // for tests, and for whoever else wants to shake the world
 
   /* Animals know first. Some people see it, and others have an explanation. */
   function startle(t, share) {

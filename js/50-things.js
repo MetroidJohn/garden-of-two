@@ -59,7 +59,7 @@
     (S.woes || NONE).concat(S.woe || NONE).forEach(function (w) { if (w && w.town === t.id && w.st !== 'signs' && kinds.indexOf(w.k) >= 0) at(w.from); });
     if (best === null) return null; y = G.since(best); return folkOf(t).some(function (p) { return G.age(p) - y > 6; }) ? y : null;
   }
-  G.recalls = recall;
+  G._.recalls = recall;
   G.on('drained', function (e) { var t = e && e.town; if (t && t.camp && inTown(t, function () { return !G.nearestNode(e.item, t.camp.x, t.camp.y, {}); })) remember(t, 'lack'); });
   function lacks(t) { return recall(t, ['lack']) !== null || !!(G.lackOf && (G.lackOf(t) || NONE).some(function (q) { return q.n > 0.4; })); }
 
@@ -232,7 +232,7 @@
   };
   G.firstLine = function (it, p) { return FIRST[it.id] ? fill(FIRST[it.id], { n: p.name, his: p.sex === 'f' ? 'her' : 'his' }) : firstLine(it, p); };
   if (G.herdItems) G.herdItems({ wish: WISH, why: WHY, first: FIRST });          // halter, saddle, wagon: js/14-herd-items.js
-  G._things = { wish: WISH, why: WHY, first: FIRST, open: open, wishes: wishes, look: look, wait: WAIT, remember: remember, tell: tell };          // for tests
+  G._.things = { wish: WISH, why: WHY, first: FIRST, open: open, wishes: wishes, look: look, wait: WAIT, remember: remember, tell: tell };          // for tests
 
   /* ================================================================ where the new rocks and plants are
      On land that nobody has ever seen they grow where they belong, beside whatever grows there anyway; and a few are found within reach of every town. None of what was there is moved. */
@@ -396,7 +396,7 @@
       var b = build(s[3]), S = G.S, k, also = {}; if (!b) return -1; b.tended = G.date().days; if (p.skill) p.skill.farm = Math.min(100, (p.skill.farm || 0) + 0.2 * Math.max(0.05, G.share()));
       if (b.k === 'fish_pond') { p.carry = { id: 'fish', n: 3 }; return 1; }
       if (b.k === 'greenhouse') { if (G.chance(0.5)) { k = CROPS.slice().sort(function (x, y) { return (S.stock[x] || 0) - (S.stock[y] || 0); })[0]; if (!((S.stock[k] || 0) > 12)) also[k] = 1; } p.carry = { id: G.date().season === 3 ? 'berry' : 'fruit', n: G.date().season === 3 ? 4 : 2, also: also }; return 1; }
-      k = G.recycle(); if (!k) return -1; p.carry = k; return 1;
+      k = G._.recycle(); if (!k) return -1; p.carry = k; return 1;
     },
     panned: function (p) { var t = G.hereTown(); t.panAt = Math.round(G.inYears(G.range(0.6, 1.2))); if (!G.chance(0.85)) return -1; p.carry = { id: 'gold', n: 1 }; t.washed = (t.washed || 0) + 1; return 1; },
     /* the first one in the ring waits for the other */
@@ -408,7 +408,7 @@
 
   /* What is old, broken or too much gives back three quarters of what it was made of. */
   var SCRAP = { copper: 1, bronze: 1, iron: 1, steel: 1, glass: 1, plastic: 1, wire: 1, gears: 1, nails: 1, wheel: 0, battery: 0 };
-  G.recycle = function () {
+  G._.recycle = function () {
     var S = G.S, n = G.ownFolk().length, best = null, top = 0, k, it, q, parts = {}, first = null, r, spare;
     for (k in S.stock) {
       it = G.item(k); if (!it || !it.uses || (it.kind !== 'tool' && it.kind !== 'goods')) continue; q = 0; for (r in it.uses) if (SCRAP[r]) q += it.uses[r]; if (!q) continue;
@@ -550,12 +550,12 @@
     var l = []; if (has(t, 'storm_cellar') && (k === 'twister' || k === 'storm')) l.push([0.85, 'storm_cellar']); if (has(t, 'siren') && k !== 'drought') l.push([0.8, 'siren']); if (has(t, 'quake_jar') && (k === 'quake' || k === 'tremor')) l.push([0.8, 'quake_jar']);
     if (has(t, 'fire_pump') && k === 'fire') l.push([0.6, 'fire_pump']); if (w && w.known) l.push([0.45, w.known > 1 ? 'weather_radar' : 'barometer']); return l;
   }
-  G.sparedBy = function (t, k, w) { return 1 - spared(t, k, w).reduce(function (n, q) { return n * (1 - q[0]); }, 1); };          // 0..1, also for the panels
+  G._.sparedBy = function (t, k, w) { return 1 - spared(t, k, w).reduce(function (n, q) { return n * (1 - q[0]); }, 1); };          // 0..1, also for the panels
   /* How much of the water stays outside. */
-  G.waterStops = function (t, k) { var n = has(t, 'dike'); return k === 'flood' ? (has(t, 'dam') ? 1 : Math.min(0.9, n * 0.4)) : k === 'wave' ? Math.min(0.7, n * 0.28) : 0; };
+  G._.waterStops = function (t, k) { var n = has(t, 'dike'); return k === 'flood' ? (has(t, 'dam') ? 1 : Math.min(0.9, n * 0.4)) : k === 'wave' ? Math.min(0.7, n * 0.28) : 0; };
   function soften(w) {
     var by = {}, stop = {}, end = null, was = w.plan.length; function saves(id) { by[id] = (by[id] || 0) + 1; return false; }
-    function dry(t) { if (stop[t.id] === undefined) stop[t.id] = G.waterStops(t, w.k); return stop[t.id]; }
+    function dry(t) { if (stop[t.id] === undefined) stop[t.id] = G._.waterStops(t, w.k); return stop[t.id]; }
     var home = w.town && town(w.town), water = home && (w.k === 'flood' || w.k === 'wave') ? dry(home) : 0;
     if (water && w.high) w.high = r1(w.high * (1 - water) + (water === 1 ? 0.3 : 0));                                // and one sees it: the water does not come as far
     if (w.k === 'fire' && home && has(home, 'fire_pump') && w.dur > 60) { end = w.at + Math.round(w.dur * 0.34); w.dur = Math.round(w.dur * 0.34) + 10; if (w.burns) w.burns = w.burns.filter(function (b) { return b[0] < end; }); if (w.roofs) w.roofs = w.roofs.filter(function (b) { return b[0] < end; }); }
@@ -636,5 +636,5 @@
       folkOf(t).forEach(function (p) { if (p.pose !== 'sleep' || !p.act || p.act.type !== 'sleep' || G.age(p) < 3 || !G.chance(0.4)) return; p.need.rest = Math.max(20, p.need.rest - 9); G.bother(p, 'rest', 6); t.awake = (t.awake || 0) + 1; p.act = act('sleep', G.pick(HOT), [['pose', 'sit', G.int(24, 50)], ['sleep']]); p.pose = 'sit'; });
     });
   };
-  Object.assign(G._things, { sow: sow, soften: soften, bolt: bolt, quarrels: quarrels, shaken: shaken, between: between, purses: purses, nurse: nurse, plans: plans, passOn: passOn, copied: copied, planted: planted, news: news, feast: feast, letters: letters, has: has, recall: recall, done: DO });
+  Object.assign(G._.things, { sow: sow, soften: soften, bolt: bolt, quarrels: quarrels, shaken: shaken, between: between, purses: purses, nurse: nurse, plans: plans, passOn: passOn, copied: copied, planted: planted, news: news, feast: feast, letters: letters, has: has, recall: recall, done: DO });
 })();

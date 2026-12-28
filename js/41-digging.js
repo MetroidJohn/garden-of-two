@@ -202,7 +202,7 @@
     return go(up) || go(-up);
   }
   /* Is there anything left to look for down there? */
-  G.canDelve = function (m, item) { return m.k !== 'well' && !m.shut && !!forward(m, item); };
+  G._.canDelve = function (m, item) { return m.k !== 'well' && !m.shut && !!forward(m, item); };
 
   /* ================================================================ working down there
      ['pick', node, item, how many, tool, how many cells to drive on if there is nothing in sight]. The state is in the act: a.dig = {m, st, way, at, cell, t, n}. */
@@ -298,7 +298,7 @@
   function uses(item) { var u = USE[item]; return !!u && (typeof u[0] === 'string' ? known(u[0]) : u[0]()); }
   /* 0: there is enough of it lying about. 1: nothing left within reach. */
   function pinch(t, item) { var u = USE[item], want; if (!u) return 0; want = u[1] + u[2] * G.ownFolk().length; return G.clamp(1 - G.leftFor(t, item).open / want, 0, 1); }
-  G.pinchOf = pinch;
+  G._.pinchOf = pinch;
   var ORES = ['copper_ore', 'tin_ore', 'iron_ore', 'coal', 'gold'];
   function wanted(t) {
     var l = [], w = {}, i, x; for (i = 0; i < 5; i++) { x = ORES[i]; if (lacking(t, x) || uses(x) && pinch(t, x) > 0.4) l.push(x); } if (l.length > 1) { for (i = 0; i < l.length; i++) w[l[i]] = worth(t, l[i]); l.sort(function (a, b) { return w[b] - w[a]; }); } return l;
@@ -357,7 +357,7 @@
     var l = active(t), q = l.filter(function (m) { return m.k === 'quarry'; }), m = l.filter(function (x) { return x.k === 'mine'; }), x, n = called(t);
     if (!G.S.mines) return null; function no(k) { return G.S.projects.some(function (p) { return p.what === k; }); }
     if (known('quarry') && !no('quarry') && q.length < 3 && (pinch(t, 'stone') > 0.35 || lacking(t, 'stone')) && !q.some(function (z) { return (G.reach(z).have.stone || 0) + (G.reach(z).rest.stone || 0) > 12; }) && rested(t, 'quarry', 4) && bestPit(t)) return { k: 'quarry', why: q.length || G.minesOf(t).some(function (z) { return z.k === 'quarry'; }) ? 'The old steps have given what they had, and ' + n + ' still needs stone.' : 'There is hardly a stone left lying about near ' + n + '.' };
-    if (known('mine') && !no('mine') && m.length < 3) { x = wanted(t).filter(function (z) { return !m.some(function (y) { return (G.reach(y).have[z] || 0) >= 3 || G.canDelve(y, z) && G.since(y.since) < 12; }) && !(G.leftFor(t, z).open >= 5); })[0]; if (x && rested(t, 'mine', 5)) return { k: 'mine', why: 'The last ' + G.oreWord(x) + ' that could be picked up near ' + n + ' has been picked up.' }; }
+    if (known('mine') && !no('mine') && m.length < 3) { x = wanted(t).filter(function (z) { return !m.some(function (y) { return (G.reach(y).have[z] || 0) >= 3 || G._.canDelve(y, z) && G.since(y.since) < 12; }) && !(G.leftFor(t, z).open >= 5); })[0]; if (x && rested(t, 'mine', 5)) return { k: 'mine', why: 'The last ' + G.oreWord(x) + ' that could be picked up near ' + n + ' has been picked up.' }; }
     if (known('mine_pump') && !no('mine_pump') && m.some(function (z) { return z.water !== null || z.depth > 17 && !z.gear.pump; }) && G.built('mine_pump').length < m.length) return { k: 'mine_pump', why: 'The best of it lies under water.' };
     if (known('oil_well') && !no('oil_well') && l.filter(function (z) { return z.k === 'well'; }).length < 2 && (uses('oil') && pinch(t, 'oil') > 0.5 || lacking(t, 'oil')) && !l.some(function (z) { return z.k === 'well' && (G.reach(z).have.oil || 0) > 10; }) && rested(t, 'well', 2 + 12 * G.minesOf(t).filter(dry).length)) return { k: 'oil_well', why: 'The puddles are empty, and everything that rattles in ' + n + ' wants oil.' };
     return null;
@@ -442,13 +442,13 @@
   }
   function minded(p) { return (p.bother.gather || 0) * 0.5 + (p.bother.carry || 0) * 0.3 + p.trait.curious * 40 + (p.skill.gather || 0) * 0.3; }
   /* The reason that goes with the idea. */
-  G.digWhy = function (id, p) {
+  G._.digWhy = function (id, p) {
     var t = G.hereTown(), l = WHY[id], x, q, n; if (!l || !t) return null; q = G.howFar(t, 'stone'); x = wanted(t)[0]; n = active(t, 'mine')[0];
     if (id === 'quarry' && !(q > 14)) l = l.slice(2); if (id !== 'quarry' && id !== 'mine' && id !== 'oil_well' && id !== 'salted_fish' && id !== 'gem_ring' && !n) return null;
     return G.cap(fill(l[Math.floor(G.hash(p.id, G.S.tick, 9) * l.length)], { n: p.name, he: p.sex === 'f' ? 'she' : 'he', his: p.sex === 'f' ? 'her' : 'his', s: G.inWords(q || 40), x: x ? G.oreWord(x) : 'copper', m: n ? n.name : 'the hole', t: called(t) }));
   };
 
-  G.on('idea', function (e) { var q = e.project, id = q && (G.INV[q.what] || {}).dig ? q.what : q && q.toward, w = id && G.INV[id] && G.INV[id].dig && e.p ? G.digWhy(id, e.p) : null; if (w) q.why = w; });
+  G.on('idea', function (e) { var q = e.project, id = q && (G.INV[q.what] || {}).dig ? q.what : q && q.toward, w = id && G.INV[id] && G.INV[id].dig && e.p ? G._.digWhy(id, e.p) : null; if (w) q.why = w; });
 
   /* ================================================================ what can happen down there, rarely */
   function trouble(m, t) {
@@ -497,8 +497,8 @@
     settle(m); G.emit('mine', { what: 'free', mine: m, town: G.town(m.town), who: w });
   }
   /* When the ground moves (js/22-disasters.js): what it does to the mines of a town. */
-  G.shakeMines = function (t, force, odds) { var here = G.hereTown(), n = 0; G.enterTown(t); active(t, 'mine').forEach(function (m) { if (!m.stuck && G.rnd() < (odds || 0) + force * 0.06) { fall(m, m.inside.length ? person(m.inside[0].id) : null, true); n++; } }); G.enterTown(here); return n; };
-  G.on('woe', function (e) { var w = e && (e.woe || e), t = w && w.town && G.byId(G.S.towns, w.town); if (t && (w.k === 'tremor' || w.k === 'quake') && e.what === 'strikes') G.shakeMines(t, w.force || 1, w.k === 'quake' ? 0.25 : 0); });
+  G._.shakeMines = function (t, force, odds) { var here = G.hereTown(), n = 0; G.enterTown(t); active(t, 'mine').forEach(function (m) { if (!m.stuck && G.rnd() < (odds || 0) + force * 0.06) { fall(m, m.inside.length ? person(m.inside[0].id) : null, true); n++; } }); G.enterTown(here); return n; };
+  G.on('woe', function (e) { var w = e && (e.woe || e), t = w && w.town && G.byId(G.S.towns, w.town); if (t && (w.k === 'tremor' || w.k === 'quake') && e.what === 'strikes') G._.shakeMines(t, w.force || 1, w.k === 'quake' ? 0.25 : 0); });
   /* Salt goes a long way: in a year that is lived day by day they do not use more of it than in one that flies. */
   G.on('made', function (e) { if (e.id === 'salted_fish' && G.chance(1 - G.share())) G.addStock('salt', 1); });
 

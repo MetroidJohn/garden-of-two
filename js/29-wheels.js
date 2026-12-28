@@ -11,7 +11,7 @@
      race   {id, st: 'call' | 'run' | 'over', at, until, laps, loop: [x, y, ...] a tile apart, who: [{p, c, s: how far, f: how good a day it is for them, lane, end}], seen: [ids of those who have come to look], won}
    p.act.car: the vehicle this errand is about.
 
-   G.carOf(p)                 the vehicle somebody drives or sits in, or null           G.carsOn(trip)      those that are out with a journey        G.cars(t)     all that belong to a town and are not in the stores
+   G.carOf(p)                 the vehicle somebody drives or sits in, or null           G.carsOn(trip)      those that are out with a journey        G._.cars(t)     all that belong to a town and are not in the stores
    G.chariotsOf(trip, place)  {n: how many, force: how many times stronger it makes that band in this place, pace: how many times faster than on foot}. place: {x, y} on the planet, {walls: 0 to 8}, or nothing: where they are
    G.wheelSpot(t, k)          where one stands in the town whose turn it is             G.raceIn(t)         the race of today, or null
    Events: race {what: call | starts | won, race, town, p}, wheels {what: ride | sleigh | hay | parade | bus | coach | mail, town, car}. All words are in js/46-talk-wheels.js. */
@@ -19,7 +19,7 @@
   'use strict';
   var C = G.C, DAY = C.DAY, YEAR = C.YEAR, T = G.T, P = G.P, H = G._herds, NONE = [], version = 1, late = false; if (!H) return;
   /* seats: besides the one who drives. v: how many times faster than on foot, with an ordinary horse on good ground; town: the same between the houses. closed: a roof and a door. line: it goes back and forth, and everybody knows which one is meant. */
-  var KIND = G.WHEELS = {
+  var KIND = G._.WHEELS = {
     chariot: { seats: 1, v: 2.6, town: 2 }, carriage: { seats: 5, v: 1.95, town: 1.5, closed: 1 }, sleigh: { seats: 3, v: 2.6, town: 1.8, snow: 1 }, stagecoach: { seats: 6, v: 2.2, town: 1.5, closed: 1, line: 1 },
     omnibus: { seats: 7, v: 1.6, town: 1.35, closed: 1, line: 1 }, hay: { seats: 4, v: 1.1, town: 0.9 }
   };
@@ -62,7 +62,7 @@
   }
   G.on('patched', touch); G.on('loaded', touch);
   G.carOf = function (p) { return p && cars().length ? index().get(p.id) || null : null; };
-  G.cars = function (t) { return cars().filter(function (c) { return c.home === t.id && real(c); }); };
+  G._.cars = function (t) { return cars().filter(function (c) { return c.home === t.id && real(c); }); };
   G.carsOn = function (t) { return t && cars().length ? cars().filter(function (c) { return c.trip === t.id && (c.st === 'road' || c.st === 'war'); }) : NONE; };
   G.raceIn = function (t) { var o = seen(t); return (o && o.race) || null; };
   /* js/29-herds.js: whoever stands in front of a vehicle is held, whatever else the one who drives has in mind. */
@@ -189,11 +189,11 @@
   /* For whoever fights in the open: js/49-meeting.js, js/49-war.js. */
   G.chariotsOf = function (t, place) {
     var l = G.carsOn(t).filter(function (c) { return c.k === 'chariot'; }), n = 0, g, all; if (!l.length) return { n: 0, force: 1, pace: G.tripRide(t) };
-    l.forEach(function (c) { n += 1 + c.who.length; }); all = Math.max(1, t.crew.filter(function (id) { return person(id); }).length); g = place && place.x === undefined ? 1 : G.chariotGround(place || t); if (place && place.walls) g *= Math.max(0, 1 - place.walls / 3);
+    l.forEach(function (c) { n += 1 + c.who.length; }); all = Math.max(1, t.crew.filter(function (id) { return person(id); }).length); g = place && place.x === undefined ? 1 : G._.chariotGround(place || t); if (place && place.walls) g *= Math.max(0, 1 - place.walls / 3);
     return { n: l.length, force: r2(1 + Math.min(1, n / all) * (0.58 * g - 0.08)), pace: party(t, l) };
   };
   /* How good a place is for them, 0 to 1: grass and steppe, not woods, not rock, and not after rain. */
-  G.chariotGround = function (q) { var g = OPEN[landAt(q.x, q.y)] || 0, w = G.skyAt ? G.skyAt(q.x, q.y) : ''; return r2(g * (/^(rain|storm)$/.test(w) ? 0.5 : /^(snow|blizzard)$/.test(w) ? 0.6 : 1)); };
+  G._.chariotGround = function (q) { var g = OPEN[landAt(q.x, q.y)] || 0, w = G.skyAt ? G.skyAt(q.x, q.y) : ''; return r2(g * (/^(rain|storm)$/.test(w) ? 0.5 : /^(snow|blizzard)$/.test(w) ? 0.6 : 1)); };
 
   /* ================================================================ on a journey
      js/29-herds.js asks when a party gets ready (fitOut): r is what it has found for them so far, horses to ride or a wagon for the goods. work: the animals that have learned something. */
@@ -473,7 +473,7 @@
     var h = G.beastsOf(t).filter(function (b) { return b.k === 'horse' && b.can >= 1; }).length, war = G.threatened && G.threatened(t); if (!h) return 0;
     return k === 'chariot' ? (saddles(t) ? (n > 13 ? 2 : 0) : Math.min(war ? 4 : n > 24 ? 3 : 2, Math.ceil(h / (war ? 1 : 2)) + 1)) * (G.knows(t, 'car') ? 0 : 1) : k === 'carriage' ? (G.knows(t, 'car') ? 0 : 1 + (n > 22 && h > 3 ? 1 : 0)) : k === 'sleigh' ? (G.climateOf(t).zone !== 'equator' && G.climateOf(t).w > 0.28 ? 1 : 0) : k === 'stagecoach' ? (G.built('post_house').length && G.S.towns.length > 1 && h > 1 && !G.knows(t, 'car') ? 1 : 0) : n > 17 && h > 1 && !G.knows(t, 'car') ? 1 : 0;
   }
-  G.wheelsWanted = wanted;
+  G._.wheelsWanted = wanted;
 
   /* ================================================================ what the cards say */
   function others(c, p) { return [c.by].concat(c.who).filter(function (id) { return id !== p.id; }).map(person).filter(Boolean).map(function (q) { return q.name; }); }
@@ -494,10 +494,10 @@
   var RIDE = '(carriage|coach|stagecoach|chariot|chariots|sleigh|omnibus|bus)', herdHints = G.herdHints, herdIdeas = G.herdIdeas;
   G.herdHints = function (kind, X) {
     function here(p) { return G.homeTown && (p.at || p.guest) ? G.homeTown(p) : G.townOf(p); } function say(k) { return function (p, h) { return h.went || words(k); }; }
-    kind('race', { only: 1, re: / (race|races|racing|derby) /, not: / (human race|foot race|against time|run a race) /, ready: function () { return true; }, o: function (p) { return { t: low(here(p)) }; }, no: function (p) { var t = here(p), n = free(t, 'chariot') + G.cars(t).filter(function (c) { return c.k === 'chariot'; }).length; return G.age(p) < 12 ? words('h_small') : !n ? words(t.known.chariot ? 'h_none' : 'h_what') : n < 2 ? words('h_one') : teamOf(t, 'chariot', 2).length < 2 && !G.cars(t).length ? words('h_horses') : null; }, get say() { return words('h_say'); },
+    kind('race', { only: 1, re: / (race|races|racing|derby) /, not: / (human race|foot race|against time|run a race) /, ready: function () { return true; }, o: function (p) { return { t: low(here(p)) }; }, no: function (p) { var t = here(p), n = free(t, 'chariot') + G._.cars(t).filter(function (c) { return c.k === 'chariot'; }).length; return G.age(p) < 12 ? words('h_small') : !n ? words(t.known.chariot ? 'h_none' : 'h_what') : n < 2 ? words('h_one') : teamOf(t, 'chariot', 2).length < 2 && !G._.cars(t).length ? words('h_horses') : null; }, get say() { return words('h_say'); },
       act: function (p) { return G.acts.make('whisper', 'Telling everybody that there will be a race', [G.acts.toPile(), ['whisper', 'wave', 40], ['do', 'whisper']], { hint: 1 }); }, did: say('h_did'), after: function (p) { mem(here(p)).want = { k: 'race', by: p.id, day: G.date().days }; up(p, 'joy', 10); } });
     kind('bycar', { only: 1, re: new RegExp(' (by|in|with|on|take|use|ride|rides|riding|drive|go) (a |an |the |your |his |her |another |some )?(nice |new |old |fast )?(ride (in|on) (a |an |the |your )?)?' + RIDE + ' '), not: / (build|make|invent|steal|sell) /, ready: function (h, w) { h.land = h.to; h.car = / chariot/.test(w) ? 'chariot' : 'carriage'; return true; }, o: function (p, h) { return { t: h.land ? low(town(h.land)) : low(here(p)) }; },
-      no: function (p, h) { var t = here(p); return G.age(p) < 6 ? words('h_small') : !['carriage', 'sleigh', 'chariot', 'stagecoach'].some(function (k) { return t.stock[k] >= 1; }) && !G.cars(t).length ? words('c_none') : !teamOf(t, 'carriage', 1).length && !G.cars(t).length ? words('h_horses') : null; }, get say() { return words('c_say'); },
+      no: function (p, h) { var t = here(p); return G.age(p) < 6 ? words('h_small') : !['carriage', 'sleigh', 'chariot', 'stagecoach'].some(function (k) { return t.stock[k] >= 1; }) && !G._.cars(t).length ? words('c_none') : !teamOf(t, 'carriage', 1).length && !G._.cars(t).length ? words('h_horses') : null; }, get say() { return words('c_say'); },
       act: function (p, h) { var t = here(p), o = h.land && town(h.land), r, m = person(p.mate), crew = [p]; if (o && o !== t) { if (!G.sendOut) return null; if (m && m.town === p.town && !m.at && !m.leaving && !m.guest && !m.sick && !m.preg && (p.bond[m.id] || 0) > 40 && !(p.kids || NONE).some(function (id) { var k = person(id); return k && G.age(k) < 4; })) crew.push(m); r = G.sendOut(t, crew, { to: o.id }); if (!r) return null; r.ask = 1; h.went = words('c_to'); return X.gone(p); } return G.acts.make('whisper', 'Asking whether somebody would drive', [G.acts.toPile(), ['whisper', 'look', 34], ['do', 'whisper']], { hint: 1 }); },
       did: say('c_did'), after: function (p, h) { if (!h.land) mem(here(p)).want = { k: 'ride', by: p.id, day: G.date().days, car: h.car }; } });
     if (herdHints) herdHints(kind, X);
@@ -512,11 +512,11 @@
     if (inUse) G.inUse = function (t) { var o = inUse(t), l = cars(), n = null, i; for (i = 0; i < l.length; i++) if (l[i].home === t.id && real(l[i])) { if (!n) n = Object.assign({}, o); n[item(l[i])] = (n[item(l[i])] || 0) + 1; } return n || o; };          // out, and not missing
     if (whoHas) G.whoHas = function (t, id) { var l = whoHas(t, id); cars().forEach(function (c) { var p; if (c.home === t.id && real(c) && item(c) === id && (p = person(c.by)) && l.indexOf(p) < 0) l.push(p); }); return l; };
     if (canCook) G.canCook = function (q) { return !(q && q.wheels) && canCook(q); };
-    if (thingJobs) G.thingJobs = function (t, keep, need) { thingJobs(t, keep, need); var n = G.ownFolk().length; if (n > 5) G.WHEELITEMS.forEach(function (k) { var w, first; if (!G.S.known[k] || (canCook && !canCook(G.INV[k])) || !(w = wanted(t, k, n))) return; first = !((G.S.stock[k] || 0) + G.cars(t).filter(function (c) { return item(c) === k; }).length >= 1); keep(k, first ? 1 : w, first || (k === 'chariot' && w > 3) ? 29 : 23); }); };          // the first one as soon as there is a hand free: it is made once, and then it is there
+    if (thingJobs) G.thingJobs = function (t, keep, need) { thingJobs(t, keep, need); var n = G.ownFolk().length; if (n > 5) G.WHEELITEMS.forEach(function (k) { var w, first; if (!G.S.known[k] || (canCook && !canCook(G.INV[k])) || !(w = wanted(t, k, n))) return; first = !((G.S.stock[k] || 0) + G._.cars(t).filter(function (c) { return item(c) === k; }).length >= 1); keep(k, first ? 1 : w, first || (k === 'chariot' && w > 3) ? 29 : 23); }); };          // the first one as soon as there is a hand free: it is made once, and then it is there
     if (doing) G.doing = function (p) { return (cars().length && p.at && G.carWords(p)) || doing(p); };
     if (tripDoing) G.tripDoing = function (t) { var s = tripDoing(t), l = cars().length ? G.carsOn(t) : NONE; if (!l.length || t.st !== 'out' && t.st !== 'back' || t.camp) return s; return s.replace(/\.$/, '') + (l[0].k === 'chariot' ? ', with ' + (l.length > 1 ? num(l.length) + ' chariots' : 'a chariot') : ', in ' + (t.why === 'coach' ? 'the stagecoach' : G.an(l[0].k))) + '.'; };
     if (daily) G.voyagesDaily = function (step) { daily(step); if (step === G.S.towns.length + 3) lines(); };
   }
   G.on('loaded', function () { if (!late) { late = true; fitIn(); G.on('loaded', function () { yards = new WeakMap(); if (G.S && Array.isArray(G.S.beasts)) book(); touch(); }); } });          // the second one is called after js/29-herds.js has made room for its animals
-  G._wheels = { cars: cars, add: add, back: back, drop: drop, hitch: hitch, course: course, callRace: callRace, racing: racing, drive: drive, lines: lines, depart: depart, wanted: wanted, paceOf: paceOf, party: party, yard: yard, roads: roads, mem: mem, book: book, free: free, teamOf: teamOf, outings: outings, sights: sights, driver: driver, openHere: openHere, saddles: saddles, fete: fete, laneAt: laneAt, busDay: busDay };          // for tests
+  G._.wheels = { cars: cars, add: add, back: back, drop: drop, hitch: hitch, course: course, callRace: callRace, racing: racing, drive: drive, lines: lines, depart: depart, wanted: wanted, paceOf: paceOf, party: party, yard: yard, roads: roads, mem: mem, book: book, free: free, teamOf: teamOf, outings: outings, sights: sights, driver: driver, openHere: openHere, saddles: saddles, fete: fete, laneAt: laneAt, busDay: busDay };          // for tests
 })();

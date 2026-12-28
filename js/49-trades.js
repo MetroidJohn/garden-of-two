@@ -653,10 +653,10 @@
       if (!f) return; for (k in f) if (f[k].id !== worn(p, k)) delete f[k]; if (f.feet && p.bother && p.bother.travel) p.bother.travel *= 0.85; if (f.body && G.since(p.wear.since) > 4.6) { p.wear.since = S.tick; tell(p, 'lasts', { w: lower(G.nameOf(p.wear.id)), b: name(f.body.by) }, p.wear.id); delete f.body; }
     });
   }
-  G.tradesDaily = function () {
+  G._.tradesDaily = function () {
     var S = G.S; all(); S.trades = S.trades || {}; S.towns.forEach(function (t) { var l = folkOf(t); if (l.length) inTown(t, function () { jobsDay(t, l); wishDay(t, l); }); }); dealsDay(); callsDay(); comforts();
   };
-  G.on('day', function () { if (G.S) G.tradesDaily(); });
+  G.on('day', function () { if (G.S) G._.tradesDaily(); });
 
   /* A world from the time before this: everybody has the job that fits what they have been doing. Without the dice, so that it is the same world whoever opens it. */
   function before() {
@@ -675,13 +675,13 @@
   G.on('loaded', function () { var S = G.S; if (!S) return; ways(); guess = {}; shelf = { t: null, day: -1 }; touch(); if (!Array.isArray(S.deals)) S.deals = []; if (!S.trades) { S.trades = {}; if (S.people.length > 7 && !S.people.some(function (p) { return p.job; })) before(); } });
 
   /* ================================================================ asking about it: for the cards */
-  G.dealsOf = function (p) { return all().filter(function (d) { return d.who === p.id || d.by === p.id || d.heir === p.id; }); };
+  G._.dealsOf = function (p) { return all().filter(function (d) { return d.who === p.id || d.by === p.id || d.heir === p.id; }); };
   G.masters = function (t) { return G.S.people.filter(function (p) { return level(p) > 2 && (!t || (p.town === t.id && !p.guest)); }).sort(function (a, b) { return b.job.fame - a.job.fame; }); };
   /* Who in a town makes a thing best: a person, or null. */
-  G.bestAt = function (t, item) {
+  G._.bestAt = function (t, item) {
     var k = jobFor(item && item.id ? item.id : item), l = k ? folkOf(t).filter(function (p) { return G.age(p) >= 15 && inTown(t, function () { return !G.canMake || G.canMake(p, item.id || item); }); }) : NONE; return best(l, function (p) { return at(p, k) < 0 ? (p.skill[J[k].skill] || 0) * 0.1 : 20 + at(p, k) * 25 + p.job.fame * 0.2; });
   };
-  G.jobOf = function (p) {
+  G._.jobOf = function (p) {
     var j = p && p.job, t; if (!j || !J[j.k]) return null; t = p.died === undefined ? G.townOf(p) : town(p.town) || G.S.towns[0];
     return { k: j.k, name: word(j.k, t, p), level: j.level, how: W.level[j.level], does: J[j.k].does, sign: J[j.k].sign, fame: j.fame, known: W.fame[j.fame > 74 ? 3 : j.fame > 44 ? 2 : j.fame > 18 ? 1 : 0], since: j.since, from: j.from, taught: j.from ? name(j.from) : '', with: j.with || null, done: j.done || 0, best: j.best || null };
   };
@@ -693,7 +693,7 @@
   };
   /* Everything about the work of one person, in words, for the card: {title, does, how, known, taught, now: [{d, text}], past: [text], own: [ids], purse}. */
   G.workWords = function (p) {
-    var j = G.jobOf(p), l = G.dealsOf(p), now = l.filter(function (d) { return OPEN[d.state]; }), past = l.filter(function (d) { return !OPEN[d.state] && d.end !== 'missed'; }), o; if (!j && !l.length && !p.own && !p.fine && !(p.purse > 0)) return null; o = j ? { a: p.name, b: j.taught, job: lower(j.name), n: num(Math.min(99, Math.max(1, Math.round(G.since(j.since)))))} : null;
+    var j = G._.jobOf(p), l = G._.dealsOf(p), now = l.filter(function (d) { return OPEN[d.state]; }), past = l.filter(function (d) { return !OPEN[d.state] && d.end !== 'missed'; }), o; if (!j && !l.length && !p.own && !p.fine && !(p.purse > 0)) return null; o = j ? { a: p.name, b: j.taught, job: lower(j.name), n: num(Math.min(99, Math.max(1, Math.round(G.since(j.since)))))} : null;
     var fine = [], h = p.home && G.byId(G.S.builds, p.home), k; if (h && h.fine > 1 && h.by !== p.id) fine.push(fill(W.lives, p, { b: name(h.by) })); for (k in p.fine || {}) if (p.fine[k].id === worn(p, k)) fine.push(fill(W.wears, p, { w: thing(p.fine[k].id), b: name(p.fine[k].by) }));
     return { fine: fine, job: j, title: j ? (G.jobTitle(p) || j.name) : '', does: j ? fill(j.does, p) : '', how: j ? fill(j.how, p, o) : '', known: j && j.level > 0 ? fill(j.known, p, o) : '', taught: !j ? '' : j.with ? fill(W.learns, p, { b: name(j.with) }) : j.from ? fill(W.taught, p, o) : j.level > 0 ? fill(W.alone, p, o) : '', best: j && j.best && j.level > 0 ? fill(W.proud, p, { w: j.best.what, b: j.best.for }) : '',
       now: now.map(function (d) { return { d: d, text: G.dealWords(d, p) }; }), past: past.slice(-3).reverse().map(function (d) { return { d: d, text: G.dealWords(d, p) }; }), own: Object.keys(p.own || {}), purse: Math.floor(p.purse || 0) };

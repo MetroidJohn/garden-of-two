@@ -59,7 +59,7 @@
   function skyDay(tick) { var d = Math.floor(tick / DAY), t = tick - d * DAY; return t < 40 && d > 0 ? G.calDay(d - 1) + (t + DAY) / DAY : G.calDay(d) + t / DAY; }
   function turned(t) { if (t < RISE) t += DAY; return t < SET ? mix(SWEEP / 2 - PI, PI - SWEEP / 2, (t - RISE) / (SET - RISE)) : PI - SWEEP / 2 + SWEEP * (t - SET) / (RISE + DAY - SET); }      // 0 at noon
   function latOf(town) { return G.P && town ? G.P.lat((town.cy || 0) * G.P.CH + (town.camp ? town.camp.y : 40)) : 0.66; }
-  G.latOf = latOf;
+  G._.latOf = latOf;
   /* How far north or south of the equator the sun or the moon stands: k is 1 in the middle of summer, for the moon at the other end of the year. High in summer and low in winter, but never so high that one would have to lie down to see it. */
   function wander(lat, k) { var deg = Math.abs(lat) / RAD; return (G.clamp(43 + 13 * k - (deg - 38) * 0.6, 13, 57) - 90 + deg) * RAD * (lat < 0 ? -1 : 1); }
   /* East, north and up, for something that crossed the middle of the sky h ago and stands d north of the equator. */
@@ -690,7 +690,7 @@
   /* The other names of a picture: [{name, town}, ...], from the towns that took it along or were left by those who did. */
   G.signElsewhere = function (g) { var r = g.root || g.id; return heaven().signs.filter(function (s) { return s !== g && (s.root || s.id) === r && s.name !== g.name && G.byId(G.S.towns, s.town); }).map(function (s) { return { name: s.name, town: s.town }; }); };
 
-  G._sky = { again: darkAgain, see: see, start: start, evening: evening, figures: FIGURES, ways: WAYS, words: [SAY, CALL, MIND, LATER] };          // for tests
+  G._.sky = { again: darkAgain, see: see, start: start, evening: evening, figures: FIGURES, ways: WAYS, words: [SAY, CALL, MIND, LATER] };          // for tests
 
   /* ================================================================ for everybody else */
   /* What is up there now, over this town or the one in view. grow: how bright the comet is tonight, 0..1. */

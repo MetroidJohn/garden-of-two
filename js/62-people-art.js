@@ -1039,7 +1039,7 @@
     think: { front: [f('stand', 'chin', 'hold', { eyes: 'up' })], side: [f('stand', 'talk', '', { eyes: 'up' })] },
     eat: { front: [f('stand', 'sup', 'hold'), f('stand', 'fold', 'hold', HAPPY)], side: [f('stand', 'talk', 'sup'), f('stand', 'talk', '', HAPPY)] }
   };
-  G.poseFrames = { stand: 2, walk: 4, carry: 4, work: 2, sit: 2, sleep: 2, talk: 2, think: 1, dance: 4, eat: 2 };
+  G._.poseFrames = { stand: 2, walk: 4, carry: 4, work: 2, sit: 2, sleep: 2, talk: 2, think: 1, dance: 4, eat: 2 };
   /* Arms that reach up before the head are drawn after it. Seen from behind, arms held before the body are hidden by it. */
   var OVER = { up: 1, joy: 1, raise: 1, chin: 1, sup: 1, eat: 1, talk2: 1 }, BEFORE = { up: 1, chin: 1, sup: 1, eat: 1, chew: 1, fold: 1, strike: 1, lap: 1 };
   var AT_FACE = { chin: 1, sup: 1, eat: 1 };
@@ -1867,7 +1867,7 @@
     return P.outline();
   }
   /* A 20 x 20 portrait for cards. */
-  G.facePx = function (p) { return drawFace(see(p), moodOf(p)); };
+  G._.facePx = function (p) { return drawFace(see(p), moodOf(p)); };
 
   /* ---- hands ----
      Where the display puts what somebody holds, in the same 24 x 24 picture (feet at 12, 22); fx and fy are the same spot counted from the feet.
@@ -1893,7 +1893,7 @@
   /* ---- canvases ----
      A canvas is remembered by what can be seen, as one number, so two people who look the same share it and a new coat needs no clearing.
      Two layers: when the young one is full it becomes the old one, and whatever is still in use moves up again. */
-  var POSES = Object.keys(G.poseFrames), POSE_NO = {}, STAGE_NO = { baby: 0, child: 1, teen: 2, adult: 3, elder: 4 }, MOODS = Object.keys(MOOD);
+  var POSES = Object.keys(G._.poseFrames), POSE_NO = {}, STAGE_NO = { baby: 0, child: 1, teen: 2, adult: 3, elder: 4 }, MOODS = Object.keys(MOOD);
   var LIMIT = 2500, fresh = new Map(), stale = new Map(), garments = { n: 0 }, hats = { n: 0 };
   POSES.forEach(function (k, i) { POSE_NO[k] = i; });
   /* A small number for every garment and every hat met so far. Another paint gives another number. */
@@ -1920,7 +1920,7 @@
   }
   G.personArt = function (p, o) {
     o = o || {};
-    var stage = o.stage || G.stage(p), no = POSE_NO[o.pose] || 0, pose = POSES[no], frame = (o.frame | 0) % G.poseFrames[pose], dir = (o.dir === undefined ? p.dir : o.dir) & 3;
+    var stage = o.stage || G.stage(p), no = POSE_NO[o.pose] || 0, pose = POSES[no], frame = (o.frame | 0) % G._.poseFrames[pose], dir = (o.dir === undefined ? p.dir : o.dir) & 3;
     var more = (o.blink ? 1 : 0) + (p.tool && HOLDS[pose] ? 2 : 0);
     if (o.ribbon || p.umbrella && !p.carry) return remembered((o.ribbon || '') + (p.umbrella && !p.carry ? 'u' : '') + ((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more), function () { return G.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink, ribbon: o.ribbon }).canvas(); });
     return remembered((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more, function () {
@@ -1928,12 +1928,12 @@
     });
   };
   G.faceArt = function (p) {
-    return remembered(((lookNumber(p, G.stage(p)) * 11 + 10) * 4) * 16 + MOODS.indexOf(moodOf(p)), function () { return G.facePx(p).canvas(); });
+    return remembered(((lookNumber(p, G.stage(p)) * 11 + 10) * 4) * 16 + MOODS.indexOf(moodOf(p)), function () { return G._.facePx(p).canvas(); });
   };
   if (G.on) G.on('loaded', function () { fresh.clear(); stale.clear(); });
 
   /* ---- the contact sheet: node tools/sheet.js people out.png scale=5 ---- */
-  G.peopleSheet = function () {
+  G._.peopleSheet = function () {
     var cells = [], GARMENTS = ['leaf', 'reed_cape', 'hide_coat', 'woven_clothes', 'dyed_clothes', 'wool_cloak', 'modern_clothes', 'tunic one', 'tunic two', 'tunic three', 'tunic four'];
     var ten = [0, 1, 2, 3, 4, 5, 6, 7], six = [0, 1, 2, 3, 4, 5], VIEWS = [0, 2, 1];
     var her = { skin: 2, hair: 1, style: 1, eyes: 0, beard: 0, dye: 0 }, him = { skin: 3, hair: 0, style: 2, eyes: 1, beard: 1, dye: 1 };
@@ -1961,7 +1961,7 @@
     cell('feet: bare, sandals, shoes, sneakers', [null, 'sandals', 'shoes', null].map(function (x, i) { return one(i % 2 ? 'f' : 'm', { style: 0, beard: 0 }, i === 3 ? 'modern_clothes' : 'woven_clothes', {}, { feet: x }); }));
     ['straw hat', 'leather hat', 'wool cap', 'hide cap'].forEach(function (h, i) { cell(h, views([['f', 1, 'adult'], ['m', 0, 'adult'], [i % 2 ? 'm' : 'f', 2, 'child']], function (w, d) { return one(w[0], { style: w[1], hair: [1, 5, 4, 0][i], beard: 0 }, 'woven_clothes', { dir: d, stage: w[2] }, { head: h }); })); });
     POSES.forEach(function (q) {
-      var frames = []; for (var i = 0; i < G.poseFrames[q]; i++) frames.push(i);
+      var frames = []; for (var i = 0; i < G._.poseFrames[q]; i++) frames.push(i);
       [['f', 'adult', 'dyed_clothes', { style: 4 }], ['m', 'adult', 'leaf', {}], ['f', 'child', 'woven_clothes', { style: 5, skin: 4, hair: 0 }], ['m', 'elder', 'hide_coat', { style: 5 }], ['f', 'baby', 'woven_clothes', {}]].forEach(function (w) {
         [0, 2, 1].forEach(function (d) {
           if (frames.length < 4 && d !== 0) return;

@@ -44,7 +44,7 @@
   G.newTown = newTown;
   G.town = function (id) { return G.byId(G.S.towns, id) || G.S.towns[0]; };
   G.townOf = function (p) { return G.town(p.town); };
-  G.townNear = function (x, y) { var best = null, bd = 1e9; G.S.towns.forEach(function (t) { var d = G.dist(x, y, t.x, t.y); if (d < bd) { bd = d; best = t; } }); return best; };
+  G._.townNear = function (x, y) { var best = null, bd = 1e9; G.S.towns.forEach(function (t) { var d = G.dist(x, y, t.x, t.y); if (d < bd) { bd = d; best = t; } }); return best; };
   /* Which town the panels are talking about. */
   G.focusTown = function (id) { var t = G.town(id); if (t.id === G.focus) return; G.focus = t.id; G.enterTown(t); if (G.P) G.P.home(G.S.towns[0].map, G.S.seed, true); G.emit('focus', { town: t }); };
   /* Whatever a person needs that their maker did not give them. */

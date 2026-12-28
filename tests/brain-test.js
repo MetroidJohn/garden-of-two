@@ -4,7 +4,7 @@ const path = require('path'), assert = require('assert');
 for (const f of ['00-core', '10-catalog', '35-brain']) require(path.join(__dirname, '../js', f + '.js'));
 require('./fixture.js'); G.fixture();
 G.S.trials = [];
-const B = G._brain, S = G.S, [wren, ash] = S.people;
+const B = G._.brain, S = G.S, [wren, ash] = S.people;
 const thing = id => G.INV[id];
 /* 1. it learns: carrying things turn out to help, music does not */
 let w = B.mind(wren);

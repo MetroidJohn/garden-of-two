@@ -117,5 +117,5 @@
     next = time + (speak() ? dice(level.gap[0], level.gap[1]) * 1000 : 800); if (quiet.size > 400) quiet.clear(); if (moods.size > 400) moods.clear();
   }
   var draw = V.draw; V.draw = function (alpha, ms) { tend(ms === undefined ? performance.now() : ms); return draw.apply(this, arguments); };
-  G._chatter = { on: on, tally: tally, free: free, tend: tend, clear: clear, time: function () { return time; }, soon: function () { next = time; }, show: show };          // for tests
+  G._.chatter = { on: on, tally: tally, free: free, tend: tend, clear: clear, time: function () { return time; }, soon: function () { next = time; }, show: show };          // for tests
 })();

@@ -19,9 +19,9 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   /* 2. played by the game */
   const played = await p.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), log = []; G.sound.heard = (id, o, len) => log.push([id, len]); const ids = ['chop', 'cowhorn', 'beast_cow', 'coins', 'battle', 'quake', 'fanfare', 'step_grass']; ids.forEach(id => G.sound.ready(id)); for (let i = 0; i < 60 && !ids.every(id => G.sound.ready(id)); i++) await wait(100);
-    const ready = ids.filter(id => G.sound.ready(id)), n0 = G.soundStats.decoded; for (const id of ids) { G.sound.start(id, { news: true, more: true }); await wait(60); }
+    const ready = ids.filter(id => G.sound.ready(id)), n0 = G._.soundStats.decoded; for (const id of ids) { G.sound.start(id, { news: true, more: true }); await wait(60); }
     G.sound.start('laugh', { news: true, more: true, how: { w: 1 }, wait: true }); G.sound.start('laugh', { news: true, more: true, how: { w: 0 }, wait: true }); await wait(2500); G.S.woe = G.S.woe || []; G.sound.play('rumble'); await wait(300);
-    return { ready, log, n0, decoded: G.soundStats.decoded, bytes: G.soundStats.bytes, real: G.sound.real(), loops: Object.keys(G.sound.loops()) };
+    return { ready, log, n0, decoded: G._.soundStats.decoded, bytes: G._.soundStats.bytes, real: G.sound.real(), loops: Object.keys(G.sound.loops()) };
   }); if (show) console.log(JSON.stringify(played).slice(0, 900));
   assert.strictEqual(played.ready.length, 8, 'ready: ' + played.ready.join()); const len = id => (played.log.filter(l => l[0] === id).pop() || [])[1]; assert(len('cowhorn') > 4, 'the horn is not the real one: ' + len('cowhorn')); assert(played.log.some(l => l[0] === 'laugh'), 'nobody laughs'); assert(played.log.some(l => l[0] === 'quake'), 'the earthquake is not the real one');
   console.log('played: ' + played.log.slice(-14).map(l => l[0] + ' ' + l[1].toFixed(1)).join(', ') + '. Around: ' + played.loops.join(', ') + '. ' + (played.bytes / 1048576).toFixed(1) + ' MB.');

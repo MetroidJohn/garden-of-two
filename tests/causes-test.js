@@ -14,7 +14,7 @@ for (let i = 0; i < 8 && Date.now() - t0 < o.limit * 1000; i++) {
   const n0 = S.log.length, w0 = S.wars.length; G.sendDream(who, say); const end = G.inYears(o.years); let c = null, res = null, told = [];
   while (G.cal() < end && !res) { G.tick(); if (!c) c = (S.causes || []).filter(q => q.by === who.id || q.byName === who.name).pop() || null; if (c && c.over !== undefined) res = c.how; if (!c && who.dream && who.dream.state === 'dreamt' && S.tick - who.dream.woke > 960) res = 'shaken off'; }
   told = S.log.filter(e => e.t >= (who.dream.sent || 0) && (e.kind === 'cause' || (e.kind === 'war' && /talking about it|brought it before|did not ask|had said no/.test(e.text)))); out[res || 'still going'] = (out[res || 'still going'] || 0) + 1;
-  console.log(`${who.name}, kind ${who.trait.kind}, hardy ${who.trait.hardy}: ${res || 'still going'}${c ? ', ' + c.with.length + ' behind them of ' + G.causeNeeds(c) + ' needed, asked the town ' + c.tried + ' times' : ''}, after ${G.since(who.dream.sent).toFixed(1)} years`);
+  console.log(`${who.name}, kind ${who.trait.kind}, hardy ${who.trait.hardy}: ${res || 'still going'}${c ? ', ' + c.with.length + ' behind them of ' + G._.causeNeeds(c) + ' needed, asked the town ' + c.tried + ' times' : ''}, after ${G.since(who.dream.sent).toFixed(1)} years`);
   if (told.length && shown < 3) { shown++; told.slice(0, 6).forEach(e => console.log('      ' + G.stamp(e.t) + ': ' + e.text)); } told.forEach(e => { if (/undefined|NaN|\{|\}|null/.test(e.text)) console.log('BAD TEXT', e.text); });
 }
 console.log(`"${say}": ${JSON.stringify(out)}  ${((Date.now() - t0) / 1000).toFixed(0)} s`);

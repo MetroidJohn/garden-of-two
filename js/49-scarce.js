@@ -110,7 +110,7 @@
   G.lackOf = function (t) { if (!t || !t.nodes) return NONE; return t.lack || look(t); };
   function lacks(t, item) { var l = G.lackOf(t), i; for (i = 0; i < l.length; i++) if (l[i].item === item) return l[i].n; return 0; }
   /* What it has more of than it will need for a long time: [{item, n: 0..1}], first what others would like to have most. */
-  G.richOf = function (t) {
+  G._.richOf = function (t) {
     var l, folk, out = []; if (!t || !t.nodes) return NONE; l = left(t); folk = pop(t);
     ITEMS.forEach(function (item) {
       var n = sum(l[item]), y, w = 0; if (!real(item) || n < STUFF[item].much) return; y = n / perYear(t, item, Math.max(8, folk)); if (y < 20) return;
@@ -401,7 +401,7 @@
     if ((tie.nodig || 0) > G.cal()) return null;
     [[a, b], [b, a]].forEach(function (p) { G.lackOf(p[0]).forEach(function (L) { var n = L.n > 0.3 && !(d && d.item === L.item) ? L.n * (0.45 + spare(p[1], L.item) * 0.7) * (spare(p[1], L.item) ? 1 : 0) : 0; if (n && n * (m = 0.6 + G.rnd() * 0.4) > top) { top = n * m; best = [p[0], p[1], L.item]; } }); });
     if (best && G.chance(PULL * (0.35 + top))) return { id: pickRow(best[0], best[1], best[2]), n: row(best[0], best[1], best[2]) };
-    [[a, b], [b, a]].some(function (p) { var it; if (G.spirit(p[0]).earth < 12 || !digs(p[1]) || away(a, b) > 900 || !G.chance(0.16)) return false; it = G.richOf(p[1])[0]; best = [p[0], p[1], it ? it.item : 'stone']; top = -1; return true; });
+    [[a, b], [b, a]].some(function (p) { var it; if (G.spirit(p[0]).earth < 12 || !digs(p[1]) || away(a, b) > 900 || !G.chance(0.16)) return false; it = G._.richOf(p[1])[0]; best = [p[0], p[1], it ? it.item : 'stone']; top = -1; return true; });
     return top === -1 ? { id: 'dust', n: Object.assign(row(best[0], best[1], best[2]), { by: 0, of: 0 }) } : null;
   };
   var PULL = 0.36;                                                           // how often it is this and not a goat, where somebody lacks what the other one has
@@ -458,7 +458,7 @@
   };
 
   /* ================================================================ two people, and two groups, in one town */
-  function dugHere(t) { var l = (t.lack || NONE).filter(function (q) { return q.k !== 'never' && q.n > 0.25; }), i = l.length ? l[Math.floor(G.rnd() * l.length)].item : null; return i || (digs(t) && G.chance(0.35) ? (G.richOf(t)[0] || {}).item : null) || null; }
+  function dugHere(t) { var l = (t.lack || NONE).filter(function (q) { return q.k !== 'never' && q.n > 0.25; }), i = l.length ? l[Math.floor(G.rnd() * l.length)].item : null; return i || (digs(t) && G.chance(0.35) ? (G._.richOf(t)[0] || {}).item : null) || null; }
   function sharp(t) { return law('hill', t) ? 0.4 : law('claim', t) ? 1.5 : 1; }
   function about(t, p) { var i = G.chance(p * sharp(t)) ? dugHere(t) : null; return i ? { x: STUFF[i].word } : null; }
   var FALL = {
@@ -476,7 +476,7 @@
   };
   if (G.FALLOUT) { Object.assign(G.FALLOUT.over, FALL); Object.keys(SIDES).forEach(function (k) { G.FALLOUT.begins['vein' + k] = SIDES[k]; }); Object.assign(G.FALLOUT.called, { veinown: ['War of the Two Shovels', 'Heap War', 'War of the Locked Shed'], veinearth: ['War of the Open Hill', 'War of the Tree on the Path', 'Hole War'], veinfree: ['War of the List', 'Pick War', 'War of the Unasked Question'] }); }
   function groups(t) {
-    var L = (t.lack || NONE).filter(function (q) { return q.k !== 'never'; })[0], item, l, i, j, f, n; if (!G.stir || pop(t) < 12 || !(L && L.n > 0.35) && !digs(t)) return; l = G.sidesIn(t); if (l.length < 2) return; item = L ? L.item : (G.richOf(t)[0] || { item: 'stone' }).item; n = (L ? 0.7 + L.n * 1.6 : 0.6) * Math.pow(G.share(), 0.8) * sharp(t);
+    var L = (t.lack || NONE).filter(function (q) { return q.k !== 'never'; })[0], item, l, i, j, f, n; if (!G.stir || pop(t) < 12 || !(L && L.n > 0.35) && !digs(t)) return; l = G.sidesIn(t); if (l.length < 2) return; item = L ? L.item : (G._.richOf(t)[0] || { item: 'stone' }).item; n = (L ? 0.7 + L.n * 1.6 : 0.6) * Math.pow(G.share(), 0.8) * sharp(t);
     for (i = 0; i < l.length; i++) for (j = i + 1; j < l.length; j++) if (SIDES[l[i].key] && G.opposedSides(l[i].id, l[j].id)) { f = G.stir(t, l[i], l[j], n, { about: 'vein' + l[i].key, x: STUFF[item].word }); if (f && /^vein/.test(f.about) && !f.n.hill) { f.n.hill = 1; f.n.x = STUFF[item].word; f.name = 'the quarrel about the ' + STUFF[item].word; } }
   }
 
@@ -519,7 +519,7 @@
     return r.back || tie.row && tie.row.id === 'back' ? 'It is about a hill with ' + x + ' in it, and about who it used to belong to.' : 'It is about the ' + x + ' of ' + low(o.name) + '.';
   };
   /* For the card of a town: {rich: [{item, word, n}], lack: [{item, word, n, words, since}]}. */
-  G.stuffOf = function (t) { return { rich: G.richOf(t).slice(0, 4).map(function (q) { return { item: q.item, word: STUFF[q.item].word, n: q.n }; }), lack: G.lackOf(t).filter(function (q) { return STUFF[q.item]; }).slice(0, 5).map(function (q) { return { item: q.item, word: STUFF[q.item].word, n: q.n, words: q.words, since: q.since }; }) }; };
+  G.stuffOf = function (t) { return { rich: G._.richOf(t).slice(0, 4).map(function (q) { return { item: q.item, word: STUFF[q.item].word, n: q.n }; }), lack: G.lackOf(t).filter(function (q) { return STUFF[q.item]; }).slice(0, 5).map(function (q) { return { item: q.item, word: STUFF[q.item].word, n: q.n, words: q.words, since: q.since }; }) }; };
   /* Something for js/45-talk.js: {w, topic, slots, after} or null. */
   G.scarceTalk = function (p, q) {
     var t = G.townOf(p), L = t && t.lack && t.lack[0], k, tie, d, l = []; if (!t || !G.chance(0.22)) return null; for (k in G.S.ties || {}) { tie = G.S.ties[k]; d = tie.dig; if (d && (tie.a === t.id || tie.b === t.id) && other(tie, t.id)) l.push(tie); }

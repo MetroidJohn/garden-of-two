@@ -319,5 +319,5 @@
   };
   /* A child that is born while its mother is a guest somewhere goes home with her. */
   G.on('birth', function (e) { var c = e && e.p, m = c && c.mom && person(c.mom), t = m && m.guest && G.trip(m.guest); if (t && t.crew.indexOf(c.id) < 0) { c.guest = m.guest; t.crew.push(c.id); G.folkChanged(); } });
-  G._warpath = { arm: arm, rack: rack, together: together, begin: begin, callOut: callOut, slow: slow };      // for tests
+  G._.warpath = { arm: arm, rack: rack, together: together, begin: begin, callOut: callOut, slow: slow };      // for tests
 })();

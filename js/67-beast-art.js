@@ -1923,7 +1923,7 @@
     function fx(v) { v -= x0; return flip ? q.w - 1 - v : v; }
     return { px: q, ax: fx(s.mid), ay: s.foot - y0, tx: fx(s.tie[0]), ty: s.tie[1] - y0 - low, sx: s.seat ? fx(s.seat[0]) : 0, sy: s.seat ? s.seat[1] - y0 - s.up : 0 };
   };
-  G.beastPx = function (k, o) { return G.beastPic(k, o).px; };
+  G._.beastPx = function (k, o) { return G.beastPic(k, o).px; };
   var kept = new Map();
   function keyOf(k, o) { var c = o.coat || {}; return k + (o.young ? 'y' : '') + (o.sex || 'f') + (o.pose || 'stand') + (o.frame | 0) + (o.dir === undefined ? 2 : o.dir) + '|' + c.base + ',' + c.spots + ',' + c.mane + '|' + (o.bred | 0) + (o.v | 0) + (o.big | 0) + (o.wool | 0) + (o.shorn ? 's' : '') + (o.milk === 0 ? 'm' : '') + (o.halter ? 'h' : '') + (o.sleep ? 'z' : '') + (o.tack || '') + (o.only || '') + (o.ridden ? 'r' : ''); }
   /* The same with a canvas (img) in place of the picture made of letters. Made once and kept. */
@@ -2030,6 +2030,6 @@
     return o.dir === 3 ? P.flip() : P;
   };
 
-  G.BEASTCOATS = COATS; G._beastKinds = KIND; G.beastRamp = function (k, c) { return ramp(k, c); };
+  G.BEASTCOATS = COATS; G._.beastKinds = KIND; G._.beastRamp = function (k, c) { return ramp(k, c); };
   if (G.on) G.on('loaded', function () { kept.clear(); });
 })();

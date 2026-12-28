@@ -90,7 +90,7 @@
     return l;
   }
   /* The same for a town: {hill, plain, wood, dry, wet, ice}: shares of the country, and which things lie below it at all. */
-  G.landBelow = function (t) { var l = land(t.cx || 0, t.cy || 0); return { share: l.share, has: Object.keys(l.has) }; };
+  G._.landBelow = function (t) { var l = land(t.cx || 0, t.cy || 0); return { share: l.share, has: Object.keys(l.has) }; };
   function between(grid, l, x, y) {
     x = G.clamp(x / 4 - 0.25, 0, l.gw - 1.001); y = G.clamp(y / 4 - 0.25, 0, l.gh - 1.001);
     var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * l.gw + i, a = grid[k] + (grid[k + 1] - grid[k]) * u, b = grid[k + l.gw] + (grid[k + l.gw + 1] - grid[k + l.gw]) * u; return a + (b - a) * v;
@@ -294,5 +294,5 @@
   };
   /* For tests, and for whoever likes to look at letters: the slice as rows of signs. Small dots: gone. */
   var SIGN = { earth: '.', clay: '~', gravel: ':', stone: '-', hard: '#', flint: 'f', coal: 'C', copper: 'c', tin: 't', iron: 'i', gold: 'G', salt: 'S', gem: '*', oil: 'O', water: 'w', cave: 'o', bone: 'B', lost: '?' };
-  G.sketchBelow = function (m, rows) { var out = [], x, y, s; for (y = 0; y < Math.min(rows || m.h, m.h); y++) { for (s = '', x = 0; x < m.w; x++) s += G.isDug(m, x, y) ? ' ' : SIGN[G.cellAt(m, x, y)]; out.push(s); } return out; };
+  G._.sketchBelow = function (m, rows) { var out = [], x, y, s; for (y = 0; y < Math.min(rows || m.h, m.h); y++) { for (s = '', x = 0; x < m.w; x++) s += G.isDug(m, x, y) ? ' ' : SIGN[G.cellAt(m, x, y)]; out.push(s); } return out; };
 })();

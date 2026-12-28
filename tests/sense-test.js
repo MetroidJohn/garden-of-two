@@ -2,7 +2,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), assert = require('assert');
 for (const f of fs.readdirSync(path.join(__dirname, '../js')).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(__dirname, '../js', f));
-G.newWorld({ seed: 5 }); const S = G.S, B = G._sense, folk = []; for (let i = 0; i < 60; i++) folk.push(G.newPerson({ sex: i % 2 ? 'f' : 'm', age: 20 + i % 40, from: 'traveler', x: 90, y: 70 }));
+G.newWorld({ seed: 5 }); const S = G.S, B = G._.sense, folk = []; for (let i = 0; i < 60; i++) folk.push(G.newPerson({ sex: i % 2 ? 'f' : 'm', age: 20 + i % 40, from: 'traveler', x: 90, y: 70 }));
 G.folkChanged(); folk.forEach(p => { G.idealsOf(p); p.bother = {}; });
 const about = (p, it, by) => G.standsBehind(p, { it, by });
 /* 1. what somebody holds to be right decides most of it */

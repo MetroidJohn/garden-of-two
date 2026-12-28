@@ -229,7 +229,7 @@
   /* ================================================================ the council of war
      A town knows that they are coming. The one they are marching on decides, in the way it decides everything else. The others pass it on. */
   function tacticOf(c) { var w = c.tactic; return w && G.S.tick < w.until ? w : null; }
-  G.tacticOf = tacticOf;
+  G._.tacticOf = tacticOf;
   function walls(c) { return inTown(c, function () { return Math.min(6, G.built('palisade').length) + (G.wallOf ? G.wallOf(c) : 0) + G.built('cannon').length * 3; }); }
   function newsOf(t, b, q) {
     var k = q.how, from = town(q.from), p = q.by || (anybody(b) || { name: 'somebody' }).name; if (k === 'town' && !from) k = 'eye';
@@ -519,7 +519,7 @@
   }
 
   /* Whoever is taken in puts it down, and it hangs in the stores of the others from then on: also js/50-diplomacy.js. */
-  G.layDown = function (p, c) { var d = {}, k; strip(p, d); for (k in d) putIn(c, k, d[k]); };
+  G._.layDown = function (p, c) { var d = {}, k; strip(p, d); for (k in d) putIn(c, k, d[k]); };
 
   /* ================================================================ how it ends */
   var WON = { back: 'd', rout: 'd', through: 'a', broken: 'a' }, ON = { through: 1, aside: 1, refused: 1, around: 1 };          // after these they go on
@@ -709,5 +709,5 @@
     G.hintSaw = function (p, d) { return d.hint && d.hint.k === 'tactic' ? W.hint.saw[d.hint.how] : hintSaw(p, d); };
     G.hintIdeas = function (p) { var l = hintIdeas(p), t = G.homeTown(p); return G.S.noWar || G.age(p) < 16 || !(G.warOf(t) || (G.warFor && G.warFor(t))) ? l : [W.hint.ideas[Math.floor(G.hash(p.id, G.date().days, 41) * 4)]].concat(l).slice(0, 3); };
   })();
-  G._field = { track: track, after: after, places: places, options: options, council: council, learned: learned, hear: hear, meet: meet, step: step, round: round, talk: talk, end: end, send: send, pursue: pursue, block: block, eyes: eyes, foresee: foresee, wayBack: wayBack, goHome: goHome, might: might, reads: reads, speed: speed, stride: stride, cut: cut, booty: booty, christen: christen, ready: ready, leans: leans, bound: bound, refuses: refuses, lieAt: lieAt, main: main, horses: horses };      // for tests
+  G._.field = { track: track, after: after, places: places, options: options, council: council, learned: learned, hear: hear, meet: meet, step: step, round: round, talk: talk, end: end, send: send, pursue: pursue, block: block, eyes: eyes, foresee: foresee, wayBack: wayBack, goHome: goHome, might: might, reads: reads, speed: speed, stride: stride, cut: cut, booty: booty, christen: christen, ready: ready, leans: leans, bound: bound, refuses: refuses, lieAt: lieAt, main: main, horses: horses };      // for tests
 })();

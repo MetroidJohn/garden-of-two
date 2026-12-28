@@ -18,7 +18,7 @@ function spectra(buf, size, hop) {
 }
 const EDGES = [40, 90, 160, 260, 400, 600, 900, 1350, 2000, 3000, 4500, 6800, 11025];
 function look(buf, G, rate) {
-  rate = rate || RATE; const l = G.loudness(buf, rate), S = spectra(buf, 1024, 256), sum = new Float64Array(512), hz = i => i * rate / 1024; S.forEach(e => e.forEach((v, i) => { sum[i] += v; }));
+  rate = rate || RATE; const l = G._.loudness(buf, rate), S = spectra(buf, 1024, 256), sum = new Float64Array(512), hz = i => i * rate / 1024; S.forEach(e => e.forEach((v, i) => { sum[i] += v; }));
   let all = 0, w = 0, top = 1, logs = 0, n = 0; for (let i = 2; i < 512; i++) { all += sum[i]; w += Math.log2(hz(i)) * sum[i]; if (sum[i] > sum[top]) top = i; } for (let i = 2; i < 500; i++) { logs += Math.log(sum[i] + 1e-12); n++; }
   const bands = EDGES.slice(1).map((e, b) => { let v = 0; for (let i = 2; i < 512; i++) if (hz(i) >= EDGES[b] && hz(i) < e) v += sum[i]; return v / all; });
   let run = 0, low = 0, high = 0; for (let i = 2; i < 512; i++) { run += sum[i]; if (!low && run > all * 0.1) low = hz(i); if (!high && run > all * 0.9) high = hz(i); }

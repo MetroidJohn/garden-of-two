@@ -19,7 +19,7 @@
   function list() { return (G.S.causes = G.S.causes || []); }
   function active(c) { return c.over === undefined; }
   G.causeOf = function (p) { return list().filter(function (c) { return active(c) && c.by === p.id; })[0] || null; };
-  G.causesIn = function (t) { return list().filter(function (c) { return active(c) && c.town === t.id; }); };
+  G._.causesIn = function (t) { return list().filter(function (c) { return active(c) && c.town === t.id; }); };
 
   /* ================================================================ understanding a note */
   function plain(s) { return ' ' + String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' '; }
@@ -133,7 +133,7 @@
 
   /* ================================================================ before the town */
   function enough(c) { return Math.max(3, Math.ceil(P.adults(G.town(c.town)).length * (c.k === 'lead' || c.k === 'topple' ? 0.36 : 0.26))); }
-  G.causeNeeds = enough;
+  G._.causeNeeds = enough;
   function end(c, how) { if (!active(c)) return; c.over = G.S.tick; c.how = how; G.emit('cause', { cause: c, what: how }); }
   function say(c, text, big) { G.log('cause', fill(text, { p: c.byName, x: c.toName, town: low(G.town(c.town).name), goal: goal(c), Goal: G.cap(goal(c)), n: G.cap(P.count(c.with.length)), m: P.count(c.with.length) }), { who: [c.by].concat(c.with.slice(0, 3)), big: big }); }
   /* It comes before whoever decides. True if something has come of it. */

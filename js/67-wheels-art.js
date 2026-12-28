@@ -111,7 +111,7 @@
   function body(L, x, y, w, h, t, r) {
     var i, j, k, a, b; for (j = 0; j < h; j++) { k = Math.max(0, (j - h * 0.5) / (h * 0.5)); a = Math.round(Math.pow(k, 2.2) * r); b = Math.round(Math.pow(k, 2.2) * r); for (i = a; i < w - b; i++) L.set(x + i, y + j, i < a + 2 ? t[0] : i > w - b - 4 || j > h - 4 ? t[2] : t[1]); }
   }
-  /* Windows. Whoever sits behind one is drawn into it afterward: G.windowPx. */
+  /* Windows. Whoever sits behind one is drawn into it afterward: G._.windowPx. */
   function panes(P, l, o) { l.forEach(function (q) { P.rect(q[0] - 1, q[1] - 1, q[2] + 2, q[3] + 2, 'v').rect(q[0], q[1], q[2], q[3], o.night ? 'u' : '5').rect(q[0] - 1, q[1] + q[3], q[2] + 2, 1, 'u').rect(q[0], q[1], q[2], 1, o.night ? 't' : 'K'); if (!o.night) P.line(q[0] + 1, q[1] + q[3] - 2, q[0] + 5, q[1] + 2, '4').line(q[0] + 2, q[1] + q[3] - 2, q[0] + 6, q[1] + 2, '4'); }); }
 
   /* ================================================================ from the front and from behind */
@@ -152,7 +152,7 @@
     P = SIDE[k](new G.Px(c.w, c.h), d === 3 ? 3 - f : f, o, t, back); return d === 3 ? P.flip() : P;
   };
   /* A head in a window: what one sees of somebody who sits inside. o: dir (which way they look), w, h, stage, night */
-  G.windowPx = function (p, o) {
+  G._.windowPx = function (p, o) {
     var q = Object.create(p), S, P = new G.Px(o.w, o.h), x, y, c, top = 99, a = 99, b = 0; /* nobody keeps a hat on in there */ q.umbrella = null; q.tool = null; q.carry = null; q.head = null; S = G.personPx(q, { dir: 2, pose: 'stand', frame: 0, stage: o.stage || (G.stage ? G.stage(p) : 'adult'), ribbon: o.ribbon });
     for (y = 0; y < S.h; y++) for (x = 0; x < S.w; x++) if (S.get(x, y) !== '.') { if (y < top) top = y; if (y < top + 9) { if (x < a) a = x; if (x > b) b = x; } }
     for (y = 0; y < o.h; y++) for (x = 0; x < o.w; x++) { c = S.get(Math.round((a + b) / 2 - o.w / 2) + x + (a + b & 1 ? 1 : 0), top + 3 + y); if (c !== '.') P.set(x, y, c); }
@@ -179,7 +179,7 @@
   /* Where a picture of somebody goes who stands or sits at a spot: G.personPx has the feet at (12, 22), G.sitterPx the hips at (12, 18). */
   G.teamSpot = function (q) { return q.how === 'stand' ? [q.x - 12, q.y - 22] : q.how === 'head' ? [q.x, q.y] : [q.x - (q.dir === 3 ? 11 : 12), q.y - 18]; };
   G.teamPerson = function (p, q, o) {
-    var S; if (q.how === 'head') return G.windowPx(p, { dir: q.dir, w: q.w, h: q.h, stage: o && o.stage }); if (q.how === 'stand') return G.personPx(p, { dir: q.dir, pose: (o && o.pose) || (q.i ? 'stand' : 'talk'), frame: (o && o.frame) || 0, stage: o && o.stage }); S = G.sitterPx(p, { how: 'bench', dir: q.dir, stage: o && o.stage }); if (q.dir < 2) S.rect(0, 20, 24, 16, '.'); return S;
+    var S; if (q.how === 'head') return G._.windowPx(p, { dir: q.dir, w: q.w, h: q.h, stage: o && o.stage }); if (q.how === 'stand') return G.personPx(p, { dir: q.dir, pose: (o && o.pose) || (q.i ? 'stand' : 'talk'), frame: (o && o.frame) || 0, stage: o && o.stage }); S = G.sitterPx(p, { how: 'bench', dir: q.dir, stage: o && o.stage }); if (q.dir < 2) S.rect(0, 20, 24, 16, '.'); return S;
   };
   G.teamPx = function (k, o) {
     var W = 184, H = 96, X = o.dir > 1 || o.dir === undefined ? (o.dir === 3 ? 100 : 84) : 92, Y = 84, P = new G.Px(W, H), d = o.dir === undefined ? 2 : o.dir, x0 = W, y0 = H, x1 = 0, y1 = 0, x, y, q;

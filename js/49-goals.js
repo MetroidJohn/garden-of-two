@@ -92,7 +92,7 @@
      Words: words: fits into "wants {words}". how: what they do for it. far: how far they are. got: the moment itself, for the thoughts log. was: the same, years later. no: they never got there. dream: what a dream about it looks like.
      say: what goes through their head. */
   var K = {};
-  G.GOALS = K;
+  G._.GOALS = K;
 
   /* ---------------------------------------------------------------- love, family, friends */
   K.love = {
@@ -1113,5 +1113,5 @@
     var l = (q.goals || []).filter(function (e) { return e.how !== 'changed' && e.k !== 'even'; }), e = l.length ? l[Math.floor(G.rnd() * l.length)] : null, g = q.goal; if (!e && g && g.done === undefined && g.k !== 'even') e = { words: g.words, how: 'too late' }; if (!e || !G.chance(0.4)) return null;
     return { topic: e.how === 'reached' ? 'life_yes' : 'life_no', w: 13, slots: { goal: e.words }, after: function () { G.bond(p, q, 3); q.need.joy = Math.min(100, q.need.joy + 10); if (e.k && K[e.k] && K[e.k].young && K[e.k].w) mem(p).heard = [e.k, q.name]; } };
   };
-  G._goals = { understand: understand, choose: choose, weight: weight, begin: begin, reach: reach, offered: offered, kind: kind, next: next, measure: measure, fill: fill, WHY: WHY, lists: { WANTS: WANTS, TURNS: TURNS, LATE: LATE, DONE: DONE, FOR: FOR, CHANGED: CHANGED, FOLLOW: FOLLOW, ASBEFORE: ASBEFORE, ENOUGH: ENOUGH, ROOTED: ROOTED, SHAKEN: SHAKEN, THERE: THERE, CANNOT: CANNOT, LETGO: LETGO } };          // for tests
+  G._.goals = { understand: understand, choose: choose, weight: weight, begin: begin, reach: reach, offered: offered, kind: kind, next: next, measure: measure, fill: fill, WHY: WHY, lists: { WANTS: WANTS, TURNS: TURNS, LATE: LATE, DONE: DONE, FOR: FOR, CHANGED: CHANGED, FOLLOW: FOLLOW, ASBEFORE: ASBEFORE, ENOUGH: ENOUGH, ROOTED: ROOTED, SHAKEN: SHAKEN, THERE: THERE, CANNOT: CANNOT, LETGO: LETGO } };          // for tests
 })();

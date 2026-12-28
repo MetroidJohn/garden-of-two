@@ -12,7 +12,7 @@
   var SR = 22050, TAU = Math.PI * 2, BLOCK = 32, tmp = new Float32Array(BLOCK);
   var SOUNDS = G.SOUNDS = G.SOUNDS || {};
   /* How loud a group is: RMS of its loudest fifth of a second, in dB, before the slider. */
-  var LEVEL = G.SOUND_LEVELS = { big: -16, act: -26, say: -27, step: -34, air: -38 };
+  var LEVEL = G._.SOUND_LEVELS = { big: -16, act: -26, say: -27, step: -34, air: -38 };
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
   /* ================================================================ 1. the synth
@@ -176,7 +176,7 @@
     this.z = [z0, z1, z2, z3]; this.peak = peak;
   };
   Meter.prototype.read = function () { var i, s = 0, t = 0, best = 0, bestK = 0, n = this.plain.length; for (i = 0; i < n; i++) { s += this.plain[i]; t += this.ear[i]; if (i >= 20) { s -= this.plain[i - 20]; t -= this.ear[i - 20]; } best = Math.max(best, s); bestK = Math.max(bestK, t); } return { rms: 10 * Math.log10(best / (this.hop * 20) + 1e-12), ear: 10 * Math.log10(bestK / (this.hop * 20) + 1e-12), peak: this.peak }; };
-  G.loudness = function (buf, rate) { var m = new Meter(rate || SR); m.feed(buf, 0, buf.length); return m.read(); };
+  G._.loudness = function (buf, rate) { var m = new Meter(rate || SR); m.feed(buf, 0, buf.length); return m.read(); };
 
   /* The last touch: no hum below hearing, no silence at the end, no click at either edge, and exactly as loud as its group may be. Something shrill is taken back a little, something deep comes up a little.
      A list of steps, each of which does one piece and says whether it is through. */
@@ -204,12 +204,12 @@
     var V = b.V, v, n; while (b.vi < V.length) { v = V[b.vi]; while (v.pos < v.n) { n = Math.min(1024, v.n - v.pos); v.run(b.buf, v.a + v.pos, n, v.pos); v.pos += n; if (until && performance.now() > until) return false; } b.vi++; }
     while (b.last < LAST.length) { if (LAST[b.last](b)) { b.last++; b.at = 0; } if (until && performance.now() > until) return false; } b.done = b.buf; b.buf = b.V = null; return true;
   }
-  G.bakeSound = function (id, how) { var b; if (!SOUNDS[id]) return null; b = begin(id, how); goOn(b); return b.done; };
-  G.SOUND_RATE = SR;
+  G._.bakeSound = function (id, how) { var b; if (!SOUNDS[id]) return null; b = begin(id, how); goOn(b); return b.done; };
+  G._.SOUND_RATE = SR;
 
   /* ---- the bank: what has been baked or decoded, and nothing that has not been asked for. When it grows too large, what has not been heard for the longest time goes first. ---- */
   var ROOM = 15e6, bank = {}, jobs = [], work = null, resting = false, io = null, now = 0, S0 = null;
-  var stats = G.soundStats = { turns: 0, over: 0, baked: 0, decoded: 0, worst: 0, spent: 0, bytes: 0, played: {}, dropped: {}, ms: 0, slow: 0, pictures: 0, last: new Float32Array(600), lastTurns: new Float32Array(300) };
+  var stats = G._.soundStats = { turns: 0, over: 0, baked: 0, decoded: 0, worst: 0, spent: 0, bytes: 0, played: {}, dropped: {}, ms: 0, slow: 0, pictures: 0, last: new Float32Array(600), lastTurns: new Float32Array(300) };
   function defOf(id) { return SOUNDS[id] || (G.RECORDED && G.RECORDED[id] ? (SOUNDS[id] = { group: 'act', len: 5, db: 3, foreign: true, say: 'a sound of another file', make: function (s) { s.add(0, 0.01, function () {}); } }) : null); }
   function entry(id, how) { var k = id + (how && how.seed ? ':' + how.seed : '') + (how && how.w ? '~' : ''); return bank[k] || (bank[k] = { k: k, id: id, how: how, takes: [], files: [], used: 0, bytes: 0, next: 0, asked: false, hunt: 0 }); }
   function ask(e, soon) {                                // one more take of it, or its recordings
@@ -234,7 +234,7 @@
     function go(d) { resting = false; pump(d && d.timeRemaining ? clamp(d.didTimeout ? 2.4 : d.timeRemaining() - 0.8, 0.4, 2.4) : 2); rest(); }
     if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 40 }); else setTimeout(go, 8);
   }
-  G.soundPump = pump;
+  G._.soundPump = pump;
 
   /* ---- recordings. G.RECORDED[id]: a data URI, or the path of a file next to the page, or a list of either. They are not in the repository: whoever opens the game from a folder, and every test, simply hears the calculated
      sound and no error. On a computer of its own (localhost) they are only looked for when the address ends in ?sounds ---- */
@@ -386,14 +386,14 @@
     if (tool === 'ui_water') return 'watering'; q = byWords(a.label || ''); if (q) return q; it = item(tool); if (a.type === 'gather' || (it && it.tool && (it.tool.dig || it.tool.farm))) return it && it.tool && it.tool.mine ? 'pick' : 'dig';
     if (it && WITH[tool]) return WITH[tool]; if (it && /hammer/.test(it.form || '')) return 'hammer'; if (it && it.tool && it.tool.cut) return 'carve'; return 'tinker';
   }
-  G.soundOfMaking = making; G.soundOfTaking = taking; G.soundOfWords = byWords;
+  G._.soundOfMaking = making; G._.soundOfTaking = taking; G._.soundOfWords = byWords;
   var HOLDING = { book: 'page', writing: 'page', encyclopedia: 'page', newspaper: 'page', smartphone: 'phone', telephone: 'telephone', camera: 'camera', lyre: 'lyre', bone_flute: 'flute', drum: 'drum', bell: 'ding', radio: 'radio', television: 'radio', computer: 'type', microscope: 'tinker', coins: 'coins', toy: 'gamepiece', board_game: 'gamepiece', net: 'knot', fish_hook: 'cast', shell_necklace: 'gamepiece', gold_ring: 'polish', gem_ring: 'polish', glass_window: 'polish', tally_stick: 'carve', stick: 'snap' };
   var MUSIC = { bone_flute: 'flute', drum: 'drum', lyre: 'lyre' };
   function voiceOf(p) { var a = G.age ? G.age(p) : 30, c = G.hash(p.id, 3, 61) < 0.5 ? 1 : 2; return (a < 13 ? 'say_c' : p.sex === 'f' ? 'say_f' : 'say_m') + c; }
   function pitchOf(p) { var a = G.age ? G.age(p) : 30, h = G.hash(p.id, 8, 62); return (0.86 + h * 0.28) * (a < 13 ? 1.18 - a * 0.022 : a < 18 && p.sex !== 'f' ? 1.22 - (a - 13) * 0.03 : a > 62 ? 0.95 : 1); }
   /* Hooves, and in between the wheels under it. A sleigh has bells instead. */
   function onWheels(c, beat) { return c.k === 'sleigh' ? 'sleighbells' : beat % 3 === 1 ? 'cart' : c.k === 'chariot' && (c.why === 'race' || c.st !== 'roll') ? 'gallop' : 'horse_trot'; }
-  /* The sound of p at this moment, as a name in G.SOUNDS, or null: then they are quiet, and G.QUIET says why. beat: how many strokes since the beginning, so that a long work does not sound the same all the time. */
+  /* The sound of p at this moment, as a name in G.SOUNDS, or null: then they are quiet, and G._.QUIET says why. beat: how many strokes since the beginning, so that a long work does not sound the same all the time. */
   G.soundOf = function (p, beat) {
     var a = p.act, s = a && a.steps && a.steps[a.i], k = s && s[0], type = a ? a.type : '', pose = p.pose || 'stand', l = (a && a.label) || '', g = p.gear || {}, f, age, h, t; beat = beat || 0;
     if (type === 'fight' && pose !== 'walk' && pose !== 'carry') return null;
@@ -420,7 +420,7 @@
     if (type === 'market') return 'coins'; if (type === 'shelter' || type === 'nap' || type === 'rest' || type === 'shade') return beat % 2 ? 'yawn' : 'sigh'; return pose === 'sit' ? 'sigh' : 'humming';
   };
   /* Silent, and why. Kinds of acts, poses, steps, things done at the end of a step (do:), and what happens (on:). */
-  G.QUIET = {
+  G._.QUIET = {
     'type:drive': 'the hooves and the wheels are heard, and whoever sits inside looks out of the window', 'on:wheels:bus': 'the hooves and the wheels are heard',
     'type:hide': 'they hold their breath', 'type:fight': 'blows are heard when they land: event clash', 'type:think': 'a thought makes no noise', 'type:stars': 'looking up is quiet, until one of them falls', 'type:look': 'they only look', 'pose:think': 'a thought makes no noise', 'pose:sleep': 'four in ten snore, the others do not', 'step:watch': 'they stand and look, and the others can be heard', 'step:hide': 'they hold their breath', 'step:stars': 'looking up is quiet', 'step:fight': 'blows are heard when they land: clash',
     'type:talk|stand': 'whoever listens is quiet, whoever speaks is not', 'type:talk|sit': 'whoever listens is quiet', 'type:learn|stand': 'they watch, and are quiet', 'type:learn|sit': 'they listen', 'type:teach|sit': 'they listen', 'type:war|stand': 'they catch their breath', 'type:war|sit': 'they catch their breath', 'type:together|sit': 'one tells, the others listen', 'type:rite|stand': 'they listen',
@@ -432,7 +432,7 @@
   var HARD = /^(stone|flint|limestone|copper_ore|tin_ore|iron_ore|silver_ore|cinnabar|coal|gold|salt|gem|clay|brick|copper|bronze|iron|steel)$/, WOODY = /^(log|stick|plank|bark|charcoal|wheel)$/;
   function load(a) { var i, s = a.gain && a.gain.id; for (i = 0; !s && i < a.steps.length; i++) if (a.steps[i][0] === 'pick') s = a.steps[i][2]; return HARD.test(s || '') ? 'setdown_stone' : WOODY.test(s || '') || a.type === 'wreck' ? 'setdown' : 'setdown_soft'; }
   function said(p) { return G.hash(p.id, Math.floor(now / 1000), 12) < 0.4 ? 'there' : null; }
-  var THING = G.THING_SOUNDS = {
+  var THING = G._.THING_SOUNDS = {
     drop: function (p, a) { return load(a); }, fetch: 'lid', serve: 'lid', takeSeed: 'lid', takeRemedy: 'lid', enter: function (p, a, s) { var b = buildOf(s[2]); return b && b.k === 'leaf_bed' ? 'rustle' : 'door'; }, leave: 'door', marketed: function (p) { return knows(townOf(p), 'coins') ? 'coins' : 'barter'; },
     dress: 'cloth', healed: 'hug', cared: 'babylaugh', made: said, finish: said, repaired: 'nail', mended: function (p, a) { return /sweep/i.test(a.label) ? null : 'nail'; }, mark: 'hammer', shoot: function (p, a) { var i, t = ''; for (i = 0; i < a.steps.length; i++) if (a.steps[i][0] === 'craft') t = a.steps[i][2]; return t === 'bow' ? 'arrow' : 'throw'; }, planted: 'dig', replanted: 'dig', reaped: 'setdown_soft', graze: 'pluck', driveOff: 'door', fireside: null
   };
@@ -506,7 +506,7 @@
 
   /* ================================================================ 5. what is around them
      The three loudest things near the middle of the picture, as loops, and now and then a bird, an animal, a bell. */
-  var VOICE_OF = G.PLACE_SOUNDS = { campfire: 'fire', windmill: 'mill', wind_turbine: 'turbine', watermill: 'waterwheel', water_wheel: 'waterwheel', forge: 'forge', smelter: 'forge', kiln: 'forge', steam_engine: 'factory', generator: 'factory', oil_well: 'factory', printing_press: 'factory', steam_train: 'station', fountain: 'river', water_channel: 'river', weather_radar: 'turbine' }, RUNS = { forge: 1, smelter: 1, kiln: 1, printing_press: 1 };
+  var VOICE_OF = G._.PLACE_SOUNDS = { campfire: 'fire', windmill: 'mill', wind_turbine: 'turbine', watermill: 'waterwheel', water_wheel: 'waterwheel', forge: 'forge', smelter: 'forge', kiln: 'forge', steam_engine: 'factory', generator: 'factory', oil_well: 'factory', printing_press: 'factory', steam_train: 'station', fountain: 'river', water_channel: 'river', weather_radar: 'turbine' }, RUNS = { forge: 1, smelter: 1, kiln: 1, printing_press: 1 };
   var aroundAt = -1e9, birdAt = 0, beastAt = 0, struck = {}, tripWas = new Map();
   function luck(a, b) { return a + Math.random() * (b - a); }
   function around(K) {
@@ -554,7 +554,7 @@
   var air = { rain: 0, wind: 0 };
 
   /* ================================================================ what happens
-     on:event or on:event:what. A handler looks whom it is about and tells it; what is not here stands in G.QUIET with the reason. */
+     on:event or on:event:what. A handler looks whom it is about and tells it; what is not here stands in G._.QUIET with the reason. */
   function here(t) { return !!t && (t.id || t) === G.focus; }
   function townBy(id) { return id && G.S ? G.byId(G.S.towns, id.id || id) : null; }
   function ours(tie) { return !!tie && (here(tie.a) || here(tie.b)); }
@@ -626,7 +626,7 @@
   var KIND = { wood: /^(log|stick|plank|bark|wheel|charcoal)$/, stone: /^(stone|flint|limestone|gem|salt|coal|concrete|shell|bone)$/, clay: /^(clay|brick|sand)$/, metal: /^(copper|bronze|iron|steel|gold|nails|wire|gears|tin_ore|copper_ore|iron_ore|silver_ore|engine|battery|transistor|microchip)$/, glass: /^(glass|lens)$/, paper: /^(paper|ink|writing)$/, cloth: /^(cloth|yarn|wool|leather|hide|fiber|cotton|feather|cord|flax)$/, plant: /^(leaf|reed|herb|flower|resin|wax)$/ };
   function matterOf(it) { var l = it.mat ? [it.mat] : Object.keys(it.uses || {}).map(function (k) { return k.split('|')[0]; }), best = null, k, i, order = ['metal', 'glass', 'stone', 'clay', 'paper', 'wood', 'cloth', 'plant']; if (it.kind === 'food') return 'food'; for (k = 0; k < order.length && !best; k++) for (i = 0; i < l.length; i++) if (KIND[order[k]].test(l[i])) { best = order[k]; break; } return best || 'wood'; }
   function voiceOfThing(id) { var it = item(id); return (G.SOUNDOF && G.SOUNDOF[id]) || (it && it.form && G.FORM_SOUNDS && G.FORM_SOUNDS[it.form]) || (it && G.MATTER_SOUNDS ? G.MATTER_SOUNDS[matterOf(it)] : null); }
-  G.soundOfThing = voiceOfThing;
+  G._.soundOfThing = voiceOfThing;
   /* After the little fanfare: this is what it sounds like. Something quiet is brought up, so that one can hear it. */
   function thingHeard(e) {
     var id = voiceOfThing(e.id), d = id && defOf(id), g; if (!d || flying()) return; g = Math.pow(10, clamp(-22 - (LEVEL[d.group] || -26) - (d.db || 0), -12, 18) / 20) * (here(e.town) || !e.town ? 1 : 0.45);
@@ -634,14 +634,14 @@
   }
   var ON = {}; Object.keys(NEWS).forEach(function (k) { var i = k.indexOf(':'), n = i < 0 ? k : k.slice(0, i); if (ON[n]) return; ON[n] = 1; G.on(n, function (e) { var f = NEWS[n + ':' + (e && e.what)] || NEWS[n]; if (!f || !io || !on) return; if (!G.S || (game().state && game().state !== 'playing')) return; try { f(e || {}); } catch (x) { stats.wrong = (stats.wrong || 0) + 1; stats.why = String(x && x.message) + ' ' + n; } }); });
   /* Why nothing is heard when these happen. */
-  Object.assign(G.QUIET, {
+  Object.assign(G._.QUIET, {
     'on:field:seen': 'whoever has seen them keeps quiet', 'on:field:wait': 'they stand still', 'on:field:words': 'their talk is too far away', 'on:field:night': 'two small fires', 'on:field:told': 'a dream',
     'on:war:home': 'their feet and their families can be heard', 'on:treaty:talks': 'their talk is heard', 'on:treaty:over': 'it simply runs out', 'on:post:sees': 'somebody looks through a window', 'on:post:stays': 'somebody simply stays', 'on:post:held': 'the horns say it', 'on:press:bluff': 'nothing happens, and that is the point', 'on:border:open': 'nobody says anything', 'on:border:moved': 'stones, by night', 'on:border:land': 'the treaty is heard', 'on:paper:writes': 'a page is turned somewhere', 'on:gate:flee': 'the horns were heard', 'on:parting:ends': 'they stay after all', 'on:parting:leaves': 'their cart is heard: event voyage', 'on:parting:joins': 'their cart is heard', 'on:patched': 'not of this world', 'on:war:no': 'it did not happen', 'on:war:switch': 'a switch in the menu', 'on:war:muster': 'one hears them take what hangs on the rack', 'on:scarce:war': 'the horns say it', 'on:scarce:counted': 'somebody counts', 'on:scarce:saves': 'the law is heard', 'on:scarce:digs': 'the pick is heard', 'on:scarce:seeks': 'they are on their way', 'on:scarce:asks': 'their talk is heard', 'on:scarce:bloc': 'the alliance is heard', 'on:scarce:dug': 'the pick was heard', 'on:scarce:paid': 'the cart is heard', 'on:scarce:peace': 'the bells say it',
     'on:goal:new': 'a wish makes no noise', 'on:goal:changed': 'a wish makes no noise', 'on:moral:outlook': 'a thought makes no noise', 'on:side:end': 'they simply stop meeting', 'on:cause:gone': 'nobody talks about it anymore', 'on:deal:made': 'the last blow was heard, and the thing being set down', 'on:deal:asked': 'their talk is heard', 'on:deal:learns': 'their talk is heard', 'on:deal:called': 'the envoy is heard', 'on:voyage:land': 'far away', 'on:mine:deeper': 'the pick is heard',
     'on:under': 'under the ground, and secret', 'on:heaven:ends': 'the sky is quiet again', 'on:woe': 'js/74-disaster-view.js brings its own', 'on:crash': 'js/74-disaster-view.js brings its own', 'on:scar': 'the ground lies still', 'on:flash': 'the thunder comes by itself', 'on:sky': 'wind and rain are heard by themselves', 'on:season': 'the birds say it', 'on:drained': 'an empty rock is silent', 'on:dug': 'the pick is heard', 'on:ground': 'the picture is painted again', 'on:trod': 'the feet are heard',
     'on:ask': 'a question for Claude', 'on:claude': 'not of this world', 'on:elsewhere': 'not of this world', 'on:found': 'not of this world', 'on:saved': 'not of this world', 'on:game': 'not of this world', 'on:loaded': 'not of this world', 'on:focus': 'the view goes somewhere else', 'on:far': 'the view goes somewhere else', 'on:pick': 'a click', 'on:trip': 'the end of a run to another year', 'on:day': 'the birds say it', 'on:log': 'a line in the chronicle', 'on:thought': 'a line in the chronicle', 'on:line': 'a line nobody can see', 'on:discover': '', 'on:beast:bred': 'nobody looks', 'on:beast:gone': 'it is simply not there',
     'do:enjoyed': 'what they enjoyed was heard', 'do:spare': 'what they did was heard', 'do:idol': 'the hammer and the gong are heard', 'do:gear': 'the rack is heard: event gear', 'do:talked': 'the talk was heard', 'do:work': 'the work was heard', 'do:greet': 'the talk is heard', 'do:invite': 'the talk is heard', 'do:whisper': 'what they did was heard', 'do:trade': 'the deal is heard: event deal', 'do:bees': 'the bees are heard', 'do:thing': 'what they did was heard', 'do:heed': 'what they did was heard', 'do:inspired': 'the idea is heard: event idea', 'do:goal': 'what they did was heard', 'do:watered': 'the water was heard', 'do:together': 'the song was heard', 'do:tended': 'the work was heard', 'do:stargazed': 'looking up is quiet', 'do:sown': 'the seeds were heard', 'do:feasted': 'the feast was heard', 'do:explored': 'their feet are heard', 'do:drank': 'the gulps were heard', 'do:depart': 'the journey is heard: event voyage', 'do:ate': 'the bites were heard', 'do:atRite': 'the chant is heard', 'do:atMeet': 'the speech is heard', 'do:fireside': 'the fire is heard'
-  }); delete G.QUIET['on:discover'];
+  }); delete G._.QUIET['on:discover'];
 
   /* ================================================================ every picture, and the ways in */
   function flush() { var l = pending, i; if (!l.length) return; pump(2.6); pending = []; for (i = 0; i < l.length; i++) if (l[i].until > now) { if (l[i].o.tell) tell(l[i].id, l[i].o); else start(l[i].id, l[i].o); } }
