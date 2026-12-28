@@ -7,8 +7,12 @@
   const TUFTS = [['..i...j.', 'i.hi.ih.', '.ihgihg.', '..ghgg..'], ['.j..i..', '..ihi.i', 'i.hgih.', '..ggg..'], ['..j.', 'i.i.', '.hhi', '.gg.']], DRY = [null, null, { j: 'E', i: 'e', h: 'd', g: 'c' }, { j: 'w', i: 'w', h: '1', g: '2' }];
   /* A tuft of grass; x, y: the middle of its lowest row. */
   function grass(px, o, x, y, n) { const m = DRY[o.season], t = TUFTS[(n === undefined ? Math.abs(x + y) : n) % 3]; t.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') px.set(x - (l.length >> 1) + i, y - t.length + 1 + j, m ? m[l[i]] : l[i]); }); return px; }
-  /* One thing on its own sheet, with its line, laid over the picture. */
-  function lay(px, draw) { const q = new G.Px(px.w, px.h); draw(q); return px.blit(q.contour(), 0, 0); }
+  /* One thing on its own sheet, with its line, laid over the picture. x, y, w, h: the part of the picture it lies in, which is quicker than a sheet as large as all of it; the numbers in draw stay the same. */
+  const S = G.Px.prototype;
+  function lay(px, draw, x, y, w, h) {
+    const q = new G.Px(w || px.w, h || px.h); if (w) { q.set = (a, b, c) => S.set.call(q, Math.round(a) - x, Math.round(b) - y, c); q.get = (a, b) => S.get.call(q, a - x, b - y); }
+    draw(q); return px.blit(q.contour(), x || 0, y || 0);
+  }
   const beam = (q, x, y, w, h, t) => { t = t || 'edcb'; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) q.set(x + i, y + j, j === 0 ? t[hash((x + i) >> 2, y, 3) < 0.25 ? 1 : 0] : j === h - 1 ? t[3] : t[hash((x + i) >> 2, y + j, 4) < 0.2 ? 2 : j === 1 ? 1 : 2]); return q; };
   const stud = (q, x, y0, y1, w, t) => { t = t || 'dcb'; for (let y = y0; y <= y1; y++) for (let i = 0; i < w; i++) q.set(x + i, y, i === 0 ? t[0] : i === w - 1 ? t[2] : hash(x + i, y >> 2, 5) < 0.18 ? t[2] : t[1]); return q; };
   /* Hay: calm and golden where the sun lies on it, in layers as it was brought in, stalks where it turns into shade. top(x): how high it lies there. */
@@ -46,8 +50,8 @@
     });
     px.shade(4, 42, 70, 4);
     /* between the doors: a horseshoe, a rack with hay, a fork, a pail */
-    lay(px, q => { hay(q, 31, 45, 70, u => 63 - 2.4 * Math.sin((u - 30) / 16 * Math.PI) - hash(u, 4, 17) * 1.4, 18); for (x = 31; x < 47; x += 3) q.rect(x, 63, 1, 8, 'c'); beam(q, 30, 70, 17, 2); beam(q, 30, 63, 17, 2, 'edbb'); });
-    lay(px, q => { q.stamp(36, 48, ['.3.4.', '3...4', '3...4', '2...4', '.3.4.'].reverse()).stamp(31, 80, PAIL); }); lay(px, q => q.stamp(44, 66, FORK));
+    lay(px, q => { hay(q, 31, 45, 70, u => 63 - 2.4 * Math.sin((u - 30) / 16 * Math.PI) - hash(u, 4, 17) * 1.4, 18); for (x = 31; x < 47; x += 3) q.rect(x, 63, 1, 8, 'c'); beam(q, 30, 70, 17, 2); beam(q, 30, 63, 17, 2, 'edbb'); }, 28, 56, 22, 18);
+    lay(px, q => { q.stamp(36, 48, ['.3.4.', '3...4', '3...4', '2...4', '.3.4.'].reverse()).stamp(31, 80, PAIL); }, 29, 46, 16, 43); lay(px, q => q.stamp(44, 66, FORK), 42, 64, 10, 26);
     /* the roof, its loft standing forward */
     lay(px, q => {
       if (straw) q.thatch(1, 8, 76, 42, main, 19, ramp); else q.tiles(1, 8, 76, 42, main, ramp, 19); for (y = 8; y <= 42; y++) if (main(eaveL(y), y)) q.set(eaveL(y), y, ramp[5]).set(eaveR(y), y, ramp[1]).set(eaveR(y) - 1, y, ramp[2]); if (cold) q.snowed(1, 8, 76, 42, main, 20 + n);
@@ -58,8 +62,8 @@
       for (y = 12; y < 41; y++) for (x = 26; x < 52; x++) if (y > loftY(x) + 2) q.set(x, y, (x - 26) % 4 === 3 ? 'b' : hash(x >> 2, 2, 21) < 0.35 ? 'c' : (x - 26) % 4 ? 'd' : 'e'); q.rect(30, 21, 18, 19, 'c').rect(30, 21, 18, 1, 'e').rect(31, 22, 1, 18, 'd').rect(47, 22, 1, 18, 'b').rect(33, 23, 13, 17, night ? 'V' : 'k').rect(33, 23, 13, 3, 'k'); hay(q, 33, 45, 39, u => 29 + Math.abs(u - 38) * 0.35 + hash(u, 5, 22) * 1.6, 23); q.rect(26, 40, 26, 2, 'd').rect(26, 40, 26, 1, 'e').rect(26, 42, 26, 1, 'b');
       for (x = 22; x <= 55; x++) for (let d = 0; d < 7; d++) { const yy = Math.round(loftY(x)) + d - 4, left = x <= 38, r = straw ? hash(x, d >> 1, 24) : hash(x >> 2, d >> 2, 25); q.set(x, yy, d > 5 ? 'b' : d > 4 ? (left ? 'e' : 'c') : cold && d < 3 + (x >> 1) % 2 ? (d < 2 ? (left ? 'w' : '1') : 'O') : straw ? (left ? (r < 0.3 ? 'd' : r > 0.7 ? 'E' : 'e') : r < 0.3 ? 'b' : r > 0.7 ? 'd' : 'c') : ramp[left ? (r < 0.4 ? 3 : 4) : r < 0.4 ? 1 : 2]); }
       beam(q, 37, 14, 3, 5, 'edcb'); q.rect(37, 12, 3, 3, 'c').rect(37, 12, 3, 1, 'e');
-    });
-    for (x = 30; x < 48; x++) px.shade(x, 22, 1, 2); if (straw && !cold) lay(px, q => wisps(q, 34, 41, 11, 26));
+    }, 19, 1, 40, 45);
+    for (x = 30; x < 48; x++) px.shade(x, 22, 1, 2); if (straw && !cold) lay(px, q => wisps(q, 34, 41, 11, 26), 32, 38, 16, 6);
     grass(px, o, 5, 89, 0); grass(px, o, 28, 89, 2); grass(px, o, 48, 89, 1); grass(px, o, 73, 89, 0);
   }, parts: [
     { x: 49, y: 50, w: 8, h: 14, n: 8, ms: 220, draw(px, f, o) { px.rect(0, 1, 6, 1, 'I').set(4, 2, '4').lantern(3 + [0, 0, 1, 1, 0, 0, -1, -1][f], 3, o.night); } },
@@ -122,7 +126,7 @@
   }
   function postsAt(w) { const n = Math.max(2, Math.round((w - 7) / 15)), l = []; for (let i = 0; i <= n; i++) l.push(Math.round(1 + (w - 7) * i / n)); return l; }
   /* From the left to the right; with a gate the gap for it is given back. */
-  function run(px, o, w, base, s, seed, gate) { const l = postsAt(w), g = gate ? Math.floor(l.length / 2) - 1 : -1; lay(px, q => { for (let i = 0; i + 1 < l.length; i++) if (i !== g) rails(q, o, l[i] + 3, l[i + 1] + 2, base, s, seed + i); }); l.forEach(x => lay(px, q => fencePost(q, o, x, base, s, seed))); return g < 0 ? null : [l[g], l[g + 1]]; }
+  function run(px, o, w, base, s, seed, gate) { const l = postsAt(w), g = gate ? Math.floor(l.length / 2) - 1 : -1; lay(px, q => { for (let i = 0; i + 1 < l.length; i++) if (i !== g) rails(q, o, l[i] + 3, l[i + 1] + 2, base, s, seed + i); }); l.forEach(x => lay(px, q => fencePost(q, o, x, base, s, seed), x - 2, base - 21, 9, 24)); return g < 0 ? null : [l[g], l[g + 1]]; }
   const RACK = ['..x.x..X..x.x....', '.xeXxxexXxexxX.x.', 'xeXxexXxexXxexxex', 'exdxexdexxdexdxed', 'dedxdedexdedxdedb', 'd.d.d.d.d.d.d.d.c', 'dedxdxdedxdxdedxc', 'd.d.d.d.d.d.d.d.c', 'bcccccccccccccccb', '.dc...........cb.', '.dc...........cb.', '.dc...........cb.'], TROUGH = ['.eEEEEEEEEEEEEEe..', 'eOooooOoooooOooomd', 'edmnnnnnnonnnnnmcb', 'dcccccccccccccccba', '.dcccbccccccbccba.', '..bbbbbbbbbbbbbb..'];
   const styleOf = (b, o) => b && b.fence !== undefined ? b.fence : o.v > 0.62 ? 1 : 0;
   /* The picture is b.w tiles wide and b.h tiles high and a little more: 2 pixels at each side, 10 above for the fence at the back. */
@@ -132,8 +136,8 @@
       const z = G._.paddock.size(w, h), px = new G.Px(z.w, z.h), s = styleOf(o.b, o), seed = Math.floor(o.v * 90) + 3, cold = o.season === 3; let y, i;
       run(px, o, z.w, 19, s, seed);
       [1, z.w - 6].forEach(x => {                                              // the two sides run toward us: the rail from above, one post in front of the other
-        lay(px, q => { for (y = 9; y < z.h - 12; y++) for (i = 0; i < 3; i++) q.set(x + 1 + i, y, cold ? (i < 2 ? 'w' : 'O') : s === 1 ? ((y >> 1) % 2 ? 'edc' : 'cba')[i] : s ? 'w12'[i] : hash(x + i, y >> 3, seed) < 0.2 ? 'c' : 'dcb'[i]); });
-        const n = Math.max(1, Math.round((z.h - 40) / 18)); for (i = 1; i <= n; i++) lay(px, q => fencePost(q, o, x, Math.round(19 + (z.h - 21) * i / (n + 1)), s, seed));
+        lay(px, q => { for (y = 9; y < z.h - 12; y++) for (i = 0; i < 3; i++) q.set(x + 1 + i, y, cold ? (i < 2 ? 'w' : 'O') : s === 1 ? ((y >> 1) % 2 ? 'edc' : 'cba')[i] : s ? 'w12'[i] : hash(x + i, y >> 3, seed) < 0.2 ? 'c' : 'dcb'[i]); }, x - 1, 7, 8, z.h - 17);
+        const n = Math.max(1, Math.round((z.h - 40) / 18)); for (i = 1; i <= n; i++) { const y1 = Math.round(19 + (z.h - 21) * i / (n + 1)); lay(px, q => fencePost(q, o, x, y1, s, seed), x - 2, y1 - 21, 9, 24); }
       });
       if (o.empty) return px;
       px.shadeOval(z.w * 0.62 + 9, 25, 9, 1.6); lay(px, q => { q.stamp(Math.round(z.w * 0.62), 19, TROUGH); if (cold) q.rect(Math.round(z.w * 0.62) + 2, 20, 14, 2, 'O').rect(Math.round(z.w * 0.62) + 4, 20, 5, 1, 'w'); });

@@ -1,187 +1,211 @@
-/* Garden of Two — buildings, part 11: where people go down into the ground. A pit that gets wider and deeper, a frame over a shaft that becomes a winding tower,
-   the house of the pump, a derrick and the nodding pump that comes after it, and beside each of them the heap of what nobody wanted.
-   o.look = {stage 0..2, heap 0..4, gear: {lamp, cart, windlass, pump ...}} says how far they have come (js/41-digging.js writes it into b.look). Without it a middling one is drawn. */
+/* Garden of Two — buildings, part 11: where people go down into the ground. A pit that gets wider and deeper; a way into the mountain between props and beams, beside it a shaft with a windlass that becomes a
+   winding tower; the house of the pump; a derrick and the nodding pump that comes after it; and beside each of them the heap of what nobody wanted.
+   o.look = {stage 0..2, heap 0..4, gear: {lamp, cart, windlass, pump ...}} says how far they have come (js/41-digging.js writes it into b.look). Without it a middling one is drawn. Where there is an o.look
+   the display shows no parts, so what moves there are whole pictures (frames). */
 (function () {
   'use strict';
-  var hash = G.hash;
-  function each(px, x0, y0, x1, y1, paint) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) { var c = paint(x, y); if (c) px.set(x, y, c); } }
-  function tone(row, v) { return row.charAt(G.clamp(Math.round(v), 0, row.length - 1)); }
-  function part(px, draw, line) { var p = new G.Px(px.w, px.h); draw(p); px.blit(line === false ? p : p.outline(line), 0, 0); }
-  /* Timber, lit from the left and from above. */
-  function post(p, x, y0, y1, w) { each(p, x, y0, x + (w || 4) - 1, y1, function (u, y) { var k = u - x; return (w || 4) > 3 && k === 0 && hash(y >> 2, x, 3) < 0.35 ? 'E' : hash(u, y >> 2, 5) < 0.16 ? 'b' : ((w || 4) > 3 ? 'edcb' : 'dcb').charAt(k); }); }
-  function bar(p, x0, x1, y, h) { each(p, x0, y, x1, y + (h || 3) - 1, function (x, v) { return x === x0 ? 'E' : hash(x >> 2, v, 7) < 0.14 ? 'b' : ((h || 3) > 3 ? 'edcb' : 'edb').charAt(v - y); }); }
-  function strut(p, x0, y0, x1, y1, w) { var i, n = w || 3; for (i = 0; i < n; i++) p.line(x0 + i, y0, x1 + i, y1, 'dcb'.charAt(Math.floor(i * 3 / n))); }
-  function lookOf(o, stage) { var l = o.look || {}; return { stage: G.clamp(l.stage === undefined ? stage : l.stage + 1, 1, 3), heap: l.heap === undefined || l.heap === null ? 2 : G.clamp(l.heap, 0, 4), gear: l.gear || { lamp: true }, k: l }; }
+  const B = G._.brush, TAU = B.TAU, hash = G.hash, noise = B.noise, clamp = B.clamp, kind = o => Math.max(0, Math.min(3, Math.floor((o.v || 0) * 4)));
+  const lookOf = (o, stage) => { const l = o.look || {}; return { stage: clamp(l.stage === undefined ? stage : l.stage + 1, 1, 3), heap: l.heap === undefined || l.heap === null ? 2 : clamp(l.heap, 0, 4), gear: l.gear || { lamp: true } }; };
+  /* One thing on its own sheet, with its line, laid over the picture. x, y, w, h: the part of the picture it lies in, which is quicker than a sheet as large as all of it; the numbers in draw stay the same. */
+  const S = G.Px.prototype, lay = (px, draw, x, y, w, h) => {
+    const q = new G.Px(w || px.w, h || px.h); if (w) { q.set = (a, b, c) => S.set.call(q, Math.round(a) - x, Math.round(b) - y, c); q.get = (a, b) => S.get.call(q, a - x, b - y); q.shadeAt = (a, b) => S.shadeAt.call(q, a - x, b - y); }
+    draw(q); return px.blit(q.contour(), x || 0, y || 0);
+  }, sized = (px, w, h) => { px.w = w; px.h = h; px.d = new Array(w * h).fill('.'); px.dim = null; return px; };
+  /* Timber: upright, lying, leaning. Lit from the left and from above. */
+  const stud = (q, x, y0, y1, w, t) => { t = t || 'edcb'; w = w || 4; for (let y = y0; y <= y1; y++) for (let i = 0; i < w; i++) q.set(x + i, y, i === 0 ? t[hash(y >> 2, x, 3) < 0.4 ? 0 : 1] : i === w - 1 ? t[3] : hash(x + i, y >> 2, 5) < 0.18 ? t[3] : t[i === 1 && w > 3 ? 1 : 2]); return q; };
+  const beam = (q, x0, x1, y, h, t) => { t = t || 'edcb'; h = h || 4; for (let x = x0; x <= x1; x++) for (let j = 0; j < h; j++) q.set(x, y + j, x === x0 && j < h - 1 ? 'E' : j === 0 ? t[hash(x >> 2, y, 7) < 0.25 ? 1 : 0] : j === h - 1 ? t[3] : hash(x >> 2, y + j, 8) < 0.2 ? t[3] : t[j === 1 && h > 3 ? 1 : 2]); return q; };
+  const strut = (q, x0, y0, x1, y1, w, t) => { t = t || 'dcb'; w = w || 3; for (let i = 0; i < w; i++) q.line(x0 + i, y0, x1 + i, y1, t[Math.floor(i * 3 / w)]); return q; };
+  const TUFTS = [['..i...j.', 'i.hi.ih.', '.ihgihg.', '..ghgg..'], ['.j..i..', '..ihi.i', 'i.hgih.', '..ggg..'], ['..j.', 'i.i.', '.hhi', '.gg.']], DRY = [null, null, { j: 'E', i: 'e', h: 'd', g: 'c' }, { j: 'w', i: 'w', h: '1', g: '2' }];
+  const grass = (px, o, list) => list.forEach(([x, y, n]) => { const m = DRY[o.season], t = TUFTS[(n === undefined ? x + y : n) % 3]; t.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') px.set(x - (l.length >> 1) + i, y - t.length + 1 + j, m ? m[l[i]] : l[i]); }); });
 
-  /* What came up and was of no use. n: 0 (nothing yet) to 4. ore: a letter or two that show what they dig for. */
-  function heap(px, cx, foot, n, seed) {
-    if (!n) return; var r = [0, 6, 9, 12, 15][n], h = [0, 5, 8, 12, 16][n];
-    part(px, function (p) {
-      each(p, Math.floor(cx - r - 1), foot - h, Math.ceil(cx + r + 1), foot, function (x, y) {
-        var u = (x - cx) / r, top = foot - h * (1 - Math.pow(Math.abs(u), 1.5)) + (hash(x >> 1, seed, 9) - 0.5) * 2.4, v; if (Math.abs(u) > 1 || y < top) return null;
-        v = 2.1 + u * 1.5 + (y - top) / h * 1.1 + (hash(x >> 1, y >> 1, seed) - 0.5) * 1.8; return hash(x >> 1, y >> 1, seed + 1) < 0.2 ? tone('12344', v) : tone('edcbba', v);
-      });
-      for (var i = 0; i < n * 2; i++) { var a = (hash(i, seed, 11) - 0.5) * 1.5, x = Math.round(cx + a * r), y = Math.round(foot - h * (1 - Math.pow(Math.abs(a), 1.5)) * hash(i, seed, 12)) - 2; p.stamp(x - 1, Math.min(foot - 2, y), [['.12', '234', '345'], ['12.', '234'], ['.w1.', '1233', '3445']][i % 3]); }
-    });
+  /* Rock as it stands in the ground: large broken faces, light from the top left, darker toward the foot and to the right. inside(x, y) says where it is, cw and ch how large the faces are. */
+  function crag(q, x0, y0, x1, y1, inside, cw, ch, seed, tones) {
+    tones = tones || 'w12345I'; const nx = Math.ceil((x1 - x0 + 1) / cw) + 2, ny = Math.ceil((y1 - y0 + 1) / ch) + 2, face = [];
+    for (let v = 0; v < ny; v++) for (let u = 0; u < nx; u++) face.push([x0 + (u - 0.5 + (hash(u, v, seed) - 0.5) * 0.8) * cw, y0 + (v - 0.5 + (hash(u, v, seed + 1) - 0.5) * 0.7) * ch, hash(u, v, seed + 2), hash(u, v, seed + 3)]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!inside(x, y)) continue; let a = 99, b = 99, best = null; const gx = Math.floor((x - x0) / cw) + 1, gy = Math.floor((y - y0) / ch) + 1;
+      for (let v = Math.max(0, gy - 1); v <= gy + 1 && v < ny; v++) for (let u = Math.max(0, gx - 1); u <= gx + 1 && u < nx; u++) { const p = face[v * nx + u], m = (x - p[0]) / cw, n = (y - p[1]) / ch, d = m * m + n * n; if (d < a) { b = a; a = d; best = p; } else if (d < b) b = d; }
+      const m = x - best[0], n = y - best[1], cut = m * (0.6 + best[3]) + n * 0.9 > (best[2] - 0.4) * 5, far = (x - x0) / (x1 - x0) * 1.1 + (y - y0) / (y1 - y0) * 0.5; let c = 1.1 + far + (cut ? 1.2 : 0) + (best[2] - 0.5) * 1.4; if (Math.sqrt(b) - Math.sqrt(a) < 0.1) c += m + n > 0 ? 1.6 : -1.1; q.set(x, y, tones[clamp(Math.round(c), 0, tones.length - 1)]);
+    }
+    return q;
   }
-  function lantern(px, x, y, night) { part(px, function (p) { p.stamp(x, y, night ? ['..4..', '.343.', '.xXx.', '.XwX.', '.vxv.', '.454.'] : ['..4..', '.343.', '.O1o.', '.1on.', '.on2.', '.454.']); }); }
-  function torch(px, x, y, night) { px.rect(x, y, 2, 7, 'c').rect(x, y, 1, 7, 'd').rect(x - 1, y, 4, 2, 'b'); if (night) px.stamp(x - 2, y - 7, ['...x..', '..xXx.', '.xXXv.', '.vXXv.', '.uvvu.', '..uu..']); else px.rect(x - 1, y - 1, 4, 1, 'K'); }
-  function lamp(px, x, y, o, l) { if (l.gear.lamp) lantern(px, x - 2, y, o.night); else torch(px, x, y + 2, o.night); }
-  function tufts(px, list, o) { var c = [['i', 'h', 'g'], ['i', 'h', 'g'], ['d', 'c', 'b'], ['w', '1', '2']][o.season]; list.forEach(function (q) { px.set(q[0], q[1], c[0]).set(q[0] + 1, q[1] - 1, c[0]).set(q[0] + 1, q[1], c[1]).set(q[0] + 2, q[1], c[2]).set(q[0] + 3, q[1] - 1, c[1]); }); }
-  /* A cart on its rails, full or not. */
-  function cart(px, x, foot, load) {
-    part(px, function (p) {
-      if (load) p.stamp(x + 1, foot - 11, load === 2 ? ['...K5kK.....', '.kK3KkK5kK..'] : ['...12.34....', '.23413122e..']);
-      p.stamp(x, foot - 9, ['eeddddddddcc', 'dcccccccccca', '3dcbcbcbcba5', '.cbbbbbbbba.', '.4cbbbbbba5.', '..4444455...']); p.stamp(x + 1, foot - 3, ['.45...45..', '4325.4325.', '3w45.3w45.', '.45...45..']);
-    });
+  /* What came up and was of no use: earth and broken stone, n from 0 (nothing yet) to 4. */
+  function heap(px, o, cx, foot, n, seed) {
+    if (!n) return; const r = [0, 8, 11, 14, 17][n], h = [0, 7, 11, 16, 21][n], top = x => foot - h * (1 - Math.pow(Math.min(1, Math.abs((x - cx) / (r + 0.5))), 1.35)) + (noise(x / 2.6, 1, seed) - 0.5) * 3.4;
+    lay(px, q => {
+      for (let x = Math.floor(cx - r); x <= cx + r; x++) for (let y = Math.max(0, Math.round(top(x))); y <= foot; y++) { const u = (x - cx) / r, l = 0.62 - u * 0.42 - (y - top(x)) / h * 0.34 + (noise(x / 3, y / 2, seed + 1) - 0.5) * 0.6; q.set(x, y, l > 0.8 ? 'P' : l > 0.5 ? 'R' : l > 0.16 ? 'T' : '@'); }
+      for (let i = 0; i < 4 + n * 4; i++) { const a = (hash(i, seed, 11) - 0.5) * 1.8, x = Math.round(cx + a * r) - 1, y = Math.round(top(x + 1) + hash(i, seed, 12) * (foot - top(x + 1) - 2)); if (y > foot - 2) continue; q.stamp(x, y, [['.12', '234', '345'], ['12.', '234', '.45'], ['.w1.', '1233', '2345'], ['23', '45']][i % 4].slice(0, foot - y + 1)); }
+      if (o.season === 3) for (let x = Math.floor(cx - r); x <= cx + r; x++) { let y = foot - h - 6; while (y < foot && q.get(x, y) === '.') y++; if (y < foot - 2) q.set(x, y, 'w').set(x, y + 1, noise(x / 3, 2, seed) > 0.4 ? 'w' : 'O'); }
+    }, Math.floor(cx - r) - 2, foot - h - 6, 2 * r + 5, h + 9);
   }
-  function rails(px, x0, x1, y) { for (var x = x0; x <= x1; x++) { px.set(x, y, x % 7 === 2 ? 'w' : '2').set(x, y + 1, x % 4 < 2 ? 'b' : 'K'); } }
+  const FLAME = [['..x..', '.xXu.', '.xXv.', 'uXXv.', '.uvu.'], ['...x.', '.uXx.', 'uxXv.', '.vXXu', '.uvu.'], ['.x...', '.xXu.', '.vXxu', 'uXXv.', '.uvu.'], ['..u..', '.xXx.', 'uxXv.', 'uvXv.', '.uvu.']];
+  /* Lantern or torch: whoever has no lamp yet makes do with a stick and pitch. x, y: where it hangs. */
+  function light(px, o, x, y, l, f) { if (l.gear.lamp) { px.set(x + 1, y - 1, 'I'); lay(px, q => q.lantern(x - 1 + [0, 0, 1, 1, 1, 0, 0, 0][f % 8], y, o.night), x - 3, y - 2, 9, 10); } else { lay(px, q => stud(q, x, y, y + 9, 2, 'ddcb'), x - 2, y - 2, 6, 14); px.rect(x - 1, y - 1, 4, 2, 'K'); if (o.night) px.stamp(x - 2, y - 6, FLAME[f % 4]); else px.set(x, y - 2, 'q'); } }
+  /* A cart seen from the front, coming toward us on its rails: size 0 deep in the dark, 2 out here. */
+  const CART = [['.4I5I4.', 'aabbbba', 'abbbbaa', '.a.k.a.'], ['.2435I42.', '3I43I5434', 'cddddddcb', 'bccccccba', '.bccccba.', '.4.....4.'], ['...12.34....', '.2w1331224..', '2331233542t4', 'eddddddddddc', 'dcccccccccba', '4cbcbbcbcb45', '.cccccccbba.', '.bbbbbbbbba.', '.344....345.', '.45......45.']], EMPTY = ['............', '............', '............', 'eddddddddddc', 'daaaaaaaaaaa', '4cbcbbcbcb45', '.cccccccbba.', '.bbbbbbbbba.', '.344....345.', '.45......45.'];
+  function cart(px, cx, foot, size, full) { const r = size === 2 && !full ? EMPTY : CART[size], w = r[0].length; lay(px, q => q.stamp(Math.round(cx - w / 2 + 0.5), foot - r.length + 1, r), Math.round(cx - w / 2) - 2, foot - r.length - 1, w + 5, r.length + 4); }
 
   /* ================================================================ the pit, seen from above. Three sizes in one place of 4 x 3 */
-  G.defBuild('quarry', { sw: 68, sh: 54, snow: false, line: false, lights: [], draw: function (px, o) {
-    var l = lookOf(o, 2), s = l.stage, cx = [0, 30, 32, 34][s], cy = [0, 34, 31, 28][s], rx = [0, 17, 24, 31][s], ry = [0, 9, 13, 18][s], n = s + 1, i, seed = Math.floor((o.v || 0) * 7);
-    function inside(x, y, k, down) { var a = rx - k * (s > 2 ? 6.6 : 7.4), b = ry - k * (s > 2 ? 3.7 : 4), u = (x - cx - k * 0.6) / a, v = (y - cy - k * 2.6 - (down || 0)) / b, w = (hash(Math.floor((Math.atan2(v, u) + 4) * 3), k, seed) - 0.5) * 0.13; return Math.pow(Math.abs(u), 2.5) + Math.pow(Math.abs(v), 2.5) <= 1 + w; }
+  G.defBuild('quarry', { sw: 78, sh: 72, frames: 8, ms: 260, snow: false, line: false, lights: [], draw(px, o) {
+    const l = lookOf(o, 2), s = l.stage, f = o.frame % 8, cx = [0, 34, 36, 39][s], cy = [0, 50, 47, 44][s], rx = [0, 20, 27, 35][s], ry = [0, 11, 16, 20][s], n = s + 1, seed = Math.floor((o.v || 0) * 7), cold = o.season === 3; let x, y, i;
+    const hi = k => [5, 6, 7, 6][k] + (s > 2 ? 1 : 0), drop = k => { let d = 0; for (let j = 0; j < k; j++) d += hi(j) * 0.55; return d; };
+    const M = Array.from({ length: n + 1 }, (_, k) => {                          // where each step reaches, looked up from here on
+      const m = new Uint8Array(78 * 72), a = rx - k * (s > 2 ? 7 : 7.6), b = ry - k * (s > 2 ? 3.7 : 4), mx = cx + k * 0.8, my = cy + drop(k), rough = Array.from({ length: 26 }, (_, i) => (hash(i, k, seed) - 0.5) * 0.16); if (a <= 0 || b <= 0) return m;
+      for (let v = Math.max(0, Math.ceil(my - b * 1.05)); v <= Math.min(71, my + b * 1.05); v++) { const q = Math.pow(Math.abs(v - my) / b, 2.6); for (let u = Math.max(0, Math.ceil(mx - a * 1.05)); u <= Math.min(77, mx + a * 1.05); u++) { const d = q + Math.pow(Math.abs(u - mx) / a, 2.6); if (d < 0.92 || d < 1.08 && d <= 1 + rough[Math.floor((Math.atan2((v - my) / b, (u - mx) / a) + 4) * 3.4)]) m[v * 78 + u] = 1; } }
+      return m;
+    }), inside = (x, y, k, down) => { y -= down || 0; return x >= 0 && x < 78 && y >= 0 && y < 72 && M[k][y * 78 + x] === 1; };
     /* the trampled rim */
-    part(px, function (p) { each(p, 0, 0, 67, 52, function (x, y) { var u = (x - cx) / (rx + 3), v = (y - cy) / (ry + 3); if (Math.pow(Math.abs(u), 2.4) + Math.pow(Math.abs(v), 2.4) > 1 + (hash(x >> 2, y >> 1, seed) - 0.5) * 0.12) return null; return hash(x, y, 4) < 0.1 ? 'b' : hash(x >> 1, y, 5) < 0.18 ? 'e' : y < cy ? 'd' : 'c'; }); }, 'a');
-    for (i = 0; i < n; i++) (function (k) {                   // each step: the wall behind it, then its floor
-      var hi = [5, 6, 6, 5][k] + (s > 2 ? 1 : 0);
-      each(px, 0, 0, 67, 53, function (x, y) {
-        var u, v, deep; if (!inside(x, y, k)) return null; if (!inside(x, y - 1, k)) return 'k';
-        u = (x - cx) / rx; if (inside(x, y, k, hi)) { deep = k * 0.7; v = 1 + deep + u * -0.5 + (hash(x >> 1, y, 21) < 0.16 ? 1 : 0) - (hash(x, y, 22) < 0.06 ? 1 : 0); if (!inside(x, y, k, hi + 1)) return k ? '5' : 'a'; return k === 0 ? tone('eddccb', v) : tone(['', 'w112233', '1223344', '3344555'][k], v + 0.4); }
-        v = 1.9 - u * 1.3 + (x % 5 === (y >> 1) % 5 ? 1.2 : 0) + (hash(x >> 1, y >> 2, 23) - 0.5) * 1.6; return k === 0 ? tone('dccbba', v) : tone(['', '233445', '34455K', '455KKk'][k], v);
-      });
-    })(i);
-    /* the ladder from step to step, blocks that are cut, wedges in a row */
-    if (s > 1) part(px, function (p) { var x = cx - Math.round(rx * 0.62), y = cy - Math.round(ry * 0.2); for (i = 0; i < 13; i++) { p.set(x + (i >> 1), y + i, 'e').set(x + 5 + (i >> 1), y + i, 'd'); if (i % 3 === 1) p.rect(x + 1 + (i >> 1), y + i, 4, 1, 'c'); } });
-    [[0.1, 0.42], [0.42, 0.22], [-0.2, 0.62]].slice(0, s).forEach(function (q, j) { part(px, function (p) { var x = cx + Math.round(rx * q[0]), y = cy + Math.round(ry * q[1]); p.stamp(x, y - 3, j % 2 ? ['.ww11.', 'w11122', '222334', '233344'] : ['ww1122', '2223343', '2233445', '.33445.']); }); });
-    if (s > 2) {                                               // an arm with a rope that lifts the blocks
-      part(px, function (p) { strut(p, 57, 48, 57, 12, 3); strut(p, 57, 14, 34, 5, 2); strut(p, 57, 24, 46, 10, 2); p.rect(55, 46, 7, 3, 'c').rect(55, 46, 7, 1, 'e'); p.rect(35, 6, 1, 14, 'e'); p.stamp(32, 20, ['.4334.', 'w11223', '122334', '233445']); });
+    lay(px, q => { for (y = Math.max(0, cy - ry - 5); y < 71; y++) for (x = 1; x < 77; x++) { const u = (x - cx) / (rx + 4), v = (y - cy) / (ry + 4), e = u * u * Math.sqrt(Math.abs(u)) + v * v * Math.sqrt(Math.abs(v)); if (e > 1.13 || inside(x, y, 0) && inside(x, y - 1, 0) || e > 0.88 && e > 1 + (noise(x / 4, y / 3, seed) - 0.5) * 0.24) continue; const m = noise(x / 6, y / 3, seed + 1); q.set(x, y, m > 0.66 ? 'P' : m < 0.26 ? 'T' : 'R'); } });
+    for (let k = 0; k < n; k++) for (y = 0; y < 72; y++) for (x = 0; x < 78; x++) {          // each step: the wall behind it, then its floor
+      if (!inside(x, y, k)) continue; if (!inside(x, y - 1, k)) { px.set(x, y, k ? '4' : '@'); continue; } const u = (x - cx) / rx, wall = inside(x, y, k, hi(k)) ? 0 : 1;
+      if (wall) { let t = 0; while (t < 12 && inside(x, y - t, k)) t++; const col = Math.floor((x + 40 + (hash(t >> 2, k, seed) * 3 | 0)) / 5), e = (x + 40 + (hash(t >> 2, k, seed) * 3 | 0)) % 5, v = 1.5 + k * 0.8 - u * 0.9 + (hash(col, k * 3 + (t >> 2), seed + 2) - 0.5) * 1.5 + (e === 4 ? 1.2 : e === 0 ? -0.5 : 0) + (t % 4 === 3 ? 0.7 : 0); px.set(x, y, k === 0 ? 'PRRT@@'[clamp(Math.round(v), 0, 5)] : 'w123455I'[clamp(Math.round(v + 0.2), 0, 7)]); }
+      else { const dark = !inside(x - 4, y - 3, k, hi(k)), m = noise(x / 5, y / 2.4, seed + 5 + k); px.set(x, y, k === 0 ? (dark ? '@' : m > 0.6 ? 'R' : 'T') : ['', '1223', '2334', '3445'][k][(dark ? 2 : 0) + (m > 0.6 ? 0 : 1)]); if (!dark && hash(x, y, 24) < 0.03) px.set(x, y, '1').set(x + 1, y, '4'); }
     }
-    heap(px, s === 1 ? 57 : s === 2 ? 60 : 13, 52, l.heap, 31 + seed);
-    if (s === 1) { px.line(45, 47, 50, 34, 'd').line(46, 47, 51, 34, 'b'); part(px, function (p) { p.stamp(38, 44, ['.dedede.', 'ecdcdcdb', 'dcbcbcba', '.cbcbcb.', '..bbab..']); }); }
-    if (s !== 3) part(px, function (p) { p.rect(s === 2 ? 5 : 9, 34, 2, 14, 'c').rect(s === 2 ? 5 : 9, 34, 1, 14, 'e'); }); lamp(px, s === 3 ? 60 : s === 2 ? 5 : 9, s === 3 ? 28 : 28, o, l);
-    tufts(px, s === 1 ? [[4, 50], [32, 51], [20, 20]] : s === 2 ? [[2, 51], [44, 51], [54, 15]] : [[32, 52], [46, 51]], o);
-    if (o.season === 3) each(px, 0, 0, 67, 53, function (x, y) { var c = px.get(x, y); if (c === '.' || c === 'k') return null; if (!inside(x, y, 0) && hash(x >> 1, y >> 1, 41) < 0.72) return hash(x, y, 42) < 0.2 ? 'O' : 'w'; return /[eE1w]/.test(c) && hash(x >> 1, y, 43) < 0.5 ? 'w' : null; });
+    if (s > 1 && !cold) { const a = cx + Math.round(rx * 0.12), b = cy + Math.round(drop(n - 1)) + 4; for (y = -2; y <= 2; y++) for (x = -6; x <= 6; x++) if (x * x / 36 + y * y / 4.4 <= 1) px.set(a + x, b + y, y < -1 ? 'l' : (x + f) % 7 === 0 && y ? 'o' : 'm'); }         // rain and ground water
+    /* ladders, blocks that have been split off, a row of wedges */
+    if (s > 1) lay(px, q => { const a = cx - Math.round(rx * 0.66), b = cy - Math.round(ry * 0.42); for (i = 0; i < 18; i++) { const m = a + (i >> 1); q.set(m, b + i, 'e').set(m + 1, b + i, 'c').set(m + 6, b + i, 'd').set(m + 7, b + i, 'b'); if (i % 4 === 2) q.rect(m + 2, b + i, 4, 1, 'E').rect(m + 2, b + i + 1, 4, 1, 'b'); } });
+    [[0.3, 0.5], [-0.16, 0.78], [0.56, 0.34]].slice(0, s).forEach(([u, v], j) => lay(px, q => { const a = cx + Math.round(rx * u), b = cy + Math.round(ry * v); q.stamp(a, b - 6, j % 2 ? ['.ww111.', 'w111122', '1222234', '2333345', '2333345', '.33445.'] : ['.www11111.', 'w111112223', '2222223344', '2333333345', '2333333345', '.33333445.']); [2, 5, 8].forEach(m => { if (j % 2 === 0) q.set(a + m, b - 5, 'I'); }); }));
+    lay(px, q => { const a = cx + Math.round(rx * 0.05), b = cy + ry + (s > 2 ? -1 : 1); q.stamp(a, b - 5, ['.dedede.', 'ed1dc2db', 'dcdcdcdb', 'edcdcdca', '.bcbcba.']).line(a + 11, b, a + 15, b - 7, 'd').line(a + 12, b, a + 16, b - 7, 'b').stamp(a + 12, b - 10, ['.334.', '3...5', '4....']); });
+    if (s > 2) {                                                                // a mast with a boom and a rope that lifts the blocks; the block sways a little
+      const w = [0, 0, 1, 1, 1, 0, 0, -1][f]; lay(px, q => { strut(q, 74, 66, 66, 40, 2); stud(q, 65, 8, 67, 4); strut(q, 65, 20, 40, 7, 3); strut(q, 65, 34, 54, 16, 2); q.rect(63, 65, 9, 4, 'c').rect(63, 65, 9, 1, 'e').rect(63, 68, 9, 1, 'a').rect(63, 48, 8, 4, 'E').rect(63, 49, 8, 1, 'd').rect(63, 51, 8, 1, 'd').rect(71, 49, 2, 5, '3').rect(64, 6, 6, 2, '3').rect(64, 6, 6, 1, '1'); if (cold) q.rect(65, 5, 4, 2, 'w'); });
+      for (y = 9; y < 30; y++) px.set(41 + Math.round(w * (y - 9) / 21), y, y % 3 ? 'E' : 'd'); px.line(66, 48, 42, 8, 'd'); lay(px, q => q.stamp(36 + w, 30, ['....4....', '...3.4...', '..3...4..', 'www111112', 'w11112223', '122223334', '233333445', '233334445']));
+    }
+    heap(px, o, s === 1 ? 65 : s === 2 ? 66 : 14, 69, l.heap, 31 + seed);
+    if (s < 3) lay(px, q => { stud(q, s === 2 ? 5 : 10, 40, 68, 3); beam(q, s === 2 ? 4 : 9, s === 2 ? 11 : 16, 42, 2); }); light(px, o, s === 3 ? 70 : s === 2 ? 10 : 15, s === 3 ? 30 : 45, l, f);
+    if (cold) for (y = 0; y < 72; y++) for (x = 0; x < 78; x++) { const c = px.get(x, y); if (c === '.') continue; if ((c === 'P' || c === 'R') && !inside(x, y, 0) && noise(x / 5, y / 3, 41) > 0.34) px.set(x, y, hash(x, y, 42) < 0.16 ? 'O' : 'w'); else if ((c === 'T' || c === 'R') && inside(x, y, 0) && !inside(x, y, 1) && inside(x, y, 0, hi(0)) && noise(x / 4, y / 2, 43) > 0.4) px.set(x, y, 'w'); }
+    grass(px, o, s === 1 ? [[8, 62], [48, 66], [20, 38]] : s === 2 ? [[4, 70], [50, 68], [62, 32]] : [[36, 70], [60, 71], [5, 32]]);
   } });
 
-  /* ================================================================ the shaft: a frame, then a windlass under a roof, then a tower with a wheel. Foot of 3 x 2 */
-  function mouth(px, x, y, w) {                                // a dark hole with planks around it
-    part(px, function (p) { p.oval(x + w / 2, y + 4, w / 2 + 8, 5.6, 'c'); each(p, x - 9, y - 2, x + w + 9, y + 10, function (u, v) { var c = p.get(u, v); return c === '.' ? null : hash(u, v, 51) < 0.16 ? 'b' : hash(u >> 1, v, 52) < 0.14 ? 'd' : null; }); }, 'a');
-    part(px, function (p) { p.rect(x - 2, y - 1, w + 4, 9, 'd').rect(x - 2, y - 1, w + 4, 1, 'e').rect(x - 2, y + 6, w + 4, 2, 'c').rect(x - 2, y + 7, w + 4, 1, 'b'); p.set(x + 4, y + 6, 'b').set(x + w - 4, y + 6, 'b').rect(x, y + 1, w, 5, 'k').rect(x, y + 1, w, 1, 'K'); });
+  /* ================================================================ the mine: a way into the rock between props and beams, and beside it the shaft: a rope and a bucket, then a windlass under a roof, then a tower with a
+     wheel. Foot of 3 x 2 */
+  const DOOR = 30, SHAFT = 62, ROLL = [9, 9, 0, 1, 2, 2, 2, 2, 5, 1, 0, 9], LIFT = [0, 1, 3, 5, 7, 9, 9, 8, 6, 4, 2, 0];
+  /* The rock with its roots and its turf, and the timbered way in. */
+  function hill(px, o, seed, wide) {
+    const cold = o.season === 3, turf = o.season === 2 ? 'dMN' : 'ihg', edge = x => 58 - Math.round(7 * Math.sin((x - 4) / wide * Math.PI) + noise(x / 9, 1, seed) * 7 - Math.max(0, 10 - x) * Math.max(0, 10 - x) * 0.34 - Math.max(0, x - wide + 6) * Math.max(0, x - wide + 6) * 0.4); let x, y;
+    lay(px, q => {
+      crag(q, 3, 40, wide + 3, 101, (x, y) => y >= edge(x) && x >= 3 + (101 - y) * 0.03 && x <= wide + 2 - (101 - y) * 0.05, 13, 11, seed + 3);
+      for (x = 5; x <= wide; x++) { const t = edge(x), d = 2 + Math.round(noise(x / 3, 4, seed) * 3) + (hash(x, 5, seed) < 0.16 ? 2 : 0); for (y = t - 1; y < t + d; y++) if (q.get(x, y) !== '.' || y === t - 1) q.set(x, y, cold ? (y === t + d - 1 ? 'O' : 'w') : y < t ? (hash(x, 6, seed) < 0.5 ? turf[0] : '.') : turf[y === t ? 0 : y < t + d - 1 ? 1 : 2]); }
+    }, 0, 38, 66, 66);
   }
-  function ladder(px, x, y0, y1) { part(px, function (p) { p.rect(x, y0, 1, y1 - y0, 'e').rect(x + 6, y0, 1, y1 - y0, 'd'); for (var y = y0 + 2; y < y1; y += 3) p.rect(x + 1, y, 5, 1, 'c'); }); }
-  function wheel(px, cx, cy, r, turn, paint) {
-    part(px, function (p) {
-      each(p, cx - r, cy - r, cx + r, cy + r, function (x, y) {
-        var dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy), a, s, l = (dx + dy) / (d || 1); if (d > r + 0.3) return null; if (d > r - 2) return tone(paint, (d > r - 0.8 ? 1.4 : 2.6) + l); if (d < 1.6) return d < 1 ? 'x' : 'v';
-        for (s = 0; s < 3; s++) { a = turn + s * Math.PI / 3; if (Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 0.75) return l < 0 ? '2' : '4'; } return null;
-      });
-    });
+  function adit(px, o, l, f, done) {
+    const x0 = DOOR - 9, x1 = DOOR + 9, cold = o.season === 3; let x, y;
+    for (y = 72; y < 102; y++) for (x = x0; x <= x1; x++) px.set(x, y, y > 98 ? '@' : 'k'); if (o.night && l.gear.lamp) px.glow(DOOR, 86, 0);
+    /* another frame farther in, and another */
+    [[3, 5, 'baa'], [6, 9, 'aak']].forEach(([a, b, t]) => { px.rect(x0 + a, 72 + b, x1 - x0 + 1 - 2 * a, 2, t[0]).rect(x0 + a, 74 + b, 2, 26 - b * 1.4, t[1]).rect(x1 - a - 1, 74 + b, 2, 26 - b * 1.4, t[2]); }); for (y = 74; y < 100; y++) { px.set(x0, y, 'a'); if (y > 96) px.rect(x0 + 1, y, x1 - x0, 1, y > 98 ? 'T' : '@'); }
+    lay(px, q => { stud(q, x0 - 4, 70, 101, 5); stud(q, x1, 70, 101, 5); beam(q, x0 - 8, x1 + 8, 67, 6); for (let i = 0; i < 6; i++) { q.set(x0 + 1 + i, 79 - i, 'c').set(x0 + 1 + i, 80 - i, 'b').set(x1 - 1 - i, 79 - i, 'b').set(x1 - 1 - i, 80 - i, 'a'); } if (cold) q.rect(x0 - 7, 66, x1 - x0 + 15, 2, 'w').rect(x0 - 5, 68, 9, 1, 'O'); });
+    if (l.gear.cart || done) { for (y = 88; y < 102; y++) { const s = (y - 82) / 20; if ((y - 88) % 4 === 1) px.rect(Math.round(DOOR - 8 * s), y, Math.round(17 * s), 1, 'c').rect(Math.round(DOOR - 8 * s), y + 1, Math.round(17 * s), 1, 'a'); px.set(Math.round(DOOR - 5.4 * s), y, y > 94 ? '1' : '3').set(Math.round(DOOR + 6 * s), y, y > 94 ? '2' : '4'); } const r = ROLL[f % 12]; if (r < 3) cart(px, DOOR, [92, 96, 101][r], r, true); else if (r === 5) cart(px, DOOR, 101, 2, false); }
+    else lay(px, q => { for (y = 84; y < 101; y++) q.set(DOOR - 4, y, 'e').set(DOOR - 3, y, 'c').set(DOOR + 4, y, 'd').set(DOOR + 5, y, 'b'); for (y = 87; y < 101; y += 4) q.rect(DOOR - 2, y, 6, 1, 'e').rect(DOOR - 2, y + 1, 6, 1, 'b'); });
   }
-  G.defBuild('mine', { sw: 72, sh: 72, frames: 4, shaftOf: function () { return 27; }, snow: false, line: false, lights: [[11, 46, 2.2]], draw: function (px, o) {
-    var l = lookOf(o, 2), s = l.stage, f = o.frame & 3, seed = Math.floor((o.v || 0) * 9), snow = o.season === 3, dy = [[0, -4], [3, 0], [0, 4], [-3, 0]][f], g = l.gear;
-    heap(px, s === 3 ? 60 : 56, 69, l.heap, 61 + seed); if (s === 1 && l.heap > 2) heap(px, 46, 70, 1, 65);
-    mouth(px, 18, 60, 18);
-    if (s === 1) {
-      part(px, function (p) { post(p, 13, 36, 66); post(p, 37, 36, 66); }); part(px, function (p) { strut(p, 17, 46, 23, 39, 2); strut(p, 35, 46, 29, 39, 2); });
-      part(px, function (p) { bar(p, 9, 44, 33, 4); p.rect(13, 32, 4, 1, 'b').rect(37, 32, 4, 1, 'b'); }); ladder(px, 19, 50, 64);
-      px.rect(31, 37, 1, 14, 'e').set(31, 36, 'd').rect(30, 34, 3, 4, 'E').rect(30, 35, 3, 1, 'c'); part(px, function (p) { p.stamp(28, 50, ['.e...e.', '.dEdEd.', 'dcdcdcb', 'cbcbcba', '.bbbab.']); });
-      if (snow) px.snow(2);
-    } else if (s === 2) {
-      part(px, function (p) { post(p, 12, 30, 66); post(p, 38, 30, 66); });
-      /* the roof: split planks on both sides of a ridge */
-      part(px, function (p) { each(p, 3, 14, 50, 36, function (x, y) { var u = Math.abs(x - 26.5), d = y - 16 - u * 0.52, k = Math.floor(x / 4); if (d < 0 || d > 8.4 + (hash(k, 3, 71) < 0.4 ? 1 : 0)) return null; return d < 1 ? (x < 27 ? 'E' : 'e') : d > 7.4 ? 'a' : x % 4 === 3 ? (x < 27 ? 'c' : 'b') : tone('Eeddcb', (x < 27 ? 0.9 : 2.7) + (hash(k, 1, 72) - 0.5) * 1.5 + d * 0.16); }); p.rect(23, 14, 8, 3, 'd').rect(23, 14, 8, 1, 'E').rect(23, 16, 8, 1, 'b'); });
-      if (snow) px.snow(2); ladder(px, 19, 52, 64);
-      /* the drum with its rope, and the crank going round */
-      part(px, function (p) { each(p, 15, 42, 38, 47, function (x, y) { return x > 24 && x < 34 ? ((x + f) % 2 ? 'E' : 'd') : tone('edccba', y - 42 + ((x + f * 2) % 8 === 0 ? 1 : 0)); }); });
-      part(px, function (p) { p.rect(42, 44, 3, 2, '3').line(44, 45, 45 + dy[0], 45 + dy[1], '2').rect(45 + dy[0], 44 + dy[1], 4, 2, 'd').rect(45 + dy[0], 45 + dy[1], 4, 1, 'b'); });
-      px.rect(30, 48, 1, 5 + (f === 1 || f === 2 ? 1 : 0), 'e'); part(px, function (p) { p.stamp(27, 53 + (f === 1 || f === 2 ? 1 : 0), ['..333..', '.3...3.', '.dcccb.', '.34445.', '.cbbba.', '..bba..']); });
-    } else {
-      /* the tower: four legs that lean together, a long stay against the pull, the wheel on top */
-      part(px, function (p) { strut(p, 31, 18, 55, 66, 4); strut(p, 41, 38, 33, 52, 2); });
-      part(px, function (p) { strut(p, 9, 66, 20, 18, 4); strut(p, 41, 66, 30, 18, 4); }); part(px, function (p) { strut(p, 15, 50, 34, 34, 2); strut(p, 34, 50, 17, 34, 2); bar(p, 12, 41, 50, 3); bar(p, 16, 37, 33, 3); });
-      part(px, function (p) { bar(p, 15, 40, 17, 4); p.rect(22, 14, 3, 3, 'c').rect(31, 14, 3, 3, 'b'); }); if (snow) px.snow(2);
-      wheel(px, 27, 11, 9, f * Math.PI / 12, 'srqqp'); px.line(35, 14, 58, 62, 'k').rect(27, 21, 1, 42, '2').rect(28, 21, 1, 42, 'k');
-      if (g.cart || !o.look) { rails(px, 30, 70, 69); cart(px, 41 + (f > 1 ? 1 : 0), 69, l.heap % 2 ? 1 : 2); } ladder(px, 17, 54, 64);
+  /* The mouth of the shaft: planks around a square dark hole. */
+  function collar(px, x, w) { px.shadeOval(x, 97, w / 2 + 4, 4); lay(px, q => { q.rect(x - w / 2 - 2, 91, w + 5, 10, 'd').rect(x - w / 2 - 2, 91, w + 5, 1, 'e').rect(x - w / 2 - 2, 98, w + 5, 3, 'c').rect(x - w / 2 - 2, 100, w + 5, 1, 'a').rect(x - w / 2, 93, w + 1, 5, 'k').rect(x - w / 2, 93, w + 1, 1, 'I'); for (let i = 0; i < w + 5; i += 5) q.rect(x - w / 2 - 2 + i, 98, 1, 3, 'b'); }, x - w, 89, w * 2 + 2, 14); }
+  const bucket = (px, x, y) => { lay(px, q => q.stamp(x - 4, y, ['..333..', '.3...4.', '.edddc.', 'e34445b', '.dcccb.', '.34445.', '..bba..']), x - 6, y - 2, 12, 12); };
+  function wheel(px, cx, cy, r, turn, t) { lay(px, q => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d > r + 0.3) continue; if (d > r - 2.2) { q.set(x, y, d > r - 0.9 ? t[l > 0.4 ? 0 : l > -0.3 ? 1 : 3] : t[l > 0.2 ? 2 : 3]); continue; } if (d < 1.8) { q.set(x, y, d < 1 ? 'X' : 'v'); continue; } for (let s = 0; s < 3; s++) { const a = turn + s * Math.PI / 3; if (Math.abs(v * Math.cos(a) - u * Math.sin(a)) < 0.8) { q.set(x, y, l > 0 ? '1' : '3'); break; } } } }, cx - r - 2, cy - r - 2, 2 * r + 5, 2 * r + 5); }
+  G.defBuild('mine', { sw: 80, sh: 104, frames: 12, ms: 230, shaftOf(look) { return look && look.stage < 1 ? DOOR : SHAFT; }, snow: false, line: false, lights: [[18, 81, 2.2]], draw(px, o) {
+    const l = lookOf(o, 2), s = l.stage, f = o.frame % 12, seed = Math.floor((o.v || 0) * 9), g = l.gear, cold = o.season === 3, turn = f / 12 * TAU; let y;
+    hill(px, o, 11 + seed, s > 2 ? 54 : 58); adit(px, o, l, f, s > 2 && !o.look);
+    if (s === 2) {
+      collar(px, SHAFT, 12); bucket(px, SHAFT, 90 - LIFT[f] - 5);
+      lay(px, q => { stud(q, SHAFT - 12, 66, 100, 3); stud(q, SHAFT + 10, 66, 100, 3); strut(q, SHAFT - 9, 78, SHAFT - 5, 72, 2); strut(q, SHAFT + 9, 78, SHAFT + 5, 72, 2); });
+      lay(px, q => { beam(q, SHAFT - 11, SHAFT + 11, 76, 6, 'dcba'); for (let x = SHAFT - 5; x < SHAFT + 6; x++) for (y = 75; y < 83; y++) q.set(x, y, ((x + f + (y > 78 ? 1 : 0)) % 3 === 0) ? 'c' : y < 77 ? 'E' : y > 80 ? 'c' : 'e'); });
+      px.rect(SHAFT, 83, 1, Math.max(0, 3 - LIFT[f]), 'e'); lay(px, q => { const dx = Math.round(4 * Math.cos(turn)), dy = Math.round(4 * Math.sin(turn)); q.rect(SHAFT + 13, 78, 3, 2, '3').line(SHAFT + 15, 78, SHAFT + 15 + (dx >> 1), 78 + dy, '2').rect(SHAFT + 14 + (dx >> 1), 77 + dy, 3, 3, 'd').rect(SHAFT + 14 + (dx >> 1), 77 + dy, 3, 1, 'E'); });
+      lay(px, q => { const roof = (x, y) => Math.abs(x - SHAFT) <= 11 + (y - 54) * 0.5; q.tiles(SHAFT - 17, 54, SHAFT + 16, 66, roof, 'shingle', 25 + seed); for (let x = SHAFT - 11; x <= SHAFT + 11; x++) q.set(x, 54, 'e').set(x, 53, 'd'); if (cold) q.snowed(SHAFT - 17, 53, SHAFT + 16, 65, roof, 26); q.rect(SHAFT - 17, 67, 35, 1, 'c').rect(SHAFT - 17, 68, 35, 1, 'a'); });
     }
-    if (g.pump) part(px, function (p) { p.stamp(1, 57, ['uu......', 'tuuuu...', '.tttuu..', '...tuu..', '...tuuu.', '...ttuu.', '...ttuu.', '...ttuu.', '...ttuu.']); p.rect(0, 59, 1, 9, f & 1 ? 'o' : 'O').rect(1, 60, 1, 9, 'n'); });
-    lamp(px, s === 3 ? 13 : 11, s === 3 ? 43 : 41, o, l);
-    tufts(px, [[3, 70], [48, 71], [32, 71]], o);
-  } });
-
-  /* ================================================================ the house of the pump: a beam that nods over the wall, a fire under a boiler, and water running off. Foot of 2 x 2 */
-  G.defBuild('mine_pump', { sw: 56, sh: 58, frames: 4, snow: false, line: false, smoke: [43, 2], lights: [[31, 45, 2.4]], draw: function (px, o) {
-    var f = o.frame & 3, tip = [-3, 0, 3, 0][f], snow = o.season === 3, x;
-    part(px, function (p) { each(p, 39, 3, 46, 30, function (x, y) { var row = Math.floor(y / 3), u = x - 39 + (row % 2 ? 2 : 0); return y < 5 ? tone('eedc', (x - 39) / 2) : y % 3 === 2 ? 'b' : u % 4 === 3 ? 'b' : tone('surttb', (x - 39) * 0.75 + (hash(u >> 2, row, 81) - 0.5)); }); });
-    /* walls of cut stone, an arched door with the fire behind it */
-    part(px, function (p) { each(p, 18, 28, 50, 55, function (x, y) { var row = Math.floor((y - 28) / 4), u = x + (row % 2) * 4; return (y - 28) % 4 === 3 ? '5' : u % 8 === 7 ? '5' : tone('w12334', 1.6 + (hash(u >> 3, row, 82) - 0.5) * 2 + (x - 18) / 17 + ((y - 28) % 4 === 0 ? -0.7 : 0)); }); });
-    part(px, function (p) { each(p, 14, 18, 53, 29, function (x, y) { var low = 18 + Math.abs(x - 34) * 0.52; if (y < low || (y > 27 && (x < 16 || x > 51))) return null; return y < low + 1 ? '2' : (y + (x >> 2)) % 4 === 0 ? '5' : tone('23445', (x - 14) / 11 + (hash(x >> 2, y >> 1, 83) - 0.5)); }); });
-    if (snow) px.snow(2);
-    part(px, function (p) { p.stamp(26, 39, ['...33344...', '..3kkkkk5..', '.3kkkkkkk5.', '.3kkkkkkk5.', '3kkkkkkkkk5', '3kkkkkkkkk5', '3kkkkkkkkk5', '3kkkkkkkkk5', '3kkkkkkkkk5', '3kkkkkkkkk5']); p.rect(25, 49, 13, 7, 'k').rect(25, 49, 1, 7, '3').rect(37, 49, 1, 7, '5'); });
-    px.stamp(28, 47, [['..r..r.', '.ruu.ur', 'ruvvuvu', 'uvxXxvu', 'vxXwXxv', 'xXwwwXx', 'kKkKkKk'], ['...r...', 'r.ruu.r', 'uruvvru', 'uvvxxvu', 'vxXXXxv', 'xXwwwXx', 'KkKkKkK']][f & 1]);
-    part(px, function (p) { p.stamp(43, 38, ['.443.', '4x' + (o.night ? 'X' : 'O') + 'x3', '4v' + (o.night ? 'x' : 'o') + 'v3', '44433', '4v' + (o.night ? 'x' : 'n') + 'v3', '.333.']); });
-    /* the beam, its chain, and the column that goes down to the water */
-    part(px, function (p) { for (x = 3; x < 36; x++) { var y = Math.round(20 + tip * (x - 20) / -17); p.rect(x, y - 2, 1, 4, 'd').set(x, y - 2, x % 9 === 4 ? '2' : 'e').set(x, y + 1, 'b'); if (x % 9 === 4) p.rect(x, y - 1, 1, 3, '4'); } p.stamp(18, 15, ['.xv.', 'xXvu', 'vvut', '.ut.']); });
-    part(px, function (p) { var y = Math.round(20 + tip); p.rect(1, y - 3, 3, 9, 'c').rect(1, y - 3, 1, 9, 'e'); for (var j = y + 6; j < 44; j++) p.set(2, j, j % 2 ? '2' : '4'); });
-    part(px, function (p) { each(p, 0, 42, 7, 55, function (x, y) { return y === 42 || y === 48 ? tone('Xxvvut', x) : tone('ssuuttbb', x); }); p.stamp(7, 45, ['uuuu.', 'tttuu', '...tu']); });
-    px.stamp(10, 48, [['Oo', 'on', 'Oo', 'on'], ['oO', 'no', 'oO', 'no']][f & 1]); part(px, function (p) { p.stamp(8, 51, ['e.......d', 'dOoOoOoOc', 'cnononomb', '.cbbbbbb.']); }); px.stamp(9, 52, f & 1 ? ['oOooOoO'] : ['OoOoOoo']);
-    tufts(px, [[20, 57], [50, 57]], o);
-  } });
-
-  /* ================================================================ the oil well: a derrick of poles, later the iron horse that nods all day. Foot of 2 x 2 */
-  function barrel(px, x, y) { part(px, function (p) { p.stamp(x, y, ['.4333.', '4kKzk5', 'dcccbb', '233345', 'dcccbb', 'dccbba', '233345', '.cbba.']); }); }
-  G.defBuild('oil_well', { sw: 52, sh: 66, frames: 6, shaftOf: function (l) { return l && l.stage > 0 ? 7 : 21; }, snow: false, line: false, lights: [[41, 45, 2.2]], draw: function (px, o) {
-    var l = lookOf(o, 1), s = l.stage, f = o.frame % 6, snow = o.season === 3, a = Math.sin(f / 6 * Math.PI * 2), nod, x, y;
-    part(px, function (p) { p.oval(23, 61, 21, 3.6, 'b'); each(p, 0, 56, 50, 65, function (x, y) { return p.get(x, y) === '.' ? null : hash(x, y, 91) < 0.2 ? 'K' : hash(x >> 1, y, 92) < 0.2 ? 'a' : null; }); }, 'a');
-    if (s === 1) {
-      part(px, function (p) { strut(p, 5, 61, 16, 6, 3); strut(p, 34, 61, 23, 6, 3); });
-      part(px, function (p) { for (var i = 0; i < 4; i++) { var y0 = 58 - i * 13, y1 = y0 - 13, w0 = 14 - i * 2.7, w1 = 14 - (i + 1) * 2.7; p.line(20 - w0, y0, 21 + w1, y1, 'c').line(21 + w0, y0, 20 - w1, y1, 'd'); bar(p, Math.round(20 - w1), Math.round(22 + w1), y1, 2); } });
-      part(px, function (p) { p.rect(14, 4, 14, 3, 'd').rect(14, 4, 14, 1, 'E').rect(14, 6, 14, 1, 'b'); p.stamp(18, 0, ['.434.', '43w34', '.454.']); }); if (snow) px.snow(2);
-      y = Math.round(3 + 3 * a); px.rect(20, 7, 1, 40 + y, 'e').rect(21, 7, 1, 40 + y, 'k'); part(px, function (p) { p.rect(19, 46 + y, 3, 8 - y, '3').rect(19, 46 + y, 1, 8 - y, '1').rect(16, 54, 9, 5, '4').rect(16, 54, 9, 1, '2').rect(16, 54, 1, 5, '3'); });
-      barrel(px, 38, 53); barrel(px, 32, 56); if (l.heap > 1) barrel(px, 44, 57);
-    } else {
-      nod = Math.round(a * 4);
-      part(px, function (p) { strut(p, 13 + 14, 59, 27 + 3, 30, 3); strut(p, 38, 59, 32, 30, 3); p.rect(28, 46, 10, 2, '3'); }, 'k'); part(px, function (p) { p.rect(6, 58, 42, 4, '3').rect(6, 58, 42, 1, '1').rect(6, 61, 42, 1, '5'); });
-      if (snow) px.snow(2);
-      /* crank and weight at the back, the beam over the saddle, the horse's head in front */
-      wheel(px, 43, 50, 5, f / 6 * Math.PI * 2, '23455'); part(px, function (p) { var c = f / 6 * Math.PI * 2, wx = 43 + Math.cos(c) * 3, wy = 50 + Math.sin(c) * 3; p.line(wx, wy, 45, 27 - nod * 0.8, '2').line(wx + 1, wy, 46, 27 - nod * 0.8, '4'); });
-      part(px, function (p) { for (x = 13; x < 48; x++) { y = Math.round(28 + nod * (31 - x) / 16); p.rect(x, y - 2, 1, 4, 'q').set(x, y - 2, 's').set(x, y - 1, 'r').set(x, y + 1, 'p'); } p.stamp(29, 25, ['.343.', '3w345', '34455', '.555.']); });
-      part(px, function (p) { y = Math.round(28 + nod * 1.1); p.stamp(5, y - 8, ['.....sr..', '...ssrrq.', '..srrrrqp', '.srrrrqqp', '.srrrqqqp', 'srrrqqqpp', 'srrrqqqp.', '.srrqqqp.', '.srrrqqp.', '..srrqqp.', '...srqp..', '....qp...']); });
-      px.rect(6, Math.round(29 + nod * 1.1), 1, Math.round(24 - nod * 1.1), '1').rect(7, Math.round(31 + nod * 1.1), 1, Math.round(22 - nod * 1.1), '5'); part(px, function (p) { p.rect(4, 52, 6, 7, '3').rect(4, 52, 1, 7, '1').rect(9, 52, 1, 7, '5').rect(3, 54, 8, 2, 'v').rect(3, 55, 8, 1, 'u').rect(10, 57, 5, 2, '4'); });
-      barrel(px, 17, 54);
+    if (s > 2) {                                                                // four legs that lean together, a long stay against the pull, the wheel on top
+      collar(px, SHAFT, 12); lay(px, q => { strut(q, SHAFT - 5, 24, SHAFT - 9, 90, 2, 'cba'); strut(q, SHAFT + 5, 24, SHAFT + 9, 90, 2, 'cba'); }); for (y = 24; y < 96; y++) px.set(SHAFT + 1, y, (y + f) % 4 ? '3' : '1');
+      lay(px, q => { [[32, 7], [46, 9], [60, 10], [75, 12]].forEach(([a, w]) => beam(q, SHAFT - w, SHAFT + w, a, 3)); strut(q, SHAFT - 9, 61, SHAFT + 7, 48, 2); strut(q, SHAFT + 9, 61, SHAFT - 7, 48, 2); strut(q, SHAFT - 11, 76, SHAFT + 9, 63, 2); strut(q, SHAFT + 11, 76, SHAFT - 9, 63, 2); strut(q, SHAFT - 7, 24, SHAFT - 15, 101, 4); strut(q, SHAFT + 4, 24, SHAFT + 12, 101, 4); beam(q, SHAFT - 10, SHAFT + 10, 21, 4); if (cold) { q.rect(SHAFT - 9, 20, 19, 2, 'w').rect(SHAFT - 8, 45, 17, 1, 'w').rect(SHAFT - 10, 59, 20, 1, 'w'); } });
+      wheel(px, SHAFT, 12, 10, turn / 2, 'srqp');
     }
-    part(px, function (p) { p.rect(s === 1 ? 43 : 48, 40, 2, 21, 'c').rect(s === 1 ? 43 : 48, 40, 1, 21, 'e'); }); if (s === 1) lamp(px, 43, 40, o, l); else lantern(px, 46, 41, o.night);
-    tufts(px, [[1, 64], [36, 65]], o);
+    if (s === 1) lay(px, q => { q.stamp(46, 94, ['.dedede.', 'ed1dc2db', 'dcdcdcdb', 'edcdcdca', '.bcbcba.']).line(57, 100, 61, 90, 'd').line(58, 100, 62, 90, 'b').stamp(57, 87, ['.3334.', '3....5', '4.....']); });
+    if (g.pump) { lay(px, q => { stud(q, 45, 82, 100, 3, 'JtWV'); q.rect(47, 85, 5, 3, 't').rect(47, 85, 5, 1, 'J').rect(44, 80, 5, 2, 'v').rect(44, 80, 5, 1, 'x'); q.rect(47, 97, 9, 4, 'c').rect(47, 97, 9, 1, 'e').rect(48, 98, 7, 1, 'm'); }); for (y = 88; y < 98; y++) px.set(51, y, (y + f) % 3 ? 'o' : 'w').set(52, y, (y + f) % 4 ? 'n' : 'O'); }
+    heap(px, o, s === 1 ? 10 : 11, 102, l.heap, 61 + seed); light(px, o, 17, 78, l, f);
+    if (o.night && l.gear.lamp) px.glow(18, 81, 6);
+    grass(px, o, [[3, 103, 2], [45, 103, 0], [76, 103, 1]]);
   } });
 
-  /* The place in front of the way in, where people take what has come up: trampled earth, chips, a basket that is never quite empty. */
-  G.defNode('digging', { sw: 18, sh: 11, flat: true, snow: false, line: false, draw: function (px, o) {
-    each(px, 0, 2, 17, 10, function (x, y) { var u = (x - 8.5) / 9, v = (y - 6.5) / 4; if (u * u + v * v > 0.86 + (hash(x >> 1, y, 95) - 0.5) * 0.5) return null; return hash(x, y, 96) < 0.2 ? 'b' : hash(x >> 1, y, 97) < 0.3 ? 'd' : 'c'; });
-    part(px, function (p) { p.stamp(3, 7, ['.w1.', '1233']).stamp(12, 5, ['12', '34']); if (o.full > 0.05) p.stamp(6, 2, ['.1w32.', 'e22d3d', 'dedecb', 'cbcbcb', '.bbba.']); });
-    if (o.season === 3) px.speckle('c', 'w', 0.5, 98).speckle('d', 'O', 0.4, 99);
+  /* ================================================================ the house of the pump: a beam as heavy as a tree nods out of its wall, a fire burns under the boiler, and what was in the mine runs away. Foot of 2 x 2 */
+  const NOD = Array.from({ length: 12 }, (_, f) => Math.sin(f / 12 * TAU));
+  function nodding(px, f) {
+    const tip = Math.round(4.5 * NOD[f]), at = x => 41 + Math.round(tip * (26 - x) / 22); let x;
+    px.rect(8, at(8), 1, 60 - at(8), '1').rect(9, at(8), 1, 60 - at(8), '4');
+    lay(px, q => { for (x = 6; x < 29; x++) { const y = at(x), h = 6 + (x > 18 ? 1 : 0); q.rect(x, y - 3, 1, h, 'c').set(x, y - 3, 'e').set(x, y - 2, 'd').set(x, y + h - 4, 'a'); if (x % 8 === 3) q.rect(x, y - 3, 2, h, '4').set(x, y - 3, '1').set(x, y - 2, '2'); } const y = at(6); for (let j = -6; j < 9; j++) { const w = j < -4 || j > 6 ? 3 : 4; q.rect(8 - w, y + j, w, 1, 'c').set(8 - w, y + j, 'e').set(7, y + j, 'b'); } }, 1, 26, 31, 32);
+    lay(px, q => { q.disc(26, 42, 3, '3').disc(25.5, 41.5, 1.6, '1').set(26, 42, 'I'); }, 21, 37, 11, 11); return px;
+  }
+  G.defBuild('mine_pump', { sw: 66, sh: 90, snow: false, line: false, smoke: [51, 4], lights: [[43, 80, 2.4], [32, 60, 1.4]], draw(px, o) {
+    const n = kind(o), cold = o.season === 3, roof = (x, y) => x >= 22 - (y - 26) * 0.2 && x <= 59 + (y - 26) * 0.2; let x, y;
+    lay(px, q => { q.bricks(47, 6, 55, 34, 31 + n); for (y = 6; y < 35; y++) q.set(54, y, 'V').set(55, y, 'a'); q.rect(46, 3, 11, 3, 'W').rect(46, 3, 11, 1, cold ? 'w' : 'J').rect(55, 3, 2, 3, 'V').rect(48, 3, 7, 1, 'I'); });
+    lay(px, q => { q.stones(22, 46, 59, 87, 5, 33 + n, ['1', '2', '3', '4', '5']); for (y = 46; y < 88; y++) { q.set(58, y, '5').set(59, y, 'I'); for (x = 54; x < 58; x++) q.shadeAt(x, y); } q.rect(21, 84, 40, 4, '3').rect(21, 84, 40, 1, '1').rect(21, 87, 40, 1, '5'); });
+    lay(px, q => { q.tiles(18, 26, 63, 45, roof, n % 2 ? 'slate' : 'tile', 34); for (x = 22; x <= 59; x++) q.set(x, 26, n % 2 ? '3' : 'J').set(x, 27, n % 2 ? '4' : 't'); if (cold) q.snowed(18, 25, 63, 44, roof, 35 + n); q.rect(18, 46, 46, 1, 'c').rect(18, 47, 46, 1, 'a'); }); px.shade(22, 48, 38, 3); for (y = 30; y < 42; y++) for (x = 56; x < 58 + (42 - y) / 4; x++) px.shadeAt(x, y);
+    /* the door of the boiler, a round window, coal and a shovel */
+    lay(px, q => { for (y = 70; y < 88; y++) for (x = 35; x < 52; x++) { const d = Math.hypot(x - 43, Math.min(0, y - 77)); if (d < 6.2) q.set(x, y, 'k'); else if (d < 8.2) q.set(x, y, (Math.floor(d < 7.2 ? y + x : y - x) % 4 === 0) ? 'V' : x < 41 ? 'J' : x > 47 ? 'W' : 't'); } q.rect(37, 82, 13, 1, '4').rect(37, 83, 13, 5, 'I'); [38, 41, 44, 47].forEach(a => q.rect(a, 83, 1, 5, 'k')); });
+    lay(px, q => { for (y = 54; y < 65; y++) for (x = 26; x < 38; x++) { const d = Math.hypot(x - 31.5, y - 59); if (d < 5.4) q.set(x, y, d > 3.9 ? (x + y < 90 ? '1' : '4') : o.night ? (d < 2 ? 'X' : 'x') : x + y < 89 ? 'o' : 'm'); } q.rect(31, 56, 1, 7, '3').rect(28, 59, 8, 1, '3'); });
+    px.glow(43, 86, o.night ? 9 : 5).coals(38, 80, 11, 0); lay(px, q => q.stamp(53, 82, ['...5I5...', '..54kI5..', '.5kI4kI4.', '5I4kI5kI5', 'kIkI4kIkI']).line(60, 74, 62, 86, 'd').stamp(61, 84, ['343', '345', '.4.'])); if (cold) px.rect(55, 81, 5, 1, 'w');
+    /* the barrel of the pump, a gutter for the water */
+    lay(px, q => { stud(q, 4, 58, 87, 9, 'JtWV'); for (y = 58; y < 88; y++) q.set(5, y, 'e').set(6, y, 'J').set(11, y, 'V').set(12, y, 'a'); [58, 68, 80].forEach(a => q.rect(3, a, 11, 3, 'v').rect(3, a, 11, 1, 'x').rect(3, a + 2, 11, 1, 't').rect(12, a, 2, 3, 't')); q.rect(13, 72, 5, 3, 't').rect(13, 72, 5, 1, 'J').rect(17, 73, 2, 3, 'W'); });
+    lay(px, q => { q.rect(14, 82, 18, 6, 'c').rect(14, 82, 18, 1, 'e').rect(14, 87, 18, 1, 'a').rect(15, 83, 16, 2, 'm').rect(15, 83, 16, 1, 'l'); for (x = 14; x < 32; x += 6) q.rect(x, 85, 1, 3, 'b'); });
+    { const q = nodding(new G.Px(34, 62), 0); for (const f of [3, 9]) { const b = nodding(new G.Px(34, 62), f); for (let i = 0; i < b.d.length; i++) if (b.d[i] === '.') q.d[i] = '.'; } px.blit(q, 0, 0); }        // what it covers at the top, at the bottom and in between
+    grass(px, o, [[2, 89, 2], [34, 89, 0], [63, 89, 1]]);
+  }, parts: [
+    { x: 0, y: 0, w: 34, h: 62, n: 12, ms: 170, fast: true, draw(px, f) { nodding(px, f); } },
+    { x: 14, y: 74, w: 18, h: 11, n: 6, ms: 90, fast: true, draw(px, f) { px.falling(3, 0, 8, 3, f, 6).water(1, 9, 16, 2, f, 6, { deep: 0, seed: 3 }); px.set(2 - f % 2, 9, 'w').set(6 + f % 2, 9, 'O'); } },
+    { x: 36, y: 68, w: 15, h: 14, n: 8, ms: 100, draw(px, f) { px.fire(3, 13, 9, 9, f, 8, 3).coals(2, 12, 11, f); } },
+    /* every stroke lets off a little steam */
+    { x: 24, y: 22, w: 20, h: 24, n: 12, ms: 170, fast: true, draw(px, f) { if (f < 9) px.puff(7 + f * 0.9, 18 - f * 1.7, f < 5 ? 1.2 + f * 0.5 : 3.4 - (f - 5) * 0.8, 'w12'); } }
+  ] });
+
+  /* ================================================================ the oil well: a derrick of poles with a chisel that falls and falls, later the iron horse that nods all day. Foot of 2 x 2 */
+  const barrel = (px, x, y) => lay(px, q => q.stamp(x, y, ['..eddb..', '.eakkab.', 'dEddcccb', '43333455', 'dedcdcbb', 'dedcdcbb', 'dedcdcbb', '43333455', 'dedcdcbb', '.dccbbb.']), x - 2, y - 2, 13, 15), DERRICK = 29;
+  G.defBuild('oil_well', { sw: 64, sh: 112, frames: 12, ms: 170, shaftOf: look => look && look.stage > 0 ? 9 : DERRICK, snow: false, line: false, lights: [[53, 87, 2.2]], draw(px, o) {
+    const l = lookOf(o, 1), s = l.stage, f = o.frame % 12, cold = o.season === 3, wave = NOD[f]; let x, y;
+    if (s > 1) sized(px, 66, 72); const foot = s > 1 ? 70 : 110, pool = q => { for (y = foot - 9; y <= foot; y++) for (x = 2; x < 60; x++) { const d = Math.hypot((x - 30) / 28, (y - foot + 4) / 4.6) + (noise(x / 4, y / 2, 91) - 0.5) * 0.3; if (d < 1) q.set(x, y, d < 0.56 ? 'I' : d < 0.72 ? '@' : 'T'); } }; lay(px, pool);
+    for (let i = 0; i < 3; i++) { const t = (f / 12 + i / 3) % 1; if (t < 0.5) px.rect(16 + i * 12 + Math.round(t * 8), foot - 5 + i % 2 * 2, 3, 1, i ? 'z' : 'D').set(18 + i * 12 + Math.round(t * 8), foot - 5 + i % 2 * 2, 'n'); }          // colors run over it
+    if (s === 1) {
+      const leg = (q, a, b, y0, y1, w, t) => strut(q, a, y0, b, y1, w, t), top = 13, side = (y, d) => Math.round(DERRICK + d * (7 + (y - top) / 95 * 19)), drop = Math.round(6 + 6 * wave);
+      lay(px, q => { leg(q, DERRICK - 13, DERRICK - 4, 103, top, 2, 'cba'); leg(q, DERRICK + 12, DERRICK + 3, 103, top, 2, 'cba'); });
+      lay(px, q => { for (y = 26; y < 100; y += 18) { const a = side(y, -1), b = side(y, 1), c = side(y + 18, -1), d = side(y + 18, 1); if (y < 90) strut(q, a, y, d - 1, y + 18, 2, 'cb'); if (y < 90) strut(q, b - 1, y, c, y + 18, 2, 'db'); } for (y = 26; y < 100; y += 18) beam(q, side(y, -1), side(y, 1), y, 3); });
+      px.rect(DERRICK, 11, 1, 72 + drop, 'E').rect(DERRICK + 1, 11, 1, 72 + drop, 'b'); lay(px, q => { q.rect(DERRICK - 1, 80 + drop, 4, 14 - drop > 0 ? 14 : 14, '3').rect(DERRICK - 1, 80 + drop, 1, 14, '1').rect(DERRICK + 2, 80 + drop, 1, 14, '5').rect(DERRICK - 2, 82 + drop, 6, 2, '4').rect(DERRICK - 2, 90 + drop, 6, 2, '4'); });
+      lay(px, q => { q.rect(DERRICK - 9, 100, 20, 8, 'd').rect(DERRICK - 9, 100, 20, 1, 'e').rect(DERRICK - 9, 107, 20, 1, 'a').rect(DERRICK - 6, 102, 14, 3, 'k'); for (x = -9; x < 11; x += 5) q.rect(DERRICK + x, 105, 1, 3, 'b'); });
+      lay(px, q => { leg(q, DERRICK - 26, DERRICK - 8, 108, top, 4); leg(q, DERRICK + 24, DERRICK + 6, 108, top, 4); beam(q, DERRICK - 10, DERRICK + 11, 11, 4); q.rect(DERRICK - 5, 6, 12, 2, 'c').rect(DERRICK - 5, 6, 12, 1, 'e'); if (cold) q.rect(DERRICK - 9, 10, 20, 2, 'w'); }); wheel(px, DERRICK + 1, 6, 4, -wave * 1.2, '1234');
+      [[44, 98], [52, 101], [40, 102]].slice(0, 1 + Math.min(2, l.heap)).forEach(([a, b]) => barrel(px, a, b)); lay(px, q => { stud(q, 57, 76, 109, 3); beam(q, 51, 60, 79, 3); }); light(px, o, 53, 84, l, f); if (cold) px.rect(56, 75, 5, 1, 'w');
+    } else {
+      const nod = Math.round(wave * 5), at = x => 27 + Math.round(nod * (38 - x) / 19), c = f / 12 * TAU, wx = 51 + Math.round(4 * Math.cos(c)), wy = 55 + Math.round(4 * Math.sin(c)), paint = [['s', 'r', 'q', 'p'], ['x', 'v', 'u', 't'], ['H', 'F', 'D', 'f'], ['o', 'n', 'm', 'l']][kind(o)];
+      lay(px, q => { q.rect(20, 64, 40, 5, '3').rect(20, 64, 40, 1, '1').rect(20, 68, 40, 1, '5'); for (x = 23; x < 60; x += 8) q.rect(x, 65, 1, 3, '4'); if (cold) q.rect(21, 63, 14, 2, 'w'); });
+      lay(px, q => { strut(q, 28, 63, 36, 30, 3, [paint[2], paint[3], 'k']); strut(q, 45, 63, 37, 30, 3, [paint[2], paint[3], 'k']); }); lay(px, q => { q.rect(44, 48, 13, 15, '4').rect(44, 48, 13, 1, '2').rect(44, 48, 1, 15, '3').rect(56, 49, 1, 14, 'I').rect(46, 51, 4, 3, 'I'); });
+      wheel(px, 51, 55, 7, c / 1, '2345'); lay(px, q => { q.disc(51 - Math.round(4 * Math.cos(c)), 55 - Math.round(4 * Math.sin(c)), 3, paint[2]).disc(50.5 - Math.round(4 * Math.cos(c)), 54.5 - Math.round(4 * Math.sin(c)), 2, paint[1]); }); lay(px, q => { q.line(wx, wy, 55, at(55) + 2, '1').line(wx + 1, wy, 56, at(55) + 2, '4'); });
+      lay(px, q => { strut(q, 31, 63, 37, 32, 3, paint.slice(0, 3)); strut(q, 41, 63, 37, 32, 3, paint.slice(1)); q.rect(33, 49, 9, 2, paint[1]).rect(33, 50, 9, 1, paint[3]); });
+      lay(px, q => { for (x = 12; x < 59; x++) { y = at(x); q.rect(x, y - 3, 1, 6, paint[1]).set(x, y - 3, paint[0]).set(x, y + 1, paint[2]).set(x, y + 2, paint[3]); } q.disc(38, 28, 3, '3').disc(37.5, 27.5, 1.6, '1'); });
+      lay(px, q => { y = at(11); for (let j = -9; j < 9; j++) { const w = [3, 5, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 5, 4, 2][j + 9]; for (x = 0; x < w; x++) q.set(8 + (8 - w) * 0.6 + x, y + j, x === 0 ? paint[0] : x > w - 3 ? paint[3] : x > w * 0.5 ? paint[2] : paint[1]); } q.set(13, y - 3, 'I').set(13, y - 2, 'I'); });
+      y = at(9) + 7; px.rect(9, y, 1, 56 - y, '1').rect(10, y, 1, 56 - y, '4'); lay(px, q => { q.rect(7, 54, 6, 14, '3').rect(7, 54, 1, 14, '1').rect(12, 54, 1, 14, '5').rect(5, 57, 10, 3, paint[1]).rect(5, 57, 10, 1, paint[0]).rect(5, 59, 10, 1, paint[3]).rect(13, 63, 8, 3, '4').rect(13, 63, 8, 1, '2'); }); if (l.heap > 1) barrel(px, 22, 59);
+      lay(px, q => stud(q, 61, 34, 69, 3, '2345')); lay(px, q => q.lantern(56, 40, o.night)); px.rect(57, 38, 5, 1, '4').set(58, 39, '4');
+    }
+    grass(px, o, [[2, foot + 1, 1], [36, foot + 1, 2], [s > 1 ? 63 : 60, foot + 1, 0]]);
+  } });
+
+  /* The place in front of the way in, where people take what has come up: trampled earth, chips, a basket that is never quite empty, a pick somebody has left standing. */
+  G.defNode('digging', { sw: 28, sh: 18, flat: true, snow: false, line: false, draw(px, o) {
+    const cold = o.season === 3; for (let y = 3; y < 18; y++) for (let x = 0; x < 28; x++) { const d = Math.hypot((x - 13.5) / 14, (y - 11) / 6.6) + (noise(x / 4, y / 3, 95) - 0.5) * 0.4, m = noise(x / 5, y / 2, 96); if (d < 0.95) px.set(x, y, d > 0.8 ? 'T' : cold && m > 0.5 ? (m > 0.66 ? 'w' : 'O') : m > 0.62 ? 'P' : m < 0.3 ? 'T' : 'R'); }
+    lay(px, q => { q.stamp(3, 11, ['.w12.', '12334', '23345']).stamp(21, 9, ['.12.', '1234', '.45.']).stamp(18, 14, ['12', '34']); if (o.full > 0.05) q.stamp(9, 4, o.full > 0.5 ? ['..12.w1..', '.1342123.', 'e23343d4d', 'dedededcb', 'cbdcdcdcb', '.cbcbcba.', '..bbbba..'] : ['.........', '.........', 'eaa12a3ad', 'dedededcb', 'cbdcdcdcb', '.cbcbcba.', '..bbbba..']); });
   } });
 
   /* Where the light is, for the picture of each stage. */
-  G._.mineLights = function (k, look) {
-    var s = look && look.stage !== undefined ? look.stage + 1 : k === 'oil_well' ? 1 : 2;
-    return k === 'mine' ? [[s === 3 ? 13 : 11, s === 3 ? 46 : 44, 2.2]] : k === 'quarry' ? [[s === 3 ? 60 : s === 2 ? 6 : 10, s === 3 ? 31 : 33, 2.2]] : k === 'oil_well' ? [[s === 1 ? 43 : 48, 45, 2.2]] : null;
-  };
-  var KINDS = { quarry: 1, mine: 1, oil_well: 1 };
+  G._.mineLights = (k, look) => { const s = look && look.stage !== undefined ? look.stage + 1 : k === 'oil_well' ? 1 : 2; return k === 'mine' ? [[18, 81, 2.2]] : k === 'quarry' ? [[s === 3 ? 71 : s === 2 ? 11 : 16, s === 3 ? 33 : 48, 2.2]] : k === 'oil_well' ? [s === 1 ? [54, 87, 2.2] : [58, 43, 2.2]] : null; };
+  const KINDS = { quarry: 1, mine: 1, oil_well: 1 };
   /* How a place looks: what js/41-digging.js has written down in b.look, or else worked out from what has been dug there. */
   G._.mineLook = function (b, m) {
-    var g, n = 0, i, c, wide; if (!b || !KINDS[b.k]) return null; if (b.look) return b.look;
+    let g, n = 0, i, c, wide; if (!b || !KINDS[b.k]) return null; if (b.look) return b.look;
     m = m || (G.mineAt && G.mineAt(b.id)); if (!m) return null; g = m.gear || {};
     for (i = 0; i < m.dug.length; i++) for (c = m.dug.charCodeAt(i); c; c &= c - 1) n++;
     wide = 0; if (m.k === 'quarry' && G.isDug) for (i = 0; i < m.w; i++) if (G.isDug(m, i, 0)) wide++;
     n = m.heap !== undefined ? m.heap : m.taken && m.taken.earth !== undefined ? m.taken.earth : G.isDug ? count(m) : n;
     return { stage: m.k === 'quarry' ? (m.depth > 4 || wide > 15 ? 2 : m.depth > 2 || wide > 8 ? 1 : 0) : m.k === 'well' || b.k === 'oil_well' ? (g.pump || g.drill ? 1 : 0) : g.cart || g.pump || g.drill || m.depth > 20 ? 2 : g.windlass ? 1 : 0, heap: n < 4 ? 0 : n < 16 ? 1 : n < 45 ? 2 : n < 100 ? 3 : 4, gear: { lamp: !!g.lamp, cart: !!g.cart, pump: !!g.pump } };
   };
-  function count(m) { for (var y = 0, n = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) if (G.isDug(m, x, y)) n++; return n; }
-  /* What stands at the edge of a pit when one looks at it from the side: a heap, a few blocks, later an arm to lift them. For js/76-mine-view.js. */
+  function count(m) { let n = 0; for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (G.isDug(m, x, y)) n++; return n; }
+  /* What stands at the edge of a pit when one looks at it from the side: a heap, a few blocks, later a mast to lift them. For js/76-mine-view.js. */
   G._.mineTop = function (k, look, season) {
-    var px = new G.Px(74, 50), l = lookOf({ look: look }, 2), foot = 48;
-    heap(px, 18, foot, Math.max(1, l.heap), 97); part(px, function (p) { p.stamp(36, foot - 7, ['.ww1111..', 'w11112223', '222223334', '122222334', '122223344', '222233445', '.33334455']); if (l.stage > 1) p.stamp(39, foot - 13, ['ww111..', '1112223', '2222334', '2223344', '.334455']); });
-    if (l.stage > 1) part(px, function (p) { strut(p, 53, foot, 53, 12, 3); strut(p, 53, 14, 68, 5, 2); strut(p, 54, 24, 62, 10, 2); strut(p, 47, foot, 53, 34, 2); p.rect(50, foot - 2, 10, 3, 'c').rect(50, foot - 2, 10, 1, 'e'); p.rect(68, 7, 1, 20, 'e'); p.stamp(65, 27, ['.4334.', 'w11223', '122334', '233445', '.3445.']); });
-    if (season === 3) px.snow(2); return px;
+    const px = new G.Px(84, 66), l = lookOf({ look: look }, 2), foot = 63, o = { season: season, night: false };
+    heap(px, o, 19, foot, Math.max(1, l.heap), 97);
+    if (l.stage > 1) lay(px, q => { strut(q, 52, foot, 59, 34, 2); stud(q, 58, 6, foot, 4); strut(q, 58, 20, 77, 5, 3); strut(q, 60, 34, 70, 13, 2); q.rect(55, foot - 2, 11, 3, 'c').rect(55, foot - 2, 11, 1, 'e').rect(56, 44, 8, 4, 'E').rect(56, 45, 8, 1, 'd').rect(56, 47, 8, 1, 'd').rect(57, 4, 6, 2, '3').rect(57, 4, 6, 1, '1'); if (season === 3) q.rect(58, 3, 4, 2, 'w'); });
+    lay(px, q => { const cut = ['.www11111.', 'w111112223', '2222223344', '2333333345', '2333333345', '2333333345', '.33333445.']; q.stamp(39, foot - 6, cut); if (l.stage > 1) q.stamp(42, foot - 14, cut); if (season === 3) q.rect(l.stage > 1 ? 43 : 40, l.stage > 1 ? foot - 15 : foot - 7, 7, 2, 'w'); });
+    if (l.stage > 1) { for (let y = 8; y < 30; y++) px.set(77, y, y % 3 ? 'E' : 'd'); lay(px, q => q.stamp(72, 30, ['....4....', '...3.4...', '..3...4..', 'www111112', 'w11112223', '122223334', '233333445', '233334445'])); }
+    grass(px, o, [[4, 65, 2], [36, 65, 0], [70, 65, 1]]); return px;
   };
 })();
