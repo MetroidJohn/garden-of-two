@@ -167,11 +167,28 @@
     if (f > 1 && f < 7) px.set(7, 1 + f + (f > 4 ? 1 : 0), 'O').set(7, f + (f > 4 ? 1 : 0), 'n'); return px;
   });
 
-  /* ---- the sea runs against it and stays outside */
+  /* ---- the sea stands higher than the roof behind it, and stays outside */
   live('dike', 12, 130, function (px, f) {
-    const w = Math.sin(f / 12 * TAU); for (let x = 1; x < 9; x++) { const top = Math.round(5 + w * 0.7 + 0.8 * Math.sin(x * 1.1 - f / 12 * TAU)); for (let y = top; y < 14; y++) px.set(x, y, y === top ? 'w' : y === top + 1 ? 'O' : y < 8 ? 'n' : (x + y + (f >> 1)) % 6 === 0 ? 'n' : 'm'); }
-    return before(px, pic(['.....ihh.......', '....ihhhg......', '...1i22hhg.....', '...1222344g....', '..1122233445...', '..12232334455..', '.112223344455..', '.1222232344455.', '.2233334444555.'], 0, 4).shift(1, 1)).rect(1, 14, 14, 1, 'a').rect(12, 13, 3, 1, 'i').set(14, 13, 'h');
-  }, (px, f) => { if (f > 1 && f < 6) px.set(5 + (f >> 1), 4 - (f >> 1), 'w').set(4, 3 + (f > 3 ? 1 : 0), 'O').set(7, 5 - (f >> 1), 'O'); });
+    px.stamp(0, 0, [
+      '................',
+      '................',
+      '................',
+      '......ih........',
+      '.....iihh.......',
+      '.....1ihhg......',
+      '.....12ihhg.....',
+      '....1122ihhg....',
+      '....11223ihhg...',
+      '....12223hihhgg.',
+      '...112233hhihhg.',
+      '...122233hhhihg.',
+      '...1222334hhhhg.',
+      '..11222334hhhgg.',
+      '..aaaaaaaaaaaa..'
+    ]);
+    for (let x = 1; x < 7; x++) { const top = Math.round(5.4 + Math.sin(f / 12 * TAU) * 0.7 + 0.8 * Math.sin(x * 1.2 - f / 12 * TAU)); for (let y = top; y < 14; y++) if (px.get(x, y) === '.') px.set(x, y, y === top ? 'w' : y === top + 1 ? 'O' : y < 8 ? 'n' : (x * 2 + y + (f >> 1)) % 7 === 0 ? 'n' : 'm'); }
+    return before(px, new G.Px(16, 16).stamp(9, 8, ['..ss..', '.srrq.', 'srrrrq', '.UncY.', '.UUcY.']));
+  }, (px, f) => { if (f > 1 && f < 6) px.set(5 + (f >> 1), 4 - (f >> 1), 'w').set(4, 3 + (f > 3 ? 1 : 0), 'O').set(7, 4 - (f >> 1), 'O'); const t = (f + 4) % 12; if (t < 7) px.set(13 + (t >> 2), 7 - (t >> 1), t < 4 ? 'w' : '1'); });
 
   /* ---- the tide comes and goes under the floor, and somebody has light on */
   live('stilt_house', 14, 140, function (px, f) {
@@ -282,7 +299,7 @@
       '.WtvtvtWV.......',
       '..WWWWWV........'
     ]);
-    const c = Math.cos(f / 12 * Math.PI), a = Math.max(0.7, Math.abs(c) * 4.1), q = new G.Px(16, 16); for (let y = 5; y < 15; y++) for (let x = 5; x < 15; x++) { const u = (x - 10.5) / a, v = (y - 10.2) / 4.2, d = Math.hypot(u, v); if (d <= 1.02) q.set(x, y, a < 1 ? (y < 9 ? '1' : '3') : d > 0.74 ? (u + v < -0.5 ? 'w' : u + v < 0.6 ? '1' : '3') : d < 0.34 ? '4' : u + v > 0.3 ? '1' : '2'); } return before(px, q);
+    const c = Math.cos(f / 12 * Math.PI), a = Math.max(0.7, Math.abs(c) * 4.1), q = new G.Px(16, 16); for (let y = 5; y < 15; y++) for (let x = 5; x < 15; x++) { const u = (x - 10.5) / a, v = (y - 10.2) / 4.2, d = Math.hypot(u, v), sun = Math.min(Math.abs(u), Math.abs(v)) < 0.14 && d < 0.6; if (d <= 1.02) q.set(x, y, a < 1 ? (y < 9 ? '1' : '3') : d > 0.74 ? (u + v < -0.5 ? 'w' : u + v < 0.6 ? '1' : '3') : d < 0.3 ? '3' : sun ? '4' : u + v > 0.3 ? '1' : '2'); } return before(px, q);
   }, (px, f) => px.star(12, 8, f - 1));
 
   /* ---- a dollop falls on the bricks and is spread */
@@ -294,9 +311,9 @@
   /* ---- somebody walks in the wheel, and the stone goes up */
   const HOIST = [0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 2, 2, 1, 1, 0, 0];
   live('crane', 16, 130, function (px, f) {
-    const up = HOIST[f]; px.rect(1, 14, 12, 1, 'c').rect(1, 14, 5, 1, 'd').line(7, 13, 11, 1, 'd').line(8, 13, 12, 1, 'c').line(9, 13, 12, 3, 'b').set(11, 1, 'e').set(12, 1, 'e').set(13, 1, '3').rect(11, 10 - up, 4, 3, '2').rect(11, 10 - up, 4, 1, 'w').set(11, 11 - up, '1').set(14, 11 - up, '4').rect(11, 12 - up, 4, 1, '4');
-    return before(px, new G.Px(16, 16).disc(4.9, 9, 3.6, 'a').wheel(4.9, 9, 4.3, (f < 8 ? f : 16 - f) / 8 / 4 + 0.05, { spokes: 4, rim: 1.1 }));
-  }, (px, f) => { for (let y = 2; y < 10 - HOIST[f]; y++) px.set(13, y, y % 2 ? 'E' : 'e'); });
+    const up = HOIST[f], q = new G.Px(16, 16).stamp(1, 6, ['..EEe..', '.EaaaE.', 'EaaaaaE', 'Eaaaaad', 'eaaaaad', '.eaaad.', '..ddc..']); px.rect(1, 14, 11, 1, 'c').rect(1, 14, 5, 1, 'd').line(6, 13, 11, 1, 'd').line(7, 13, 12, 1, 'c').line(9, 6, 9, 13, 'c').line(10, 6, 10, 13, 'b').set(13, 1, '3').set(13, 2, '4');
+    px.rect(11, 10 - up, 4, 3, '2').rect(11, 10 - up, 4, 1, 'w').set(11, 11 - up, '1').set(14, 11 - up, '4').rect(11, 12 - up, 4, 1, '4'); for (let k = 1; k < 3; k++) [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([a, b]) => (f >> 1) % 2 && f < 12 ? q.set(4 + (a + b) * (k > 1 ? 1.4 : 1), 9 + (b - a) * (k > 1 ? 1.4 : 1), 'd') : q.set(4 + a * k, 9 + b * k, 'e')); return before(px, q.set(4, 9, 'x'));
+  }, (px, f) => { for (let y = 3; y < 10 - HOIST[f]; y++) px.set(13, y, y % 2 ? 'E' : 'e'); });
 
   /* ---- the bubble comes to rest in the middle */
   live('level', 18, 100, function (px, f) {

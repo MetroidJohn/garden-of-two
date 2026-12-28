@@ -108,12 +108,13 @@
     '................'
   ], { n: 14, ms: 90, over(px, f) { if (f > 4 && f < 9 || f === 12) return; const s = f % 3 - 1; px.set(12, 6, 'X').set(12, 9, 'X').set(12 + (s > 0 ? 1 : 0), 7, 'w').set(12 - (s < 0 ? 1 : 0), 8, 'w').set(11 - (s < 0 ? 1 : 0), 6 + (s > 0 ? 1 : 0), 'x').set(13 + (s > 0 ? 1 : 0), 8 + (s < 0 ? 1 : 0), 'x'); if (s) px.set(14, 6, 'v').set(10, 9, 'v'); } });
 
-  /* ---- short, short, long */
+  /* ---- short, short, long: every touch runs off along the wire */
+  const TOUCH = [0, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0];
   live('telegraph', 18, 100, function (px, f) {
-    const d = [0, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0][f]; px.stamp(0, 9, ['.......vt...vt..', '.xvvt..vt...vt..', '.eeeeeeeeeeeeec.', '.dcccdcccccdcbb.', '.cbbbbbbbbbbbba.']);
-    for (let x = 3; x < 14; x++) { const y = 7 + (d ? (x < 6 ? 1 : 0) : x < 4 ? -1 : x > 11 ? 1 : 0) + (d && x > 11 ? -1 : 0); px.set(x, y, 'x').set(x, y + 1, x > 11 ? 't' : 'v'); } px.rect(7, 6, 3, 4, 'v').rect(7, 6, 1, 4, 'x').rect(9, 6, 1, 4, 'W').set(12, 9, 'v');
-    return px.stamp(1, 2 + d * 2, ['.4455.', '45555I', '.5III.', '..xv..']);
-  }, (px, f) => { if ([2, 4, 7, 8, 9].includes(f)) px.set(3, 10, 'w').set(1, 9, 'X').set(5, 9, 'X').set(0, 8, 'x').set(6, 8, f % 2 ? 'x' : '.'); });
+    const d = TOUCH[f]; px.stamp(0, 10, ['.......xvt..vt..', '.xvvt..xvt..vt..', '.eeeeeeeeeeeeed.', '.dcccdccccdcccb.', '..bbbbbbbbbbbb..']);
+    for (let x = 2; x < 15; x++) { const y = 8 + (x < 5 ? d : x > 11 ? -d : 0); px.set(x, y, x < 9 ? 'x' : 'v').set(x, y + 1, x < 9 ? 'v' : 't'); } px.rect(7, 7, 3, 4, 'v').rect(7, 7, 1, 4, 'x').rect(9, 7, 1, 4, 'W').set(8, 8, 't');
+    return px.stamp(1, 4 + d, ['343444', '455555', '..xv..', '..xv..', '..xv..']);
+  }, (px, f) => { if (TOUCH[f]) px.set(3, 11, 'w').set(1, 10, 'X').set(5, 10, 'X').set(0, 9, 'x').set(6, 9, f % 2 ? 'x' : '.').set(13, 5, 'X').set(14, 4, 'x').set(12, 4, 'x').set(13, 3, f % 2 ? 'v' : 'x'); });
 
   /* ---- a coil turns between the poles of a magnet, and light jumps over */
   live('generator', 12, 90, function (px, f) {

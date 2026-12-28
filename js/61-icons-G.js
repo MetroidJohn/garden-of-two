@@ -211,12 +211,13 @@
   live('star_tower', 14, 140, function (px, f) { px.stamp(0, 0, TOWER); const k = f > 2 && f < 10 ? 1 : 0; return before(px, new G.Px(16, 16).stamp(7, k ? 1 : 2, TUBE[k])); },
     (px, f) => { px.set(2, 1, f % 7 < 5 ? 'X' : 'v').set(1, 4, f % 6 < 2 ? 'x' : '.'); const t = f - 4; if (t >= 0 && t < 4) for (let i = 0; i < 3; i++) if (px.get(10 - t * 2 + i, t - (i >> 1)) === '.') px.set(10 - t * 2 + i, t - (i >> 1), i ? (i > 1 ? 'v' : 'x') : 'w'); });
 
-  /* ---- the screw goes down, and there is a picture on the sheet */
-  live('printing_press', 16, 120, function (px, f) {
-    const down = [0, 0, 0, 1, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0][f], out = f > 11 ? [2, 6, 10, 14][f - 12] : 0, inked = f < 5 ? 0 : f < 15 ? 1 : 0; px.rect(3, 3, 10, 9, 'a');
-    px.rect(1, 1, 14, 1, 'e').rect(1, 2, 14, 1, 'c').rect(1, 3, 1, 12, 'd').rect(2, 3, 1, 12, 'c').rect(13, 3, 1, 12, 'c').rect(14, 3, 1, 12, 'b').rect(3, 12, 10, 1, 'e').rect(3, 13, 10, 1, 'c');
-    for (let y = 3; y < 7 + down; y++) px.set(7, y, y % 2 ? '1' : '3').set(8, y, y % 2 ? '3' : '4'); px.rect(4, 5 + down, 8, 1, 'E').set(f > 2 && f < 8 ? 3 : 12, 5 + down, 'E').rect(4, 7 + down, 8, 1, 'd').rect(4, 8 + down, 8, 1, 'b');
-    for (let i = 0; i < 9; i++) { const x = 3 + i + out; if (x < 13) px.set(x, 10, 'w').set(x, 11, 'w'); if (f > 13 && 3 + i < out - 5) px.set(3 + i, 10, 'w').set(3 + i, 11, 'w'); } if (inked && down < 2 && f < 14) [[1, '4'], [2, '4'], [4, 'r'], [5, 'n'], [7, '4']].forEach(([i, c]) => { if (3 + i + out < 13) px.set(3 + i + out, 10, c); }); return px;
+  /* ---- the bar turns the screw, and there is a picture on the sheet */
+  live('printing_press', 18, 110, function (px, f) {
+    const down = [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 1, 0, 0, 0, 0, 0][f], bar = [0, 0, 0, 0, 0, 0, 0, 2, 4, 5, 5, 4, 2, 0, 0, 0, 0, 0][f], out = [0, 0, 3, 8, 14, 9, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][f];
+    px.stamp(0, 0, ['................', '..eeeeeeeeeeed..', '..dccccccccccb..', '..dcaa....aacb..', '..dc........cb..', '..dc........cb..', '..dc........cb..', '..dc........cb..', '..dc........cb..', '..dc........cb..', '..dc........cb..', '................', '.eddddddddddddc.', '..cbbbbbbbbbbb..', '..dc........cb..']);
+    for (let y = 3; y < 7 + down; y++) px.set(7, y, y % 2 ? 'w' : '3').set(8, y, y % 2 ? '2' : '4'); px.rect(4, 7 + down, 8, 1, 'e').rect(4, 8 + down, 8, 1, 'c').set(4, 8 + down, 'b');
+    const q = new G.Px(16, 16), page = (o, ink) => { for (let x = 1; x < 15; x++) { const i = x - 1 - o; if (i < 0 || i > 13) continue; q.set(x, 10, ink ? 'w44wrrwnnw44ww'[i] : 'w').set(x, 11, ink ? 'w4wwrrwnnw4www'[i] : i > 11 ? 'U' : 'w'); } }; if (f < 5) page(out, 1); else page(-out, f > 11);
+    if (f === 4) q.rect(1, 11, 14, 1, 'c'); before(px, q); return before(px, new G.Px(16, 16).rect(7, 5 + down, 8 - bar, 1, 'E').set(14 - bar, 5 + down, 'e').set(5, 5 + down, bar > 2 ? 'E' : '.'));
   });
 
   /* ---- a boiler of copper, a chimney, and a wheel that never stops */

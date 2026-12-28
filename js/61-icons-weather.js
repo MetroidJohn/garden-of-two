@@ -40,9 +40,11 @@
 
   /* ---- the air trembles under the sun */
   live('ui_heat', 12, 110, function (px, f) {
-    for (let y = 1; y < 10; y++) for (let x = 2; x < 14; x++) { const u = x - 7.5, v = y - 4.6, d = Math.hypot(u, v); if (d < 3.9) px.set(x, y, d > 3.1 ? 'v' : u + v < -2.2 ? 'w' : u + v < 0 ? 'X' : u + v < 3 ? 'x' : 'v'); }
-    [2, 7, 12].forEach(x => { for (let y = 10; y < 15; y++) { const s = Math.round(Math.sin(y * 1.5 + f / 12 * TAU) * 0.95); px.set(x + s, y, y < 12 ? 'S' : 's').set(x + s + 1, y, y < 12 ? 's' : y < 14 ? 'r' : 'q'); } }); return px;
-  }, (px, f) => { [[7, 0, 0], [3, 1, 1], [12, 1, 2], [2, 5, 3], [13, 5, 4], [3, 8, 5], [12, 8, 6]].forEach(([x, y, k]) => { if ((f + k * 2) % 12 < 9) px.set(x, y, (f + k) % 6 < 3 ? 'x' : 'v').set(x + Math.sign(x - 7.5) * (y === 0 ? 0 : 1), y + (y < 4 ? -1 : y > 6 ? 1 : 0), (f + k) % 6 < 3 ? 'v' : 'u'); }); });
+    for (let y = 1; y < 10; y++) for (let x = 2; x < 14; x++) { const u = x - 7.5, v = y - 4.6, d = Math.hypot(u, v); if (d < 3.9) px.set(x, y, d > 3.1 ? 'v' : u + v < -2.2 ? 'w' : u + v < 0 ? 'X' : u + v < 3 ? 'x' : 'v'); } return px;
+  }, (px, f) => {
+    [2, 7, 12].forEach(x => { for (let y = 10; y < 15; y++) { const s = [0, 1, 1, 0][(y + Math.floor(f / 1.5)) % 4]; px.set(x + s - 1, y, y < 12 ? 'S' : 's').set(x + s, y, y < 12 ? 's' : y < 14 ? 'r' : 'q'); } });
+    [[7, 0, 0], [3, 1, 1], [12, 1, 2], [2, 5, 3], [13, 5, 4], [3, 8, 5], [12, 8, 6]].forEach(([x, y, k]) => { if ((f + k * 2) % 12 < 9) px.set(x, y, (f + k) % 6 < 3 ? 'x' : 'v').set(x + Math.sign(x - 7.5) * (y === 0 ? 0 : 1), y + (y < 4 ? -1 : y > 6 ? 1 : 0), (f + k) % 6 < 3 ? 'v' : 'u'); });
+  });
 
   /* ---- three gusts that curl, and a leaf they carry */
   const GUST = [

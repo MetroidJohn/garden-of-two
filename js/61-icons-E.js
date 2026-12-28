@@ -204,22 +204,22 @@
   /* ---- strings that tremble, from the low one to the high one */
   G.defIcon('lyre', [
     '................',
-    '..ed.......dc...',
-    '.eeeedddddddcb..',
-    '..dcbbbbbbbcb...',
-    '..ed.......dc...',
+    '...ed.....dc....',
+    '.eeeeddddddddb..',
+    '..edbbbbbbbdc...',
     '.ed.........dc..',
     '.ed.........cb..',
     '.ed.........cb..',
-    '..ed.......dc...',
-    '..eJJJJJJJJtc...',
-    '.JJtWtWtWtWttW..',
-    '.JttWtWtWtWtWV..',
-    '.ttccccccccWWV..',
-    '..tWtWtWtWWVV...',
-    '....VVVVVVV.....',
+    '..ed.......cb...',
+    '...ed.....cb....',
+    '...eJJJJJJtb....',
+    '..JJtWtWtWttW...',
+    '.JJttWtWtWttWW..',
+    '.JttcccccccWWV..',
+    '..tttWtWtWWWV...',
+    '....WWVVVVV.....',
     '................'
-  ], { n: 14, ms: 100, over(px, f) { for (let k = 0; k < 3; k++) { const t = f - 1 - k * 3, on = f > 0 && t >= 0 && t < 3; for (let y = 4; y < 12; y++) px.set(5 + k * 2 + (on && t < 2 && y < 9 && (y + t) % 2 ? 1 : 0), y, on ? 'w' : y > 8 ? 'E' : k < 1 ? 'x' : 'X'); } } });
+  ], { n: 14, ms: 100, over(px, f) { for (let k = 0; k < 3; k++) { const t = f - 1 - k * 3, on = f > 0 && t >= 0 && t < 3; for (let y = 3; y < 12; y++) px.set(5 + k * 2 + (on && t < 2 && y > 3 && y < 9 && (y + t) % 2 ? 1 : 0), y, on ? 'w' : y > 8 ? 'E' : k < 1 ? 'x' : 'X'); } } });
 
   /* ---- a move, and the answer */
   const FIELD = [
@@ -294,26 +294,26 @@
   /* ---- one of them knows the answer */
   const HALL = [
     '................',
-    '....eEeEEeEe....',
-    '..eEeEEdEeEEed..',
-    '.eEdEeEdEEdEeEd.',
-    '.ddcdcddcdcddcb.',
-    '.cYZZZZZZZZZZZb.',
-    '.dUUJJJJJJJtUUc.',
-    '.dUUJVtVVtVWUUc.',
-    '.dUUJtVtVtVWUUc.',
-    '.dUUtWWWWWWWUUc.',
-    '.dUUUUUUUUUUUUc.',
-    '.dUUUUUUUUUUUUc.',
-    '.dUUUUUUUUUUUUc.',
+    '....edcedceb....',
+    '..edcedcedcedb..',
+    '.edcedcedcedceb.',
+    '.bccbccbccbccba.',
+    '.dZddddddddddYb.',
+    '.dUdgggggggfdUb.',
+    '.dUdgjjggxxfdUb.',
+    '.dUdgjjhgxxfdUb.',
+    '.dUdggeggggfdUb.',
+    '.dUUUUUUUUUUUUb.',
+    '.dUUUUUUUUUUUUb.',
+    '.dUUUUUUUUUUUUb.',
     '.cYYYYYYYYYYYYb.',
     '.cQQQQQQQQQQQQb.',
     '................'
-  ], CHILD = ['.ab.', 'abba', 'abba', '.78.', 'rrqq', 'rrqq'];
+  ], CHILD = ['.ab.', 'abba', 'abba', '.78.', 'rrqq'];
   live('school', 14, 130, function (px, f) {
     const up = [0, 0, 0, 1, 2, 3, 2, 3, 3, 2, 1, 0, 0, 0][f], child = (x, y, m) => px.stamp(x, y, CHILD.map(r => r.replace(/[abrq]/g, c => m[c]))); px.stamp(0, 0, HALL);
-    child(2, 9, { a: 'c', b: 'b', r: 'r', q: 'q' }); child(6, up > 1 ? 8 : 9, { a: 'K', b: 'k', r: 'n', q: 'm' }); child(10, 9, { a: 't', b: 'v', r: 'F', q: 'D' });
-    if (up) px.rect(6, 14, 4, 1, 'n').rect(9, 13 - up * 2, 2, up * 2, 'n').rect(9, 12 - up * 2, 2, 2, '6').set(10, 13 - up * 2, '7'); return px;
+    child(2, 10, { a: 'd', b: 'c', r: 'r', q: 'q' }); child(6, up > 1 ? 9 : 10, { a: 'K', b: 'k', r: 'n', q: 'm' }); child(10, 10, { a: 't', b: 'v', r: 'F', q: 'D' });
+    if (up) px.rect(6, 14, 4, 1, 'n').rect(9, 14 - up * 2, 2, up * 2, 'n').rect(9, 12 - up * 2, 2, 2, '6').set(10, 13 - up * 2, '7'); return px;
   });
 
   /* ---- a quill that dips */
@@ -328,20 +328,20 @@
     '..444444455I....',
     '...555555II.....'
   ], QUILL = [
-    '.........ww.',
-    '.......wwwE.',
-    '......wwwE11',
-    '.....wwwE112',
-    '....wwwE112.',
-    '....wwE112..',
-    '...wwE112...',
-    '...1E1......',
-    '..e.........',
-    '..d.........',
-    '.d..........'
+    '..........wwU.',
+    '........wwwwE1',
+    '......wwwwEw1.',
+    '.....wwwwEw11.',
+    '.....wwwEw11..',
+    '....wwwEww....',
+    '....wwEw11....',
+    '....1E11......',
+    '...e.1........',
+    '..d...........',
+    '..d...........'
   ];
   live('ink', 14, 130, function (px, f) {
-    const up = [0, 0, 1, 2, 2, 2, 1, 0, -1, -1, 0, 0, 0, 0][f]; px.stamp(0, 6, POT).stamp(2, 1 - (up > 0 ? up - 1 : up), QUILL.slice(up > 0 ? 1 : 0)); return px.stamp(0, 7, ['.4l'])
+    const up = [0, 0, 1, 2, 2, 2, 1, 0, -1, -1, 0, 0, 0, 0][f]; px.stamp(0, 6, POT).stamp(1, 1 - (up > 0 ? up - 1 : up), QUILL.slice(up > 0 ? 1 : 0)); return px.stamp(0, 7, ['.4l'])
       .stamp(0, 8, POT.slice(2)).set(4, 7, up < 2 ? 'l' : 'd');
   });
 

@@ -10,17 +10,18 @@
 
   /* ---- a hollowed log, and a paddle that dips */
   const DUGOUT = [
-    'ed..........ed.',
-    'eedd.....deedc.',
-    'dcabbbbbbbbacb.',
-    '.dcaaaaaaaacb..',
-    '.cddddcdddccb..',
-    '..ccdcccdccb...'
-  ], PADDLE = ['.......dc', '......dc.', '.....dc..', '....dc...', '...dc....', '.ede.....', 'edd......', 'dc.......'];
+    'd...........dc',
+    'dc.........dcb',
+    'dddddddddddccb',
+    '.caaaaaaaaacb.',
+    '.dccbcccbccbb.',
+    '..ccccbcccbb..',
+    '...bbbbbbbb...'
+  ], PADDLE = ['.......Ee', '......Ee.', '.....Ee..', '....Ee...', '...Ee....', '.EEe.....', 'EEed.....', 'Eed......', '.d.......'];
   live('canoe', 12, 130, function (px, f) {
     const up = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0][f], [dx, dy] = [[0, 0], [1, 0], [2, 0], [3, -1], [3, -2], [2, -3], [0, -3], [-1, -3], [-2, -2], [-2, -1], [-1, 0], [0, 0]][f];
-    px.water(1, 9, 14, 5, f, 12, { deep: 0, seed: 4, inside: (x, y) => y < 13 || x > 2 && x < 13 }); px.stamp(1, 5 - up, DUGOUT);
-    return before(px, pic(PADDLE.map(r => '...' + r)).shift(dx, 3 + dy));
+    px.stamp(1, 4 - up, DUGOUT).water(1, 10, 14, 4, f, 12, { deep: 0, seed: 4, inside: (x, y) => (y < 13 || x > 2 && x < 13) && (y > 10 || x < 4 || x > 11) });
+    return before(px, pic(PADDLE.map(r => '..' + r)).shift(dx + 1, 3 + dy));
   });
 
   /* ---- slowly it fills, quickly it blows */
@@ -96,24 +97,11 @@
   ], F.shine({ on: 'eSJtW', star: [4, 5, 3] }));
 
   /* ---- a flat blade on a bent handle */
-  G.defIcon('copper_axe', [
-    '................',
-    '.....SJ.....dc..',
-    '...SeJJW...edcb.',
-    '..SeJJtWV.edcb..',
-    '..eJJttWVedcb...',
-    '.SeJttWWcEbb....',
-    '.eJttWWcEcEb....',
-    '..tWWVcEcEcb....',
-    '...VVedcEcb.....',
-    '....edcb........',
-    '...edcb.........',
-    '..edcb..........',
-    '.edcb...........',
-    '.dcb............',
-    '..b.............',
-    '................'
-  ], F.shine({ on: 'eSJtW', star: [3, 4, 3] }));
+  live('copper_axe', 12, 130, function (px) {
+    for (let k = 0; k < 13; k++) px.set(1 + k, 14 - k, 'd').set(2 + k, 14 - k, 'c').set(2 + k, 15 - k, k ? 'b' : '.'); px.set(1, 13, 'e').set(13, 1, 'd'); const q = new G.Px(16, 16).poly([[1.2, 6.4], [6.4, 1.2], [9.4, 5.2], [5.6, 9]], 'J');
+    for (let y = 0; y < 11; y++) for (let x = 0; x < 12; x++) if (q.get(x, y) !== '.') { const k = x + y - 7, a = x - y; q.set(x, y, k < 2 ? (a > -2 ? 'S' : 'e') : k < 4 ? (a > -3 ? 'e' : 'J') : a > 1 ? 'J' : a > -3 ? 't' : 'W'); } before(px, q);
+    [[8, 5, 'E'], [9, 6, 'b'], [10, 7, 'E'], [7, 6, 'b'], [8, 7, 'E'], [9, 8, 'b'], [6, 7, 'E'], [7, 8, 'b'], [8, 9, 'E'], [7, 7, 'e'], [8, 6, 'e'], [8, 8, 'e'], [9, 7, 'e']].forEach(([x, y, c]) => px.set(x, y, c)); return px;
+  }, (px, f) => px.glint(f, 8, { on: 'eSJtW', star: [4, 4, 3] }));
 
   /* ---- three bars, one on top of two */
   G.defIcon('bronze', [
@@ -138,7 +126,7 @@
   /* ---- a leaf of bronze with a rib */
   G.defIcon('bronze_knife', [
     '................',
-    '............xv..',
+    '.............x..',
     '...........xXv..',
     '.........xxXvt..',
     '........xvXvvW..',
@@ -146,12 +134,12 @@
     '......xvXvvtW...',
     '.....xvXvvtW....',
     '.....vXvvtW.....',
-    '....kvvvtW......',
-    '....dkttW.......',
-    '...edckW........',
-    '..edcb..........',
-    '.edcb...........',
-    '.dcb............',
+    '....kXvvtW......',
+    '...ekktWW.......',
+    '..edckk.........',
+    '.edxcb..........',
+    '.ddcb...........',
+    '..cb............',
     '................'
   ], F.shine({ on: 'xXvtW', star: [11, 3, 7] }));
 
@@ -241,20 +229,19 @@
   /* ---- a wheel, a box and a shaft; it jolts */
   const BOX = [
     '................',
-    '................',
-    '...e...e...e..e.',
-    '..EEEEEEEEEEEEd.',
-    '..cb..cb..cb.cb.',
-    '..EEeEEEeEEEeEd.',
-    '..dddcddddcddcb.',
-    '..cccbccccbcccb.',
+    '..d..d..d..d..d.',
+    '..EEEEEEEEEEEEe.',
+    '..c..c..c..c..b.',
+    '..EeEEeEEeEEeEd.',
+    '..dddddddddddcb.',
+    '..cccccccccccbb.',
     '.eddddddddddddb.',
     '.dbbbbbbbbbbbb..',
     '.c..............'
-  ];
-  live('cart', 12, 110, function (px, f) {
-    const up = f === 3 || f === 4 ? 1 : 0; px.stamp(0, -up, BOX);
-    return before(px, new G.Px(16, 16).disc(9, 10, 3.6, 'a').wheel(9, 10, 4.3, f / 12 / 4 + 0.06, { spokes: 4, rim: 1.2 }));
+  ], DISC = ['..EEe..', '.EaaaE.', 'EaaaaaE', 'Eaaaaad', 'eaaaaad', '.eaaad.', '..ddc..'];
+  live('cart', 12, 100, function (px, f) {
+    const up = f === 3 || f === 4 ? 1 : 0, q = new G.Px(16, 16).stamp(6, 8, DISC); px.stamp(0, -up, BOX);
+    for (let k = 1; k < 3; k++) [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([a, b]) => (f >> 1) % 2 ? q.set(9 + (a + b) * (k > 1 ? 1.4 : 1), 11 + (b - a) * (k > 1 ? 1.4 : 1), 'd') : q.set(9 + a * k, 11 + b * k, 'e')); return before(px, q.set(9, 11, '1'));
   });
 
   /* ---- two bars, still dark from the fire */
