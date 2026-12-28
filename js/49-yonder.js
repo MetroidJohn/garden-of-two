@@ -70,7 +70,7 @@
      size: how many they are, about      wait: how many years they talk about it      far: 1 likes it far from here, -1 close by      w(v): how strongly it is felt in this town, 0 not at all; it may leave who and which words on v.out */
   var WHY = {
     room: { size: [4, 7], wait: [0.4, 1.4], far: -1 }, seen: { size: [5, 9], wait: [0.5, 1.6], far: 0 }, goal: { size: [5, 9], wait: [0.4, 1.5], far: 0 }, side: { size: [5, 11], wait: [0.6, 1.6], far: 0.6 }, faith: { size: [5, 11], wait: [0.6, 1.6], far: 0.5 },
-    ore: { size: [5, 8], wait: [0.4, 1], far: 0 }, bread: { size: [5, 8], wait: [0.2, 0.7], far: 0 }, wood: { size: [5, 8], wait: [0.5, 1.3], far: 0 }, law: { size: [4, 10], wait: [0.3, 1.2], far: 0.8 }, claim: { size: [7, 12], wait: [0.5, 1.2], far: 0 },
+    ore: { size: [5, 8], wait: [0.4, 1], far: 0 }, bread: { size: [5, 8], wait: [0.2, 0.7], far: 0 }, wood: { size: [5, 8], wait: [0.5, 1.3], far: 0 }, green: { size: [5, 8], wait: [0.4, 1.2], far: 0.1 }, law: { size: [4, 10], wait: [0.3, 1.2], far: 0.8 }, claim: { size: [7, 12], wait: [0.5, 1.2], far: 0 },
     post: { size: [4, 6], wait: [0.4, 1.2], far: 0 }, company: { size: [10, 22], wait: [0.6, 1.4], far: 0.9 }, sea: { size: [6, 10], wait: [0.5, 1.4], far: 0.9 }, far: { size: [4, 8], wait: [0.4, 1.6], far: 0.3 }, grief: { size: [4, 6], wait: [0.4, 1.2], far: -0.3 },
     woe: { size: [4, 10], wait: [0, 0], far: 0.1, flight: 1 }, war: { size: [4, 10], wait: [0, 0.2], far: 1, flight: 1 }, dream: { size: [4, 7], wait: [0, 0], far: 0, flight: 1 }, rule: { size: [4, 10], wait: [0, 0], far: 0.8, flight: 1 }
   };
@@ -108,6 +108,9 @@
     ore: function (v) { var s = v.t.seeks, p; if (!s || !G.STUFF[s.item]) return 0; p = v.grown.filter(function (p) { return able(p, 18, 52); }).sort(function (a, b) { return (b.skill.gather || 0) + b.trait.curious * 20 - (a.skill.gather || 0) - a.trait.curious * 20; })[0]; if (!p) return 0; v.out.ore = { by: p, x: { x: G.STUFF[s.item].word }, item: s.item }; return 1.3; },
     bread: function (v) { if (v.food > 50 || v.n < 12) return 0; var p = v.grown.filter(function (p) { return able(p, 20, 46) && p.kids.length; })[0]; if (!p) return 0; v.out.bread = { by: p, x: { n: count(v.n) } }; return (54 - v.food) / 9; },
     wood: function (v) { if (v.n < 12 || trees(v.t) > 13) return 0; var p = v.grown.filter(function (p) { return able(p, 18, 50); }).sort(function (a, b) { return (b.skill.build || 0) - (a.skill.build || 0); })[0]; if (!p) return 0; v.out.wood = { by: p, x: {} }; return 0.6; },
+    green: function (v) {                                                    // everything around here has been cut, picked and pulled, and somebody has stood in front of it: js/49-tending.js
+      var b = G._.bareLand ? G._.bareLand(v.t) : null, p; if (!b || b.n < 0.45 || v.n < 11) return 0; p = v.grown.filter(function (p) { return able(p, 18, 50); }).sort(function (a, c) { return (c.tends || 0) + c.trait.curious * 25 - (a.tends || 0) - a.trait.curious * 25; })[0]; if (!p) return 0; v.out.green = { by: p, x: { x: b.x } }; return 0.5 + 1.6 * (b.n - 0.45);
+    },
     law: function (v) {                                                      // a law or a head they cannot bear, or a town far away that tells them what to do
       var t = v.t, u = t.under && town(t.under.to), l = [], i, p; if (!t.rule && !u) return 0; for (i = 0; i < 6 && v.grown.length; i++) { p = G.pick(v.grown); if (l.indexOf(p) < 0 && able(p, 18, 56) && G.approves(p, t) < (u ? 46 : 33)) l.push(p); }
       if (l.length < 2 && !u || !l.length) return 0; p = l.sort(function (a, b) { return b.trait.hardy - a.trait.hardy; })[0]; v.out.law = { by: p, x: { h: u ? low(u) : v.head && v.head !== p ? v.head.name : 'the others', l: t.rule && t.rule.laws.length ? low(G.pick(t.rule.laws.map(G.lawOf).filter(Boolean)) || { name: 'a rule' }) : 'a rule' }, u: u ? 1 : 0 }; return 0.25 * l.length + (u ? 0.8 : 0);
@@ -144,6 +147,8 @@
       why: ['There were too many mouths in {t} for one valley.', 'They left {t} because the bowls were half full there.'], card: 'Wants to go where there is enough to eat.' },
     wood: { begin: ['Around {t} there are more stumps than trees. {p} walked for half a day for one straight log, and walked home with an idea.', 'One can see very far from {t} now that the trees are gone. {p} has used it to look for other trees.', '{p} of {t} would like to build something, and there is nothing left to build it from. {He} has begun to ask who else likes the sound of an axe.'],
       why: ['The woods around {t} were gone, and somebody remembered what shade is.', 'They went where the trees are.'], card: 'Wants to go where there are still trees.' },
+    green: { begin: ['{p} of {t} walked two days for an armful of {x}, and on the way back {he} put it down and looked at it. One could also live where it grows, {he} said to the armful.', 'Everything around {t} has been cut, picked or pulled. {p} remembers a valley where one could not see one\u2019s own feet for the green, and has begun to mention it at supper.', 'The land around {t} is tired of us, says {p}. Others say that it is only the season. It has been the season for years.', 'There is bare ground in front of every door in {t}. {p} has asked who would like to live where there is something in the way again.'],
+      why: ['Around {t} they had cut everything that can be cut, and somebody remembered green.', 'They went to where there was still {x}, and promised each other to be careful with it this time.', 'In {t} there was bare ground as far as one could see, and {p} had had enough of brown.'], card: 'Wants to go where it is still green.' },
     law: { begin: ['{p} says that in {t} one cannot even sneeze without {h} having an opinion. {He} would like to sneeze somewhere else.', '{p} counted what one has to do in {t} and what one may not. Then {he} counted the days to the next river.', '\u201cI do not want to talk about it anymore,\u201d said {p} in {t}. \u201cI want to live where nobody asks.\u201d It got quiet, and then somebody asked when.', 'As long as {h} has the last word in {t}, {p} will not get a word in. So {he} has begun to pack one thing a day.'],
       under: ['The carts from {t} go to {h}, and come back empty. {p} would like to live in a place that {h} has never heard of.', '{p} will not carry one more basket to {h}. {He} says it quietly, and to those in {t} who have carried the same basket.'],
       why: ['They had had enough of being told how to live.', 'In {t} somebody else had always had the last word.'], card: 'Can no longer bear how things are decided in {t}, and wants to leave.' },
@@ -226,7 +231,7 @@
   function eager(u, lead, q, t, crew) {
     var s = 0, n = u.two.length, k = q.k, know = 0, w = { m: 0, f: 0 }; u.two.forEach(function (p) {
       var a = G.age(p); s += Math.min(1.3, (p.bond[lead.id] || 0) / 45) + (kin(p, lead) ? 0.7 : 0) + p.trait.curious * 0.7 + p.trait.hardy * 0.5 - (a > 46 ? (a - 46) * 0.12 : 0) + (G.goalPull ? G.goalPull(p, 'settle') * 0.8 : 0) + (p.home ? 0 : 0.6) - (t.rule && t.rule.head === p.id ? 2 : 0);
-      if (k === 'side') s += p.side === q.id2 ? 2.2 : -1.6; if (k === 'faith') s += p.faith && p.faith.id === q.id2 ? 2.2 : -1.6; if (k === 'law') s += 0.3 + (50 - G.approves(p, t)) / 18; if (k === 'ore' || k === 'wood') s += (p.skill.gather || 0) / 80;
+      if (k === 'side') s += p.side === q.id2 ? 2.2 : -1.6; if (k === 'faith') s += p.faith && p.faith.id === q.id2 ? 2.2 : -1.6; if (k === 'law') s += 0.3 + (50 - G.approves(p, t)) / 18; if (k === 'ore' || k === 'wood' || k === 'green') s += (p.skill.gather || 0) / 80;
       if (k === 'company') s += ((p.skill.build || 0) + (p.skill.craft || 0)) / 90; if (k === 'claim') s += 0.5 + (t.rule && t.rule.head ? (p.bond[t.rule.head] || 0) / 60 : 0);
       for (var i in t.known) if (t.known[i].who && t.known[i].who.indexOf(p.id) >= 0 && G.item(i) && G.item(i).era < 4 && !crew.some(function (c) { return t.known[i].who.indexOf(c.id) >= 0; })) know++;
     });
@@ -443,7 +448,8 @@
   }
   /* What does not grow back is written down: how much is left of every rock they took from, and which trees they felled. */
   function spent(t) {
-    var l = P.piece(t.cx || 0, t.cy || 0), was = {}, out = [], a = 0, b = 0; l.nodes.forEach(function (n) { was[n.x + ',' + n.y] = n; });
+    var l = P.piece(t.cx || 0, t.cy || 0), was = {}, there = {}, out = [], a = 0, b = 0; l.nodes.forEach(function (n) { was[n.x + ',' + n.y] = n; });
+    t.nodes.forEach(function (n) { there[n.x + ',' + n.y + n.k] = 1; }); l.nodes.forEach(function (n) { var d = G.NODE[n.k], k; if (!d || !d.once || there[n.x + ',' + n.y + n.k]) return; for (k in n.have) a += n.have[k]; out.push([n.x, n.y, 0]); });          // a rock or a bank of clay that has been used up is not there again only because everybody has left
     t.nodes.forEach(function (n) { var o = was[n.x + ',' + n.y], d = G.NODE[n.k], k, m = 0, h = 0; if (!o || o.k !== n.k || !d) return; if (n.cut) { out.push([n.x, n.y, -1]); return; } for (k in d.gives) if (!d.gives[k].grow) { m += o.have[k] || 0; h += n.have[k] || 0; } if (!m) return; a += m; b += Math.min(m, h); if (h < m) out.push([n.x, n.y, Math.round(h / m * 100) / 100]); });
     return { l: out.slice(0, 500), part: a ? Math.round((1 - b / a) * 100) / 100 : 0 };
   }

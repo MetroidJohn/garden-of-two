@@ -739,6 +739,8 @@
   /* How long one unit takes by hand, in ticks. */
   var TIME = { stick: 9, leaf: 8, fruit: 8, berry: 8, nut: 9, flower: 7, fiber: 11, reed: 10, stone: 13, flint: 15, clay: 14, sand: 10, shell: 10, mushroom: 9, herb: 10, egg: 9, feather: 9, flax: 11, grain: 10, root: 15, bark: 18, resin: 18, log: 44, wax: 20, honey: 20, copper_ore: 30, tin_ore: 30, coal: 24, iron_ore: 32, gold: 40, fish: 30, rubber: 18, oil: 20 };
   function gives(id, n) { return G.NODE[n.k].gives[id]; }
+  /* What somebody walks past when they look for something: where somebody else is at it, the last old trees (js/26-nature.js), and a patch with only the last few on it (js/49-tending.js). */
+  function passBy(p, id) { return id === 'log' && G.spareTrees ? G.spareTrees(R.busyNode) : G._.leaving ? G._.leaving(p, id, R.busyNode) : R.busyNode; }
   function forGoal(goal) { var it = goal && G.item(goal); return it ? ' for ' + G.the(goal) : ''; }
 
   var JOB = {
@@ -747,8 +749,8 @@
       if (j.id === 'wool' || j.id === 'milk') return null;                  // comes with tending the animals
       if (G.spared && p.need.food > 24 && G.spared(j.id)) return null;      // it is their season to be left alone
       if (j.id === 'ash') return null;                                      // the fire leaves it by itself
-      var node = G.nearestNode(j.id, p.x, p.y, { skip: j.id === 'log' && G.spareTrees ? G.spareTrees(R.busyNode) : R.busyNode });
-      if (!node && j.id === 'log') node = G.nearestNode('log', p.x, p.y, { skip: R.busyNode });          // the last old ones are left standing as long as there are others
+      var node = G.nearestNode(j.id, p.x, p.y, { skip: passBy(p, j.id) });
+      if (!node && (j.id === 'log' || G._.takesLast && G._.takesLast(p, j.id))) node = G.nearestNode(j.id, p.x, p.y, { skip: R.busyNode });          // the last ones are left standing as long as there are others
       var far = G.boats ? G.boats.far(p, j.id, R.busyNode, node) : null; if (far) node = far;          // nothing within a sensible distance: is there some on the other side of the water, and a boat? js/42-boats.js
       if (!node) return null;
       var n = Math.min(G.carryCap(p), Math.max(1, Math.ceil(j.n))), g = gives(j.id, node), tool = g.role ? G.toolFor(g.role).id : G.RAW[j.id].food ? null : (j.id === 'reed' || j.id === 'grain' || j.id === 'fiber' || j.id === 'flax') ? (G.toolFor('reap').id || G.toolFor('cut').id) : j.id === 'clay' ? G.toolFor('dig').id : j.id === 'stone' ? G.toolFor('mine').id : null;
@@ -943,8 +945,8 @@
       got = G.takeFrom(node, id, 1);
       if (got) { p.carry = p.carry && p.carry.id === id ? { id: id, n: p.carry.n + got } : { id: id, n: got }; if (g.role && tool) useTool(tool, p); }
       if (p.carry && p.carry.n >= want) { doneGathering(p, a, id); return 1; }
-      if ((node.have[id] || 0) >= 1) return 0;
-      next = G.nearestNode(id, p.x, p.y, { skip: id === 'log' && G.spareTrees ? G.spareTrees(R.busyNode) : R.busyNode });
+      if ((node.have[id] || 0) >= 1 + (G._.leaves ? G._.leaves(p, id) : 0)) return 0;          // and whoever has learned it leaves a few: js/49-tending.js
+      next = G.nearestNode(id, p.x, p.y, { skip: passBy(p, id) });
       delete R.busyNode[node.id];
       if (next && next !== node && G.dist(p.x, p.y, next.x, next.y) < 9 && (p.need.food > 20 && p.need.water > 20)) {
         R.busyNode[next.id] = 1; a.node = next.id;
@@ -1090,7 +1092,7 @@
       return 1;
     },
     graze: function (p, a, s) {
-      var node = G.nodeById(s[2]), got = node ? G.takeFrom(node, s[3], 3) : 0;
+      var node = G.nodeById(s[2]), got = node ? G.takeFrom(node, s[3], G._.leaves ? G.clamp(Math.floor(node.have[s[3]] || 0) - Math.max(p.tends > 40 ? 1 : 0, G._.leaves(p, s[3])), 1, 3) : 3) : 0;
       if (!got) return -1;
       took(p, 'food', got * G.RAW[s[3]].food); bother(p, 'food', 3);
       return 1;
@@ -1234,6 +1236,7 @@
     work: function (p, a, s) { return G.workDo ? G.workDo(p, a, s) : 1; },
     atMeet: function (p, a, s) { if (G.atMeeting) G.atMeeting(p, s[2]); return 1; },
     thing: function (p, a, s) { return G.thingDo ? G.thingDo(p, a, s) : 1; },
+    land: function (p, a, s) { return G._.landDo ? G._.landDo(p, a, s) : 1; },          // before an empty place, and with a handful of seed: js/49-tending.js
     inspired: function (p, a, s) { G.haveIdea(p, s[2], s[3], s[4]); return 1; }
   };
   function clearGround(b) { folk().forEach(function (p) { if (p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h && !flat(b.what)) { p.y = p.py = b.y + b.h + 0.5; p.act = null; } }); }

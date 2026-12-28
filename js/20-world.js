@@ -540,7 +540,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   };
   G.growNodes = function () {
     ready();
-    var s = G.date().season, open = [1, 1.2, 1, 0.25][s], walled = s === 3 ? 0.7 : open, fish = s === 3 ? 0.6 : open, i, n, def, k, g, f, kept, rest = G.customs && G.customs('spare').length > 0, home = G.hereTown ? G.hereTown() : null, fill = null;
+    var s = G.date().season, open = [1, 1.2, 1, 0.25][s], walled = s === 3 ? 0.7 : open, fish = s === 3 ? 0.6 : open, i, n, def, k, g, f, was, kept, rest = G.customs && G.customs('spare').length > 0, home = G.hereTown ? G.hereTown() : null, fill = null;
     if (home && !home.finite) {                                                 // worlds from before stone could run out: everything is full once more, and then never again
       home.finite = 1; for (i = 0; i < S.nodes.length; i++) if ((def = G.NODE[S.nodes[i].k]) && def.once && !S.nodes[i].out) for (k in def.gives) S.nodes[i].have[k] = G.held(S.nodes[i], k);
     }
@@ -561,7 +561,8 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
         f = ANY_SEASON[k] ? 1 : k === 'fish' ? fish : inGarden(n.x, n.y) ? walled : open;
         if (fill) f *= fill[n.y * W + n.x];                                       // good soil, and bees
         if (def.whole) f *= def.stock ? 0.1 + 0.9 * G.clamp((n.have[k] || 0) / g.max, 0, 1) : 0.4 + 0.6 * G.clamp((n.have[k] || 0) / g.max, 0, 1);          // the less is left, the longer it takes
-        n.have[k] = cents(Math.min(g.max, (n.have[k] || 0) + (g.year ? g.year * G.today().passed / C.YEAR : g.grow * f * kept))); showsNew(n.x, n.y);
+        was = n.have[k] || 0; n.have[k] = cents(Math.min(g.max, was + (g.year ? g.year * G.today().passed / C.YEAR : g.grow * f * kept))); showsNew(n.x, n.y);
+        if (was < 0 && n.have[k] >= 0) n.have[k] = Math.max(n.have[k], cents(g.max * 0.7));          // it has rested long enough, and carries again: js/28-gone.js
       }
     }
   };

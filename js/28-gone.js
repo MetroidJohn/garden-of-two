@@ -6,7 +6,7 @@
 
    js/20-world.js takes and lets things recover (G.takeFrom, G.growNodes), js/26-nature.js lets plants spread, js/10-catalog.js says which is which (once, whole, stock).
    On a node: have below 0 is what a tree still owes itself before anything grows on it again; empty (tick): a nest without birds. On t.nature: had {kind: how many banks, bars, beds of shells, places with fish
-   and nests there were in the beginning}, torn {spot: [how many, year]}: ground that has been torn open (js/26-nature.js). Event 'usedup' {node, item, town}. */
+   and nests there were in the beginning}, torn {spot: [how many, year]}: ground that has been torn open (js/26-nature.js). Events: 'usedup' {node, item, town}: it is gone. 'pickedbare' {node, item, town}: a tree or a bush has nothing left on it. */
 (function () {
   'use strict';
   var C = G.C, DAY = C.DAY, YEAR = C.YEAR, T = G.T;
@@ -16,13 +16,13 @@
 
   /* ================================================================ the last piece */
   /* So many days of growing it takes until there is anything on it again: in winter, when little grows, that is a long time. */
-  var RESTS = { fruit: 3, berry: 3, nut: 3, cotton: 3, coffee_bean: 3, spice: 3 };
+  var RESTS = { fruit: 2.5, berry: 2.5, nut: 2.5, cotton: 2.5, coffee_bean: 2.5, spice: 2.5 };
   /* js/20-world.js calls this when somebody has taken the last one of something from a plant, a nest or a place with fish. */
   G._.pickedBare = function (n, item, def) {
     var k, g = def.gives[item]; if (n.k === 'hive') return;                      // the bees see to that themselves: js/26-nature.js
     if (n.k === 'nest' && item === 'egg' && !n.empty) n.empty = Math.max(1, Math.round(G.S.tick));
     if (def.whole) { for (k in n.have) if (n.have[k] >= 1) return; vanish(n, item); return; }
-    if (g && g.grow) n.have[item] = r2(Math.min(0, -(RESTS[item] || 2) * g.grow));
+    if (g && g.grow) { n.have[item] = r2(Math.min(0, -(RESTS[item] || 2) * g.grow)); G.emit('pickedbare', { node: n, item: item, town: G.hereTown() }); }
   };
   function vanish(n, item) {
     var t = G.hereTown(); G.fx('leaf', n.x + 0.5, n.y + 0.4); G.fx(n.k === 'fishing' ? 'splash' : 'puff', n.x + 0.5, n.y + 0.5);
