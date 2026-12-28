@@ -303,6 +303,7 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
   /* ---- the smallest ones ----
      They sit in a little gown, wave and put everything into their mouth, crawl on hands and knees, and sleep wrapped up. J.mode: sit, crawl, lie; J.N and J.F: where the hands are, from the shoulder. */
   var GOWN = { front: B.part(4, 4, '..22222..\n.2222222.\n.2222222.\n222232222\n.xyyyyyz.'), side: B.part(3, 4, '.2222...\n.22222..\n222222..\n2222222.\n.xyyyyy.') }, WRAP = B.part(9, 6, '.....222222....\n...2222222222..\n..222232222322.\n.2222322223222.\n.2223222232222.\n..33222322222..\n....33333333...');
+  GOWN.front.mid = GOWN.side.mid = WRAP.mid = 2;          /* the row that is there twice when they breathe in: these have only five */
   B.baby = function (v, view, J, o) {
     var P = sheets[0].wipe(), N = sheets[1].wipe(), side = view > 1, m = view === 2 ? -1 : 1, c = B.dress(Object.assign({}, v, { stage: 'child' }), SIZE.k).tones, t = { M: c.K || (v.wear === 'reed_cape' ? c.R : c.M), T: c.T, S: c.S, L: c.L }, X = X0, Y = Y0 - 1, h, a, b, r = J.rise ? 1 : 0, up = J.up || 0;
     function limb(pts, tones) { B.limb(P, pts.map(function (p) { return [X + m * p[0], Y - p[1]]; }), 2, tones); }
