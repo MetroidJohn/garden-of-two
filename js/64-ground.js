@@ -122,7 +122,7 @@
 
   /* ================================================================ the kinds of ground */
   /* How high it grows: 0 water, 1 bare ground, above that something that hangs over whatever is lower. */
-  var TURF = []; TURF[SHALLOW] = TURF[DEEP] = 0; TURF[SAND] = TURF[GRAVEL] = TURF[DRY] = 1; TURF[ICE] = 2; TURF[WOODS] = 3; TURF[GRASS] = TURF[GARDEN] = 4; TURF[JUNGLE] = 5; TURF[MEADOW] = 6;
+  var TURF = []; TURF[SHALLOW] = TURF[DEEP] = 0; TURF[SAND] = TURF[GRAVEL] = TURF[DRY] = 1; TURF[ICE] = 2; TURF[WOODS] = 3; TURF[GRASS] = TURF[GARDEN] = 4; TURF[MEADOW] = 4; TURF[JUNGLE] = 5;
   var EVEN = [[-58, 3], [-26, 4], [24, 5], [52, 6], [999, 7]];
   tones(GRASS, 'gNNMGGLLjj', 'gNNMMGGLLj', 'gNNNMMGGLx', '432O11wwww', EVEN);
   tones(MEADOW, 'gNMMGLLLjj', 'gNMMGLLLjx', '@TRRPPQQeE', '432O11wwww', EVEN);
@@ -130,7 +130,7 @@
   tones(JUNGLE, 'fffgghhhij', 'fffgghhhij', 'fffgghhhij', 'fffgghhhij', EVEN);
   tones(DRY, '@TTRRPPPQE', '@TTRRPPPQE', '@TTRRPPPQE', '432O11wwww', EVEN);
   tones(SAND, 'bTRPPQQQEX', 'bTRPPQQQEX', 'bTRPPQQQEX', '432O11wwww', EVEN);
-  tones(GRAVEL, 'I54ZZZYYYU', 'I54ZZZYYYU', 'I54ZZZYYYU', '543221111w', EVEN);
+  tones(GRAVEL, 'I543ZZYYYU', 'I543ZZYYYU', 'I543ZZYYYU', '543221111w', EVEN);
   tones(ICE, 'noooO11www', 'noooO11www', 'noooO11www', 'noooO11www', EVEN);
   /* The garden is the same meadow, only lighter: nobody has ever gone hungry in it. */
   TONES[GARDEN] = TONES[GRASS]; BASE[GARDEN] = land(TONES[GRASS], [[-74, 4], [-8, 5], [40, 6], [999, 7]]);
@@ -172,7 +172,11 @@
   var LILIES = [thing(['..aaa...', '.aaabb..', 'aabbbbc.', 'abb.bcc.', '.bbccc..'], { a: 'iij.', b: 'hhi.', c: 'ggh.' }), thing(['.aab.', 'aabbc', '.bcc.'], { a: 'iij.', b: 'hhi.', c: 'ggh.' }), thing(['..B....', '.BCB...', '.aCab..', 'aabbbbc', '.bbbcc.'], { a: 'iij.', b: 'hhi.', c: 'ggh.', B: '.B..', C: '.C..' }), thing(['.ab...', 'abbc..', '.cc.ab', '...abc'], { a: 'iij.', b: 'hhi.', c: 'ggh.' })];
   var STEPS = things([['..ab..', '.abbc.', 'abbccd', 'obccdo', '.oooo.'], ['.aabb.', 'abbbcc', 'bbccdd', 'ocddoo', '..oo..'], ['.ab.', 'abcd', 'occo']], { a: '111w', b: '222w', c: '333O', d: '4443', o: 'oooO' }), SUNK = things([['.aaa..', 'aaaaa.', '..aaa.'], ['aa..', 'aaa.', '.aaa'], ['.aa.', 'aaaa']], { a: 'mmmm' });
   var FLOES = things([['..aaa..', '.aaaaab', 'aaaaabb', 'cbbbbcc', '.cccc..'], ['.aa.', 'aaab', 'cbbc'], ['aaaa.', '.aaab', '.cbbc']], { a: 'wwww', b: 'OOOO', c: 'oooo' });
-  var LUSH = things([['.aa...aa.', 'abbb.abbb', 'bbcbabcbc', '.ccbabcc.', '..cbcbc..', '.d.cdc.d.', '..dddd...'], ['a..a..', '.ab.ab', 'babbbc', '.bcbc.', 'd.cd..', '.ddd..'], ['..aa...', '.abbb..', 'abbcbc.', '.bc.cbb', '..cddc.', '..dd...'], ['...a....', '.a.b.a.a', '..bcbcb.', 'a.bcbc..', '.bccdcba', '...dd...']], { a: 'jjjj', b: 'iiii', c: 'gggg', d: 'ffff' }).concat(things([['a..a', '.ab.', 'bcb.', '.cc.'], ['.a..a', 'a.ab.', '.bcbc']], { a: 'HHHH', b: 'FFFF', c: 'DDDD' }));
+  var LEAFY = { a: 'jjjj', b: 'iiii', c: 'hhhh', d: 'gggg', e: 'ffff' }, LUSH = things([
+    ['....aa....aa...', '..aabbc.aabbc..', '.abbbbdabbbbcd.', '.bbbbcdbbbbccd.', '..cbccdecbccd..', 'aa.dcdeedccd...', 'abbc.deee.daab.', 'bbbbcdeeedabbbd', '.cbccd.ee.bbccd', '..ddd..e...ddd.'],
+    ['...a.......a...', '.a.ba.a.a.ab.a.', '.bababbabbabac.', 'a.bbdbbabbdbb.a', 'bb.bddbbbddb.bc', '.bbc.bdbdb.bcd.', 'b...bcedecc...d', '..bc..ded..cd..', '.c.....e.....d.'],
+    ['.....aab.......', '.aab.bbbc.aab..', 'abbbcbbccabbbc.', 'bbbccdccdbbbccd', '.bccdeddedbccd.', '..dde.eee.ddd..', '...aabeaab.....', '..abbbcbbbc....', '..bbccdbccd....', '...ddd..dd.....'],
+    ['..a....a....', 'a.ba.ab..a..', 'bbabbabbab..', '.bcbbdbcbbc.', 'a.bcdedcb.ab', 'bbbcdedcbbbc', '.cc.dee.cc..']], LEAFY), SPROUT = things([['a..a.', '.bab.', 'bcdcb', '.ddd.'], ['.a..a', 'a.ab.', '.bcdc'], ['ab.', 'bcd', '.d.']], LEAFY).concat(things([['a..a', '.ab.', 'bcb.', '.cc.'], ['.a..a', 'a.ab.', '.bcbc']], { a: 'HHHH', b: 'FFFF', c: 'DDDD' }));
   var EXOTIC = [thing(['.a.a.', 'abcba', '.bcb.', 'd.b.d', '.ded.'], { a: 'CCCC', b: 'rrrr', c: 'xxxx', d: 'iiii', e: 'gggg' }), thing(['a.a', 'bcb', '.b.', 'ded'], { a: 'BBBB', b: 'AAAA', c: 'xxxx', d: 'iiii', e: 'gggg' })];
   var STEPPE = [0.6, 0.75, 0.9].map(function (s) { return grown(new G.Px(13, 9).tuft(6, 8, 0, s), { g: 'bbb2', h: 'dcc.', L: 'eddc', j: 'LEEd' }); }).concat(things([['.a...', 'a.ab.', '.bab.', '.bbb.'], ['..a', 'a.b', '.bb']], { a: 'eeed', b: 'cccb' }));
   var CHIPS = [thing(['ab.', 'bcd', 'ee.'], { a: 'EEEw', b: 'QQQ1', c: 'RRR2', d: 'TTT3', e: 'TTT3' }), thing(['.aab.', 'abbcc', 'bccdd', '.eee.'], { a: 'EEEw', b: 'QQQw', c: 'RRR2', d: 'TTT3', e: '@@@4' }), thing(['ab', 'cc'], { a: 'QQQw', b: 'RRR2', c: 'TTT3' })];
@@ -253,16 +257,24 @@
   function haze(hex, a) { return (a << 24 | parseInt(hex.slice(5, 7), 16) << 16 | parseInt(hex.slice(3, 5), 16) << 8 | parseInt(hex.slice(1, 3), 16)) >>> 0; }
   /* The banks, the outermost first: from where on, where in the puffs, and its colors: plain, on the back of a puff, along the edge towards the light. */
   var BANKS = [[2, 0, 0, 90, '#b3b9cd', '#b3b9cd', '#dfe1ea'], [8, 131, 77, 170, '#858ca8', '#858ca8', '#b3b9cd'], [14, 90, 150, 235, '#5b6084', '#646a8e', '#858ca8'], [21, 40, 20, 255, '#3b4668', '#414e70', '#56638a'], [28, 190, 110, 255, '#273a50', '#2b4056', '#38506a'],
-    [34, 70, 200, 255, '#1a2f3c', '#1c3340', '#243f4e'], [41, 10, 60, 255, '#12262c', '#15292f', '#193137']].map(function (b) { return { from: b[0], x: b[1], y: b[2], tones: [haze(b[4], b[3]), haze(b[5], b[3]), haze(b[6], Math.min(255, b[3] + 20))] }; });
+    [34, 70, 200, 255, '#172b36', '#192e3a', '#203a48'], [41, 10, 60, 255, '#12262c', '#15292f', '#193137']].map(function (b) { return { from: b[0], x: b[1], y: b[2], tones: [haze(b[4], b[3]), haze(b[5], b[3]), haze(b[6], Math.min(255, b[3] + 20))] }; });
 
   /* ================================================================ what is known of a land, whoever paints it
-     way: how worn every tile is in the picture (see wayOf), told: the tiles where that has changed, one after the other. */
-  var walked = new WeakMap();
-  function wayOf(wear) { return wear === 255 ? 6 : wear === 254 ? 5 : wear >= 210 ? 4 : wear >= 140 ? 3 : wear >= 90 ? 2 : wear >= 34 ? 1 : 0; }
-  var PATH = 2, STONE = 5, ROAD = 6;
-  function walksOf(m) { var q = walked.get(m), i; if (!q) { q = { way: new Uint8Array(m.w * m.h), told: [] }; for (i = 0; m.wear && i < q.way.length; i++) q.way[i] = wayOf(m.wear[i]); walked.set(m, q); } return q; }
-  function isWay(w) { return w < PATH ? 0 : w < STONE ? 1 : w; }          // the game says so whenever this changes
-
+     way: how worn every tile is in the picture, 0 not at all, 1 grass that a few feet have bent, 2 to 4 a path, wider and wider, 5 laid stones, 6 road. told: the tiles where that has changed, one after the other. */
+  var walked = new WeakMap(), WORN = [0, 34, 90, 140, 210, 254, 255], PATH = 2, STONE = 5, ROAD = 6;
+  function wayOf(wear) { for (var k = 6; wear < WORN[k]; k--); return k; }
+  function walksOf(m) { var q = walked.get(m), i; if (!q) { q = { way: new Uint8Array(m.w * m.h), told: [], era: 0 }; for (i = 0; m.wear && i < q.way.length; i++) q.way[i] = wayOf(m.wear[i]); walked.set(m, q); } return q; }
+  function sort0(w) { return w < PATH ? 0 : w < STONE ? 1 : w; }          // the game says so whenever this changes
+  /* Between a trail and a broad way it says nothing. So whoever shows a land asks now and then: the tiles between x0, y0 and x1, y1 that look different now, at most n of them. Feet wear a path down
+     slowly and time heals it slowly: it has to heal a little farther than it was worn before it looks narrower again, or it would go back and forth every day. */
+  function tend(m, x0, y0, x1, y1, n) {
+    var q = walked.get(m), x, y, i, w, k, l = []; if (!q || !m.wear) return l; if (q.told.length > 6000) { q.told = []; q.era++; }
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      i = y * m.w + x; w = m.wear[i]; k = q.way[i]; if (!w && !k || k > 4) continue; while (k < 4 && w >= WORN[k + 1]) k++; while (k > 0 && w < WORN[k] - (k === PATH ? 0 : 14)) k--;
+      if (k !== q.way[i] && sort0(k) === sort0(q.way[i])) { q.way[i] = k; q.told.push(i); l.push({ x: x, y: y }); if (l.length >= n) return l; }
+    }
+    return l;
+  }
   /* What moves on the water: a number for every pixel that does, 0 for all others, in squares of 256 x 256, and only where there is water. js/71-land-view.js gives every number a color, another one
      every moment:   1 to 128  a beach: 8 * (how far out, 0 to 15, the waterline is 6) + 8 stretches of it, one after the other      129 to 144  foam at a bank, 8 * (0 or 1) + 8 stretches
      145 to 160  a streak on a river, shallow, and which part of it passes now      161 to 176  the same on deep water      177, 193, 209 and up  light on still water: shallow, deep, very deep */
@@ -305,7 +317,7 @@ G._.makeGround = function () {
     var a = W * H, n = (W + 2 * R) * (H + 2 * R), k = known.get(m), old = null;
     if (here) here.used = ++turns;
     if (!k) {
-      k = { oldT: new Uint8Array(a), stale: new Uint8Array(a), staleWay: new Uint8Array(a), wide: new Uint8Array(n), soil: new Uint8Array(n), wet: new Uint8Array(n), calm: new Uint8Array(n), high: new Float32Array(n), rocky: new Uint8Array(n), ford: new Uint8Array(n), down: new Float32Array(n), open: new Uint8Array(n), beach: new Float32Array(n), tops: [], step: 0, row: 0, cuts: m.cuts, dug: G.P && G.P.cuts, used: 0, heard: 0 };
+      k = { oldT: new Uint8Array(a), stale: new Uint8Array(a), staleWay: new Uint8Array(a), wide: new Uint8Array(n), soil: new Uint8Array(n), wet: new Uint8Array(n), calm: new Uint8Array(n), high: new Float32Array(n), rocky: new Uint8Array(n), ford: new Uint8Array(n), down: new Float32Array(n), open: new Uint8Array(n), beach: new Float32Array(n), tops: [], step: 0, row: 0, cuts: m.cuts, dug: G.P && G.P.cuts, used: 0, heard: 0, era: 0 };
       k.oldT.set(m.t); known.set(m, k);
       if (known.size > 32) { known.forEach(function (q, key) { if (q !== k && (!old || q.used < known.get(old).used)) old = key; }); known.delete(old); }
     }
@@ -321,7 +333,7 @@ G._.makeGround = function () {
     var i, k, x, y, box = null, all = false, q;           // box: where the ground itself has changed
     if (m.w !== W || m.h !== H) setUp(m.w, m.h);
     if (m !== map) turnTo(m);
-    q = walksOf(m); if (pixelsOf !== m) { pixelsOf = m; stale.fill(1); staleWay.fill(1); here.heard = q.told.length; }
+    q = walksOf(m); if (pixelsOf !== m) { pixelsOf = m; stale.fill(1); staleWay.fill(1); here.heard = q.told.length; here.era = q.era; }
     if (G.P && here.dug !== G.P.cuts) { all = !!(G.P.cutNear && G.P.cutNear(m, R, here.dug)); here.dug = G.P.cuts; }       // somebody dug in the country around it
     if (!m.wild || m.cuts !== cuts) for (cuts = here.cuts = m.cuts, i = 0; i < oldT.length; i++) {          // where nobody lives nothing changes, unless somebody digs a pass out there
       if (m.t[i] !== oldT[i]) {
@@ -329,9 +341,9 @@ G._.makeGround = function () {
         if (!box) box = [x, y, x, y]; else { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }
       }
       if (m.wild || !m.wear) continue;
-      k = m.wear[i]; k = k < 90 ? 0 : k < 254 ? 1 : k - 249; if (k !== isWay(way[i])) { way[i] = wayOf(m.wear[i]); q.told.push(i); }
+      k = m.wear[i]; k = k < 90 ? 0 : k < 254 ? 1 : k - 249; if (k !== sort0(way[i])) { way[i] = wayOf(m.wear[i]); q.told.push(i); }
     }
-    if (q.told.length - here.heard > 3000) { staleWay.fill(1); here.heard = q.told.length; }
+    if (here.era !== q.era) { staleWay.fill(1); here.heard = 0; here.era = q.era; }
     while (here.heard < q.told.length) mark(staleWay, q.told[here.heard++], 1);
     if (here.step < 5 || all || box) survey(here.step < 5 || all ? null : box, here.step < 5 && !all && !box);
   }
@@ -429,7 +441,7 @@ G._.makeGround = function () {
       half = (1 - best) / 2;
     }
     if ((wet[q] ? w0 : 0) + (wet[q + 1] ? w1 : 0) + (wet[q + P] ? w2 : 0) + (wet[q + P + 1] ? w3 : 0) > half)
-      return (wet[q] > 1 ? w0 : 0) + (wet[q + 1] > 1 ? w1 : 0) + (wet[q + P] > 1 ? w2 : 0) + (wet[q + P + 1] > 1 ? w3 : 0) > half * 0.84 ? DEEP : SHALLOW;
+      return (wet[q] > 1 ? w0 : 0) + (wet[q + 1] > 1 ? w1 : 0) + (wet[q + P] > 1 ? w2 : 0) + (wet[q + P + 1] > 1 ? w3 : 0) > half * (0.84 + Math.max(-0.7, Math.min(0.7, drift[n] * 0.006 + (bendY[n] + bendX[n]) * 0.0055))) ? DEEP : SHALLOW;
     if (a === b && b === c && c === d) return GRASS;
     share[a & 15] = share[b & 15] = share[c & 15] = share[d & 15] = 0;
     share[a & 15] += w0; share[b & 15] += w1; share[c & 15] += w2; share[d & 15] += w3; w0 = drift[n];
@@ -490,9 +502,10 @@ G._.makeGround = function () {
     var v = patch[n + (TURF[k] > 2 ? PUSH[x & 63] * ROW : 0)], w, s;
     if (k === WOODS) return drift[n + PUSH[(x + 21) & 63] * ROW] + (swell[n] >> 2) < -42 ? MOLD[v < -20 ? 0 : 1] : BASE[k][v + 128];          // last year's leaves lie in beds
     if (k === SAND) {                                      // ripples where the wind has combed it
-      if (drift[n] > 6) { w = (y + (bendY[n] >> 4) + (swell[n] >> 4) + 64) % 7; if (w < 2 && swell[spot(x + 9, y)] > -34) return TONES[SAND][w ? 7 : 4]; }
+if (drift[n] > 8 && swell[n] > -40 && v < 40) { w = (y + (drift[n] * 0.07 | 0) + (bendX[n] >> 5) + 72) % 6; if (w < 2) return TONES[SAND][w ? 7 : v < -26 ? 2 : 4]; }
       return BASE[k][v + 128];
     }
+    if (k === GRAVEL && v > -58 && (grain[n] > 86 || grain[n] < -86)) return TONES[k][grain[n] > 0 ? 7 : 3];          // splinters
     if (k === DRY && v < -14 && drift[n] < 20) {           // dried up mud: plates with a light upper edge
       s = cells(N.mud, x, y); w = v < -40 ? 1.35 : v < -26 ? 0.9 : 0.5; if (s < w) return CRACK[0]; if (s < 2.1 && v < -26 && near0.dy < 0) return CRACK[1];
     }
@@ -568,8 +581,8 @@ G._.makeGround = function () {
       return deep ? SEA.deep : SEA.shoal;
     }
     s = (swell[n] + 128) >> 4; a = false;
-    if (deep && patch[n] > 10) { u = (x - 7.5) / 16 + R; v = (y - 7.5) / 16 + R; a = (v | 0) * P + (u | 0); fx = u - (u | 0); fy = v - (v | 0); a = (open[a] > 1 ? (1 - fx) * (1 - fy) : 0) + (open[a + 1] > 1 ? fx * (1 - fy) : 0) + (open[a + P] > 1 ? (1 - fx) * fy : 0) + (open[a + P + 1] > 1 ? fx * fy : 0); a = patch[n] + (bendX[n] >> 3) > 130 - 104 * a; }
-    if (grain[n] > -12 && drift[n] > -44) { flow[i] = (a ? 209 : deep ? 193 : 177) + s; if (s === 8) return a ? SEA.glow : deep ? SEA.gleam : SEA.glint; }
+    if (deep && patch[n] > 10) { u = (x - 7.5) / 16 + R; v = (y - 7.5) / 16 + R; a = (v | 0) * P + (u | 0); fx = u - (u | 0); fy = v - (v | 0); a = (open[a] > 1 ? (1 - fx) * (1 - fy) : 0) + (open[a + 1] > 1 ? fx * (1 - fy) : 0) + (open[a + P] > 1 ? (1 - fx) * fy : 0) + (open[a + P + 1] > 1 ? fx * fy : 0); a = patch[n] + (bendX[n] >> 3) > 130 - 86 * a; }
+    if (grain[n] > (deep ? 8 : -8) && drift[n] > -44) { flow[i] = (a ? 209 : deep ? 193 : 177) + s; if (s === 8) return a ? SEA.glow : deep ? SEA.gleam : SEA.glint; }
     return a ? SEA.abyss : deep ? SEA.deep : SEA.shoal;
   }
 
@@ -606,7 +619,7 @@ G._.makeGround = function () {
       case GRASS: return r < (v > 12 ? 34 : 7) ? pick(TUFTS, q) : r > 70 && r < 82 ? pick(DRIFTS, q) : r > 100 && r < (w > 0 ? 164 : 112) ? pick(HEAPS, q) : r > (v > 40 ? 236 : 251) ? pick(BLOOMS[w > 0 ? 0 : 2], q) : r > 186 && r < 190 ? pick(PEBBLES, q >> 1) : null;
       case MEADOW: return r > 244 && v < 20 ? pick(POPPIES, q) : r > 70 && r < 80 ? pick(DRIFTS, q) : null;
       case WOODS: return r < (v < -34 ? 170 : w > 10 ? 80 : 30) ? pick(LITTER, q) : r > 236 ? pick(FERNS, q) : r > 229 ? pick(FOREST, q) : r > 174 && r < (w > 0 ? 228 : 186) ? pick(HEAPS, q) : r > 80 && r < 130 && w < -20 ? pick(EARLY, q) : null;
-      case JUNGLE: return r < (v > 0 ? 150 : 80) ? pick(LUSH, q) : r > 246 ? pick(EXOTIC, q) : null;
+      case JUNGLE: return v > 18 ? (r < 190 ? pick(LUSH, q) : r > 246 ? pick(EXOTIC, q) : null) : r < 26 ? pick(SPROUT, q) : r > 252 ? pick(EXOTIC, q) : r > 246 ? pick(FOREST, q | 128) : null;
       case DRY: return r < (v > 0 ? 70 : 16) ? pick(STEPPE, q) : r > 238 ? pick(CHIPS, q) : r > 90 && r < 100 ? pick(DRIFTS, q) : null;
       case GRAVEL: return r < (v > 34 ? 150 : v > 0 ? 40 : 10) ? pick(ROCKS, q) : r > 244 ? pick(TUFTS, q) : r > 160 && r < 168 ? pick(DRIFTS, q) : null;
       case SAND: return r > 247 ? pick(SHELLS, q) : null;
@@ -799,7 +812,7 @@ G._.makeGround = function () {
     }
   }
   function mountains(x0, y0, x1, y1) {
-    var x, y, i, j, o, n, t, k, s, line, foot, edge, wall, h, z, c, side, pil, w, second, fall, last, u, v, top, near1, TALLEST = WALL + STEP + 14;
+    var x, y, i, j, o, n, t, k, s, line, foot, edge, wall, h, z, c, side, pil, w, second, fall, last, u, v, top, hangs, TALLEST = WALL + STEP + 14;
     if (!anyTile(x0 - 8, y0 - 16, x1, y1 + 130 + TALLEST, function (x, y) { return rocky[idx(x, y)]; })) return;
     for (y = y0; y < y1; y++) deep.fill(-1, (y - by) * SPAN + x0 - bx, (y - by) * SPAN + x1 - bx);
     for (x = x0; x < x1; x++) {
@@ -819,11 +832,11 @@ G._.makeGround = function () {
         while (edge > y - 60 && rockAt(x, edge)) edge -= 4;
         h = Math.min(foot - y > 24 ? Math.min(wall, WALL) : wall, y - edge + 2); if (high[t] > 2.6 && depthAt(x, y) - INNER > 1.1 * corners(x, y + 40)) { if (!second) { second = y; line = Math.min(line, y - h + 1); s = depthAt(x + 2, y) - depthAt(x - 2, y); side = s / 4 - lean * 1.1; zig(N.pillar, x + y * 0.45); pil = near2.id; u = near2.t; } h = Math.min(WALL + STEP, y - edge + 2); } else second = false;
         top = y - h; if (line > y + 1) line = y + 1; if (top >= line) continue;
-        k = line - top > 3;                                // a wall, not the top of the rock
+        k = line - top > 3; if (k) { n = spot(x, y); hangs = drift[n] + (bendX[n] >> 2) > 4; }          // a wall, not the top of the rock
         for (s = Math.min(line, y1) - 1; s >= top && s >= y0; s--) {
           z = y - s; o = s * PW + x; i = (s - by) * SPAN + x - bx; bits[o] = 0; flow[i] = 0; deep[i] = k ? (second ? second : foot) : y;
           if (fall && !second && y > foot - 10) { c = (z + die(x, 9)) & 15; flow[i] = 225 + (c & 15); land[o] = z < 3 ? SEA.foam : FALLS[c >> 2]; }
-          else if (k) land[o] = cliff(z - (second ? WALL : 0), h - (second ? WALL : 0), side, u, pil, x, s);
+          else if (k) { c = h - z - 1; n = REACH[(x + 9) & 63]; land[o] = c <= n && c < 3 && hangs ? TONES[ALP][c === n ? 4 : 6 - c] : cliff(z - (second ? WALL : 0), h - (second ? WALL : 0), side, u, pil, x, s); }
           else land[o] = high[t] < 1.3 && !rockAt(x + 2, y) ? ROCK[rockAt(x + 1, y) ? 3 : 2][1] : high[t] < 1.3 && !rockAt(x - 2, y) ? ROCK[rockAt(x - 1, y) ? 5 : 6][1] : alp(x, y, s, second ? y > second - 5 : y > foot - 5);
         }
         line = top;
@@ -879,9 +892,9 @@ G._.makeGround = function () {
   /* ---- working out and painting ---- */
   function isTall(x, y) { x = tileAt(x, y); return x === MEADOW || x === DRY; }
   function build(tx0, ty0, tx1, ty1, whole) {             // tiles; at most 16 x 16
-    var x0 = tx0 * 16, y0 = ty0 * 16, x1 = tx1 * 16, y1 = ty1 * 16, y, coast;
+    var x0 = tx0 * 16, y0 = ty0 * 16, x1 = tx1 * 16, y1 = ty1 * 16, y, coast, M = whole ? 30 : 2;
     bx = x0 - PAD; by = y0 - PAD; noise();
-    sort(x0 - 30, y0 - 30, x1 + 30, y1 + 30);
+    sort(x0 - M, y0 - M, x1 + M, y1 + M);
     if (whole) { coast = shores(x0 - 30, y0 - 30, x1 + 30, y1 + 30); cover(x0, y0, x1, y1, coast); turf(x0, y0, x1, y1); if (anyTile(x0, y0, x1, y1, isTall)) hay(x0, y0, x1, y1); sow(x0, y0, x1, y1, coast); hedge(x0, y0, x1, y1); mountains(x0, y0, x1, y1); }
     trail(x0, y0, x1, y1); if (whole) tell(x0, y0, x1, y1, coast);
     for (y = ty0; y < ty1; y++) { if (whole) stale.fill(0, y * W + tx0, y * W + tx1); staleWay.fill(0, y * W + tx0, y * W + tx1); }
@@ -920,5 +933,5 @@ G._.makeGround = function () {
   return { paint: paint, fog: fog, ready: ready, shimmer: function () {}, inks: function () { return [ink.count(), dot.count()]; } };
 };
 G.ground = G._.makeGround();
-  G.ground.codes = codesOf; G.ground.blade = blade; G.ground.BW = BW; G.ground.BH = BH; G.ground.worn = function (m, x, y) { return walksOf(m).way[y * m.w + x]; };
+  G.ground.codes = codesOf; G.ground.tend = tend; G.ground.blade = blade; G.ground.BW = BW; G.ground.BH = BH; G.ground.worn = function (m, x, y) { return walksOf(m).way[y * m.w + x]; };
 })();

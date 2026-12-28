@@ -102,9 +102,12 @@
     }
   }
 
+  /* Feet have made a path broader, or grass has begun to close it: the display paints those tiles again, a few at a time. */
+  var asked = 0; function tread(m, now, x0, y0, x1, y1) { if (now < asked && asked - now < 1000) return; asked = now + 450; L.tend(m, x0, y0, x1, y1, 3).forEach(function (e) { G.emit('ground', e); }); }
+
   /* cx is set up so that one unit is an art pixel of this land; x0 to y1 are the tiles in view. */
   function shimmer(cx, now, x0, y0, x1, y1, land) {
-    var m = land || G.S.map, season = K.season(), sky = K.sky, wind; if (!m || !m.t || x1 <= x0 || y1 <= y0 || K.calm()) return;
+    var m = land || G.S.map, season = K.season(), sky = K.sky, wind; if (!m || !m.t || x1 <= x0 || y1 <= y0) return; if (!land) tread(m, now, x0, y0, x1, y1); if (K.calm()) return;
     wind = V.air ? V.air.state.wind || 0 : 0; water(cx, m, now, season, x0, y0, x1, y1);
     if (K.sheet().Z >= 2) { rings(cx, m, now, x0, y0, x1, y1); crests(cx, m, now, x0, y0, x1, y1, wind); }
     band(cx, m, season, 0, 2.4, 0.9); band(cx, m, season, 3.2, 4.8, 0.5);
@@ -113,7 +116,7 @@
   L.shimmer = shimmer;
   /* The same for a wild land next to it: called by js/70-view.js while everything is measured from the corner of that land. */
   L.stir = function (land) {
-    var o = K.sheet(), s = K.see, cx = o.cx; if (!land.t || K.calm()) return; cx.setTransform(o.Z, 0, 0, o.Z, -o.left, -o.top);
+    var o = K.sheet(), s = K.see, cx = o.cx; if (!land.t) return; cx.setTransform(o.Z, 0, 0, o.Z, -o.left, -o.top);
     shimmer(cx, K.clock.now, Math.max(0, Math.floor(s.x0 / T)), Math.max(0, Math.floor(s.y0 / T)), Math.min(land.w, Math.ceil(s.x1 / T)), Math.min(land.h, Math.ceil(s.y1 / T)), land); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
   };
 })();
