@@ -173,8 +173,9 @@ G.rgb = function (letter) {
 G.art = { icons: {}, builds: {}, nodes: {}, animals: {}, _c: {} };
 /* An item may move: opt.film(px, f) paints over the still picture, f from 1 to n - 1 (frame 0 is the still picture itself), n frames in a loop, ms for each. A film may also draw the whole thing anew: px.clear() first.
      G.defIcon('bell', [...], {n: 8, ms: 150, film: function (px, f) { ... }})
+   opt.over(px, f) does the same after the line has been drawn around it, for every picture, 0 included: steam, fire, sparks, stars of light, whatever has no line. Ready-made movements: G._.film in js/60-brush.js.
    Whoever shows a picture that G.icon gave them shows the film as well: js/70-view.js in the world, js/90-ui.js in the panels. */
-G.defIcon = function (id, rows, opt) { G.art.icons[id] = { rows: rows, line: !(opt && opt.line === false), n: (opt && opt.film && opt.n) || 1, ms: (opt && opt.ms) || 150, film: (opt && opt.film) || null }; };
+G.defIcon = function (id, rows, opt) { var moves = opt && (opt.film || opt.over); G.art.icons[id] = { rows: rows, line: !(opt && opt.line === false), n: (moves && opt.n) || 1, ms: (opt && opt.ms) || 150, film: (opt && (opt.film || (opt.over ? function () {} : null))) || null, over: (opt && opt.over) || null }; };
 G._.iconPx = function (id, f) {
   var def = G.art.icons[id], it, p, form;
   if (!def) {
@@ -188,7 +189,7 @@ G._.iconPx = function (id, f) {
   }
   p = new G.Px(16, 16).stamp(0, 0, typeof def.rows === 'function' ? def.rows().d.join('').match(/.{16}/g) : def.rows);
   if (f && def.film) def.film(p, f % def.n);
-  return def.line ? p.outline() : p;
+  if (def.line) p.outline(); if (def.over) def.over(p, (f || 0) % def.n); return p;
 };
 G.icon = function (id) {
   var c = G.art._c['i:' + id], def; if (c) return c; c = G.art._c['i:' + id] = G._.iconPx(id).canvas(); def = G.art.icons[id]; if (def && def.film && def.n > 1) c.film = { id: id, n: def.n, ms: def.ms, at: G.hash(id.length, id.charCodeAt(0) + id.charCodeAt(id.length - 1), 9), all: [c] }; return c;
