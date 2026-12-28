@@ -60,31 +60,41 @@
   function wood(px, list, t, seed) {
     return list.map(([w0, w1, ...pts], n) => {
       const l = through(pts); l.forEach(([x, y, s], i) => {
-        const a = l[Math.max(0, i - 2)], b = l[Math.min(l.length - 1, i + 2)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, w = lerp(w0, w1, s), h = w / 2; if (w < 1.5) { px.set(x, y, t[nx * -0.62 + ny * -0.78 > 0.55 || w > 1.2 ? 2 : 1]); return; }
-        for (let q = -h + 0.25; q <= h - 0.2; q += 0.5) { const u = q / h, L = (-0.62 * nx - 0.78 * ny) * u; let v = 0.36 * Math.sqrt(1 - u * u) + 0.62 * L; if (w > 3.4) v += (hash(Math.round(q + 9), Math.floor(i / 7 + hash(Math.round(q + 9), n, seed || 1) * 4), (seed || 1) + 5) - 0.5) * 0.36; px.set(x + nx * q, y + ny * q, t[v > 0.66 ? 4 : v > 0.38 ? 3 : v > 0.02 ? 2 : v > -0.32 ? 1 : 0]); }
+        const a = l[Math.max(0, i - 2)], b = l[Math.min(l.length - 1, i + 2)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, w = lerp(w0, w1, s), h = w / 2; if (w < 1.5) { px.set(x, y, t[nx * -0.44 + ny * -0.9 > 0.5 || w > 1.2 ? 2 : 1]); return; }
+        for (let q = -h + 0.25; q <= h - 0.2; q += 0.5) { const u = q / h, L = (-0.44 * nx - 0.9 * ny) * u; let v = 0.34 * Math.sqrt(1 - u * u) + 0.9 * L; if (w > 3.4) v += (hash(Math.round(q + 9), Math.floor(i / 7 + hash(Math.round(q + 9), n, seed || 1) * 4), (seed || 1) + 5) - 0.5) * 0.36; px.set(x + nx * q, y + ny * q, t[v > 0.66 ? 4 : v > 0.38 ? 3 : v > 0.02 ? 2 : v > -0.32 ? 1 : 0]); }
       }); return l;
     });
   }
   /* A line of pixels without its corners. */
   const thin = l => { const o = []; l.forEach(p => { const n = o.length, a = o[n - 2], b = o[n - 1]; if (a && (b[0] === a[0] || b[1] === a[1]) && Math.abs(p[0] - a[0]) === 1 && Math.abs(p[1] - a[1]) === 1) o.pop(); o.push(p); }); return o; };
   /* Bare branches. starts: [x, y, direction (0 is up, 1.57 to the right), length, 1 if it is as thick as two pixels at first], ... Each grows pixel by pixel, wavers, forks and stops before it touches another one.
-     t: [thick, thin, finest]. o: {up: how strongly it turns to the sky, waver, forks: at which part of the way, wide: how far a fork turns away, less: how much shorter it is, snow: how much of it lies on them, lean(y)}. Returns the places where something can hang. */
+     t: [thick, thin, finest]. o: {up: how strongly it turns to the sky, waver, within(x, y): where there is room for it, forks: at which part of the way, wide: how far a fork turns away, less: how much shorter it is, snow: how much of it lies on them, lean(y)}. Returns the places where something can hang. */
   function branches(px, starts, t, seed, o) {
     const W = px.w, H = px.h, busy = new Int16Array(W * H), spots = [], up = o.up || 0, waver = o.waver || 0.3, forks = o.forks || [0.4, 0.62, 0.84], wide = o.wide || 0.75, less = o.less || 0.6, todo = starts.map((s, i) => [...s.slice(0, 4), 0, i + 1, s[4]]); let id = starts.length + 1, k = 0; px.d.forEach((c, i) => { if (c !== '.') busy[i] = -1; });
     while (k < todo.length && k < 400) {
       let [x, y, a, long, deep, me, thick] = todo[k++]; const trail = [], from = todo[k - 1][7] || -1; let side = hash(me, 1, seed) < 0.5 ? 1 : -1;
       for (let i = 0; i < long + 2 && trail.length < long; i++) {
-        const X = Math.round(x), Y = Math.round(y); if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1) break; const b = busy[Y * W + X], q = trail[trail.length - 1];
-        if (!(q && q[0] === X && q[1] === Y)) { if (b && b !== me && b !== from && trail.length > 1 && i > 2) break; if (b !== -1 || trail.length > 2) { if (i > 3) { let near = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const c = busy[(Y + v) * W + X + u]; if (c && c !== me && c !== from) near = 1; } if (near) break; } trail.push([X, Y, a]); } }
+        const X = Math.round(x), Y = Math.round(y); if (X < 1 || Y < 1 || X >= W - 1 || Y >= H - 1 || (o.within && !o.within(x, y))) break; const b = busy[Y * W + X], q = trail[trail.length - 1];
+        if (!(q && q[0] === X && q[1] === Y)) { if (b && b !== me && b !== from && trail.length > 1 && i > 2) break; if (b !== -1 || trail.length > 2) { if (i > 2) { let near = 0; for (let v = -1; v < 2; v++) for (let u = -1; u < 2; u++) { const c = busy[(Y + v) * W + X + u]; if (c && c !== me && c !== from) near = 1; } if (near) break; } trail.push([X, Y, a]); } }
         a = (a + (hash(me * 7 + i, 2, seed) - 0.5) * waver) * (1 - up); x += Math.sin(a); y -= Math.cos(a);
       }
       if (trail.length < 2) continue; const n = trail.length, l = thin(trail);
-      l.forEach(([u, v], i) => { const s = i / l.length; busy[v * W + u] = me; const m = Math.round(u + (o.lean ? o.lean(v) : 0)); if (thick && s < 0.6) px.set(m + 1, v, t[0]).set(m, v, t[3] || t[0]); else px.set(m, v, deep === 0 && s < 0.7 ? t[0] : deep < 2 && s < 0.6 ? t[1] : t[2]); });
+      l.forEach(([u, v], i) => { const s = i / l.length; busy[v * W + u] = me; const m = Math.round(u + (o.lean ? o.lean(v) : 0)); if (thick && s < 0.6) px.set(m + 1, v, t[0]).set(m, v, t[3] || t[0]); else px.set(m, v, deep === 0 && s < 0.55 ? t[0] : deep < 2 && s < 0.7 ? t[1] : t[2]); });
       if (n > 3) spots.push(trail[n - 1], trail[n >> 1]);
       if (deep < (o.deep === undefined ? 2 : o.deep)) forks.forEach((f, i) => { if (n < 4 || long * less < 2) return; const q = trail[Math.min(n - 1, Math.round(f * n))]; side = -side; todo.push([q[0], q[1], q[2] + side * wide * (0.8 + 0.45 * hash(me, i, seed + 3)), long * less * (1.15 - f * 0.4) * (0.8 + 0.4 * hash(me, i, seed + 4)), deep + 1, id++, 0, me]); });
     }
     if (o.snow) for (let y = 1; y < H; y++) for (let x = 1; x < W - 1; x++) if (busy[y * W + x] > 0 && !busy[(y - 1) * W + x]) { const m = Math.round(x + (o.lean ? o.lean(y) : 0)), flat = (busy[y * W + x - 1] || busy[(y + 1) * W + x - 1] || busy[(y - 1) * W + x - 1]) && (busy[y * W + x + 1] || busy[(y + 1) * W + x + 1] || busy[(y - 1) * W + x + 1]) ? 1 : 0.35; if (hash(x >> 1, y >> 1, seed + 9) < o.snow * flat && px.get(m, y - 1) === '.') px.set(m, y - 1, 'w'); }
     return spots;
+  }
+  /* A whole tree without leaves: boughs as wood() takes them, with snow in the forks and on what lies level, their line, and then the branches that grow from them by themselves. o: as for branches(), and long: how long these are, each: how far from one to the next, line: false for none. */
+  function bare(px, boughs, t, twig, seed, o) {
+    const lines = wood(px, boughs, t, seed), starts = [];
+    lines.forEach((l, n) => { const m = l.length - 1, w0 = boughs[n][0], w1 = boughs[n][1], dir = i => { const a = l[Math.max(0, i - 3)], b = l[Math.min(m, i + 3)]; return Math.atan2(b[0] - a[0], a[1] - b[1]); }, d = dir(m), long = o.long * clamp(m / 26, 0.7, 1.15); let side = hash(n, 5, seed) < 0.5 ? 1 : -1;
+      starts.push([l[m][0], l[m][1], d + 0.06, long, w1 > 1.5 ? 1 : 0], [l[m][0], l[m][1], d - 0.62, long * 0.75, 0], [l[m][0], l[m][1], d + 0.66, long * 0.75, 0]);
+      for (let i = Math.round(m * (o.from || 0.36)); i < m - 3; i += Math.round((o.each || 9) * (0.8 + 0.4 * hash(i, n, seed + 2)))) { starts.push([l[i][0], l[i][1], dir(i) + side * (0.72 + 0.4 * hash(i, n, seed + 1)), long * (1.05 - 0.35 * i / m), lerp(w0, w1, i / m) > 2.4 ? 1 : 0]); side = -side; } });
+    if (o.line !== false) px.contour();
+    if (o.snow) { const m = px.clone(), up = (x, y) => m.get(x, y) !== '.' && m.get(x, y - 1) === '.'; for (let y = 2; y < (o.floor || px.h - 8); y++) for (let x = 1; x < px.w - 1; x++) if (up(x, y)) { const flat = (up(x - 1, y) || up(x + 1, y) ? 1 : up(x - 1, y - 1) || up(x - 1, y + 1) ? 0.6 : 0) + (up(x + 1, y - 1) || up(x + 1, y + 1) ? 0.4 : 0), steep = m.get(x - 1, y - 2) !== '.' && m.get(x - 1, y + 2) === '.' || m.get(x + 1, y - 2) !== '.' && m.get(x + 1, y + 2) === '.'; if (flat && !steep && hash(x >> 2, y >> 2, seed + 8) < flat * o.snow * 1.5) { px.set(x, y, 'w'); if (flat > 0.9 && m.get(x, y + 2) !== '.') px.set(x, y + 1, 'O'); } } }
+    return branches(px, starts.sort((a, b) => b[3] - a[3]), twig, seed, o);
   }
   /* n of these places, not too close to each other. */
   const spread = (l, n, gap, seed) => { const out = []; l.map((p, i) => [hash(i, 3, seed), p]).sort((a, b) => a[0] - b[0]).forEach(([, p]) => { if (out.length < n && out.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) >= gap)) out.push(p); }); return out; };
@@ -481,6 +491,46 @@
     if (w && !dry) px.set(4 + w * 2, 17 - w, se === 2 ? 'v' : 'j').set(5 + w * 2, 17 - w, se === 2 ? 'u' : 'L');
   }, { flat: true }));
 
+  /* ================================================================== oak */
+  /* The model for all trees (design/ART.md): a trunk set by hand, a crown of round clumps, four pictures of the wind. The commonest tree, so its four looks differ in build and in color. */
+  const OAK = { trunk: ['..bcd....bcb....acb.', '..bccd...bcb...acb..', '...bccd..bcba..acb..', '....bccd.bcbabacb...', '.....bccdbccbabb....', '......bccdcccbba....', '......bcddccbbba....', '......bcedccbaba....', '......bcedcbkaba....', '......bccdccbaba....', '......bccddccbba....', '.....bbccdeccbbba...', '....bccbcdedcbcbba..', '...bccbbcdcbcbbcbba.', '.bbccb.bccb.bcb.bcba', '.bb....bb...bb....aa'],
+    crown: [[21, 15.5, 13.5, 11, -0.4], [24.5, 6.5, 9, 5.5, 0.06], [13, 8.5, 8, 5.5, 0.06], [33.5, 11, 6.5, 5.5, -0.02], [22, 13, 6.5, 4.5, 0.02], [6, 15.5, 4.5, 4.5, 0.02], [36, 17.5, 4, 4.5, -0.1], [13, 16.5, 6.5, 4.5, 0.03], [29, 17.5, 6.5, 4.5, -0.03], [21, 20, 6.5, 4.5, 0], [35, 23, 4, 3.5, -0.12], [10.5, 23, 6.5, 3.8, -0.04], [30, 24, 5.5, 3.8, -0.08], [22, 26.5, 6.5, 3, -0.1]],
+    autumn: ['VWtuv', 'pqtuv', 'bctvx', 'VWtJx'],
+    boughs: [[2.6, 1, [13, 30], [12.5, 21], [9, 12]], [2.6, 1, [20, 27], [25.5, 19], [28, 9]], [2.6, 1, [31, 28], [32, 20], [35.5, 13]], [3.6, 1.2, [14.5, 33], [10, 27], [4.5, 22]], [4, 1.1, [20, 34], [18.5, 23], [20, 7]], [3.6, 1.2, [27.5, 33], [32, 26.5], [38, 23]]],
+    stump: rows(`....dEEEEEd.....
+      ..dEEeeddeEEc...
+      .dEeedEEdeeEdc..
+      .cEedEddEdeEcb..
+      .ccEeeEEeeEcbb..
+      .bcdccccccdcba..
+      .bcdbcdccbdcba..
+      .bcdbcdbcbdcba..
+      .bccbcdbcbccba..
+      bbcdbcdccbdcbba.
+      bcc.bcdb.bcc.bba
+      bb...bb...bb..aa`) };
+  /* Dead sticks on the ground, free to pick up: [x, y, 1 when it leans the other way] */
+  const sticks = (px, list) => list.forEach(s => px.stamp(s[0], s[1], s[2] ? ['.d...', 'adcb.', '.aacc', '...aa'] : ['...d.', '.bcda', 'ccaa.', 'aa...']));
+  /* What is left of a felled tree: its rings, moss on the side of the shade, a few chips, and in time mushrooms. */
+  function stump(px, x, y, q, se, k) {
+    px.stamp(x, y, q); const h = q.length, w = q[0].length; if (se === 3) for (let j = 0; j < 4; j++) for (let i = 0; i < w - 2; i++) if (q[j][i] !== '.') px.set(x + i, y + j, j > 2 && i > w * 0.6 ? 'O' : 'w');
+    if (se < 3) [[2, 5], [3, 5], [2, 6], [3, 8], [2, 9], [w - 5, 9]].forEach(([u, v], i) => { if (hash(i, k, 6) < 0.75) px.set(x + u, y + v, i % 3 ? 'h' : 'i'); }); px.contour();
+    if (se < 3 && k > 1) px.stamp(x + w - 5, y + 5, ['.eE', 'dee']).stamp(x + w - 4, y + 8, ['eE.', 'dee']); if (se < 3) [[-3, 0], [w + 1, -1], [w - 1, 1], [-1, 1]].forEach(([u, v], i) => px.set(x + u, y + h - 1 + v, i % 2 ? 'E' : 'e').set(x + u + 1, y + h - 1 + v, 'd')); turf(px, [[x, y + h, 1], [x + w - 4, y + h]], se);
+  }
+  G.defNode('oak', plant(44, 48, (px, k, se, o, w) => {
+    const flat = [1, 0.92, 1.04, 0.96][k], tall = [1, 1.06, 0.94, 1][k], turn = k % 2 ? -1 : 1;
+    if (o.cut) { stump(px, 14, 34, OAK.stump, se, k); return; }
+    px.stamp(11, 30, turn < 0 ? OAK.trunk.map(r => r.split('').reverse().join('')) : OAK.trunk);
+    if (se === 3) {
+      const at = p => [21 + (p[0] - 21) * flat * turn, 33 + (p[1] - 33) * tall], R = 20 * flat, S = 17 * tall;
+      bare(px, OAK.boughs.map(l => l.map((p, i) => i < 2 ? p : at(p))), 'abcde', ['b', 'T', 'Z', 'c'], 50 + k * 3, { long: 9, each: 8, up: 0.012, waver: 0.36, snow: 0.55, floor: 40, deep: 2, forks: [0.4, 0.72], less: 0.7, within: (x, y) => Math.pow((x - 21) / R, 2) + Math.pow((y - 33 + 15 * tall) / S, 2) < 1 || y > 20, lean: leaning(w, 40, 34, 1.4) }); heap(px, 9, 21, 46, 1.6); heap(px, 23, 33, 46, 1.4); return;
+    }
+    for (let y = 30; y < 35; y++) for (let x = 0; x < 44; x++) if (px.get(x, y) !== '.' && y < 33 + (x % 3)) px.shadeAt(x, y);
+    px.leaves(OAK.crown.map(c => [21 + (c[0] - 21) * flat * turn, 27 + (c[1] - 27) * tall, c[2] * flat, c[3] * tall, c[4]]), 60 + k * 7, se === 2 ? OAK.autumn[k] : se === 0 ? 'ghiij' : 'fghij', B.wind(w, 61));
+    for (let y = 27; y < 34; y++) for (let x = 14; x < 30; x++) if (px.get(x, y) === '.' && 'abcd'.includes(px.get(x, y + 1))) px.set(x, y, se === 2 ? 'V' : 'f');     /* no daylight between the boughs */
+    px.contour(); sticks(px, some([[8, 44], [33, 45], [29, 46], [12, 46]], o.full));
+  }));
+
   /* ================================================================== bushes */
   /* Each bush has berries of its own: raspberries, blackberries, blueberries, currants on their strings */
   const BUSH = [[15, 14, 10.5, 8, -0.3], [10, 8, 5.6, 4.3, 0.06], [18.5, 7, 6, 4.2, 0.04], [6, 13, 4, 4.4, 0.03], [24, 12.5, 3.8, 4.6, -0.06], [15, 12, 5.6, 4.2, 0.04], [6.5, 20, 4.6, 3.6, 0], [23.5, 20.3, 4.4, 3.4, -0.1], [15, 18, 5.6, 3.6, 0]];
@@ -829,59 +879,6 @@
     }
     oldGround(px, k, se, o.full);
   }));
-
-  /* ================================================================== oak
-     The commonest tree, so its four looks differ in build: round, broad on a thick trunk, tall and slim, and one with a low side bough. */
-  var OAK = {
-    trunks: [
-      [11, [
-        '...abbba....', '...bccba....', '...dcbba....', '...dccba....', '...dcbba....', '...dccba....', '...dcbbba...',
-        '...dccbba...', '..ddcbcbba..', '..dccbcbba..', '.ddcbccbbba.', '.dcbaccbabba', 'dcb..dcb..ba']],
-      [10, [
-        '...aabbbaa....', '...bccbbbba...', '...dccbcbba...', '...dccbcbba...', '...dcbbcbba...', '...dcbccbba...', '..ddcbccbbba..',
-        '..dccbcbbbba..', '..dccbcbcbba..', '.ddcbbcbcbbba.', '.dccbccbbcbba.', 'ddcbaccbabcbba', 'dcb..dcb..bbba']],
-      [12, [
-        '..abba....', '..dcba....', '..dcba....', '..dcbb....', '..dcba....', '..dcba....', '..dccba...',
-        '..dcbba...', '.ddcbba...', '.dccbbba..', '.dcbcbba..', 'ddcbacbba.', 'dcb.dcb.ba']]],
-    looks: [                                                                                        // seed, wide and high shape the bare winter crown
-      { trunk: 0, clumps: [[17, 10, 8, 6], [10, 12, 6, 6], [24, 12, 6, 6], [8, 18, 5, 5], [26, 18, 5, 5], [17, 16, 8, 7], [12, 22, 6, 5], [22, 22, 6, 5]],
-        leaves: [SPRING, SUMMER, ORANGE], sticks: [[27, 35]], seed: 51, wide: 1, high: 1 },
-      { trunk: 1, clumps: [[17, 11, 9, 6], [9, 14, 7, 6], [26, 14, 6, 6], [5, 19, 4, 5], [28, 19, 4, 5], [17, 17, 9, 6], [10, 22, 7, 5], [24, 22, 7, 5]],
-        leaves: [SPRING, 'fghhi', RED], sticks: [[1, 34, 1]], seed: 66, wide: 1.12, high: 0.84 },
-      { trunk: 2, clumps: [[17, 7, 7, 6], [11, 12, 6, 6], [23, 11, 6, 6], [17, 15, 7, 6], [9, 18, 5, 5], [25, 18, 5, 5], [13, 22, 6, 5], [21, 22, 6, 5]],
-        leaves: ['fgghj', SUMMER, GOLD], sticks: [[25, 32], [3, 35, 1]], seed: 54, wide: 0.9, high: 1.08 },
-      { trunk: 0, clumps: [[14, 8, 8, 6], [7, 13, 6, 6], [21, 12, 6, 6], [14, 15, 8, 6], [8, 19, 6, 5], [18, 20, 6, 4]],
-        leaves: [SPRING, SUMMER, RUSSET], sticks: [[4, 33, 1]], seed: 67, wide: 1, high: 1,
-        side: [[25, 19, 5, 4], [28, 21, 4, 4]], bough: [2.6, 1.6, [18, 29], [22, 26], [27, 24]] }],
-    limbs: [
-      [3, 1, [16, 28], [12, 24], [8, 22], [6, 20]], [2.2, 1, [13, 24], [11, 18], [8, 14]], [3, 1, [17, 27], [16, 20], [18, 14], [16, 9]],
-      [3, 1, [19, 28], [23, 24], [27, 23], [29, 20]], [2.4, 1, [21, 25], [24, 18], [25, 13], [27, 10]]],
-    litter: [[4, 37], [8, 38], [26, 37], [29, 38], [6, 35], [24, 38], [1, 38], [31, 36]],
-    stump: [
-      '....ddeed.....',
-      '..deEEEEeed...',
-      '.cEEeddeEEed..',
-      '.deEeEEdeEec..',
-      '.cdeEeeEEecb..',
-      '.dcddeeddcbb..',
-      '.dcccccbcbba..',
-      'ddcbccbcbbba..',
-      'dccbccbcbbbaa.',
-      'cb..dcb..bbba.']
-  };
-  /* The model for all trees (design/ART.md): a trunk set by hand, a crown of round clumps, four pictures of the wind. */
-  var OAK_TRUNK = ['..bcd....bcb....acb.', '..bccd...bcb...acb..', '...bccd..bcba..acb..', '....bccd.bcbabacb...', '.....bccdbccbabb....', '......bccdcccbba....', '......bcddccbbba....', '......bcedccbaba....', '......bcedcbkaba....', '......bccdccbaba....', '......bccddccbba....', '.....bbccdeccbbba...', '....bccbcdedcbcbba..', '...bccbbcdcbcbbcbba.', '.bbccb.bccb.bcb.bcba', '.bb....bb...bb....aa'];
-  var OAK_CROWN = [[21, 15.5, 13.5, 11, -0.4], [24.5, 6.5, 9, 5.5, 0.06], [13, 8.5, 8, 5.5, 0.06], [33.5, 11, 6.5, 5.5, -0.02], [22, 13, 6.5, 4.5, 0.02], [6, 15.5, 4.5, 4.5, 0.02], [36, 17.5, 4, 4.5, -0.1], [13, 16.5, 6.5, 4.5, 0.03], [29, 17.5, 6.5, 4.5, -0.03], [21, 20, 6.5, 4.5, 0], [35, 23, 4, 3.5, -0.12], [10.5, 23, 6.5, 3.8, -0.04], [30, 24, 5.5, 3.8, -0.08], [22, 26.5, 6.5, 3, -0.1]];
-  G.defNode('oak', { sw: 44, sh: 48, gusts: 4, line: false, snow: false, draw: function (px, o) {
-    var k = Math.min(3, Math.floor(o.v * 4)), se = o.season, x, y, flat = [1, 0.92, 1.04, 0.96][k], tall = [1, 1.06, 0.94, 1][k], turn = k % 2 ? -1 : 1;
-    if (o.cut) { px.stamp(13, 34, ['..eEEEed..', '.eEddddEd.', '.eEdeeEdc.', '.cedddecb.', '.bccccccb.', '.bcdcbcba.', '.bcdcbcba.', 'bbcdccbbba', 'bcc.bcb.ba']); if (se === 3) px.rect(14, 35, 8, 2, 'w').rect(15, 37, 6, 1, '1'); px.contour(); return; }
-    px.stamp(11, 30, turn < 0 ? OAK_TRUNK.map(function (r) { return r.split('').reverse().join(''); }) : OAK_TRUNK);
-    if (se === 3) { var q = new G.Px(34, 40), l = OAK.looks[k]; bare(q, moved(vary(OAK.limbs, 17, l.seed & 1, l.seed, 2.4), function (x, y) { return [17 + (x - 17) * l.wide, 28 + (y - 28) * l.high]; }), { wood: 'abcd' }, l.seed); px.blit(q, 5, 4); return; }
-    for (y = 30; y < 35; y++) for (x = 0; x < 44; x++) if (px.get(x, y) !== '.' && y < 33 + (x % 3)) px.shadeAt(x, y);
-    px.leaves(OAK_CROWN.map(function (c) { return [21 + (c[0] - 21) * flat * turn, 27 + (c[1] - 27) * tall, c[2] * flat, c[3] * tall, c[4]]; }), 60 + k * 7, se === 2 ? ['VWtuv', 'pqtuv', 'bctvx', 'VWtJx'][k] : se === 0 ? 'ghiij' : 'fghij', G._.brush.wind(o.wind, 61));
-    for (y = 27; y < 34; y++) for (x = 14; x < 30; x++) if (px.get(x, y) === '.' && 'abcd'.indexOf(px.get(x, y + 1)) >= 0) px.set(x, y, se === 2 ? 'V' : 'f');     // no daylight between the boughs
-    px.contour(); sticks(px, some([[8, 44], [33, 45], [29, 46], [12, 46]], o.full));
-  } });
 
   /* ================================================================== pine */
   var PINE = {
