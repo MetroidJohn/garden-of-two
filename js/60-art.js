@@ -89,45 +89,65 @@ G.Px = class {
     for (x = 0; x < add.length; x++) this.d[add[x]] = c;
     return this;
   }
-  /* Snow on everything that faces the sky: the top pixels of each column turn white. Skips ink. */
+  /* Snow on everything that faces the sky: the top pixels of each column turn white, thicker in some places, thin where a slope falls away from the light. Skips ink. */
   snow(depth) {
-    depth = depth || 2;
-    for (var x = 0; x < this.w; x++) {
-      for (var y = 0; y < this.h; y++) {
-        var c = this.d[y * this.w + x];
-        if (c === '.' ) continue;
-        if (c === 'k') { if (this.get(x, y + 1) === '.' ) continue; }
-        else { for (var i = 0; i < depth; i++) { var u = this.get(x, y + i); if (u !== '.' && u !== 'k') this.set(x, y + i, i === depth - 1 && depth > 1 ? 'O' : 'w'); } break; }
-      }
+    var x, y, i, c, u, deep, next; depth = depth || 2;
+    for (x = 0; x < this.w; x++) for (y = 0; y < this.h; y++) {
+      c = this.d[y * this.w + x]; if (c === '.') continue; if (c === 'k' && this.get(x, y + 1) === '.') continue; if (c === 'k') y++;
+      next = this.get(x + 1, y) === '.' && this.get(x + 1, y + 1) === '.'; deep = depth > 2 ? depth - 1 + Math.round(G.hash(x >> 1, this.w, 72) * 2) : depth; if (next && deep > 1) deep--;
+      for (i = 0; i < deep; i++) { u = this.get(x, y + i); if (u === '.' || u === 'k') break; this.set(x, y + i, i === deep - 1 && deep > 1 ? 'O' : next ? '1' : 'w'); } break;
     }
     return this;
   }
-  /* What is left of a building that people are taking apart: gone from the top down along a ragged line. part 0 is whole, 1 is gone. */
+  /* What is left of a building that people are taking apart: gone from the top down, course by course, along a ragged line. Posts still stick out above it, and what came down lies in front. part 0 is whole, 1 is gone. */
   crumble(part, seed) {
-    var first = this.d.findIndex(function (c) { return c !== '.'; }), x, y, end;
-    if (first < 0 || !(part > 0)) return this;
-    first = Math.floor(first / this.w);
-    for (x = 0; x < this.w; x++) {
-      end = first + (this.h - 3 - first) * Math.min(1, part) * 0.86 + (G.hash(x >> 2, seed || 0, 71) - 0.45) * 8;
-      for (y = 0; y < end && y < this.h; y++) this.d[y * this.w + x] = '.';
+    var w = this.w, h = this.h, first = this.d.findIndex(function (c) { return c !== '.'; }), was, lined, x, y, end, c, i, n, l = [], left = w, right = 0, B = G._.brush, hash = G.hash; seed = seed || 0;
+    if (first < 0 || !(part > 0)) return this; part = Math.min(1, part); first = Math.floor(first / w); was = this.d.slice(); lined = this.inked(seed);
+    for (x = 0; x < w; x++) for (y = first; y < h; y++) if (was[y * w + x] !== '.') { left = Math.min(left, x); right = Math.max(right, x); break; }
+    for (x = 0; x < w; x++) {
+      end = Math.round(first + (h - 4 - first) * part * 0.86 + (Math.floor(hash(x >> 2, seed, 71) * 3) - 1) * 3 + hash(x, seed, 70) * 1.2); l.push(end);
+      for (y = 0; y < end && y < h; y++) this.d[y * w + x] = '.'; c = this.get(x, end); if (c !== '.' && B) this.set(x, end, B.LIT[c] || c);
+    }
+    for (x = left + 3 + Math.floor(hash(seed, 1, 73) * 4), i = 0; x < right - 2; x += 8 + Math.floor(hash(i, seed, 74) * 4), i++) {        // bare posts, and a rail between some of them
+      n = Math.round(Math.min(1, part * 4) * (3 + hash(i, seed, 75) * 9)); for (y = l[x] - n; y < l[x] + 1; y++) if (y >= 0 && was[y * w + x] !== '.') { this.set(x, y, y === l[x] - n ? 'E' : 'd'); if (x + 1 < w) this.set(x + 1, y, 'b'); }
+    }
+    /* what holds on to nothing comes down */
+    var held = new Uint8Array(w * h), stack = []; for (i = w * Math.max(0, h - 8); i < w * h; i++) if (this.d[i] !== '.') { held[i] = 1; stack.push(i); } while (stack.length) { i = stack.pop(); x = i % w; [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w].forEach(function (q) { if (q >= 0 && q < w * h && !held[q] && this.d[q] !== '.') { held[q] = 1; stack.push(q); } }, this); } for (i = 0; i < w * h; i++) if (!held[i]) this.d[i] = '.';
+    this.ragged(was, lined);
+    if (part > 0.12) for (i = 0; i < 4 + Math.round(part * 8); i++) {   // stones, tiles and boards at its foot
+      x = Math.round(left + 1 + hash(i, seed, 76) * (right - left - 7)); y = h - 2 - Math.floor(hash(i, seed, 77) * 3); c = hash(i, seed, 78);
+      if (c < 0.36) this.rect(x, y - 1, 7, 1, 'e').rect(x, y, 7, 1, 'c').rect(x, y + 1, 7, 1, 'k').set(x + 6, y - 1, 'b'); else if (c < 0.72) this.rect(x, y - 1, 3, 2, '3').rect(x, y - 1, 2, 1, '1').set(x + 3, y, '4').rect(x, y + 1, 4, 1, 'I'); else this.rect(x, y - 1, 3, 1, 'J').rect(x, y, 3, 1, 't').set(x + 3, y, 'V').rect(x, y + 1, 4, 1, 'a');
     }
     return this;
   }
-  /* What a building looks like after a fight: holes knocked into its upper half, charred around the edges. n from 1, nearly mended, to 3. */
+  /* Has this picture got its dark line already? (Buildings with `line: false` draw it themselves; what is not known is found out by looking.) */
+  inked(id) { var b = G.S && G.S.builds && G.byId ? G.byId(G.S.builds, id) : null, def = b && G.art.builds[G._.buildLook(b)]; if (def) return !def.line; var n = 0, all = 0, w = this.w, i, d = this.d; for (i = w; i < d.length - w; i++) if (d[i] !== '.' && (d[i - 1] === '.' || d[i + 1] === '.' || d[i - w] === '.' || d[i + w] === '.')) { all++; if ('kKIa54fglpqy'.indexOf(d[i]) >= 0) n++; } return all > 0 && n / all > 0.42; }
+  /* The line along an edge where something has just been broken away; was: the pixels before. */
+  ragged(was, lined) {
+    var w = this.w, h = this.h, d = this.d, L = G._.brush && G._.brush.LINE, add = [], x, y, i, c, q; if (!lined) return this;
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { i = y * w + x; if (d[i] !== '.' || was[i] === '.') continue; c = y < h - 1 && d[i + w] !== '.' ? d[i + w] : x && d[i - 1] !== '.' ? d[i - 1] : x < w - 1 && d[i + 1] !== '.' ? d[i + 1] : y && d[i - w] !== '.' ? d[i - w] : '.'; if (c === '.') continue; q = L && L[c] ? L[c][1] : 'k'; add.push([i, q === '.' || q === 'k' ? 'k' : q]); }
+    add.forEach(function (a) { d[a[0]] = a[1]; }); return this;
+  }
+  /* A hole knocked into a wall or a roof, around (cx, cy), about r wide to each side: the dark behind it, beams that still hold, a broken edge. o: soot (it burned: black tongues above it), edge: two letters for the broken edge (in the light below, in the shade above), beam: false for none. */
+  hole(cx, cy, r, seed, o) {
+    var x, y, d, c, a, B = G._.brush, hash = G.hash, k, up, inside = new Set(), w = this.w; o = o || {};
+    if (o.soot && B) for (x = Math.round(cx - r * 1.2); x <= cx + r * 1.2; x++) { up = r * (1.1 + 1.5 * hash(x >> 1, seed, 81)) * Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / (r * 1.25), 2))); for (y = Math.round(cy - up); y < cy; y++) { c = this.get(x, y); for (k = 0; k < 2; k++) c = B.SHADE[c] || c; if (this.get(x, y) !== '.') this.set(x, y, c === 'k' ? 'k' : c); } }
+    for (y = Math.floor(cy - r); y <= cy + r; y++) for (x = Math.floor(cx - r * 1.35); x <= cx + r * 1.35; x++) {
+      c = this.get(x, y); if (c === '.') continue; a = Math.atan2(y - cy, x - cx); d = Math.hypot((x - cx) / 1.3, y - cy) / (r * (0.86 + 0.2 * Math.sin(a * 5 + seed) + 0.14 * Math.sin(a * 3 + seed * 2))); if (d < 0.86) inside.add(y * w + x); else if (d < 1.06) this.set(x, y, y > cy ? (o.edge || 'ec')[0] : (o.edge || 'ec')[1]);
+    }
+    inside.forEach(function (i) { var x = i % w, y = Math.floor(i / w), m = x + y - Math.round(cx + cy); this.d[i] = o.beam === false || r < 3 ? 'k' : (((x - Math.round(cx)) % 6) + 6) % 6 < 2 ? ((x - Math.round(cx)) % 6 === 0 ? 'c' : 'a') : m === 0 || m === 1 ? 'b' : y < cy - r * 0.3 ? 'k' : 'a'; }, this);
+    inside.forEach(function (i) { if (!inside.has(i - w)) this.d[i] = 'k'; }, this); return this;
+  }
+  /* What a building looks like after a fight or a fire: holes in its upper half with the beams showing, soot above them, boards nailed across the worst of it. n from 1, nearly mended, to 3. */
   batter(n, seed) {
     if (!(n > 0)) return this;
-    var first = this.d.findIndex(function (c) { return c !== '.'; }), h, x, y, cx, cy, r, d, i, e;
-    if (G._.woeBatter && G._.woeBatter(this, n, seed)) return this;               // cracks, a missing roof, soot: js/65-builds-10.js
-    if (first < 0) return this;
-    first = Math.floor(first / this.w); this.crumble(0.05 * n, seed);
-    for (h = 0; h < 1 + n * 2; h++) {
-      cx = this.w * (0.14 + 0.72 * G.hash(h, seed || 0, 31)); cy = first + (this.h - first) * (0.1 + 0.46 * G.hash(h, seed || 0, 32)); r = 2.6 + 3.4 * G.hash(h, seed || 0, 33);
-      for (y = Math.floor(cy - r); y <= cy + r; y++) for (x = Math.floor(cx - r * 1.2); x <= cx + r * 1.2; x++) {
-        if (x < 0 || y < 0 || x >= this.w || y >= this.h) continue; i = y * this.w + x; e = this.d[i]; if (e === '.' || e === 'k') continue;
-        d = Math.sqrt((x - cx) * (x - cx) / 1.44 + (y - cy) * (y - cy)) / r + (G.hash(x, y, 34) - 0.5) * 0.5;
-        if (d < 0.62) this.d[i] = d < 0.4 ? 'k' : 'K'; else if (d < 1) this.d[i] = (x + y) % 2 ? 'a' : 'b';
-      }
-    }
+    var first = this.d.findIndex(function (c) { return c !== '.'; }), i, x, y, cx, cy, r, w = this.w, h = this.h, hash = G.hash, B = G._.brush, c, left, right, self = this; seed = seed || 0;
+    if (G._.woeBatter && G._.woeBatter(this, n, seed)) return this;               // cracks, a missing roof, mud, ash: js/65-builds-10.js
+    if (first < 0) return this; first = Math.floor(first / w); left = w; right = 0; for (i = 0; i < this.d.length; i++) if (this.d[i] !== '.') { left = Math.min(left, i % w); right = Math.max(right, i % w); }
+    if (n > 1) this.crumble(0.045 * n, seed);
+    for (i = 0; i < n + (w > 40 ? 1 : 0); i++) { r = Math.min((right - left) * 0.16, 3 + n * 0.7 + 2.6 * hash(i, seed, 33)); cx = left + (right - left) * (0.2 + 0.6 * ((hash(0, seed, 31) + i * 0.41) % 1)); cy = first + (h - first) * (0.2 + 0.34 * hash(i, seed, 32)); this.hole(Math.round(cx), Math.round(cy), r, seed + i, { soot: true, edge: 'bV' }); if (n > 1 && i === 0) [[cx - r * 1.6, cy - 1], [cx - r * 1.4, cy + r * 0.5]].forEach(function (q, k) { for (x = 0; x < r * 3; x++) { y = Math.round(q[1] + (k ? -x : x) * 0.16); if (self.get(Math.round(q[0] + x), y) !== '.') self.set(q[0] + x, y, 'e').set(q[0] + x, y + 1, 'c').set(q[0] + x, y + 2, 'k'); } }); }
+    if (B) for (i = 0; i < this.d.length; i++) if (hash(i % w >> 1, (i / w | 0) >> 1, 35 + seed % 7) < 0.03 * n && 'wUEQeJ1Y'.indexOf(this.d[i]) >= 0) this.d[i] = B.SHADE[this.d[i]] || this.d[i];        // scorched here and there
+    for (i = 0; i < n * 2; i++) { x = Math.round(left + 2 + hash(i, seed, 36) * (right - left - 7)); y = h - 2 - (i % 2); this.rect(x, y - 1, 4, 1, i % 3 ? 'b' : 't').rect(x, y, 5, 1, i % 3 ? 'k' : 'V'); }
     return this;
   }
   /* Browser only: a canvas at 1 screen pixel per art pixel. */
