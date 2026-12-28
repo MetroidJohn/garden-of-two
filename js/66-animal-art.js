@@ -3,7 +3,7 @@
    Whatever shines has four pictures for the wind (gusts: 4), and in a gust it sparkles. js/60-brush.js has the brushes, js/63-nature-art.js lends grass and snow (G._.plantKit). */
 (function () {
   'use strict';
-  const B = G._.brush, K = G._.plantKit, hash = G.hash, rows = B.rows, clamp = B.clamp, lerp = B.lerp, { turf, heap, whiten, blade, some, plant } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
+  const B = G._.brush, K = G._.plantKit, hash = G.hash, rows = B.rows, lerp = B.lerp, { turf, heap, whiten, rim, blade, some, plant } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
 
   /* ================================================================ rocks */
   /* One stone standing on row base, w wide and h high. t: six tones from light to dark. o: {flat: how level its top is, lean, faces} */
@@ -22,7 +22,7 @@
   /* A crack that runs down from x, y. */
   const crack = (px, x, y, l, c, seed) => { for (let j = 0; j < l; j++) { if (px.get(x, y + j) === '.') return; px.set(x, y + j, c); if (hash(j, x, seed || 3) < 0.45) x += hash(j, y, seed || 3) < 0.5 ? 1 : -1; } };
   /* One thing with its line, laid over what is already there. */
-  const put = (px, draw, white, seed) => { const q = new G.Px(px.w, px.h); draw(q); if (white) whiten(q, white, seed || 1); px.blit(q.contour(), 0, 0); };
+  const put = (px, draw, white, seed) => { const q = new G.Px(px.w, px.h); draw(q); if (white) whiten(q, white, seed || 1); px.blit(rim(q), 0, 0); };
   /* [middle, row it stands on, wide, high, dice, from how much on it is there, up to how much], those at the back first */
   const ROCKS = [
     [[13, 17, 20, 15, 3, 0.9], [11, 17, 15, 10, 16, 0.5, 0.9], [20, 20, 12, 9, 25, 0.3], [6, 20, 10, 7, 9, 0], [14, 21, 6, 4, 4, 0, 0.6]],
@@ -189,7 +189,7 @@
 
   /* A bank the river has cut: turf on top, red clay in layers below, wet where somebody has just dug, and lumps with the marks of fingers in them. */
   define('claybank', 34, 24, (px, k, se, o) => {
-    const flip = k & 1, f = 0.3 + 0.7 * o.full, base = 20, t = ['ghij', 'ghij', 'cdeE', '3Oww'][se], wide = Math.round(13 + 15 * f), top = []; put(px, q => {
+    const flip = k & 1, f = 0.3 + 0.7 * o.full, base = 20, t = ['ghij', 'ghij', 'cdeE', '21ww'][se], wide = Math.round(13 + 15 * f), top = []; put(px, q => {
       for (let i = 0; i < wide; i++) {
         const x = flip ? 31 - i : 2 + i, s = i / wide, h = Math.round((14.4 * f + 2.6) * Math.pow(Math.max(0, 1 - Math.pow(s, 3)), 0.7) * (0.86 + 0.2 * B.noise(i / 5, 1, k)) * Math.min(1, 0.72 + i * 0.09)) + 1; top.push([x, base - h]);
         for (let y = base - h; y <= base; y++) {
@@ -200,7 +200,7 @@
       if (o.full > 0.3) [[0, 6], [4, 5], [8, 6]].forEach(([a, h], i) => { const x = flip ? 22 - a : 9 + a, y = base - 9 + (i & 1); for (let j = 0; j < h; j++) if (q.get(x + 2, y + j) !== '.') q.set(x, y + j, 'J').set(x + 1, y + j, j < 1 ? 'V' : 'W').set(x + 2, y + j, 'V'); });      /* where the digging stick went in */
     });
     top.forEach(([x, y], i) => { if (i % 3 === 1 && base - y > 5 && se < 3) px.set(x, y - 1, t[1]).set(x + (i & 1 ? 1 : -1), y - 2, t[i % 2 ? 3 : 2]); });
-    const lump = q => (x, y) => put(px, c => c.stamp(x, y, q), 0), big = lump(['.Jss.', 'JstJst', 'sttttW', 'tWtttW', '.WWWV.']), small = lump(['.sJ.', 'JttW', 'tWWV', '.VV.']); if (o.full > 0.3) big(flip ? 4 : 24, 16); small(flip ? 11 : 19, 18); if (o.full > 0.6) small(flip ? 2 : 28, 18); if (se < 3) turf(px, [[flip ? 28 : 5, 22], [flip ? 15 : 14, 23, 1]], se);
+    const lump = q => (x, y) => put(px, c => c.stamp(x, y, q), 0), big = lump(['.Jss.', 'JstJst', 'sttttW', 'tWtttW', '.WWWV.']), small = lump(['.sJ.', 'JttW', 'tWWV', '.VV.']); if (o.full > 0.3) big(flip ? 4 : 24, 16); small(flip ? 11 : 19, 18); if (o.full > 0.6) small(flip ? 2 : 28, 18); if (se < 3) turf(px, [[flip ? 28 : 5, 22], [flip ? 15 : 14, 23, 1]], se); else heap(px, flip ? 14 : 2, flip ? 31 : 19, 21, 1.8);
   }, { gusts: 1 });
 
   /* Sand the wind has blown together, with ripples, and light on the side of the sun. [middle, base, half as wide, high, from how much on] */
@@ -292,7 +292,7 @@
     if (se < 3) [[-9, -4, 9], [-7, -1, 11], [8, 2, 10], [10, 4, 8]].forEach(([a, d, h], i) => blade(px, cx + a, 16, d, h, 2, [['gghh', 'ghMj'], ['gghh', 'ghMj'], ['bbcd', 'bcdE']][se][i & 1], { by }));
     q.oval(cx, cy, 11, 6, 'b').oval(cx, cy - 0.6, 8.6, 4.2, 'a').oval(cx, cy, 7.4, 3.4, 'k'); const twig = (a0, a1, r, c) => { for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; q.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.54, c); } };
     for (let i = 0; i < 30; i++) { const a = hash(i, 1, k) * 6.283, r = 9 + hash(i, 2, k) * 2.6; if (Math.sin(a) > 0) continue; twig(a, a + 0.5 + hash(i, 3, k) * 0.4, r, 'cdbed'[i % 5]); } [[8, 7], [15, 7], [11, 9]].slice(0, eggs).sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { q.oval(x + 1.6, y + 3, 2.6, 2.4, 'a').stamp(x, y, egg); if (k & 1) q.set(x + 1, y + 2, 'c').set(x + 2, y + 1, 'd'); });
-    for (let i = 0; i < 46; i++) { const a = 0.05 + hash(i, 4, k) * 3.04, r = 8.8 + hash(i, 5, k) * 2.4; twig(a, a + 0.36 + hash(i, 6, k) * 0.4, r, 'dcbecEb'[i % 7]); } q.set(3, 8, 'd').set(2, 7, 'e').set(25, 9, 'c').set(26, 8, 'd').set(6, 16, 'c').set(21, 16, 'b'); if (se < 3) q.set(6, 13, 'h').set(7, 14, 'i').set(18, 15, 'h').set(19, 14, 'g'); if (se === 3) whiten(q, 1, k); px.blit(q.contour(), 0, 0);
+    for (let i = 0; i < 46; i++) { const a = 0.05 + hash(i, 4, k) * 3.04, r = 8.8 + hash(i, 5, k) * 2.4; twig(a, a + 0.36 + hash(i, 6, k) * 0.4, r, 'dcbecEb'[i % 7]); } q.set(3, 8, 'd').set(2, 7, 'e').set(25, 9, 'c').set(26, 8, 'd').set(6, 16, 'c').set(21, 16, 'b'); if (se < 3) q.set(6, 13, 'h').set(7, 14, 'i').set(18, 15, 'h').set(19, 14, 'g'); if (se === 3) whiten(q, 1, k); px.blit(rim(q), 0, 0);
     const f = w > 1 ? 1 : 0; px.stamp(20 + f, 4 - f, ['..w', '.w1', 'w2.', '3..']);      /* a feather that caught on it */ if (se < 3) turf(px, [[5, 19], [15, 20, 1], [23, 18, 1]], se); else heap(px, 5, 22, 19, 1.4);
   });
 

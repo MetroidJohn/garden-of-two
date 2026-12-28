@@ -22,9 +22,11 @@
   const foot = (px, x, y, w, se, seed) => { for (let i = 0; i < w; i++) { const u = Math.round(x - w / 2 + i), r = hash(i, seed || 0, 17); if (i && i < w - 1 && (r < 0.75 || i > 1 && i < w - 2)) px.set(u, y, r < 0.35 ? 'ffa@'[se] : 'ggbT'[se]); if (r > 0.12) px.set(u, y - 1, 'ggbT'[se]); } };
   /* Grass around the foot of something that grows, drawn after its line: [x, y, 1 for a small one], ... */
   const turf = (px, spots, se) => spots.forEach(([x, y, small], i) => { const t = ['ghMh', 'ghMh', 'gMRP', 'wwOw'][se]; if (se === 3) { px.rect(x - 2, y, 5, 1, 'O').rect(x - 1, y - 1, 3 - (small || 0), 1, 'w'); return; } px.rect(x - 1, y, 3, 1, t[0]).set(x - 2, y - 1, t[1]).set(x - 3, y - 2, t[3]).set(x, y - 1, t[2]).set(x, y - 2, t[1]).set(x + 2, y - 1, t[1]).set(x - 1, y - 1, t[1]).set(x + 1, y - 1, t[0]); if (!small) px.set(x + (i & 1), y - 3, t[2]).set(x + 3, y - 2, t[2]); });
-  /* A little heap of snow over the foot of a plant, from x0 to x1 on row y. */
+  /* The line around something with snow on it: the shade of snow is no blue one, as that of water and glass is. */
+  const rim = px => { const free = px.d.map(c => c === '.'); px.contour(); for (let i = 0; i < free.length; i++) if (free[i] && px.d[i] === 'm') px.d[i] = '4'; return px; };
+  /* A little heap of snow over the foot of a plant, from x0 to x1 on row y. Nothing shows below it. */
   function heap(px, x0, x1, y, high) {
-    for (let x = x0; x <= x1; x++) { const h = Math.round((high || 2) * Math.sin((x - x0 + 0.5) / (x1 - x0 + 1) * Math.PI) + (hash(x >> 1, y, 3) - 0.4) * 1.2); for (let i = 0; i <= h; i++) px.set(x, y - i, i === 0 || (i < h && x > (x0 + x1) / 2 + 1) ? 'O' : 'w'); }
+    for (let x = x0; x <= x1; x++) { const h = Math.round((high || 2) * Math.sin((x - x0 + 0.5) / (x1 - x0 + 1) * Math.PI) + (hash(x >> 1, y, 3) - 0.4) * 1.2); for (let i = 0; i <= h; i++) px.set(x, y - i, i === 0 || (i < h && x > (x0 + x1) / 2 + 1) ? 'O' : 'w'); for (let i = y + 1; i < px.h; i++) px.set(x, i, '.'); }
   }
   /* A crown of round clumps as px.leaves() paints it, but every kind of plant has leaves of its own. blobs: [x, y, rx, ry, light], those at the back first. ramp: five tones, dark to light.
      A list of ramps instead of one: every clump says which is its own, as its sixth number.
@@ -32,7 +34,6 @@
   const LEAF = {
     oak: { dx: 4, dy: 2.8, l: [rows('.hh.\nmmmm\n.mmd\n..d.'), rows('.hm.\nhmmd\nmmmd\n.dd.'), rows('hhm.\nmmmd\n.mdd'), rows('.mhh.\nmmmmd\n.mmd.')] },
     round: { dx: 3.4, dy: 2.5, l: [rows('.hh.\nhmmd\n.md.'), rows('.h.\nhmm\nmmd'), rows('hh.\nmmd\n.d.'), rows('.hh\nhmd\n.d.')] },
-    small: { dx: 3, dy: 2.2, l: [rows('hh.\nmmd'), rows('.h\nmm\nd.'), rows('.hh\nmd.'), rows('hm\nmd')] },
     broad: { dx: 5, dy: 3.4, l: [rows('.hhh.\nhmmmd\nmmmdd\n.mdd.'), rows('.hh..\nhmmm.\nmmmmd\n.mdd.\n..d..'), rows('..hh.\n.hmmd\nhmmmd\n.mmd.')] },
     lobed: { dx: 5.4, dy: 3.6, l: [rows('..hh..\n.hmmhh\nhmmmmd\n.mmmd.\n..dd..'), rows('.hh...\nhmmhh.\nhmmmmd\n.mmmmd\n..dd..'), rows('...hh.\n.hhmmd\nhmmmmd\n.mmmd.\n.dd...'), rows('..h...\n.hmhh.\nhmmmmd\n.dmmmd\n...d..')] },
     long: { dx: 5, dy: 3, side: true, l: [rows('...hh\n.hgmd\nhmmd.\ndd...'), rows('..hh.\nhgmmd\ndmdd.'), rows('hh...\nhgmh.\n.dmmh\n...dd'), rows('.hh..\nhgmmd\n.ddmd')] }
@@ -498,7 +499,7 @@
   const SHROOMS = [{ t: 'bcdeEwUZY', l: [['big', 7, 5], ['mid', 0, 9], ['small', 17, 11], ['small', 13, 12]] }, { t: 'WtuvxEedt', l: [['cup', 8, 9], ['cup', 1, 11], ['cupling', 16, 13], ['cupling', 7, 14]] }, { t: 'TRPQUUYZY', l: [['high', 7, 3], ['bud', 2, 10], ['mid', 16, 9], ['small', 12, 12]] }, { t: 'pqrsSwU2Y', l: [['mid', 4, 7], ['mid', 13, 9], ['small', 1, 12], ['small', 10, 12]] }];
   G.defNode('mushrooms', plant(28, 22, (px, k, se, o, w) => {
     const q = SHROOMS[k], left = some(q.l, o.full), dry = se === 3;
-    left.slice().sort((a, b) => a[2] + CAPS[a[0]].length - b[2] - CAPS[b[0]].length).forEach(([n, x, y]) => { const p = new G.Px(28, 22).stamp(x + 2, y, CAPS[n].map(r => r.replace(/[1-9]/g, c => q.t[c - 1]))); if (dry) whiten(p, 2, k); px.blit(p.contour(), 0, 0); });
+    left.slice().sort((a, b) => a[2] + CAPS[a[0]].length - b[2] - CAPS[b[0]].length).forEach(([n, x, y]) => { const p = new G.Px(28, 22).stamp(x + 2, y, CAPS[n].map(r => r.replace(/[1-9]/g, c => q.t[c - 1]))); if (dry) whiten(p, 2, k); px.blit(rim(p), 0, 0); });
     if (left.length < 4) q.l.slice(left.length).forEach(([n, x, y]) => px.stamp(x + 2 + (CAPS[n][0].length >> 1) - 1, y + CAPS[n].length - 2, ['Uw', 'YZ']));      /* cut stalks */
     for (let i = 0; i < 16; i++) { const u = 3 + Math.round(hash(i, k, 1) * 21), v = 19 + Math.round(hash(i, k, 2) * 2), c = dry ? 'w1O' : se === 2 ? 'uvtWh' : 'hMgLh'; px.set(u, v, c[i % c.length]); if (i % 3 && !dry) px.set(u, v - 1, se === 2 && i % 2 ? 'x' : 'hML'[i % 3]); else px.set(u + 1, v, c[i % c.length]); }
     if (w && !dry) px.set(4 + w * 2, 17 - w, se === 2 ? 'v' : 'j').set(5 + w * 2, 17 - w, se === 2 ? 'u' : 'L');
@@ -578,7 +579,7 @@ owl: [rows(`.Z...4.
   /* What is left of a felled tree: its rings, moss on the side of the shade, a few chips, and in time mushrooms. */
   function stump(px, x, y, q, se, k) {
     px.stamp(x, y, q); const h = q.length, w = q[0].length; if (se === 3) for (let j = 0; j < 4; j++) for (let i = 0; i < w - 2; i++) if (q[j][i] !== '.') px.set(x + i, y + j, j > 2 && i > w * 0.6 ? 'O' : 'w');
-    if (se < 3) [[2, 5], [3, 5], [2, 6], [3, 8], [2, 9], [w - 5, 9]].forEach(([u, v], i) => { if (hash(i, k, 6) < 0.75) px.set(x + u, y + v, i % 3 ? 'h' : 'i'); }); px.contour();
+    if (se < 3) [[2, 5], [3, 5], [2, 6], [3, 8], [2, 9], [w - 5, 9]].forEach(([u, v], i) => { if (hash(i, k, 6) < 0.75) px.set(x + u, y + v, i % 3 ? 'h' : 'i'); }); rim(px);
     if (se < 3 && k > 1) px.stamp(x + w - 5, y + 5, ['.eE', 'dee']).stamp(x + w - 4, y + 8, ['eE.', 'dee']); if (se < 3) [[-3, 0], [w + 1, -1], [w - 1, 1], [-1, 1]].forEach(([u, v], i) => px.set(x + u, y + h - 1 + v, i % 2 ? 'E' : 'e').set(x + u + 1, y + h - 1 + v, 'd')); turf(px, [[x, y + h, 1], [x + w - 4, y + h]], se);
   }
   G.defNode('oak', plant(46, 51, (px, k, se, o, w) => {
@@ -623,7 +624,7 @@ owl: [rows(`.Z...4.
       for (let q = 0; q < m; q++) { const i = q & 1 ? m - 1 - (q >> 1) : q >> 1, u = (i / (m - 1) * 2 - 1), j = (hash(i, n, k + 3) - 0.5), dx = u * reach * (0.94 + 0.12 * j), dy = drop * (1.08 - 0.42 * u * u) + j * 1.6, sun = u + j * 0.5 < -0.12 ? 0 : u + j * 0.4 < 0.55 ? 1 : 2, tx = cx + dx + (w && Math.abs(u) > 0.3 ? w * 0.25 : 0), sx = cx + dx * 0.12, sy = by + Math.abs(u) * 0.6; leaf(px, sx, sy, Math.atan2(by + dy - sy, tx - sx), Math.hypot(tx - sx, by + dy - sy) * 1.02, clamp(3 + reach * 0.22, 3.2, 5.6), PINE.sun[sun][se], inner || 0.2); }
       leaf(px, cx - 0.5, by - 1, Math.PI / 2 + 0.16, drop * 0.96, 4, PINE.sun[1][se], inner);
     });
-    const [up, , drop] = tiers[tiers.length - 1], ty = y - up - drop, tx = Math.round(x + lean(ty)), c = se === 3 ? 'www' : 'jih'; px.set(tx, ty - 2, c[0]).set(tx, ty - 1, c[1]).set(tx, ty, c[2]).set(tx - 1, ty, c[2]).contour();
+    const [up, , drop] = tiers[tiers.length - 1], ty = y - up - drop, tx = Math.round(x + lean(ty)), c = se === 3 ? 'www' : 'jih'; rim(px.set(tx, ty - 2, c[0]).set(tx, ty - 1, c[1]).set(tx, ty, c[2]).set(tx - 1, ty, c[2]));
   }
   G.defNode('pine', plant(36, 62, (px, k, se, o, w) => {
     const x = 17, y = 59, lean = leaning(w, y, 54, 2.6);
@@ -631,7 +632,7 @@ owl: [rows(`.Z...4.
     wood(px, [[2.2, 1, [x - 1, y - 3], [x - 4, y - 0.5], [x - 6, y]], [2.2, 1, [x + 1, y - 3], [x + 4, y - 0.5], [x + 6, y]], [2, 1.2, [x, y - 3], [x + 0.5, y + 0.4]]], 'aVWtJ', k);
     if (k === 2) {
       wood(px, [[5, 2.4, [x, y - 1], [x - 1, 46], [x + 1.5, 34], [x - 0.5, 22], [x + lean(12), 12]], [1.8, 1.2, [x, 34], [x + 5, 28], [x + 7, 20]], [1.6, 1.2, [x, 38], [x - 5, 33], [x - 10, 29]], [1.6, 1.2, [x, 26], [x - 6, 20]]], 'aVWtJ', 7);
-      foliage(px, swayed(PINE.cushions.map(b => [b[0] + 0.6, b[1] + 3, b[2], b[3], b[4]]), lean), 5, ['fghij', 'fgghi', 'fgghi', 'fghOw'][se], PINE.needles, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour();
+      foliage(px, swayed(PINE.cushions.map(b => [b[0] + 0.6, b[1] + 3, b[2], b[3], b[4]]), lean), 5, ['fghij', 'fgghi', 'fgghi', 'fghOw'][se], PINE.needles, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); rim(px);
     } else {
       wood(px, [[4.6, 3, [x, y - 1], [x, y - 12]]], 'aVWtJ', k); for (let j = 0; j < 4; j++) for (let i = -3; i < 4; i++) if (px.get(x + i, y - 9 + j) !== '.') px.shadeAt(x + i, y - 9 + j);
       boughs(px, x, y, PINE.tiers[k], k, se, w, lean);
@@ -642,7 +643,7 @@ owl: [rows(`.Z...4.
   }));
 
   /* ================================================================== trees with fruit */
-  /* What they have in common. T: {base: the row their roots stand on, mid, high; trunk, boughs: limbs as wood() takes them (the boughs only show in winter), tones, crown: clumps, leaf, ramps: by season and look, flat, tall: how the four looks differ, blobs under it: nook, the dark inside}. Returns {lean, spots(n, gap)}: how far the wind bends it, and where fruit hangs. */
+  /* What they have in common. T: {base: the row their roots stand on, mid, high; trunk, boughs: limbs as wood() takes them (the boughs only show in winter), tones, crown: clumps, leaf, ramps: by season and look, flat, tall: how the four looks differ, nook: the dark inside, eaves: the rows that lie in the shade of the crown, round: how far the branches of winter reach, many: several stems from one root, sway: how far it bends, heap: how wide the snow lies at its foot, evergreen}. Returns {lean, spots(n, gap)}: how far the wind bends it, and where fruit hangs. */
   function tree(px, k, se, w, T) {
     const lean = leaning(w, T.base, T.high, T.sway || 2), flip = k & 1 ? -1 : 1, at = p => [T.mid + (p[0] - T.mid) * flip * T.flat[k], T.base + (p[1] - T.base) * T.tall[k]], limbs = l => l.map(q => q.map((p, i) => i < 2 ? p : at(p))), crown = shaped(T.crown, T.mid, T.base, k & 1, T.flat[k], T.tall[k]);
     if (se === 3 && !T.evergreen) {
@@ -652,7 +653,7 @@ owl: [rows(`.Z...4.
     wood(px, limbs(T.trunk), T.tones, 3 + k, T.many); if (T.nook) px.oval(at(T.nook)[0], at(T.nook)[1], T.nook[2] * T.flat[k], T.nook[3], se === 2 ? 'a' : 'f');
     for (let y = T.eaves[0]; y < T.base; y++) for (let x = 1; x < px.w - 1; x++) if (px.get(x, y) === '.' && (px.get(x - 1, y) !== '.') + (px.get(x + 1, y) !== '.') + (px.get(x, y - 1) !== '.') + (px.get(x, y + 1) !== '.') > 2) px.set(x, y, 'k');      /* no single pixels of daylight between the stems */
     for (let y = T.eaves[0]; y < T.eaves[1] + 3; y++) for (let x = 0; x < px.w; x++) if (y < T.eaves[1] + x % 3) px.shadeAt(x, y); px.dim = null;
-    foliage(px, swayed(crown, lean), T.seed + k * 7, Array.isArray(T.ramps[se]) ? T.ramps[se][k] : T.ramps[se], LEAF[T.leaf], B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour(); return { lean, spots: (n, gap, edge, seed) => places(crown.slice(1), n, gap, (seed || 30) + k * 3, edge || 0.72) };
+    foliage(px, swayed(crown, lean), T.seed + k * 7, Array.isArray(T.ramps[se]) ? T.ramps[se][k] : T.ramps[se], LEAF[T.leaf], B.wind(w, 61)); if (se === 3) whiten(px, 2, k); rim(px); return { lean, spots: (n, gap, edge, seed) => places(crown.slice(1), n, gap, (seed || 30) + k * 3, edge || 0.72) };
   }
   /* The same tree in a larger picture: everything a few pixels to the right and down, so that the leaves have room in the wind. */
   const roomy = (T, dx, dy) => { const l = q => q && q.map(w => w.map((p, i) => i < 2 ? p : [p[0] + dx, p[1] + dy])), b = q => q && q.map(([x, y, ...r]) => [x + dx, y + dy, ...r]); return Object.assign({}, T, { mid: T.mid + dx, base: T.base + dy, trunk: l(T.trunk), boughs: l(T.boughs), crown: b(T.crown), nook: T.nook && b([T.nook])[0], round: T.round && b([T.round])[0], eaves: T.eaves.map(v => v + dy) }); };
@@ -750,7 +751,7 @@ owl: [rows(`.Z...4.
     tree(px, k, se, w, RUBBER); const f = k & 1, x = f ? 17 : 18, y0 = 41, milk = o.full > 0.3; [[-1, 34], [1, 39], [-1, 51], [1, 54]].forEach(([u, y], i) => px.set(19 + u, y, i & 1 ? '4' : '3').set(20 + u, y, '4'));
     for (let i = 0; i < 6; i++) { const y = y0 + (i >> 1) + (i > 3 ? 1 : 0); px.set(x + i, y, 'c').set(x + i, y + 1, milk ? 'w' : 'b').set(x + i, y + 2, '3'); } if (milk) px.set(x + 5, y0 + 5, 'w').set(x + 5, y0 + 6, 'w');
     px.blit(new G.Px(40, 61).stamp(x + 3, y0 + 7, [o.full > 0.6 ? 'dwwwb' : milk ? 'dw1ab' : 'daaab', 'edccb', '.dcb.']).contour(), 0, 0); px.set(x + 2, y0 + 8, 'I').set(x + 8, y0 + 8, 'I');
-    if (se < 3) turf(px, [[13, 59, 1], [28, 59]], se); else heap(px, 10, 30, 59, 2);
+    if (se < 3) turf(px, [[13, 59, 1], [28, 59]], se); else heap(px, 10, 30, 60, 2.6);
   }));
 
   /* ================================================================== bushes */
@@ -810,7 +811,7 @@ owl: [rows(`.Z...4.
   const CHERRIES = [0, 1, 2, 3].map(k => places(shaped(COFFEE.crown.slice(1), 14, 28, k & 1), 11, 4.4, 60 + k, 0.8));
   G.defNode('coffeebush', plant(30, 32, (px, k, se, o, w) => {
     const lean = leaning(w, 29, 24, 1.4), blobs = shaped(COFFEE.crown, 13.4, 28, k & 1, [0.96, 0.92, 0.93, 0.95][k], [0.97, 1, 0.92, 0.98][k]);
-    px.rect(9, 23, 11, 4, 'f'); wood(px, [[1.5, 1.2, [12, 30], [9, 22]], [1.5, 1.2, [17, 30], [20, 22]], [2.2, 1.6, [14.4, 30.6], [14.4, 21]]], 'abcde', k, true); foliage(px, swayed(blobs, lean), 3 + k * 7, COFFEE.ramp[se], LEAF.long, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour(); turf(px, [[9, 30, 1], [20, 30]], se);
+    px.rect(9, 23, 11, 4, 'f'); wood(px, [[1.5, 1.2, [12, 30], [9, 22]], [1.5, 1.2, [17, 30], [20, 22]], [2.2, 1.6, [14.4, 30.6], [14.4, 21]]], 'abcde', k, true); foliage(px, swayed(blobs, lean), 3 + k * 7, COFFEE.ramp[se], LEAF.long, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); rim(px); turf(px, [[9, 30, 1], [20, 30]], se);
     if (se === 0) places(blobs.slice(1), 9, 4, 70 + k, 0.7).forEach(([x, y]) => px.stamp(Math.round(x + lean(y)) - 1, y - 1, ['w.w', '.X.', 'w.w']));
     fruit(px, some(CHERRIES[k], o.full), [COFFEE.ripe, COFFEE.ripe, COFFEE.ripe, COFFEE.half], 'f', y => lean(y) + (w > 1 ? 1 : 0)); if (se === 3) heap(px, 7, 22, 31, 2);
   }));
@@ -820,13 +821,13 @@ owl: [rows(`.Z...4.
     leaves: [[14, 5, -0.05, 1], [9, 9, 0.42, 0], [17, 10, 0.08, 1], [11, 13, 0.36, 1], [7, 17, 0.45, 0], [18, 17, 0.04, 0], [13, 19, 0.2, 1], [8, 23, 0.38, 1], [18, 24, 0.1, 1], [12, 27, 0.3, 0], [6, 30, 0.44, 1], [18, 31, 0.06, 0], [13, 33, 0.18, 1], [9, 37, 0.4, 0], [17, 37, 0.1, 1]],
     strands: [[7, 12], [18, 13], [13, 22], [4, 26], [20, 26], [9, 30], [16, 33]], colors: ['srq', 'xvu', '35I', 'JtW'] };
   G.defNode('spicevine', plant(28, 46, (px, k, se, o, w) => {
-    const lean = leaning(w, 43, 40, 1.6), t = [['fghj', 'ghij'], ['fghj', 'ghij'], ['fgMe', 'hMRx'], ['fgOw', 'g1ww']][se], x = 1; wood(px, VINE.trunk[k & 1].map(l => l.map((p, i) => i < 2 ? p : [p[0] + x, p[1]])), 'abccd', k); if (se === 3) whiten(px, 1, k); px.contour();
+    const lean = leaning(w, 43, 40, 1.6), t = [['fghj', 'ghij'], ['fghj', 'ghij'], ['fgMe', 'hMRx'], ['fgOw', 'g1ww']][se], x = 1; wood(px, VINE.trunk[k & 1].map(l => l.map((p, i) => i < 2 ? p : [p[0] + x, p[1]])), 'abccd', k); if (se === 3) whiten(px, 1, k); rim(px);
     for (let y = 4; y < 42; y++) { const u = Math.round(13.4 + x + Math.sin(y * 0.42 + k * 1.4) * 3.4 + lean(y) * 0.3); px.set(u, y, y % 3 ? 'h' : 'i').set(u + 1, y, 'g'); }
-    VINE.leaves.forEach(([u, v, turn, front], i) => { if (o.full < 0.2 && i % 4 === 3) return; const X = (k & 1 ? 25.4 - u : u) + x + lean(v) * 0.8, a = (k & 1 ? 0.5 - turn : turn) * TAU, q = new G.Px(28, 46); leaf(q, X, v, a + (w ? 0.1 * w : 0), 7, 5.4, t[front]); q.set(X, v, 'g'); px.blit(q.contour(), 0, 0); });
+    VINE.leaves.forEach(([u, v, turn, front], i) => { if (o.full < 0.2 && i % 4 === 3) return; const X = (k & 1 ? 25.4 - u : u) + x + lean(v) * 0.8, a = (k & 1 ? 0.5 - turn : turn) * TAU, q = new G.Px(28, 46); leaf(q, X, v, a + (w ? 0.1 * w : 0), 7, 5.4, t[front]); q.set(X, v, 'g'); px.blit(rim(q), 0, 0); });
     some(VINE.strands, o.full).forEach(([u, v], i) => { const c = VINE.colors[(i + k) % 4], X = Math.round((k & 1 ? 25 - u : u) + x + lean(v)) + (w > 1 ? 1 : 0), q = new G.Px(28, 46).set(X, v, 'h').stamp(X - 1, v + 1, ['.' + c[0] + '.', c[0] + c[1] + c[2], c[1] + c[0] + c[1], c[0] + c[1] + c[2], c[1] + c[2] + c[2], '.' + c[1] + c[2], '.' + c[2] + '.']); px.blit(q.contour(), 0, 0); });
     if (se === 0) [[10, 7], [19, 21], [6, 34]].forEach(([u, v]) => px.stamp(u + x, v, ['X', 'w', 'X', 'x'])); if (se === 3) heap(px, 5, 23, 45, 2); else turf(px, [[8, 44, 1], [19, 44]], se);
   }));
 
   /* The tools of this file, for js/63-young-art.js. */
-  G._.plantKit = { plant, some, blade, leaf, foot, turf, heap, wood, leaning, tree, boughs, whiten, litter, APPLE, FIG, HAZEL, RUBBER, OAK, BERRY };
+  G._.plantKit = { plant, some, blade, leaf, foot, turf, heap, wood, leaning, tree, boughs, whiten, rim, litter, APPLE, FIG, HAZEL, RUBBER, OAK, BERRY };
 })();

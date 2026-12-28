@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const K = G._.plantKit, B = G._.brush, hash = G.hash, rows = B.rows, clamp = B.clamp, TAU = B.TAU; if (!K) return;
-  const { plant, blade, leaf, foot, turf, heap, wood, leaning, tree, whiten } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
+  const { plant, blade, leaf, foot, turf, heap, wood, leaning, tree, whiten, rim } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
 
   /* ================================================================ size 1: a stem and a few leaves, each kind with its own */
   /* pairs: [height on the stem, direction in turns, long, wide], the lowest first. t: by season [shade, half, half, rib]; in autumn by look */
@@ -40,7 +40,7 @@
     const three = Object.assign({}, common, { base: 34 + up, heap: 8, mid: 16, high: 30, trunk: raised(q.many ? many3 : one3, 34), boughs: raised(twigs3, 34), crown: wider(CROWN3, 16, (q.wide || 1) * 0.95, 0.6), round: [16, 13, 14.5, 11.5], eaves: [20, 24], sway: 1.5, nook: q.many ? [16, 21, 7, 4] : null, bare: { long: 6, each: 7, deep: 1 } });
     [[2, two, 24, 28 + up], [3, three, 34, 37 + up]].forEach(([size, S, W, H]) => define('y' + size + '_' + id, W, H, (px, k, se, o, w) => {
       const t = tree(px, k, se, w, S), y = S.base; if (id === 'appletree' && se === 0) t.spots(size * 3, 3.4, 0.8).forEach(([x, v], i) => px.stamp(Math.round(x + t.lean(v)), v, i % 2 ? ['w', 'B'] : ['wB'])); if (id === 'rubbertree') px.set(S.mid, y - 8, '4').set(S.mid, y - 13, '4');
-      if (se < 3) { turf(px, size > 2 ? [[S.mid - 6, y + 1, 1], [S.mid + 6, y + 1, 1]] : [[k & 1 ? 7 : 16, y + 1, 1]], se); if (se === 2 && !S.evergreen) K.litter(px, S.mid, y, size * 4, size * 2, 'vuxt', k, w); }
+      if (se < 3) { turf(px, size > 2 ? [[S.mid - 6, y + 1, 1], [S.mid + 6, y + 1, 1]] : [[k & 1 ? 7 : 16, y + 1, 1]], se); if (se === 2 && !S.evergreen) K.litter(px, S.mid, y, size * 4, size * 2, 'vuxt', k, w); } else if (S.evergreen) heap(px, S.mid - size * 3, S.mid + size * 3, y + 1, 1.8);
     }));
   });
   const FIR = { 2: { x: 10, y: 28, w: 22, h: 31, tiers: [[[3.5, 8.6, 7], [8.5, 7, 7], [13.5, 5, 7], [18, 3, 7]], [[3.5, 7.2, 7], [8.5, 6, 7], [13.5, 4.6, 7], [18.5, 2.8, 7]], [[3.5, 8.8, 7], [8.5, 6.8, 7], [13, 4, 8]], [[3.5, 8, 7], [8, 6.4, 7], [12.5, 4.6, 6], [16.5, 2.6, 6]]] }, 3: { x: 13, y: 42, w: 28, h: 45, tiers: [[[5, 11.6, 8], [11, 10, 8], [17, 8, 8], [22.5, 6.2, 7], [27.5, 4.4, 7], [32, 2.8, 7]], [[5, 9.6, 8], [11, 8.8, 8], [17, 7.4, 7], [22.5, 6, 7], [27.5, 4.4, 7], [32.5, 2.6, 7]], [[5, 12, 8], [11, 10.4, 8], [16.5, 8, 8], [22, 5.4, 7], [26.5, 3.2, 7]], [[5, 11, 8], [10.5, 9.4, 8], [16, 7.6, 7], [21, 5.6, 7], [25.5, 3.4, 7]]] } };
@@ -49,11 +49,11 @@
   const SHRUB = [[10.5, 11, 7.2, 5.6, -0.3], [7.4, 7, 4.2, 3.4, 0.06], [13.4, 7.2, 4.2, 3.4, 0.02], [5, 11.6, 2.8, 3.2, 0.02], [15.6, 11.6, 2.8, 3.2, -0.07], [10.5, 11, 4.6, 3.4, 0.03], [7, 14.6, 4, 2.6, -0.02], [14.4, 14.6, 4, 2.6, -0.08]];
   [['berrybush', 'round', ['fghij', 'fghij', K.BERRY.autumn], ['b', 'c', 't']], ['cottonbush', 'lobed', ['fghij', 'fghij', 'VWtJx'], ['b', 'c', 'c']], ['coffeebush', 'long', ['fghiL', 'fghML', 'fghML', 'fghOw'], null]].forEach(([id, kind, ramps, twig], n) => define('y2_' + id, 22, 21, (px, k, se, o, w) => {
     const T = { base: 18, heap: 6, mid: 10.5, high: 15, seed: 60 + n * 5, leaf: kind, tones: 'abccd', twig, evergreen: !twig, trunk: [[1.3, 1.1, [9, 19], [6.6, 13]], [1.3, 1.1, [12, 19], [14.4, 13]], [1.4, 1.1, [10.5, 19.4], [10.5, 12]]], boughs: [[1.1, 1, [8, 16], [4, 11], [3, 7]], [1.1, 1, [10.5, 14], [9.6, 9], [10.6, 4]], [1.1, 1, [13, 16], [17, 11], [18, 7]]], crown: SHRUB, ramps, round: [10.5, 10, 9.6, 8.6], eaves: [14, 16], sway: 0.8, flat: twig ? EVEN : [0.92, 0.9, 0.94, 0.92], tall: HIGH, bare: { long: 4, each: 6, deep: 0, line: false } };
-    const t = tree(px, k, se, w, T); if (se === 0 && twig) t.spots(4, 5, 0.7).forEach(([x, y]) => px.set(Math.round(x + t.lean(y)), y, 'w').set(Math.round(x + t.lean(y)) + 1, y + 1, 'w')); if (se < 3) turf(px, [[k & 1 ? 5 : 16, 19, 1]], se);
+    const t = tree(px, k, se, w, T); if (se === 0 && twig) t.spots(4, 5, 0.7).forEach(([x, y]) => px.set(Math.round(x + t.lean(y)), y, 'w').set(Math.round(x + t.lean(y)) + 1, y + 1, 'w')); if (se < 3) turf(px, [[k & 1 ? 5 : 16, 19, 1]], se); else if (!twig) heap(px, 4, 17, 19, 1.6);
   }));
   define('y2_spicevine', 22, 31, (px, k, se, o, w) => {
     const x = 11, lean = leaning(w, 28, 24, 1.4), t = [['fghj', 'ghij'], ['fghj', 'ghij'], ['fgMe', 'hMRx'], ['fgOw', 'g1ww']][se]; wood(px, [[2.4, 1.6, [x, 28.4], [x - 0.6, 16], [x + 0.6, 3]], [1.4, 1, [x, 12], [x + 4, 7]]], 'abccd', k); px.contour(); for (let y = 6; y < 28; y++) px.set(Math.round(x + Math.sin(y * 0.5 + k) * 2.2), y, y & 1 ? 'h' : 'g');
-    [[11, 7, 0.44, 0], [12, 10, 0.05, 1], [10, 14, 0.4, 1], [13, 17, 0.1, 0], [9, 20, 0.45, 1], [13, 23, 0.06, 1], [10, 25, 0.38, 0]].forEach(([u, v, turn, front]) => { const q = new G.Px(22, 31); leaf(q, (k & 1 ? 22 - u : u) + lean(v), v, (k & 1 ? 0.5 - turn : turn) * TAU + w * 0.09, 6, 4.8, t[front]); px.blit(q.contour(), 0, 0); }); if (se === 3) heap(px, 5, 17, 29, 1.8); else turf(px, [[7, 29, 1], [16, 29, 1]], se);
+    [[11, 7, 0.44, 0], [12, 10, 0.05, 1], [10, 14, 0.4, 1], [13, 17, 0.1, 0], [9, 20, 0.45, 1], [13, 23, 0.06, 1], [10, 25, 0.38, 0]].forEach(([u, v, turn, front]) => { const q = new G.Px(22, 31); leaf(q, (k & 1 ? 22 - u : u) + lean(v), v, (k & 1 ? 0.5 - turn : turn) * TAU + w * 0.09, 6, 4.8, t[front]); px.blit(rim(q), 0, 0); }); if (se === 3) heap(px, 5, 17, 29, 1.8); else turf(px, [[7, 29, 1], [16, 29, 1]], se);
   });
 
   /* ================================================================ low plants: a few blades, a rosette, two little hats */
@@ -76,7 +76,7 @@
     if (size > 1 && q.buds && se < 3) [[0, 9], [-3, 6], [4, 7]].slice(0, 1 + (k + 1) % 3).forEach(([d, high], i) => { const p = blade(px, x + 0.5, y, d, high, 1, 'hhhh', { by: by * 12 }), c = q.buds[k]; px.set(p[0], p[1] - 1, c).set(p[0], p[1], i ? 'h' : c); }); if (se === 3) heap(px, x - 4, x + 5, y + 2, 1.4);
   }, { flat: true })); });
   [1, 2].forEach(size => define('y' + size + '_mushrooms', 16, 13, (px, k, se, o, w) => {
-    const c = ['bcdeEwUZ', 'WtuvxEed', 'TRPQUUYZ', 'pqrsSwU2'][k], put = (x, y, q) => { const p = new G.Px(16, 13).stamp(x, y, q.map(r => r.replace(/[1-8]/g, d => c[d - 1]))); if (se === 3) whiten(p, 1, k); px.blit(p.contour(), 0, 0); }; if (size > 1) put(8, 5, ['.33.', '3442', '2321', '.67.', '.67.']); put(size > 1 ? 3 : 5, size > 1 ? 3 : 5, size > 1 ? ['.333.', '34443', '23332', '12221', '.667.', '.667.', '.677.'] : ['.33.', '3443', '2331', '.67.', '.67.']); turf(px, [[size > 1 ? 13 : 11, 11, 1]], se);
+    const c = ['bcdeEwUZ', 'WtuvxEed', 'TRPQUUYZ', 'pqrsSwU2'][k], put = (x, y, q) => { const p = new G.Px(16, 13).stamp(x, y, q.map(r => r.replace(/[1-8]/g, d => c[d - 1]))); if (se === 3) whiten(p, 1, k); px.blit(rim(p), 0, 0); }; if (size > 1) put(8, 5, ['.33.', '3442', '2321', '.67.', '.67.']); put(size > 1 ? 3 : 5, size > 1 ? 3 : 5, size > 1 ? ['.333.', '34443', '23332', '12221', '.667.', '.667.', '.677.'] : ['.33.', '3443', '2331', '.67.', '.67.']); turf(px, [[size > 1 ? 13 : 11, 11, 1]], se);
   }, { flat: true, gusts: 1 }));
 
   /* ================================================================ an old tree that has lain down: its roots in the air with earth in them, moss, fungi, and grass that has grown up around it */
@@ -86,9 +86,9 @@
     const root = (a, r, w0) => [w0, 1, [9.6 + Math.cos(a) * 2.4, 13.6 + Math.sin(a) * 4.4], [9.6 + Math.cos(a) * r * 0.62, 13.6 + Math.sin(a) * r * 0.8], [9.6 + Math.cos(a + 0.34) * r * 0.86, 13.6 + Math.sin(a + 0.34) * r]], ring = [-2.7, -2.1, -1.5, -0.9, 0.9, 1.6, 2.3, 3].map((a, i) => root(a + (hash(i, k, 2) - 0.5) * 0.3, 8.4 + hash(i, k, 3) * 2.4, 2.4));
     px.oval(9.6, 13.6, 5.4, 8.6, 'a'); wood(px, ring, t, 9); px.oval(9.2, 13.4, 3.6, 6.2, '@').oval(8.6, 12.6, 2.4, 4.4, 'T'); for (let i = 0; i < 9; i++) px.set(6.4 + hash(i, k, 4) * 6, 8.6 + hash(i, k, 5) * 10, 'aR@Ra'[i % 5]); wood(px, [root(-2.4, 5.4, 1.6), root(0.4, 5, 1.6), root(2.4, 6, 1.6)].map(l => [l[0], l[1], [9, 13.4], l[3], l[4]]), t, 4);
     if (se < 3) for (let x = 15; x < 54; x++) { let y = 2; while (y < 20 && px.get(x, y) === '.') y++; const n = B.noise(x / 5, 2, k + 7); if (n < 0.5 || y > 16) continue; const c = se === 2 ? 'NMh' : 'ghi'; px.set(x, y, c[1]).set(x, y + 1, n > 0.62 ? c[1] : c[0]); if (n > 0.7) px.set(x, y, c[2]).set(x, y + 2, c[0]); }      /* moss */
-    if (se === 3) whiten(px, 2, k); px.contour();
+    if (se === 3) whiten(px, 2, k); rim(px);
     if (se < 3) { [[22, 14], [28, 17], [43, 15]].forEach(([x, y], i) => px.stamp(x, y, i + k & 1 ? ['.eEE', 'ddec', '.Vb.'] : ['.vx.', 'uvvt', '.tV.'])); if (k & 1) { let y = 3; while (px.get(26, y) === '.' && y < 20) y++; px.blit(new G.Px(px.w, px.h).stamp(24, y - 3, ['.rr.', 'rSrq', '.EZ.', '.EZ.']).contour(), 0, 0); } if (se === 2) K.litter(px, 30, 21, 26, 14, 'vuxtr', k, w); }
-    const by = [0, 0.8, 1.7, 2.6][w]; if (se < 3) [[17, 21, 7], [35, 22, 6], [49, 21, 8], [4, 21, 5]].forEach(([x, y, high], i) => [[-1, -3], [1, 3], [0, 0]].forEach(([a, d], j) => blade(px, x + a, y, d, high - j, 2, [['ghMj', 'gghh'], ['ghMj', 'gghh'], ['bcdE', 'bbcd']][se][j === 1 ? 1 : 0], { by: by * (0.8 + 0.4 * hash(i, j, 5)), root: 'ggb'[se] }))); else [[2, 16, 22], [22, 40, 23], [44, 56, 21]].forEach(([a, b, y]) => heap(px, a, b, y, 2.2));
+    const by = [0, 0.8, 1.7, 2.6][w]; if (se < 3) [[17, 21, 7], [35, 22, 6], [49, 21, 8], [4, 21, 5]].forEach(([x, y, high], i) => [[-1, -3], [1, 3], [0, 0]].forEach(([a, d], j) => blade(px, x + a, y, d, high - j, 2, [['ghMj', 'gghh'], ['ghMj', 'gghh'], ['bcdE', 'bbcd']][se][j === 1 ? 1 : 0], { by: by * (0.8 + 0.4 * hash(i, j, 5)), root: 'ggb'[se] }))); else [[2, 17, 23], [22, 40, 23], [44, 56, 22]].forEach(([a, b, y]) => heap(px, a, b, y, 2.2));
   }
   define('down_oak', 62, 24, (px, k, se, o, w) => lying(px, k, se, w)); define('down_pine', 62, 24, (px, k, se, o, w) => lying(px, k, se, w, true));
 
@@ -113,7 +113,7 @@
       const k = Math.min(3, Math.floor(o.v * 4)), se = o.season, x = 12; px.rect(4, 22, 18, 1, 'e').rect(4, 23, 18, 1, 'c').rect(4, 24, 18, 1, 'b').rect(5, 25, 2, 2, 'c').rect(6, 25, 1, 2, 'b').rect(19, 25, 2, 2, 'b').rect(20, 25, 1, 2, 'a'); [[6, 22], [13, 23], [17, 23]].forEach(([u, v]) => px.set(u, v, 'd'));
       coils(px, x + 0.5, 5, 21, 8.6); px.rect(x, 3, 2, 2, 'd').set(x, 3, 'E').set(x + 1, 4, 'c').rect(x - 3, 18, 5, 4, 'k').set(x - 3, 18, 'b').set(x + 1, 18, 'b').rect(x - 2, 17, 3, 1, 'b').rect(x - 4, 22, 7, 1, 'E').set(x - 4, 19, 'e').set(x - 4, 20, 'e');
       if (k === 1) px.stamp(x - 4, 1, ['...111...', '.1122233.', '122233344', '.4444455.']); if (k === 2) { px.rect(x - 7, 13, 1, 1, 'n'); for (let u = -8; u <= 8; u++) { const v = 13 + Math.round(1.4 * (1 - u * u / 64)); if (px.get(x + u, v) !== '.') px.set(x + u, v, u < -3 ? 'o' : u < 4 ? 'n' : 'm').set(x + u, v + 1, u < 2 ? 'm' : 'l'); } }
-      if (se === 3) whiten(px, 2, 3).rect(4, 22, 3, 1, 'w').rect(17, 22, 4, 1, 'w'); px.contour();
+      if (se === 3) whiten(px, 2, 3).rect(4, 22, 3, 1, 'w').rect(17, 22, 4, 1, 'w'); rim(px);
       if (k === 3) px.blit(new G.Px(26, 28).stamp(1, 20, ['.tJt.', 'tnomV', 'WttVV', '.WVV.']).contour(), 0, 0);
       if (se < 3) turf(px, [[4, 27, 1], [22, 27]], se); else { heap(px, 1, 9, 27, 1.6); heap(px, 16, 24, 27, 1.8); }
     },
