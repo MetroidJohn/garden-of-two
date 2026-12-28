@@ -22,6 +22,88 @@
   function wave(x, step, s) { var i = Math.floor(x / step), f = x / step - i; f = f * f * (3 - 2 * f); return hash(i, 0, s) * (1 - f) + hash(i + 1, 0, s) * f; }
   function kind(o) { return Math.min(3, Math.floor(o.v * 4)); }       // which of four versions of a building this one is
 
+  /* ================================================================ what several pictures of this file are made of */
+  /* A piece on a sheet of its own, with the colored line around it, laid over what is already there: lay(px, function (p) { p.stamp(...); }). x, y, w, h: a smaller sheet and where it goes.
+     Sheets are used again and know which part of them was painted, so that a roof of forty leaves does not take forty times as long. */
+  class Sheet extends G.Px {
+    constructor(w, h) { super(w, h); this.none(); }
+    none() { this.x0 = this.w; this.y0 = this.h; this.x1 = this.y1 = -1; this.dim = null; return this; }
+    set(x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return this; this.d[y * this.w + x] = c; if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y; return this; }
+  }
+  var spare = [];
+  function lay(px, draw, x, y, w, h) {
+    w = w || px.w; h = h || px.h; var at = spare.findIndex(function (s) { return s.w === w && s.h === h; }), q = at < 0 ? new Sheet(w, h) : spare.splice(at, 1)[0], i, j, x0, y0, small; draw(q);
+    if (q.x1 >= 0) {
+      x0 = Math.max(0, q.x0 - 1); y0 = Math.max(0, q.y0 - 1); small = new G.Px(Math.min(w - 1, q.x1 + 1) - x0 + 1, Math.min(h - 1, q.y1 + 1) - y0 + 1);
+      for (j = 0; j < small.h; j++) for (i = 0; i < small.w; i++) { small.d[j * small.w + i] = q.d[(y0 + j) * w + x0 + i]; q.d[(y0 + j) * w + x0 + i] = '.'; } px.blit(small.contour(), (x || 0) + x0, (y || 0) + y0);
+    }
+    if (spare.length < 12) spare.push(q.none()); return px;
+  }
+  G._.lay = lay;
+  /* A fire with weight: tongues that lean, wave and part, one shape inside the other, hottest low in the middle. cx: its middle, y0: its lowest row, w wide, h high when it is calm; f of n frames; licks: how many flames break loose (2).
+     Every fire in the files of homes, faiths and figures is this one. */
+  function blaze(px, cx, y0, w, h, f, n, seed, licks, tones) {
+    var T = tones || 'ruvxXw', TAU = 6.2832, t = f / n, R = Math.ceil(w * 0.62) + 2, H = Math.ceil(h * 1.3), S = 2 * R + 1, many = w > 14 ? 5 : w > 9 ? 4 : w > 6 ? 3 : 2, l = [], m = new Float32Array(S * (H + 2)), i, x, y, k = 8 / Math.max(5, w * 0.5), run, d; seed = seed || 1;
+    for (i = 0; i < many; i++) { var u = (i / (many - 1) - 0.5) * 2, a = (i * 0.38 + hash(i, seed, 1) * 0.3) % 1, side = 1 - Math.abs(u); l.push({ x: u * w * (many < 3 ? 0.17 : 0.32), w: w * (many < 3 ? 0.34 : 0.2 + 0.1 * side), h: h * (0.5 + 0.5 * side) * (0.84 + 0.2 * Math.sin(TAU * (t + a)) + 0.07 * Math.sin(TAU * (2 * t + a * 3))), a: a }); }
+    for (y = 0; y <= H; y++) for (x = -R; x <= R; x++) for (i = 0; i < many; i++) {
+      var q = l[i], s = y / q.h; if (s > 1) continue;
+      if (Math.abs(x - q.x * (1 - s * 0.35) - w * 0.144 * Math.pow(s, 1.1) * Math.sin(TAU * (y / (h * 0.9) - t + q.a))) <= q.w * (s < 0.25 ? 0.8 + 0.8 * s : Math.pow((1 - s) / 0.75, 0.75)) + 0.25) { m[y * S + x + R] = 1; break; }
+    }
+    function at(x, y) { return x < -R || x > R || y > H ? 0 : m[y * S + x + R]; }
+    for (y = H; y >= 0; y--) for (x = -R; x <= R; x++) if (at(x, y)) m[y * S + x + R] = Math.max(1, Math.min(at(x, y + 1) + 0.78, at(x - 1, y + 1) + 0.9, at(x + 1, y + 1) + 0.9));       // how deep inside the flame
+    for (y = 0; y <= H; y++) { for (run = 0, x = -R; x <= R; x++) { i = y * S + x + R; run = m[i] ? run + 1 : 0; m[i] = Math.min(m[i], run); } for (run = 0, x = R; x >= -R; x--) { i = y * S + x + R; run = m[i] ? run + 1 : 0; m[i] = Math.min(m[i], run); } }
+    for (y = 0; y <= H; y++) for (x = -R; x <= R; x++) if (m[y * S + x + R]) { d = (m[y * S + x + R] - 1) * k; px.set(cx + x, y0 - y, T[d < 0.5 ? (y > h * 0.62 || y < 1 ? 0 : 1) : d < 1.15 ? 1 : d < 2.5 ? 2 : d < 4.6 ? 3 : d < 7 ? 4 : 5]); }
+    for (i = 0; i < (licks === undefined ? 2 : licks); i++) { d = (t + i / 2 + hash(i, seed, 5)) % 1; if (d > 0.62) continue; y = Math.round(h * (0.84 + d * 0.7)); x = Math.round(w * 0.16 * Math.sin(TAU * (y / h - t) + i * 2) + (hash(i, seed, 6) - 0.5) * w * 0.4); if (d < 0.2) px.set(cx + x, y0 - y, T[2]).set(cx + x, y0 - y + 1, T[1]).set(cx + x, y0 - y + 2, T[1]); else px.set(cx + x, y0 - y, T[d < 0.4 ? 1 : 0]); }
+    return px;
+  }
+  G._.blaze = blaze;
+  /* Round stones as they come out of a river, and the end of a log that looks at us. */
+  var STONES = [['..1112..', '.1w12223', '11122233', '12222334', '22333344', '.334445.'], ['..112..', '.1w1223', '1112233', '1222334', '2233344', '.34445.'], ['.1112.', '1w1223', '112233', '122334', '.3444.'], ['..1122.', '.111223', '1w12233', '1122334', '1222334', '2333445', '.34455.'], ['.112..', '11223.', '122334', '.3344.']];
+  var LOGEND = ['.ddd.', 'deEed', 'dEbed', 'deeec', '.dcc.'];
+  /* Things that stand around: a clay pot, a basket of fruit. */
+  var POT = ['...JttWV...', '..aJJtWWa..', '...JttWV...', '..JttttWV..', '.JJttttWWV.', 'JetttttWWVV', 'JJxtxtxWxVV', 'JttttttWWVV', '.JtttttWWV.', '.VttttWWVV.', '..VWWWWVV..'];
+  var BASKET = ['....rr.zz....', '..rrSrqzAy...', '.rSrrqzAzzyr.', 'erreqqyzyrSre', 'eEEeeeeeeeddc', '.dbedbedbecb.', '.bedbedbedbc.', '.dbedbedbecb.', '.bedbedbedba.', '..cdccdccbb..'];
+  /* One leaf from its stalk at (x, y): turn 0 points up, 0.25 to the right; len long, wide at its widest; one half in the light, one in the shade, a rib between them. tones: rib, light, plain, dark. */
+  function blade(px, x, y, turn, len, wide, tones) {
+    var a = turn * 6.2832, dx = Math.sin(a), dy = -Math.cos(a), R = Math.ceil(len) + 1; tones = tones || 'jihg';
+    for (var v = Math.floor(y - R); v <= y + R; v++) for (var u = Math.floor(x - R); u <= x + R; u++) {
+      var s = ((u - x) * dx + (v - y) * dy) / len, t = (u - x) * -dy + (v - y) * dx, half = wide * Math.sin(Math.PI * Math.pow(G.clamp(s, 0.02, 0.98), 0.75)); if (s < 0 || s > 1 || Math.abs(t) > half + 0.15) continue;
+      var up = (t < 0 ? 1 : -1) * (dx * 0.95 - dy * 0.2 > 0 ? 1 : -1) * (Math.abs(dx) + 0.3 > 0 ? 1 : 1), rib = Math.abs(t) < 0.5; px.set(u, v, rib ? tones[s > 0.86 ? 1 : 0] : Math.abs(t) > half - 0.8 && up < 0 ? tones[3] : up > 0 ? tones[1] : tones[2]);
+    }
+    return px;
+  }
+  /* The green of leaves somebody picked, for every season: fresh, deep, gold, brown. n: one leaf's own lot. */
+  function leafy(season, n) { return season === 3 ? (n < 0.5 ? 'edcb' : 'dcba') : season === 2 ? (n < 0.3 ? 'jihg' : n < 0.65 ? 'Xxvt' : 'xvuW') : season === 0 ? (n < 0.6 ? 'jjih' : 'jihg') : n < 0.62 ? 'jihg' : 'ihhg'; }
+  /* A frond of fern from its root: turn as above, bend: how far it curls over. */
+  function fern(px, x, y, turn, len, bend, tones) {
+    var a = turn * 6.2832, i, j, n = Math.round(len * 1.4), b, w, c, d;
+    for (i = 0; i <= n; i++) { b = a + bend * i / n; c = Math.cos(b); d = Math.sin(b); x += d / 1.4; y -= c / 1.4; w = 3.4 * Math.sin(Math.PI * Math.min(1, 0.16 + i / n * 0.84)) * (i % 3 === 2 ? 0.45 : 1); for (j = 0.6; j <= w; j += 0.6) { px.set(x - c * j + d * j * 0.7, y - d * j - c * j * 0.7, tones[j > w - 1 ? 1 : 2]); px.set(x + c * j + d * j * 0.7, y + d * j - c * j * 0.7, tones[j > w - 1 ? 2 : 3]); } px.set(x, y, tones[0]); }
+    return px;
+  }
+  /* A cone of straw laid in rings, in the hand of px.thatch: its tip at (cx, y0), the eaves rx wide at y1 and hanging ry lower in the middle. dark: how many steps darker all of it is. inside(x, y): only there. */
+  function straws(px, cx, y0, y1, rx, ry, rings, seed, o) {
+    o = o || {}; var ramp = o.ramp || 'abcdeE', x, y, t, s, c, i, step, ring, u, below, left, a, b;
+    for (y = y0; y <= y1 + ry + 3; y++) for (x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) {
+      for (t = (y - y0) / (y1 - y0 + ry), i = 0; i < 8; i++) { s = G.clamp((x - cx) / (Math.max(t, 0.02) * rx), -1, 1); c = Math.sqrt(1 - s * s); t = (y - y0) / (y1 - y0 + ry * c); }       // how far down the cone, how far around it
+      if (Math.abs(x - cx) > t * rx + 0.6 || (o.inside && !o.inside(x, y))) continue;
+      step = (y1 - y0 + ry * c) / rings; ring = Math.min(rings - 1, Math.floor(t * rings)); u = Math.floor((Math.asin(s) / Math.PI + 0.5) * Math.PI * rx * (ring + 0.8) / rings / 1.3);
+      below = (t * rings - ring) * step; left = step - below + Math.round(hash(u >> 1, ring, seed) * 2 + hash(u, ring, seed + 4)) - 2;
+      if (left < 0) { if (ring === rings - 1) continue; ring++; below = -left; left = step; }
+      a = hash(u, ring, seed + 1); b = hash(u, y >> 1, seed + 9); i = a < 0.28 ? 2 : a > 0.72 ? 4 : 3;
+      if (ring && below < 1.1) i = a < 0.5 ? 0 : 1; else if (ring && below < 2.1) i = Math.max(1, i - 1); else if (left < 1.2) i++; else if (left < 3.4 && b > 0.76) i++; else if (below < 4 && b < 0.2) i--;
+      px.set(x, y, ramp[G.clamp(i - (s > 0.86 ? 2 : s > 0.36 ? 1 : 0), 0, 5)]);
+    }
+    return px;
+  }
+  /* Snow on such a cone: thick, its edge round, thinner on the side away from the light. */
+  function whitecone(px, cx, y0, y1, rx, ry, seed) {
+    for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var s = (x - cx) / rx, top = y0 + Math.abs(s) * (y1 - y0), end = y1 + ry * Math.sqrt(Math.max(0, 1 - s * s)) - 4 - Math.round(G._.brush.noise(x / 4, 1, seed) * 6); for (var y = Math.floor(top) - 1; y <= end; y++) if (px.get(x, y) !== '.') { var n = G._.brush.noise(x / 6, y / 7, seed + 2), r = (x - cx) / Math.max(4, (y - y0) * rx / (y1 - y0)); px.set(x, y, y > end - 1 ? '2' : y > end - 2 ? 'O' : r > 0.55 ? (n > 0.5 ? '2' : '1') : n > 0.62 || r > 0.3 ? '1' : n < 0.22 ? 'O' : 'w'); } }
+    return px;
+  }
+  /* The round wall of a hut: light(-1 to 1 around it, row) gives the letter; its foot hangs ry lower in the middle. */
+  function drum(px, cx, y0, y1, rx, ry, light) { for (var x = Math.ceil(cx - rx); x <= cx + rx; x++) { var s = (x - cx) / rx, foot = Math.round(y1 + ry * Math.sqrt(Math.max(0, 1 - s * s))); for (var y = y0; y <= foot; y++) { var c = light(s, y, foot - y, x); if (c) px.set(x, y, c); } } return px; }
+
+
   /* ---- leaves ---- */
   var HANG = ['.iihh.', 'iijhhg', 'ijhhhg', 'ijhhhg', 'ijhhgg', '.jhhg.', '.ijg..', '..j...'];
   var STAND = ['..j...', '.iij..', '.ijhg.', 'iijhhg', 'ijhhhg', 'ijhhhg', 'ijhhgg'];
@@ -187,159 +269,150 @@
     trim(px);
   } });
 
-  G.defBuild('leaf_bed', { sw: 34, sh: 18, draw: function (px, o) {
-    var s = o.season;
-    px.oval(16.5, 9, 13, 5, leafLine(s));
-    leafAt(px, 1, 6, SIDE, s); leafAt(px, 22, 6, mirror(SIDE), s);
-    leafAt(px, 5, 2, UPOUT, s); leafAt(px, 20, 2, mirror(UPOUT), s);
-    leafAt(px, 9, 1, STAND, s); leafAt(px, 19, 1, mirror(STAND), s); leafAt(px, 14, 1, STAND, s);
-    over(px, leafLine(s), function (q) {                               // the hollow, lined with soft dry grass
-      q.oval(16.5, 8, 10.5, 3, 'e').rect(9, 5, 16, 1, 'c').rect(7, 6, 20, 1, 'd');
-      q.stamp(7, 5, ['..cccdcccccdccccdc..', 'ddcddeddcddeddcddddd', 'eedeEdeeEdeeeEdeeEde', '.EeEdeEEedEeEEdeEEe.', '..eEEdEEeEEdEEeEE...']);
-    });
-    leafAt(px, 2, 9, DOWNOUT, s); leafAt(px, 23, 9, mirror(DOWNOUT), s);
-    leafAt(px, 7, 10, DOWNOUT, s); leafAt(px, 18, 10, mirror(DOWNOUT), s); leafAt(px, 14, 10, HANG.slice(1), s);
-    trim(px);
-  } });
-
-  /* Four flickers of the same flame. */
-  var FLAMES = [[
-    '....r.....',
-    '....rr....',
-    '...rrr....',
-    '...rur..r.',
-    '..ruur..r.',
-    '.rruvurrr.',
-    '.ruuvvurr.',
-    '.ruvvxvuur',
-    'ruuvxxvvur',
-    'ruvxxXxvur',
-    'ruvxXXxvur',
-    'ruvxXXxvur',
-    '.uvvXXvvu.',
-    '.ruvvvvur.',
-    '..ruuuur..'
-  ], [
-    '.....r....',
-    '.....rr...',
-    '....rrr...',
-    '.r..rurr..',
-    '.r.ruuvr..',
-    '.rrruvvur.',
-    '.ruuvvvur.',
-    'ruuvvxvuur',
-    'ruvvxxxvur',
-    'ruvxxXXvur',
-    'ruvxXXXvur',
-    'ruvxXXxvur',
-    '.uvvXXvvu.',
-    '.ruvvvvur.',
-    '..ruuuur..'
-  ], [
-    '..........',
-    '..r...r...',
-    '..rr..rr..',
-    '.rrur.rur.',
-    '.ruurrruur',
-    '.ruvuruvur',
-    'ruuvvuvvur',
-    'ruvvxvvvur',
-    'ruvxxxxvur',
-    'ruvxXXxvur',
-    'ruvxXXXvur',
-    'ruvxXXxvur',
-    '.uvvXXvvu.',
-    '.ruvvvvur.',
-    '..ruuuur..'
-  ], [
-    '....r.....',
-    '...rr.....',
-    '..rrr.....',
-    '..rurr..r.',
-    '..rvuur.r.',
-    '.ruvvurrr.',
-    '.ruvvvuur.',
-    'ruuvxvvuur',
-    'ruvxxxvvur',
-    'ruvXXxxvur',
-    'ruvXXXxvur',
-    'ruvxXXxvur',
-    '.uvvXXvvu.',
-    '.ruvvvvur.',
-    '..ruuuur..'
-  ]];
-  G.defBuild('campfire', { sw: 16, sh: 24, frames: 4, snow: false, lights: [[8, 13, 3]], smoke: [8, 4], draw: function (px, o) {
-    function stick(x0, y0, x1, y1) {                                   // from its unburnt tip down into the ash
-      over(px, 'k', function (q) { q.line(x0, y0, x1, y1, '5'); for (var i = 0; i < 4; i++) q.set(x0 + (x1 - x0) * i / (y1 - y0), y0 + i, 'ecdb'[i]); });
+  /* The first bed: a nest of leaves and fern around two hollows of dry grass. Whoever sleeps lies in full view, their feet three rows above the lower edge: the middle stays free. */
+  G.defBuild('leaf_bed', { sw: 44, sh: 34, line: false, snow: false, draw: function (px, o) {
+    var s = o.season, n = kind(o), i, x, y, a, l = [], straw = new G.Px(44, 34);
+    for (i = 0; i < 22; i++) { a = i / 22; l.push([21.5 + Math.sin(a * 6.2832) * (12.2 + hash(i, n, 4)), 17 - Math.cos(a * 6.2832) * (7 + hash(i, n, 5)), a + (hash(i, n, 1) - 0.5) * 0.07, 7 + hash(i, n, 2) * 1.4 - Math.abs(Math.cos(a * 6.2832)) * 0.6, 2.4 + hash(i, n, 3) * 0.6, hash(i, n, 6)]); }
+    l.sort(function (p, q) { return p[1] - q[1]; }).forEach(function (q, k) { lay(px, function (p) { if (k % 5 === 2) fern(p, q[0], q[1], q[2], 9, (q[2] < 0.5 ? 1 : -1) * 0.7, leafy(s, 0.8 * q[5])); else blade(p, q[0], q[1], q[2], q[3], q[4], leafy(s, q[5])); if (s === 3 && q[1] < 20) p.snow(1); }); });
+    /* dry grass, laid round and round and crossing, a little pressed down where two people lie */
+    straw.oval(21.5, 17, 14.4, 8.8, 'e');
+    for (i = 0; i < 84; i++) {
+      a = hash(i, n, 14) * 6.2832; var r = 0.96 * Math.sqrt(hash(i, n, 15)), way = Math.atan2(Math.cos(a) * 0.62, -Math.sin(a)) + (hash(i, n, 16) - 0.5) * 0.9, len = 2.4 + hash(i, n, 18) * 2.6; x = 21.5 + Math.cos(a) * r * 14; y = 17 + Math.sin(a) * r * 8.4;
+      straw.line(x - Math.cos(way) * len, y - Math.sin(way) * len * 0.8, x + Math.cos(way) * len, y + Math.sin(way) * len * 0.8, i < 30 ? 'd' : i < 42 ? 'c' : i < 58 ? 'd' : 'E');
     }
-    px.stamp(1, 11, [
-      '...112..112...',
-      '..K2334K2334..',
-      '122KaaaaaaK122',
-      '2234aaaaaa2234',
-      '3344aaaaaa3344',
-      '.K4aaaaaaaa4K.',
-      '12KaaaaaaaaK12',
-      '2234aaaaaaa234',
-      '3344aaaaaaa344'
-    ]);
-    if (o.state) {                                                    // cold: pale ash and black sticks that fell together
-      px.stamp(4, 15, ['..3323..', '.321123.', '32111223', '33222233']);
-      stick(11, 8, 5, 18); stick(5, 10, 11, 18);
-    } else px.stamp(3, 3, FLAMES[o.frame % 4]).stamp(3, 16, ['dc......cd', '.bdc..cdb.', '..bbccbb..']);
-    px.stamp(1, 19, [
-      '.K112K12K122K.',
-      '.122332332234.',
-      '..K344..4455..'
-    ]);
-    if (o.state && o.season === 3) px.snow(1);                         // only a cold hearth is snowed over
-  } });
+    for (y = 6; y < 28; y++) for (x = 5; x < 39; x++) { var d = Math.hypot((x - 21.5) / 14.4, (y - 17) / 8.8), h = Math.min(Math.hypot((x - 13.8) / 6, (y - 17.5) / 7.4), Math.hypot((x - 29.6) / 6, (y - 17.5) / 7.4)); if ((d > 0.76 && y < 15) || (h > 0.84 && h < 1.08 && y > 11 && (x < 14 || (x > 20 && x < 30)))) straw.shadeAt(x, y); }
+    px.blit(straw, 0, 0);
+    l.filter(function (q) { return q[1] > 20; }).forEach(function (q, k) { if (k % 2) lay(px, function (p) { blade(p, q[0] - (q[0] - 21.5) * 0.1, q[1] + 1, q[2], 5.6, q[4] - 0.4, leafy(s, q[5] * 0.7)); }); });
+    if (s < 2) [[5, 10], [36, 9], [34, 24]].slice(0, s ? 2 : 3).forEach(function (f, i) { var c = ['w', 'C', 'B', 'x'][(n + i) % 4]; px.stamp(f[0], f[1], ['.' + c + '.', c + 'v' + c, '.' + c + '.']); });
+  }, parts: [
+    /* a few tips that tremble, and a beetle that walks along the edge when it is warm */
+    { x: 0, y: 0, w: 44, h: 34, n: 8, ms: 230, draw: function (px, f, o) { var by = [0, 0.012, 0.026, 0.03, 0.018, 0.004, -0.008, -0.006][f]; [[9, 9, 0.86], [34, 9, 0.12], [8, 23, 0.7], [36, 23, 0.3]].forEach(function (q, i) { lay(px, function (p) { blade(p, q[0], q[1], q[2] + by * (i % 2 ? 1 : -1), 6.4, 2, leafy(o.season, i * 0.24)); }); }); } },
+    { x: 8, y: 24, w: 28, h: 6, n: 16, ms: 320, when: function (q) { return !q.night && q.season !== 3; }, draw: function (px, f) { var x = f < 8 ? 2 + f * 3 : 23 - (f - 8) * 3, y = 3 - Math.round(2 * Math.abs(x - 13) / 11); px.set(x, y, 'r').set(x + 1, y, f % 2 ? 'q' : 'r').set(f < 8 ? x + 2 : x - 1, y, 'k'); } }
+  ] });
 
-  G.defBuild('lean_to', { sw: 34, sh: 40, draw: function (px, o) {
-    var r, i, u, s = o.season;
-    px.poly([[4, 26], [27, 18], [30, 37], [3, 38]], 'f').rect(3, 26, 2, 12, 'f');               // the shade inside
-    for (r = 0; r < 2; r++) for (i = 0; i < 3 - r; i++) leafAt(px, 1 + r * 5 + i * 10, 34 - r * 4, i + r === 1 ? mirror(SIDE) : SIDE, s);     // leaves to lie on
-    [[4, 22, 16], [28, 14, 24]].forEach(function (a) {                 // two forked poles
-      over(px, 'k', function (q) { q.rect(a[0], a[1], 2, a[2], 'd').rect(a[0] + 1, a[1], 1, a[2], 'c').rect(a[0], a[1] + a[2] - 1, 2, 1, 'b'); });
-    });
-    for (r = 0; r < 3; r++) for (i = 0; i < 5; i++) {
-      u = (i + (r % 2) / 2) / 4.5;
-      leafAt(px, 2 + r * 0.6 + u * 23, 10 - u * 8 + r * 4, HANG, s);
+  G.defBuild('campfire', { sw: 28, sh: 42, frames: 8, ms: 110, line: false, snow: false, lights: [[14, 28, 3]], smoke: [14, 14], draw: function (px, o) {
+    var cold = o.state === 1, f = o.frame + 2, n = kind(o), set = n % 2 ? [[4, 5, 24], [2, 11, 22], [4, 17, 24], [3, 0, 27], [1, 20, 26]] : [[2, 4, 23], [4, 11, 22], [2, 17, 23], [1, 1, 27], [3, 20, 27]];
+    function ring(l) { l.forEach(function (q) { lay(px, function (p) { p.stamp(q[1], q[2], STONES[q[0]]); if (cold && o.season === 3) p.snow(1); }); }); }
+    function logs(from) {                                              // two logs that lie with their thick ends outside, and burn where they meet
+      lay(px, function (p) { p.limb([[22, 34], [22 - from, 34 - from * 0.62]], 5, 'cba').limb([[5, 34], [5 + from, 34 - from * 0.62]], 5, 'dcb').stamp(20, 32, LOGEND).stamp(3, 32, LOGEND); if (cold && o.season === 3) p.snow(1); });
     }
-    over(px, 'a', function (q) { q.rect(27, 1, 2, 3, 'd').rect(30, 2, 1, 3, 'c').rect(26, 4, 4, 1, 'E'); });      // the fork, lashed with cord
-    trim(px);
-  } });
+    px.oval(13.5, 31, 10, 6, 'a'); ring(set);
+    for (var y = 27; y <= 35; y++) for (var x = 6; x <= 21; x++) {     // embers that breathe, or pale ash
+      var d = (x - 13.5) * (x - 13.5) / 62 + (y - 31) * (y - 31) / 17, p = hash(x, y, 3); if (d > 1) continue;
+      px.set(x, y, cold ? '554332221w'[G.clamp(Math.floor((1 - d) * 7 + p * 3.4 - (y < 29 ? 2 : 0)), 0, 9)] : 'apqruvxx'[G.clamp(Math.floor((1 - d) * 3.4 + p * 2.2 + 0.5 * Math.sin((f / 8 + p) * 6.283)), 0, 7)]);
+    }
+    if (cold) { px.line(9, 31, 16, 28, '5').line(9, 32, 16, 29, 'k').line(12, 30, 18, 32, 'I').line(12, 31, 18, 33, 'k').set(16, 28, '4').set(18, 27, 'k').set(17, 28, 'k'); logs(4); for (y = 27; y < 36; y++) for (x = 9; x <= 18; x++) px.set(x, y, { a: 'k', b: 'k', c: 'I', d: '4' }[px.get(x, y)] || px.get(x, y)); ring([[0, 6, 35], [1, 14, 35]]); return; }
+    px.glow(13.5, 28, 7.5); logs(12); blaze(px, 13.5, 31, 15, 23, f, 8, 3 + n); logs(6);
+    [[12, 29], [11, 30], [13, 30], [15, 29], [16, 30], [14, 31], [12, 31], [10, 31], [17, 31], [13, 28], [14, 28]].forEach(function (q, i) { px.set(q[0], q[1], 'kaurkavkru'[(i * 3 + (f >> 1)) % 10]); });
+    blaze(px, 13.5, 33, 8, 9, f + 3, 8, 7, 0, 'uuvxXw'); ring([[0, 6, 35], [1, 14, 35]]); px.lit(9, 35, 9, 1, 1, '12');
+  }, parts: [
+    /* sparks that go up, and from a fire that went out one last thread of smoke */
+    { x: 4, y: 0, w: 20, h: 28, n: 12, ms: 100, draw: function (px, f, o) { if (o.state) { px.steam(9, 26, 17, f, 12, 2); return; } for (var i = 0; i < 4; i++) { var a = (f / 12 + i * 0.27) % 1, x = 9 + (i - 1.5) * 2.2 + Math.sin(a * 7 + i * 2) * 2.6 * a, y = 20 - a * 20; if (a < 0.86) px.set(x, y, a < 0.3 ? 'x' : a < 0.6 ? 'v' : 'u'); } } }
+  ] });
 
-  G.defBuild('hut', { sw: 48, sh: 46, lights: [[24, 40, 2.5]], smoke: [24, 2], draw: function (px, o) {
-    var x, y, u, sag, k, n = kind(o), night = o.night;
-    for (x = 8; x <= 39; x++) {                                        // a drum of clay daubed over woven sticks
-      u = (x - 23.5) / 16; sag = 3 * Math.sqrt(1 - u * u);
-      for (y = 26; y <= 41 + sag; y++) {
-        k = 1 + (u < -0.15 && u > -0.85 ? -1 : u > 0.75 ? 2 : u > 0.35 ? 1 : 0);
-        if (y < 33 + sag) k += 1; else if (y > 40 + sag) k += 1;
-        px.set(x, y, tone('edcba', k));
+  /* The lean-to: poles that lean on a ridge between two forked posts, leaves, bark or hides over them, and the open side toward us, where people sleep in full view on a fur (their feet five rows above the lower edge, one a quarter from the left, one a quarter from the right). */
+  G.defBuild('lean_to', { sw: 46, sh: 58, line: false, snow: false, lights: [[22, 40, 2.2]], smoke: [22, 8], draw: function (px, o) {
+    var s = o.season, n = kind(o), winter = s === 3, B = G._.brush, x, y, i, r, q;
+    /* inside: poles that come down to the ground behind, light between them; the floor widens toward us */
+    px.poly([[4, 24], [40, 24], [40, 54], [4, 54]], 'k').poly([[6, 24], [38, 24], [35, 41], [9, 41]], 'f'); for (i = 0; i < 9; i++) { x = 7 + i * 3.8; r = 10 + i * 3.1; px.line(x, 24, r, 40, i % 3 === 1 ? 'c' : 'b').line(x + 1, 24, r + 1, 40, 'a').line(x + 2, 24, r + 2, 40, 'k'); if (hash(i, n, 2) < 0.6) { q = 0.4 + hash(i, n, 3) * 0.5; px.set(x - 1 + (r - x) * q, 24 + 16 * q, winter ? '1' : 'i').set(x - 1 + (r - x) * q, 25 + 16 * q, winter ? '2' : 'h'); } }
+    for (y = 40; y <= 57; y++) for (x = 0; x < 46; x++) { var half = 13 + (y - 40) * 0.62 + (y > 54 ? (54 - y) * 2.4 : 0), g = B.noise(x / 4, y / 2, 5), e = half - Math.abs(x - 22.5) + (hash(x >> 1, y >> 1, 6) - 0.5) * 2; if (e < 0) continue; px.set(x, y, e < 1.3 && y > 48 ? 'T' : y < 42 ? 'a' : g > 0.7 ? 'P' : g < 0.24 ? 'T' : 'R'); }
+    for (i = 0; i < 12; i++) { x = 7 + hash(i, n, 9) * 32; y = 43 + hash(i, n, 10) * 13; if (Math.abs(x - 22.5) > 10 || y > 54) blade(px, x, y, hash(i, n, 7), 4.4, 1.6, leafy(s, hash(i, n, 6))); }
+    lay(px, function (p) { p.stamp(18, 39, ['.12...23.', '1223.2344', '2344.3445']); }); px.rect(21, 41, 4, 2, o.night ? 'u' : '4').rect(22, 41, 2, 1, o.night ? 'x' : '3'); if (o.night) px.glow(22, 37, 11);
+    var fur = ['JtWV', '', 'w123', 'Eedc'][n], legs = [[-13, -4], [13, -4], [-15, 4], [15, 4], [0, -6.4]], rug = new G.Px(46, 58);      // the fur they lie on, or a mat of reeds
+    if (n === 1) for (y = 45; y < 56; y++) for (x = 14 - Math.round((y - 45) * 0.6); x < 32 + Math.round((y - 45) * 0.6); x++) rug.set(x, y, x % 6 === 2 ? 'c' : (y + (x / 6 | 0)) % 2 ? 'e' : hash(x >> 2, y, 4) < 0.3 ? 'd' : 'E');
+    else for (y = 41; y < 57; y++) for (x = 5; x < 41; x++) { var u = x - 22.5, v = y - 49.5, w = Math.min(u * u / 160 + v * v / 24, Math.min.apply(null, legs.map(function (l) { return Math.hypot((u - l[0]) / 3.6, (v - l[1]) / 1.6) + 0.2; }))) + (hash(x >> 1, y, 12 + n) - 0.5) * 0.24; if (w > 1) continue; r = hash((x + y) >> 2, y, 13); rug.set(x, y, fur[G.clamp((w > 0.74 ? (v < 0 ? 0 : 2) : v > 2.4 ? 2 : 1) + (r < 0.2 ? 1 : r > 0.78 ? -1 : 0), 0, 3)]); }
+    for (y = 41; y < 57; y++) for (x = 4; x < 42; x++) if (rug.get(x, y) === '.' && rug.get(x, y - 1) !== '.') px.set(x, y, '@'); px.blit(rug, 0, 0);
+    /* the posts: young trees with a fork at the top */
+    [[4, 57], [38, 57]].forEach(function (a, k) { lay(px, function (p) { p.limb([[a[0] + 1, 25], [a[0] + (k ? 2 : 0), a[1] - 2]], 3, 'dcb').limb([[a[0] + 1, 25], [a[0] - 2, 19]], 2, 'dcb').limb([[a[0] + 1, 25], [a[0] + 4, 19]], 2, 'dcb').set(a[0] + 1, 36, 'a').set(a[0], 45, 'b').set(a[0] + 1, 46, 'a').set(a[0] - 2, 18, 'E').set(a[0] + 4, 18, 'E'); }); });
+    /* the poles behind the ridge stick out above it */
+    [[8, 5, 11, 20], [15, 3, 16, 20], [22, 5, 22, 20], [28, 2, 27, 20], [35, 5, 33, 20]].forEach(function (a, i) { lay(px, function (p) { p.limb([[a[0], a[1]], [a[2], a[3]]], 2, 'dcb').set(a[0], a[1] - 1, 'E'); }); });
+    /* the cover */
+    if (n === 3) lay(px, function (p) {                                // three hides, sewn together
+      var hides = [['E', 'U', 'e', 'd', 'c'], ['d', 'e', 'c', 'b', 'b'], ['1', 'w', '2', '3', '4']];
+      for (x = 2; x <= 43; x++) { var k = x < 15 ? 0 : x < 30 ? 1 : 2, h = hides[k], low = 26 + Math.round(2.4 * Math.sin(x * 0.42 + 1) + hash(x >> 1, 3, 4) * 2 + (x > 13 && x < 17 ? -3 : 0) + (x > 28 && x < 32 ? -3 : 0)), top = 9 + Math.round(1.5 * Math.sin(x * 0.3)); for (y = top; y <= low; y++) { r = B.noise(x / 3.4, y / 3.2, 21 + k); var c = y < top + 1 ? h[0] : r > 0.66 ? h[k === 1 ? 1 : 3] : r < 0.2 ? h[2] : h[k === 1 ? 0 : k ? 0 : 2]; if (y > low - 2) c = h[3]; if (x === 14 || x === 29) c = y % 3 ? 'a' : 'E'; p.set(x, y, c); } }
+      for (x = 2; x <= 43; x++) for (y = 22; y < 24; y++) if (p.get(x, y) !== '.') p.shadeAt(x, y); if (winter) p.snow(4);
+    });
+    else for (r = 0; r < 4; r++) for (i = 0; i < 9 - r % 2; i++) {     // leaves like tiles, the upper ones over the lower ones: big ones, bark, pine
+      x = 4 + i * 4.7 + (r % 2) * 2.3 + (hash(i, r, 31 + n) - 0.5) * 1.6; y = [20, 15.5, 11, 7][r] + hash(i, r, 32 + n) * 1.4; q = hash(i, r, 33 + n);
+      lay(px, function (p) { if (n === 1) { var t = q < 0.4 ? 'dcba' : q < 0.8 ? 'edcb' : '3dca'; for (var v = 0; v < 8; v++) for (var u = -2; u < 4; u++) if (!(v === 7 && hash(u + i, r, 5) < 0.5)) p.set(x + u, y + v, t[u === -2 ? 0 : u === 3 ? 3 : v === 7 ? 2 : hash(u + i * 5, v >> 1, 6 + r) < 0.3 ? 2 : 1]); } else if (n === 2) fern(p, x, y - 3, 0.5 + (q - 0.5) * 0.16, 9, (q - 0.5) * 0.9, q < 0.5 ? 'jihg' : 'ihgf'); else blade(p, x, y - 1, 0.5 + (hash(i, r, 34) - 0.5) * 0.12, 9.6, 2.9, leafy(s, q)); if (winter && r > 1) p.snow(3); });
+    }
+    if (winter) for (x = 3; x <= 42; x++) { y = 8; while (y < 26 && px.get(x, y) === '.') y++; for (i = 0; i < 4 + B.noise(x / 4, 1, 7) * 5; i++) if (px.get(x, y + i) !== '.') px.set(x, y + i, x > 34 ? '1' : 'w'); px.set(x, y + i, 'O'); }
+    /* the ridge, tied to the forks */
+    lay(px, function (p) { p.rect(0, 23, 1, 2, 'E').rect(1, 22, 5, 1, 'd').rect(1, 23, 5, 1, 'c').rect(1, 24, 5, 1, 'b').rect(37, 22, 7, 1, 'd').rect(37, 23, 7, 1, 'c').rect(37, 24, 7, 1, 'b').rect(44, 23, 1, 2, 'E'); [[4, 21], [38, 21]].forEach(function (a) { p.rect(a[0], a[1], 1, 5, 'E').rect(a[0] + 2, a[1], 1, 5, 'e').rect(a[0] + 1, a[1] + 1, 1, 4, 'd'); }); });
+    for (x = 6; x <= 37; x++) { y = 32; while (y > 20 && 'fkab'.includes(px.get(x, y))) y--; for (i = 1; i < 3; i++) px.shadeAt(x, y + i); }
+    if (!winter) { px.tuft(3, 56, 0, 0.8).tuft(42, 56, 0, 0.7); }
+  }, parts: [
+    /* at night a little fire burns at the far end, between those who sleep */
+    { x: 15, y: 28, w: 16, h: 15, n: 8, ms: 110, when: 'night', draw: function (px, f) { blaze(px, 7.5, 13, 6, 9, f, 8, 2, 1); } },
+    /* a hide that hangs over the ridge and moves in the draft, and a string of shells and feathers */
+    { x: 27, y: 18, w: 12, h: 21, n: 12, ms: 170, draw: function (px, f, o) { var t = f / 12 * 6.2832, n = kind(o), c = ['EUed', 'dcba', 'edcb', 'JtWV'][n], x, y; lay(px, function (p) { for (y = 0; y < 17; y++) { var by = Math.round(Math.pow(y / 16, 1.4) * (0.6 + 1.1 * Math.sin(t - y / 9))); for (x = 0; x < 8; x++) { if (y > 13 && hash(x, 2, 8 + n) < (y - 13) * 0.28) continue; var k = Math.sin(x * 1.1 - t + y * 0.12); p.set(2 + x + by, 1 + y, G._.brush.noise(x / 3, y / 4, 14 + n) > 0.62 && n !== 3 ? c[k > 0 ? 2 : 3] : n === 3 && (y === 10 || y === 12) ? 'E' : c[k > 0.55 ? 0 : k > -0.5 ? 1 : 2]); } } if (o.season === 3) p.rect(2, 1, 8, 1, 'w'); }); } },
+    { x: 8, y: 24, w: 7, h: 14, n: 10, ms: 220, draw: function (px, f) { var by = [0, 1, 1, 0, 0, -1, -1, -1, 0, 0][f]; px.line(3, 0, 3 + Math.round(by / 2), 8, 'e'); lay(px, function (p) { p.stamp(2, 3, ['wS', 'Ss']).stamp(2 + by, 7, ['w1', '.2']).stamp(2 + by, 9, ['q.', 'rq', '.r', '.q']); }); } }
+  ] });
+
+  /* The round hut: clay on woven sticks, a cone of straw, a hood over the door that stands forward on two forked posts. */
+  var CLAY = 'QPRT@';
+  /* What is painted on the clay: a band with dots, a zigzag, hands. */
+  var PAINTED = [function (i, d) { return d === 0 || d === 4 ? 'W' : d === 2 && i % 3 ? 'U' : d > 0 && d < 4 ? 't' : null; }, function (i, d) { return d === 5 || (d >= 0 && d < 4 && d === [3, 2, 1, 0, 1, 2][i % 6]) ? 'U' : null; }, function (i, d) { return ('.W.W..,.W.W.W,WWWWWW,WWWWW.,.WWWW.,..WW..'.split(',')[d] || '')[i % 9] === 'W' ? 'W' : null; }, function () { return null; }];
+  /* The hide in the door, in four kinds (spotted, woven, linen, bearskin): how far it is drawn aside, 0 to 3. */
+  function hide(px, x, y, w, h, open, night, n) {
+    var i, j, c, wide = [w, Math.round(w * 0.74), Math.round(w * 0.46), 4][open], tones = ['EUed', 'JtWV', 'wUYZ', 'dcba'][n];
+    for (j = 0; j < h; j++) for (i = 0; i < w; i++) px.set(x + i, y + j, night ? (j < 3 ? 't' : j > h - 5 ? 'u' : i < 3 ? 'v' : 'x') : j < 3 ? 'k' : j > h - 5 ? 'b' : 'a');
+    for (i = 0; i < wide; i++) {
+      var end = h - 2 - (i % 6 < 2 ? 0 : 1) - Math.round(hash(i, 3, 8 + n) * 1.4) - (open && i > wide - 3 ? 2 : 0);
+      for (j = 0; j < end; j++) {
+        var in_ = open ? Math.round(1.6 * Math.sin(j / h * 3.1)) : 0, f = (i * (open ? 1.7 : 1) + (j > h * 0.55 ? 1 : 0)) % 7; if (i >= wide - in_ && i > 2) continue; c = f < 1 ? 1 : f < 4 ? 0 : f < 5.4 ? 2 : 3; if (n && f < 4) c = f < 1 ? 0 : 1;
+        if (n === 0 && G._.brush.noise((x + i * 1.2) / 3.4 + 2, (j + 1) / 5, 33) > 0.6) c = f > 5.4 ? 'b' : f < 4 ? 'c' : 'b'; else if (n === 1 && (j === 5 || j === h - 8 || j === h - 6)) c = f > 4 ? 'd' : 'E'; else if (n === 1 && j === h - 7) c = i % 3 ? 'F' : 'E'; else if (n === 2 && j === h - 6) c = f > 4 ? 'm' : 'n'; else if (n === 3 && hash(i, j >> 1, 5) < 0.3) c = Math.min(3, c + 1);
+        px.set(x + i, y + j, typeof c === 'string' ? c : tones[c]);
       }
     }
-    if (n % 2) for (x = 9; x < 39; x++) {                              // a painted band: a line with dots under it
-      u = (x - 23.5) / 16; y = Math.round(36 + 3 * Math.sqrt(1 - u * u)); k = u > 0.35 ? 'p' : 't';
-      px.set(x, y - 1, k); if (x % 2) px.set(x, y + 1, k);
-    } else [[10, 37], [33, 36]].forEach(function (a, i) {              // clay fallen off the woven sticks
-      px.stamp(a[0], a[1], i ? ['.bab.', 'babab', 'ababb', '.bab.'] : ['.dcdc.', 'cbdcbd', 'dcbdcb', '.bdcd.']);
+    for (i = 0; i < w; i += 4) px.set(x + i, y, 'E'); return px;
+  }
+  /* What hangs under the eaves to dry, and swings a little: herbs, fish, corn, a gourd. */
+  var HUNG = [['.b.', 'gig', 'hih', 'ghg', '.C.'], ['.b.', '12.', '232', '.23', '2.3'], ['.b.', 'vxv', 'xvx', 'vxu', '.v.'], ['.b.', '.i.', 'jih', 'iih', '.h.']];
+  /* A hen: standing, stretching, picking; she looks to the left. */
+  var HEN = [['..r.......', '.rww....1.', 'vkww...ww1', '.rwwwwwww1', '..wwwwww1.', '..1wwww11.', '...1112...', '...v.v....', '..vv.vv...'], ['..........', '..........', '..r....11.', '.rww.www11', 'vkwwwwww1.', '..wwwww11.', '...1112...', '...v.v....', '..vv.vv...'], ['..........', '.......1..', '......www1', '...wwwwww1', '..wwwwww1.', '.wwwww11..', '.kw1112...', 'vr.v.v....', '..vv.vv...']];
+  var BROWN = { w: 'd', 1: 'c', 2: 'b' }, ROBIN = [['..cc..', '.ckcc.', 'vuucc.', '.uuccb', '..1cbb', '..a.a.'], ['......', '..cc..', '.ckccb', 'vuuccb', '.u1cb.', '..a.a.']];
+  G.defBuild('hut', { sw: 60, sh: 78, line: false, snow: false, lights: [[21, 62, 2.4], [38, 57, 1.5]], smoke: [29, 4], draw: function (px, o) {
+    var n = kind(o), winter = o.season === 3, night = o.night, B = G._.brush, x, y, i;
+    lay(px, function (p) {
+      drum(p, 29.5, 38, 65, 21, 7, function (s, y, up, x) {
+        var c = s < -0.9 ? 2 : s < -0.2 ? 0 : s < 0.32 ? 1 : s < 0.78 ? 2 : 3, d = 12 - up, g = B.noise(x / 5, y / 4, 11 + n), m = PAINTED[n](x + 5, d); if (up < 4) c++; if (g > 0.74) c++; else if (g < 0.2 && c) c--;
+        return m && x > 31 ? (s > 0.55 ? { U: 'Y', W: 'V', t: 'W' }[m] : m) : CLAY[Math.min(4, c)];
+      });
+      if (n === 3) for (y = 0; y < 5; y++) for (x = 0; x < 7; x++) if (Math.abs(x - 3) + Math.abs(y - 2) < 5) p.set(38 + x, 62 + y, (x + (y & 1) * 2) % 4 < 2 ? (y % 2 ? 'b' : 'c') : 'a');      // where the clay fell off, the woven sticks
+      for (i = 0; i < 9; i++) { x = 9 + i * 5; y = 65 + 7 * Math.sqrt(Math.max(0, 1 - Math.pow((x + 2 - 29.5) / 21, 2))); p.stamp(x, Math.round(y) - 2, [['.12.', '1233', '2344'], ['.11.', '1223', '3345']][i % 2]); }        // stones at its foot
+      p.rect(33, 50, 9, 9, 'b').rect(34, 51, 7, 7, night ? 'x' : 'k').rect(34, 51, 7, 1, night ? 'u' : 'k').rect(37, 51, 1, 7, 'c').rect(33, 50, 9, 1, 'd').rect(33, 59, 9, 1, winter ? 'w' : 'e'); if (night) p.set(35, 52, 'w').set(36, 53, 'X').set(39, 52, 'X');
+      for (x = 8; x <= 51; x++) for (y = 38; y < 44 + 6 * Math.sqrt(Math.max(0, 1 - Math.pow((x - 29.5) / 21, 2))); y++) p.shadeAt(x, y); p.shade(27, 48, 6, 24);
     });
-    over(px, 'a', function (q) {
-      q.rect(18, 33, 11, 2, 'd').rect(18, 34, 11, 1, 'c').rect(19, 35, 2, 10, 'c').rect(19, 35, 1, 10, 'd').rect(27, 35, 1, 10, 'b');
-      q.rect(21, 35, 6, 10, night ? 't' : 'a').rect(21, 35, 6, 2, night ? 'p' : 'k');
-      if (night) q.stamp(21, 38, ['..v...', '..xvu.', '.vXxv.', 'uxXXvu', 'uvxxvu', 'tuvvut', 'ttuutt']);
-      else q.stamp(24, 35, ['.dc', '.dc', 'cdc', 'cdb', 'cdc', 'cdb', '.dc', '..b']);             // a hide pulled aside
+    lay(px, function (p) {
+      straws(p, 29.5, 5, 38, 28.5, 7, 5, 4 + n, { ramp: ['abcdeE', 'aTcdeQ', 'abcdeE', 'aTRdeE'][n] });
+      if (n === 3 && !winter) [[7, 35, 5], [10, 32, 4], [14, 37, 6], [21, 39, 3], [16, 29, 3], [40, 38, 5]].forEach(function (a) { p.rect(a[0], a[1], a[2], 1, 'i').rect(a[0] - 1, a[1] + 1, a[2] + 2, 1, 'h').rect(a[0], a[1] + 2, a[2] - 1, 1, 'g'); });
+      if (winter) { whitecone(p, 29.5, 5, 38, 28.5, 7, 6 + n); for (i = 1; i < 4; i++) for (x = -20; x <= 20; x++) { var r = 28.5 * (i + 0.4) / 5, s = x / r; if (Math.abs(s) < 0.8 && hash(x >> 2, i, 5) < 0.62) { y = Math.round(5 + (33 + 7 * Math.sqrt(1 - s * s)) * (i + 0.4) / 5); if (p.get(29 + x, y) === 'w') p.set(29 + x, y, 'O'); } } }
     });
-    cone(px, 23.5, 3, 28, 21, 4, 4, 4 + n, o.season === 3);
-    px.stamp(21, 1, ['..e.e.', '.eEed.', '.bbbb.', '..ed..']);
-    if (n === 0) put(px, 'smallpot', 31, 37);
-    if (n === 1) { put(px, 'log', 32, 38); put(px, 'log', 36, 38); put(px, 'log', 34, 34); }
-    if (n === 2) put(px, 'fruit', 4, 34);
-    if (n === 3) { put(px, 'smallpot', 9, 37); put(px, 'smallpot', 33, 36); }
-    trim(px);
-  } });
+    lay(px, function (p) { p.stamp(25, 1, winter ? ['...w.w...', '..wwww1..', '...e1c...', '...qrp...', '..eEdcb..'] : ['...E..d..', '.e.eEd...', '...edc.d.', '...qrp...', '..eEdcb..']); });
+    /* the hood: what stands forward, with its shadow on wall and roof */
+    px.shadePoly([[22, 30], [34, 43], [34, 48], [30, 48]]);
+    lay(px, function (p) { hide(p, 15, 48, 13, 26, 0, night, n); });
+    lay(px, function (p) { p.rect(12, 46, 3, 30, 'c').rect(12, 46, 1, 30, 'd').rect(14, 46, 1, 30, 'b').rect(28, 46, 3, 30, 'c').rect(28, 46, 1, 30, 'd').rect(30, 46, 1, 30, 'a').set(13, 55, 'b').set(13, 66, 'b').set(29, 60, 'b').set(29, 70, 'b').rect(12, 56, 3, 1, 'E').rect(28, 56, 3, 1, 'E').rect(12, 57, 3, 1, 'd').rect(28, 57, 3, 1, 'd'); });
+    lay(px, function (p) {
+      for (x = 9; x <= 34; x++) { var top = 32 + Math.round(Math.abs(x - 21.5) * 0.92), right = x > 21; for (y = top; y < top + 9 + hash(x >> 1, 1, 7) * 2; y++) { i = y - top; var a = hash(x, y >> 2, 8 + n); p.set(x, y, winter && i < 5 + hash(x >> 2, 2, 9) * 2 ? (right ? (i < 2 ? 'w' : '1') : 'w') : 'abcdeE'[G.clamp((i < 1 ? 5 : i > 7 ? 4 : i === 4 ? 1 : i === 5 ? 2 : a < 0.3 ? 2 : a > 0.7 ? 4 : 3) - (right ? 1 : 0), 0, 5)]); } }
+      for (x = 13; x <= 30; x++) p.set(x, 45, 'd').set(x, 46, 'c').set(x, 47, 'a');
+    });
+    px.shade(15, 48, 13, 3);
+    /* what stands beside it */
+    if (n === 0) lay(px, function (p) { p.stamp(47, 64, POT); }); if (n === 1) lay(px, function (p) { [[44, 71], [50, 71], [47, 66], [54, 72]].forEach(function (a) { p.stamp(a[0], a[1], LOGEND); }); if (winter) p.snow(1); });
+    if (n === 2) lay(px, function (p) { p.stamp(45, 66, BASKET); }); if (n === 3) { lay(px, function (p) { p.stamp(46, 64, POT); p.rect(44, 75, 14, 1, 'k'); }); px.rect(46, 75, 11, 1, 'u').rect(48, 75, 3, 1, 'x').rect(54, 75, 2, 1, 'v'); }
+    if (!winter) { px.tuft(8, 74, 0, 0.7); px.tuft(35, 76, 0, 0.6); }
+  }, parts: [
+    { x: 15, y: 48, w: 14, h: 26, n: 4, when: 'door', draw: function (px, f, o) { hide(px, 0, 0, 13, 26, f, o.night, kind(o)); px.shade(0, 0, 13, 3); } },
+    { x: 34, y: 51, w: 7, h: 7, n: 10, ms: 300, when: 'home', draw: function (px, f, o) { if (o.night) px.pane(0, 0, 7, 7, true); px.somebody(0, 0, 7, 7, f, 10, o.night, 1).rect(3, 0, 1, 7, 'c'); } },
+    { x: 42, y: 45, w: 12, h: 9, n: 10, ms: 210, draw: function (px, f, o) { var by = [0, 0, 1, 1, 1, 0, 0, 0, -1, 0][f], n = kind(o), i; for (i = 0; i < 2; i++) { var q = HUNG[(n + i) % 4]; lay(px, function (p) { p.stamp(1 + i * 5, 1 + (1 - i), q.slice(0, 2)).stamp(1 + i * 5 + (i ? -by : by), 3 + (1 - i), q.slice(2)); }); } } },
+    /* by day a hen picks at the door, a robin sits on the firewood, or a pot simmers on a few embers */
+    { x: 30, y: 60, w: 30, h: 18, n: 20, ms: 190, when: function (q) { return !q.night && q.season !== 3; }, draw: function (px, f, o) {
+      var n = kind(o); if (n === 3) { px.steam(20, 4, 5, f % 10, 10, 1).steam(23, 3, 4, (f + 4) % 10, 10, 2); return; } if (n === 1) { lay(px, function (p) { p.stamp([18, 18, 18, 18, 18, 18, 17, 16, 16, 16, 16, 16, 16, 16, 16, 16, 17, 18, 18, 18][f], f === 6 || f === 16 ? -1 : 0, ROBIN[[0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0][f]]); }); return; }
+      var x = [6, 6, 6, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4, 5, 6, 6, 6][f], k = [0, 0, 1, 1, 0, 1, 0, 2, 2, 0, 2, 2, 1, 0, 0, 1, 0, 0, 2, 2][f], hen = new G.Px(12, 11).stamp(1, 1, HEN[k]); if (n === 2) hen.swap(BROWN); px.blit((f > 13 && f < 18 ? hen.flip() : hen).contour(), x, 7);
+    } }
+  ] });
 
   G.defBuild('brick_house', { sw: 48, sh: 50, lights: [[24, 39, 3]], smoke: [36, 1], draw: function (px, o) {
     var winter = o.season === 3, n = kind(o), flip = n % 2, x, c = ['HFD', 'onm', 'jih', 'xvd'][n];
