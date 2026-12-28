@@ -131,6 +131,7 @@
     if (p.carry && p.carry.id && !p.carry.parts && !at) {
       id = p.carry.id; if (HEAVY[id] ? p.carry.n > 1 : p.carry.n > 4) put(8, 'carry'); if (y === 'bring' && (o = thing(id))) put(13, 'deliver', o);
     }
+    if (s && s[0] === 'fire') { b = G.byId(f.builds, s[2]); if (!b || b.k === 'campfire') put(14, s[1] === 'put' ? 'feed_fire' : 'light_fire'); return; }          // js/49-fire.js
     if ((o = p.gear && p.gear.hand) && p.pose !== 'work' && !p.in && (o === 'cart' || (G.item(o) || EMPTY).form === 'wheelbarrow')) put(4, 'drive', thing(o));
     if (y !== 'woe' && y !== 'water' && /\b(carry|fetch|bring)ing (the |some )?water\b/i.test(l)) return put(12, 'fetch_water');
     if (!at && s) { if (y === 'eat' && p.need.food < 80) put(2, 'hungry'); else if (y === 'drink' && p.need.water < 72) put(2, 'thirsty'); else if (y === 'sleep') put(2, 'tired'); }          // on their way to supper, to the river or to bed
@@ -236,10 +237,10 @@
     if (best && y !== 'hunt') put(best.k === 'butterfly' ? 2 : 4, 'see_animal', { animal: best.k }); if (f.season === 0 && h > 10 && h < 80 && sky === 'clear') put(2, 'birds');
   }
   function houses(p, f, put, a, h, dark) {
-    var tick = G.S.tick, l = f.plan[(Math.floor(p.y) >> 3) * 4096 + (Math.floor(p.x) >> 3)] || NONE, best = null, i, b, d, k; for (i = 0; i < l.length; i++) {
+    var tick = G.S.tick, l = f.plan[(Math.floor(p.y) >> 3) * 4096 + (Math.floor(p.x) >> 3)] || NONE, best = null, i, b, d, k, n; for (i = 0; i < l.length; i++) {
       b = l[i]; if (b.x - p.x > 5 || p.x - b.x - (b.w || 1) > 5 || b.y - p.y > 5 || p.y - b.y - (b.h || 1) > 5) continue; d = gap(p, b); if (d > 5) continue; k = b.k;
       if (tick - b.tick < 90 && b.tick > 60 && !(PLAIN[k] && k !== 'campfire') && a >= 10 && thing(k)) put(b.by === p.id ? 26 : 12, 'build_done', thing(k));
-      if (k === 'campfire' && !b.state && d < 3.6) { if (p.pose === 'sit' || h > C.DUSK - 20) put(p.pose === 'sit' ? 8 : 3.5, 'fireside'); }
+      if (k === 'campfire' && d < 3.6) { if (p.pose === 'sit' || h > C.DUSK - 20) { n = b.state === 1 ? 'fire_out' : b.state || b.fuel < 34 ? 'fire_low' : 'fireside'; put(p.pose === 'sit' ? (n === 'fireside' ? 8 : 11) : n === 'fireside' ? 3.5 : 6, n); } }
       else if (k === 'pen' && d < 3) put(3, 'dog_goat'); else if (k === 'stock' && d < 4 && f.full) put(4, 'full_store'); else if (k === 'school' && d < 3.5) put(4, 'school'); else if (PORT[k] && d < 4.5) put(4, 'ship'); else if (PIT[k] && d < 4.5) put(4, 'mine_talk'); else if (TOWER[k] && d < 2.5 && a > 15 && (dark || f.war)) put(3, 'guard');
       else if (CLEVER[k]) put(2, 'computer'); if (f.idols.length && f.idols.indexOf(b.id) >= 0) put(6, 'idol'); if (d < 2.6 && !best && !PLAIN[k] && G.INV[k] && (G.INV[k].kind === 'home' || G.INV[k].kind === 'place') && (b.hurt || G.since(b.tick || 0) > 28)) best = b;
     }

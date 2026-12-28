@@ -648,7 +648,7 @@
     }
     this.people(o.find || function (id) { return G.S ? G.byId(G.S.people, id) : null; }, o.first || !this.last);
     dt = this.last ? clamp(now - this.last, 0, 120) : 0; this.last = now; if (o.pace !== 0) this.live(dt * (o.pace > 3 ? 3 + Math.log(o.pace / 3) * 0.42 : o.pace || 1));          // as fast as everybody up there: js/70-view.js
-    busy = this.miners.length > 0; t = this.life;
+    busy = this.miners.length > 0 && !m.dim; t = this.life;          // dim: they had nothing for the lamps
     if (v.y < SKY) { this.sky(o, now); this.house(o, now, busy); }
 
     /* lamps, the bird, water, ropes */

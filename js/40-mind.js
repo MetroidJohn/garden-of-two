@@ -716,6 +716,7 @@
       if (j.k === 'explore') s += p.trait.curious * 14 - 6;
       if (G.scruple) s += G.scruple(p, j);                                   // what they would rather do, or not do
       if (a > 60 && (j.k === 'gather' && !LIGHT[j.id] || j.k === 'explore')) s -= 16;
+      if (j.k === 'fire' && p.keeper > S.tick) s += 40;                     // whoever looks after the fire these days: js/44-hints.js
       if (G.goalPull) s += G.goalPull(p, j);                                 // whoever wants to be the best at something does it more often
       if (G.jobPull) s += G.jobPull(p, j);                                   // and so does whoever is known for it
       if (p.preg && p.preg.due - G.cal() < C.DAY * 70 && (j.k === 'explore' || j.k === 'build' || (j.k === 'gather' && !LIGHT[j.id]))) s -= 40;

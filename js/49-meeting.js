@@ -161,13 +161,13 @@
   function sight(c, dark, home) { return tower(c) ? 235 : dark && G.law('watch', c) ? 130 : home ? 0 : clamp(G.lands.reach(c) * 0.62, 80, 160); }
   /* Every few steps of a band: who is looking. */
   function eyes(t) {
-    var S = G.S, a = town(t.home), b = town(t.to), air = AIR[t.over] || 1, dark = G.darkness() > 0.6, see = (dark ? (t.camp ? 26 : 5) : 18) * air, l = S.trips, i, q; if (!a || !b) return;
+    var S = G.S, a = town(t.home), b = town(t.to), air = AIR[t.over] || 1, dark = G.darkness() > 0.6, fire = t.camp && t.fire !== 0, see = (dark ? (fire ? 26 : 5) : 18) * air, l = S.trips, i, q; if (!a || !b) return;
     if (t.st === 'out') for (i = 0; i < l.length; i++) {
       q = l[i]; if (q === t || q.warn || q.sea || !/^(trade|envoy|explore)$/.test(q.why) || !(q.st === 'out' || q.st === 'back' || (q.st === 'stay' && !q.to)) || (q.word && /^(parley|warn)$/.test(q.word.k))) continue;
       if (gap(t, q) <= see * (q.word && q.word.k === 'scout' ? 2.7 : 1) && first(t, 't' + q.id)) spotted(q, t, a, b);
     }
     S.towns.forEach(function (c) {
-      var k = (t.st === 'back' ? 'b' : '') + c.id, d; if (c === a || (t.eyes && t.eyes[k]) || !G.owns(c)) return; d = gap(t, campOf(c)); if (d > 240 || d > sight(c, dark, c === b && t.st === 'out') * (dark ? (t.camp ? 0.8 : 0.3) : 1) * air) return;
+      var k = (t.st === 'back' ? 'b' : '') + c.id, d; if (c === a || (t.eyes && t.eyes[k]) || !G.owns(c)) return; d = gap(t, campOf(c)); if (d > 240 || d > sight(c, dark, c === b && t.st === 'out') * (dark ? (fire ? 0.8 : 0.3) : 1) * air) return;
       first(t, k); if (G.chance(0.9)) passing(c, t, a, b, dark);
     });
     /* From the telegraph on there is a wire along every road, and somebody beside it. */

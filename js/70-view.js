@@ -717,10 +717,11 @@
   function buildKind(b) { return G._.buildLook(b); }
   function lookBuild(e) {
     var b = e.o, k = buildKind(b), def = G.art.builds[k], done = b.k === 'site' ? Math.floor((b.done || 0) * 12) : 0;
-    var state = e.trip && e.trip.on ? 1 : b.state || 0, code = e.season + (e.lit ? 4 : 0) + state * 8 + done * 128 + (b.wreck ? 1 + Math.floor(b.wreck * 6) : 0) * 2048 + (b.hurt || 0) * 65536;
+    var state = e.trip && e.trip.on ? 1 : G._.fireLook ? G._.fireLook(b, e.use) : b.state || 0, code = e.season + (e.lit ? 4 : 0) + state * 8 + done * 128 + (b.wreck ? 1 + Math.floor(b.wreck * 6) : 0) * 2048 + (b.hurt || 0) * 65536;
     if (b.look && G._.lookCode) code += G._.lookCode(b.look) * 524288;                       // an idol: people go on working on it, and gifts pile up in front
     var dig = G._.mineCode ? G._.mineCode(b) : null; if (dig) code += dig.code * 34359738368;      // a mine, a quarry: they grow with what has been dug (js/76-mine-view.js)
     if (G._.joins && b.k === 'dike') code += G._.joins(b) / 8;                               // a dike looks different where the next piece begins
+    if (b.look && b.dim) code += 0.5;                                                          // the bowl of an idol, and nothing burns in it
     if (code === e.code && e.k === b.k) return;
     if (lateNow()) return;
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
@@ -787,7 +788,7 @@
     if (S.nodes !== tally.nodes || S.nodes.length !== tally.n || S.builds !== tally.builds || S.builds.length !== tally.b || clock.now - tally.at > 2500) syncThings();
     for (i = 0; i < works.length; i++) {
       e = works[i]; flat = e.flat; turnSeason(e);
-      e.lit = sky.dark > (e.frames > 1 ? 0.18 : 0.3 + e.turn * 0.4) && (!e.home || e.inside > 0);
+      e.out = !!(G._.unlit && G._.unlit(e.o) && !(e.use && !e.o.dim)); e.lit = !e.out && sky.dark > (e.frames > 1 ? 0.18 : 0.3 + e.turn * 0.4) && (!e.home || e.inside > 0);          // out: there is nothing left to burn in it (js/49-fire.js)
       lookBuild(e);
       if (e.flat !== flat) resort = true;
     }
@@ -840,14 +841,14 @@
   function drawParts(e) {
     var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0; howNow.paint = paintOf(e);
     for (i = 0; i < l.length; i++) {
-      q = l[i]; w = q.when; n = q.n || 1; f = 0;
+      q = l[i]; w = q.when; n = q.n || 1; f = 0; if (e.out && (q.hot || w === 'night')) continue;          // no flame, no steam, no moths
       if (w === 'door') { t = e.openAt === undefined ? 1e9 : clock.life - e.openAt; if (t >= 0 && t < DOOR.swing + DOOR.open + DOOR.shut) f = Math.min(n - 1, Math.floor((t < DOOR.swing ? t / DOOR.swing : t < DOOR.swing + DOOR.open ? 1 : (DOOR.swing + DOOR.open + DOOR.shut - t) / DOOR.shut) * n)); }
       else {
         if (w) {
           if (typeof w === 'function') { asked.use = e.use || 0; asked.inside = e.inside; asked.asleep = e.asleep; asked.night = sky.dark > 0.5; asked.season = e.season; asked.speed = speed(); if (!w(asked)) continue; }
           else if (w === 'use' ? !e.use : w === 'home' ? !e.inside : w === 'night' ? sky.dark <= 0.5 : w === 'day' ? sky.dark > 0.5 : w === 'warm' ? e.season === 3 : false) continue;
         }
-        if (!calm || q.fast) f = Math.floor((q.fast ? beat(q.ms || 150) : clock.life / (q.ms || 150)) + e.turn * 97) % n;          // fast: wheels and beams go as fast as time does, flags and curtains only as fast as an eye can follow
+        if ((!calm || q.fast) && !(e.out && q.fast)) f = Math.floor((q.fast ? beat(q.ms || 150) : clock.life / (q.ms || 150)) + e.turn * 97) % n;          // fast: wheels and beams go as fast as time does, flags and curtains only as fast as an eye can follow
       }
       put(G._.partArt(e.kind, i, f, howNow), e.px + q.x, e.py + q.y);
     }
@@ -942,7 +943,7 @@
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
       if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G._.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
-      if (t.camp) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
+      if (t.camp && t.fire !== 0) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
     }
     if (roving.size > 80) roving.clear();
     if (V.field) V.field(dt, amongWhom, roving);
@@ -1300,7 +1301,7 @@
   /* Smoke needs no memory: each puff's place follows from the time alone. */
   function drawSmoke(e) {
     var t = sky.t, k = e.k, set, i, n = 5, ph, img, x, y, drift, late = t > 285 - e.turn * 30 || t < 40 + e.turn * 40;
-    if (k === 'campfire') { if (e.o.state) return; n = 4; set = tiny.smoke; }
+    if (e.out) return; if (k === 'campfire') { if (e.o.state) return; n = e.state === 3 ? 2 : 4; set = tiny.smoke; }
     else if (DAY_SMOKE[k]) { if (t > 340 || t < 20 || (clock.life / 9000 + e.turn * 5) % 1 > 0.7) return; set = k === 'steam_engine' || k === 'steam_train' ? tiny.steam : tiny.soot; }
     else { if (e.home && !e.inside && !late) return; if (sky.season !== 3 && !late) return; n = 4; set = tiny.smoke; }
     x = e.px + e.smoke[0]; y = e.py + e.smoke[1];
@@ -1497,7 +1498,7 @@
       if (!e.lights || e.hid || (b.k === 'lamp' && lampsOut())) continue;
       cool = ELECTRIC.test(e.kind) || (b.k === 'lamp' && b.state === 1);
       if (t && t.on) vehicleLight(e, t);
-      else if (!(b.k === 'campfire' && b.state) && e.lit && !LAP[b.k]) for (j = 0; j < e.lights.length; j++) { l = e.lights[j]; glow(e.px + l[0], e.py + l[1], l[2] * T, cool, !cool && !e.home, e.id * 7 + j); }
+      else if (e.lit && !LAP[b.k]) for (j = 0; j < e.lights.length; j++) { l = e.lights[j]; glow(e.px + l[0], e.py + l[1], l[2] * T * (b.k !== 'campfire' ? 1 : e.state === 3 ? 0.7 : b.state ? 0.4 : 1), cool, !cool && !e.home, e.id * 7 + j); }
     }
     for (i = 0; i < fires.length; i++) glow(fires[i].x, fires[i].y, 46, false, true, fires[i].id);
     for (i = 0; i < folk.length; i++) if (folk[i].out && /^(torch|oil_lamp|candle|lantern)$/.test(folk[i].p.tool)) glow(folk[i].x + (folk[i].p.dir === 3 ? 7 : -7), folk[i].y - Math.max(8, headAt(folk[i]) - 8), 38, false, true, folk[i].id);

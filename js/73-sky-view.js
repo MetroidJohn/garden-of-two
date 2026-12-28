@@ -437,7 +437,7 @@
   }
   /* Which houses still have a light on. They go out one by one, and one or two never do. */
   function burns(q, s) {
-    var b = q.b, k = q.turn, t = s.t; if (b.k === 'site' || b.wreck) return false;
+    var b = q.b, k = q.turn, t = s.t; if (b.k === 'site' || b.wreck || b.dim) return false;          // dim: nothing left to burn there, js/49-fire.js
     if (s.eclipse > 0.6 && t > 60 && t < 300) return s.dark > 0.6 && k < 0.55;
     if (b.k === 'lamp') return s.dark > 0.45 && !(s.town.dark !== undefined && s.town.dark === Math.floor(G.S.tick / G.C.DAY));
     return t > 177 ? t > G.C.DUSK + k * 26 && t < G.C.NIGHT + 8 + ((k * 7.3) % 1) * 116 : k > 0.86 && s.dark > 0.3;

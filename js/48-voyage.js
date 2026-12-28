@@ -193,7 +193,7 @@
     }
   }
   function low2(name) { return String(name).replace(/^The /, 'the '); }
-  function pace(t) { return swift(G.town(t.home), t.sea ? t.k : null); }
+  function pace(t) { return t.sea && t.sails ? 0.6 : swift(G.town(t.home), t.sea ? t.k : null); }          // sails: a steamer without coal (js/49-fire.js)
   /* A journey takes the same number of days of the calendar whether every day is lived or one stands for many: nobody on the road loses the days that nobody watched. So everything about
      journeys, how far they get, how long they rest and how often somebody sets out, counts how many days this one stands for. */
   function many() { return Math.max(1, G.S.flow || 1); }                         // days of the calendar that this one stands for
@@ -613,9 +613,9 @@
     var home = low2(G.town(t.home).name), to = t.to ? low2(G.town(t.to).name) : null;
     if (G.bandDoing && G.bandDoing(t)) return G.bandDoing(t);                    // friends who go to somebody else's war, and heads who meet halfway
     if (t.hole && G.siegeWords && G.siegeWords(t)) return G.siegeWords(t);
-    if (t.why === 'war') return t.fight && !t.fight.over ? 'Fighting at ' + to + '.' : t.wait ? 'Waiting outside ' + to + ' for the morning.' : t.st === 'gather' ? 'Gathering in ' + home + '.' : t.st === 'out' ? (t.camp ? 'Awake around a small fire.' : 'On the way to fight ' + to + '.') : t.st === 'back' ? 'Going home to ' + home + '.' : 'Leaving ' + to + '.';
+    if (t.why === 'war') return t.fight && !t.fight.over ? 'Fighting at ' + to + '.' : t.wait ? 'Waiting outside ' + to + ' for the morning.' : t.st === 'gather' ? 'Gathering in ' + home + '.' : t.st === 'out' ? (t.camp ? (t.fire === 0 ? 'Awake in the dark, without a fire.' : 'Awake around a small fire.') : 'On the way to fight ' + to + '.') : t.st === 'back' ? 'Going home to ' + home + '.' : 'Leaving ' + to + '.';
     if (t.why === 'dig' && t.st !== 'gather' && t.st !== 'back') return t.camp ? 'Asleep beside the rock.' : t.st === 'stay' ? 'Digging a way through the mountain.' : 'On the way to the mountain, with picks.';
     return t.st === 'gather' ? 'Saying goodbye in ' + home + '.' : t.st === 'back' ? 'On the way back to ' + home + '.' : t.st === 'pack' ? 'Getting ready to go home.' : t.st === 'stay' ? (to ? 'Guests in ' + to + '.' : 'Resting, and looking around.')
-      : t.camp ? 'Asleep under the open sky.' : t.why === 'settle' ? 'Looking for the place somebody told them about.' : to ? 'On the way to ' + to + '.' : t.sea ? 'Sailing where nobody has sailed before.' : 'Walking where nobody has walked before.';
+      : t.camp ? (t.fire === 0 ? 'Asleep in the dark. There was nothing to burn.' : t.fire ? 'Asleep around a small fire.' : 'Asleep under the open sky.') : t.why === 'settle' ? 'Looking for the place somebody told them about.' : to ? 'On the way to ' + to + '.' : t.sea ? 'Sailing where nobody has sailed before.' : 'Walking where nobody has walked before.';
   };
 })();

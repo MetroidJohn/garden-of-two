@@ -388,7 +388,7 @@
     const done = o.raw ? o.done : 1, cold = o.season === 3, n = kind(o); size(px, 18, 46); const top = 18 + Math.round((1 - done) * 18);
     lay(px, q => { for (let y = top; y < 43; y++) for (let i = 0; i < 4; i++) q.set(7 + i, y, hash(y >> 2, i, n) < 0.16 ? 'b' : 'edcb'[i]); q.stamp(4, 38, ['..1112....', '.112223...', '112223412.', '1223342233', '2333453344', '.4455I444.']); if (cold) q.rect(6, 38, 4, 1, 'w'); });
     if (done > 0.7) lay(px, q => { q.rect(6, 23, 6, 3, 'e').rect(6, 24, 6, 1, 'E').rect(11, 23, 1, 3, 'c').rect(4, 14, 10, 1, '3').rect(4, 15, 10, 1, '5').rect(5, 16, 8, 2, '5').rect(5, 16, 3, 2, '4').rect(6, 18, 6, 1, 'I').rect(4, 14, 3, 1, '1'); [4, 13].forEach(x => q.rect(x, 12, 1, 2, '4')); });
-    if (done >= 1) { if (o.night) shine(px, 8.5, 14, 15); px.rect(5, 13, 8, 1, 'b').coals(6, 13, 6, o.frame || 0); G._.blaze(px, 8.5, 12, o.night ? 9 : 7, o.night ? 10 : 6, o.frame || 0, 8, 2 + n, 1); } if (!cold) sod(px, o, n * 24 + 8, 18, 45, 0.7, 2);
+    if (done >= 1 && o.state === 9) px.rect(5, 13, 8, 1, 'b').rect(6, 13, 5, 1, '5'); else if (done >= 1) { if (o.night) shine(px, 8.5, 14, 15); px.rect(5, 13, 8, 1, 'b').coals(6, 13, 6, o.frame || 0); G._.blaze(px, 8.5, 12, o.night ? 9 : 7, o.night ? 10 : 6, o.frame || 0, 8, 2 + n, 1); } if (!cold) sod(px, o, n * 24 + 8, 18, 45, 0.7, 2);
   }
 
   /* ---- a young tree, tied to its stake. state: how many years it has had ---- */

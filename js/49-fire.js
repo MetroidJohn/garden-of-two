@@ -39,14 +39,14 @@
   function fuelOf(b) { return b.fuel === undefined ? (b.fuel = b.state === 1 ? 0 : FIRST) : b.fuel; }          // a fire that has just been built, or one from a world before all this
 
   /* ================================================================ burning down */
-  G._.fires = function (t) { var l = G.built('campfire'), i, r; if (!l.length) return; r = rate(t); for (i = 0; i < l.length; i++) if (l[i].state !== 1) burn(l[i], t, r); };
+  G._.fires = function (t) { var l = G.built('campfire'), i, r; if (G.S.tick % DAY === C.NIGHT + 40) carried(); if (!l.length) return; r = rate(t); for (i = 0; i < l.length; i++) if (l[i].state !== 1) burn(l[i], t, r); };
   function burn(b, t, r) {
     if (b.state === 2) { b.glow = cents((b.glow === undefined ? GLOW : b.glow) - r); if (b.glow <= 0) { b.state = 1; delete b.glow; b.fuel = 0; wentCold(b, t); } return; }
     b.fuel = cents(fuelOf(b) - r); if (b.fuel <= 0) { b.fuel = 0; b.state = 2; b.glow = GLOW; }
   }
   /* What a town can do hangs on what is lit there: js/40-mind.js adds it up again. */
   function flipped() { if (G._.levelsAgain) G._.levelsAgain(); }
-  function wentCold(b, t) { flipped(); G.folk().forEach(function (p) { G.bother(p, 'warmth', 3); if (gap(p, b) < 6 && p.pose !== 'sleep' && G.age(p) > 11) feel(p, 'cold', 0.4); }); tell(t, 'out', null); }
+  function wentCold(b, t) { flipped(); if (!G.folk().length) return; G.folk().forEach(function (p) { G.bother(p, 'warmth', 3); if (gap(p, b) < 6 && p.pose !== 'sleep' && G.age(p) > 11) feel(p, 'cold', 0.4); }); tell(t, 'out', null); }
 
   /* ================================================================ how long it should still burn
      In the evening: until there is light again and somebody has had breakfast. By day two sticks at a time: when it is cold as soon as it burns low, and otherwise just before the last of the embers, so that nobody has to light it again. */
@@ -115,7 +115,7 @@
   }
   /* js/40-mind.js: a job from the list. */
   G._.fireAct = function (p, j) {
-    var b = build(j.build), t = G.hereTown(), k, a; if (!b) return null; j.done = true; if (b.k !== 'campfire') return j.what === 'lamps' ? rounds(p) : stoke(p, b); k = lack(b, t); if (!k) return null; a = k.light ? kindle(p, b, k) : feed(p, b, k); return a || null;
+    var b = build(j.build), t = G.hereTown(), k, a; if (!b) return null; if (b.k !== 'campfire') a = j.what === 'lamps' ? rounds(p) : stoke(p, b); else { k = lack(b, t); if (!k || (b.state === 2 && G.steps() > 1 && gap(p, b) > b.glow / rate(t) * 1.3)) return null; a = k.light ? kindle(p, b, k) : feed(p, b, k); }          /* the embers will not wait for whoever is far away */ if (a) j.done = true; return a || null;
   };
 
   /* ================================================================ who does it */
@@ -136,10 +136,10 @@
   G._.woodKept = function (id) { var h, l, i, n = 0, t; if (id !== 'stick') return 0; h = hour(); if (h < 200 || h > C.NIGHT) return 0; l = G.built('campfire'); t = G.hereTown(); for (i = 0; i < l.length; i++) n += Math.max(0, wish(l[i], t) - (l[i].state ? 0 : fuelOf(l[i]))); return Math.min(6, Math.ceil(n / GIVES.stick)); };
   /* After the day's work, at night and in the cold: whoever is there sees to it. {u, act} */
   G._.fireUrge = function (p, evening, night) {
-    var l = G.built('campfire'), t, i, b, d, k, best = null, bd = night ? 9 : 30, a = G.age(p), warm = p.need.warm; if (!l.length || a < 9 || p.sick || p.carry || !(evening || night || warm < 45)) return null; t = G.hereTown();
+    var l = G.built('campfire'), t, i, b, d, k, best = null, bd = night ? 9 : 30, a = G.age(p), warm = p.need.warm; if (!l.length || a < 9 || p.sick || p.carry || !(evening || night || warm < 45 || keeper(p))) return null; t = G.hereTown();
     for (i = 0; i < l.length; i++) { b = l[i]; d = gap(p, b); if (d >= bd) continue; k = night ? lateLack(b, t) : lack(b, t); if (!k || helpers(b)) continue; bd = d; best = { b: b, k: k }; } if (!best) return null; b = best.b; k = best.k;
     if (k.light && a < 12) return null; if (night && k.light && warm > 34) return null;
-    return { u: night ? 116 : Math.max(k.u, warm < 45 ? (60 - warm) * 1.3 + 26 : 0), act: function (q) { return k.light ? kindle(q, b, k) : feed(q, b, k); } };
+    return { u: (night ? 116 : Math.max(k.u, warm < 45 ? (60 - warm) * 1.3 + 26 : 0)) + (keeper(p) ? 14 : 0), act: function (q) { return k.light ? kindle(q, b, k) : feed(q, b, k); } };
   };
   /* The last one up looks whether it will last until morning. */
   function lateLack(b, t) { var k = lack(b, t), w; if (k || b.state) return k; w = wish(b, t); return hour() < C.NIGHT + 50 && fuelOf(b) < w * 0.6 ? { gap: w - fuelOf(b), u: 80 } : null; }
@@ -149,12 +149,19 @@
     for (i = 0; i < a.steps.length; i++) if (a.steps[i][0] === 'do' && a.steps[i][1] === 'serve') { a.steps.splice(i + 1, 0, ['do', 'fire', 'take', b.id, 'by'], G.acts.toBuild(b), ['fire', 'put', b.id, 9]); a.fire = b.id; break; } return a;
   };
 
+  /* js/44-hints.js: somebody has been told in a dream to look after the fire. Whatever there is to do for it just now, and if there is nothing, wood for the stores. */
+  G._.fireFor = function (p) {
+    var t = G.hereTown(), l = G.built('campfire'), b, w; if (!l.length) return null; b = l.slice().sort(function (x, y) { return gap(p, x) - gap(p, y); })[0]; w = wish(b, t); if (b.state === 1) return kindle(p, b, { light: true, gap: Math.max(100, w - fuelOf(b)) });
+    if (b.state === 0 && fuelOf(b) > MOST - GIVES.stick) return G.acts.job(p, { k: 'gather', id: 'stick', n: 6, goal: 'campfire', u: 60 }); return feed(p, b, { gap: Math.max(GIVES.stick, w - (b.state ? 0 : fuelOf(b))) });
+  };
+  function keeper(p) { return p.keeper > G.S.tick; }
+
   /* ---- whoever sits beside it, or sleeps there, gets up when it burns low ---- */
   var STAYS = { fireside: 1, warm: 1, together: 1, music: 1, feast: 1, eat: 1, game: 1, rest: 1, nap: 1, sleep: 1, shelter: 1, whisper: 1, spare: 1 }, OPEN = { leaf_bed: 1, lean_to: 1 };
   function beside(p, r) { var l = G.built('campfire'), i; for (i = 0; i < l.length; i++) if (gap(p, l[i]) < r) return l[i]; return null; }
   function tend(p, a) {
     var asleep = p.pose === 'sleep', b, k, h = p.in && build(p.in), load, t, back; if (h && !OPEN[h.k]) return; b = beside(p, asleep ? 8 : 5.5); if (!b || (b.state === 0 && fuelOf(b) > 14 * rate(G.hereTown())) || b.state === 1 || p.sick || G.age(p) < 9 || helpers(b)) return;
-    if (!G.chance(asleep ? 0.25 + p.trait.careful * 0.5 : 0.5 + p.trait.kind * 0.4)) return; t = G.hereTown(); k = { gap: Math.max(wish(b, t), GIVES.stick) }; load = pickFuel(p, k.gap, true);
+    if (!keeper(p) && !G.chance(asleep ? 0.25 + p.trait.careful * 0.5 : 0.5 + p.trait.kind * 0.4)) return; t = G.hereTown(); k = { gap: Math.max(wish(b, t), GIVES.stick) }; load = pickFuel(p, k.gap, true);
     if (asleep) { if (!load && hour() > C.NIGHT + 30) return; k = feed(p, b, k); if (!k) return; G.release(p); p.pose = 'stand'; p.act = k; k.label = 'Up in the dark, to put something on the fire'; k.night = 1; return; }
     if (!load) { k = feed(p, b, k); if (k) { G.release(p); p.pose = 'stand'; p.act = k; } return; }
     back = ['go', Math.floor(p.x), Math.floor(p.y), 1, 1, 0]; a.steps.splice(a.i, 0, G.acts.toPile(), ['do', 'fire', 'take', b.id], G.acts.toBuild(b), ['fire', 'put', b.id, KNEEL], ['do', 'fire', 'sit', a.label], back); a.n = 0; a.fire = b.id; a.label = 'Getting up to put something on the fire'; p.pose = 'stand';
@@ -209,7 +216,7 @@
   G._.fireDo = function (p, a, s) {
     var b = build(s[3]), k, load, l, c; if (s[2] === 'sit') { a.label = s[3]; a.fire = undefined; return 1; } if (s[2] === 'spent') return 1; if (!b) return -1;
     if (s[2] === 'take') {                                                   // at the stores: whatever there is by now
-      if (b.k !== 'campfire') return takeFor(p, a, b); k = wish(b, G.hereTown()) - (b.state === 2 ? 0 : fuelOf(b)); l = s[4]; load = l && l !== 'by' && fuelOf(b) >= 30 ? {} : pickFuel(p, l === 'by' ? Math.min(k, 90) : pace() < 0.5 ? MOST - fuelOf(b) : l ? Math.max(60, Math.min(k, 160)) : Math.max(k, 24), l !== 'by');
+      if (b.k !== 'campfire') return takeFor(p, a, b); k = wish(b, G.hereTown()) - (b.state === 2 ? 0 : fuelOf(b)); l = s[4]; load = l && l !== 'by' && fuelOf(b) >= 30 ? {} : pickFuel(p, l === 'by' ? (pace() < 0.5 ? Math.max(k, 150) : Math.min(k, 90)) : pace() < 0.5 ? MOST - fuelOf(b) : l ? Math.max(60, Math.min(k, 160)) : Math.max(k, 24), l !== 'by');
       if (!load) { if (l === 'by') { a.steps.splice(a.i + 1, 2); a.fire = undefined; return 1; } l = forest(p, b, Math.max(k, 40)); G.release(p); p.pose = 'stand'; if (!l) return -1; p.act = l; return 0; }
       if (l === 'spin') { if (!drills()) return -1; load.fire_drill = 1; } take(p, load); return 1;
     }
@@ -226,12 +233,13 @@
     oven: { heat: 26, most: 240, ids: WOOD }, kiln: { heat: 36, most: 280, ids: WOOD }, smelter: { heat: 36, most: 320, ids: COAL }, forge: { heat: 36, most: 320, ids: COAL },
     bathhouse: { day: 52, most: 280, ids: WOOD }, lighthouse: { night: 44, most: 300, ids: WOOD }, idol: { day: 40, most: 160, first: 80, ids: ['stick', 'log'] },
     lamp: { night: 1, most: 5, first: 5, by: WAX }, torch_post: { night: 1, most: 4, first: 4, by: { resin: 8, stick: 2 } },
-    steam_engine: { year: 192, most: 640, first: 320, ids: COAL, eats: 1 }, generator: { year: 256, most: 640, first: 320, ids: COAL, eats: 1 }, steam_train: { year: 128, most: 640, first: 320, ids: COAL, eats: 1 }, mine_pump: { year: 144, most: 480, first: 320, ids: COAL, eats: 1 },
+    steam_engine: { year: 192, most: 1600, first: 320, ids: COAL, eats: 1 }, generator: { year: 256, most: 1600, first: 320, ids: COAL, eats: 1 }, steam_train: { year: 128, most: 1600, first: 320, ids: COAL, eats: 1 }, mine_pump: { year: 144, most: 1600, first: 320, ids: COAL, eats: 1 },
     car: { trip: 160, most: 640, first: 320, by: OIL }, airplane: { trip: 240, most: 960, first: 480, by: OIL }, rocket: { trip: 1280, most: 1280, first: 1280, by: OIL }, balloon: { trip: 80, most: 240, first: 160, ids: ['stick', 'charcoal', 'coal', 'log'] }
   };
   /* Which of these a building is, or null: only an idol with a flame burns, and a lamp with a wire hangs on the power of its town. */
   function placeOf(b) { var q = PLACE[b.k]; return !q || (b.k === 'idol' && !(b.look && b.look.theme === 'flame')) || (b.k === 'lamp' && b.state) ? null : q; }
   function full(b) { var q = PLACE[b.k]; return b.fuel === undefined ? (b.fuel = (q && q.first) || 0) : b.fuel; }
+  function top(q) { return q.eats && pace() > 0.5 ? 400 : q.most; }          // on a long day a basket of coal now and then, and when years fly by the bunker is filled to the brim
   function running() { return Math.pow(G.share(), 0.6); }          // on a day that is one of 365 an engine does not eat what it eats in eight weeks
   function uses(q) { return q.day ? q.day * pace() : q.night ? q.night * pace() : q.year ? q.year * running() : q.trip ? q.trip * (q.by ? running() : pace()) : 0; }
 
@@ -241,8 +249,8 @@
   function wires() { var on = power(); G.built('lamp').forEach(function (b) { if (!b.state) return; if (on) { if (b.dim) delete b.dim; } else b.dim = 1; }); }
   /* What helps nobody just now, although this town knows it: js/40-mind.js asks when it adds up what a town can do. */
   var WIRED = {}; 'light_bulb telegraph telephone radio television computer internet refrigerator cinema air_conditioner siren weather_radar'.split(' ').forEach(function (k) { WIRED[k] = 1; });
-  var ALWAYS = { campfire: 1, bathhouse: 1, lighthouse: 1, steam_engine: 1, generator: 1, steam_train: 1, mine_pump: 1 };
-  G._.still = function (id) { var l; if (WIRED[id]) return !power(); if (!ALWAYS[id]) return false; l = G.built(id); return l.length > 0 && l.every(function (b) { return b.k === 'campfire' ? b.state === 1 : !!b.dim; }); };
+  var ALWAYS = { campfire: 1, bathhouse: 1, lighthouse: 1, steam_engine: 1, generator: 1, steam_train: 1, mine_pump: 1, car: 1, airplane: 1 };
+  G._.still = function (id) { var l; if (WIRED[id]) return !power(); if (!ALWAYS[id]) return false; l = G.built(id); return l.length > 0 && l.every(function (b) { return b.k === 'campfire' ? b.state === 1 : PLACE[id].trip ? full(b) < uses(PLACE[id]) : !!b.dim; }); };
 
   /* ---- what the stores can give for it ---- */
   function sparing(id, q) {
@@ -279,7 +287,7 @@
       b = l[i]; q = placeOf(b); if (!q || q.heat || b.doomed || idleHouse(b)) continue; n = uses(q);
       if (LAMPS[b.k]) { if (full(b) <= n * 1.1) { low++; if (b.k === 'lamp') wax++; else posts++; } continue; }
       if (full(b) >= n * (q.trip ? 1 : 1.9) && !(b.dim && full(b) < n)) continue; if (helpers(b)) continue;
-      if (!fuelFor(b, 1, q.most)) { if (q.by === OIL) need('oil', b.k === 'rocket' ? 4 : 1, 24, 0, b.k); else if (q.eats && G.gettable('coal')) need('coal', 1, 40, 0, b.k); else need('stick', 3, 38, 0, b.k); continue; }
+      if (!fuelFor(b, 1, top(q))) { if (q.by === OIL) need('oil', b.k === 'rocket' ? 4 : 1, 24, 0, b.k); else if (q.eats && G.gettable('coal')) need('coal', 1, 40, 0, b.k); else need('stick', 3, 38, 0, b.k); continue; }
       jobs.push({ k: 'fire', build: b.id, what: 'stock', u: q.eats ? 52 : q.trip ? 28 : b.k === 'idol' ? 36 : 43 });
     }
     if (!low || h < 60) return; if (wax && !fuelFor({ k: 'lamp' }, 1, 5) && G.gettable('wax')) need('wax', Math.ceil(wax / 2), 30, 0, 'lantern'); if (posts && !fuelFor({ k: 'torch_post' }, 1, 5)) need('resin|stick', Math.ceil(posts / 2), 30, 0, 'torch');
@@ -287,8 +295,9 @@
   }
   var WORDS = { steam_engine: 'the steam engine', generator: 'the power house', steam_train: 'the train', mine_pump: 'the pump', bathhouse: 'the bathhouse', lighthouse: 'the light by the sea', idol: 'the flame', balloon: 'the balloon' };
   function stokeLabel(b, load) { var q = PLACE[b.k]; return q.by === OIL ? (b.k === 'rocket' ? 'Filling the rocket' : 'Filling the tank') : load.coal ? 'Shoveling coal into ' + WORDS[b.k] : 'Bringing ' + (load.charcoal ? 'charcoal' : 'wood') + ' for ' + WORDS[b.k]; }
+  function believes(p, b) { var o = (G.S.idols || NONE).filter(function (o) { return o.build === b.id; })[0]; return !!o && !!p.faith && p.faith.id === o.faith; }          // nobody feeds the flame of somebody else's faith
   function stoke(p, b) {
-    var q = placeOf(b), load = q && !q.heat && fuelFor(b, 1, q.most - full(b), arms(p)); if (!load || G.age(p) < 12) return null;
+    var q = placeOf(b), load = q && !q.heat && fuelFor(b, 1, top(q) - full(b), arms(p)); if (!load || G.age(p) < 12 || (b.k === 'idol' && !believes(p, b))) return null;
     return act('fire', stokeLabel(b, load), [G.acts.toPile(), ['do', 'fire', 'take', b.id], G.acts.toBuild(b), ['fire', 'put', b.id, KNEEL]], { fire: b.id });
   }
   /* One evening they go around with a light and something to burn, from post to post, the nearest one first. */
@@ -297,7 +306,7 @@
     steps = [G.acts.toPile(), ['do', 'fire', 'take', l[0].id]]; for (k = 0; k < most && l.length; k++) { for (best = 0, d = 1e9, i = 0; i < l.length; i++) if (G.dist(x, y, l[i].x, l[i].y) < d) { d = G.dist(x, y, l[i].x, l[i].y); best = i; } b = l.splice(best, 1)[0]; if (d > 60) break; n[b.k] += PLACE[b.k].most - full(b); x = b.x; y = b.y; steps.push(G.acts.toBuild(b), ['fire', 'put', b.id, 8]); }
     for (k in n) if (n[k] > 0 && (more = fuelFor({ k: k }, 1, n[k], 8))) for (i in more) load[i] = (load[i] || 0) + more[i]; for (k in load) return act('fire', 'Lighting the lamps', steps, { lamps: load, light: known('lantern') ? 'lantern' : 'torch', open: {} }); return null;
   }
-  function takeFor(p, a, b) { var q = PLACE[b.k], load = a.lamps || fuelFor(b, 1, q.most - full(b), arms(p)), k; if (!load) return -1; if (a.lamps) for (k in load) { load[k] = Math.min(load[k], has(k)); if (load[k] < 1) delete load[k]; } take(p, load); return p.carry ? 1 : -1; }
+  function takeFor(p, a, b) { var q = PLACE[b.k], load = a.lamps || fuelFor(b, 1, top(q) - full(b), arms(p)), k; if (!load) return -1; if (a.lamps) for (k in load) { load[k] = Math.min(load[k], has(k)); if (load[k] < 1) delete load[k]; } take(p, load); return p.carry ? 1 : -1; }
   /* Into the bunker, the tank or the lamp. A piece of wax is more than one lamp holds: what is left of it goes into the next one. */
   function fill(p, b, all) {
     var q = PLACE[b.k], a = p.act || {}, by = q.by || GIVES, open = a.open, f = full(b), k, x, n = 0, id = null; if (open && open[b.k]) { x = Math.min(open[b.k], q.most - f); f += x; open[b.k] -= x; n = x > 0 ? 1 : 0; }
@@ -330,6 +339,28 @@
   /* ---- cars, airplanes, balloons, rockets and trains ---- */
   G._.canGo = function (b) { var q = placeOf(b); return !q || (!b.dim && (!q.trip || full(b) >= uses(q))); };
   G._.wentOff = function (b) { var q = placeOf(b); if (q && q.trip) b.fuel = cents(Math.max(0, full(b) - uses(q))); };
+  /* A long way by train or by car, and a steamer across the sea: a load from the stores for the whole of it. Without one they walk, or put up the sails. */
+  G._.fuelRide = function (t, k) { var s = t.stock, id = k === 'car' ? 'oil' : s.coal >= 1 ? 'coal' : 'charcoal'; if (!(s[id] >= 1)) return false; s[id]--; if (!(s[id] > 0)) delete s[id]; return true; };
+  G.on('voyage', function (e) { var t = e && e.ship, home; if (!t || e.what !== 'leave' || t.k !== 'ship' || !(home = G.byId(G.S.towns, t.home)) || !G.knows(home, 'steam_engine')) return; if (!G._.fuelRide(home, 'ship')) t.sails = 1; });
+  /* Whoever goes down into a mine fills the lamp first, if there is anything for it. Every few shifts that is a piece of wax, or of fat. */
+  G._.lampFat = function () { var u = ['wax', 'meat', 'candle', 'oil'].filter(function (k) { return has(k) > (k === 'meat' ? G.folk().length * 0.5 : 0); })[0]; if (!u) return false; if (G.chance(0.2 * pace())) G.addStock(u, -1); return true; };
+
+  /* ================================================================ on the road
+     Whoever sleeps beside the road would like a fire as well. It takes a drill or a flame, and something to burn: what lies around there, or the few sticks they have with them (trip.wood: for so many nights). On ice, on sand and on bare rock there is
+     nothing to pick up, and in a storm nothing burns. Then they lie close together and are cold. trip.fire: 1 while one burns, 0 when there is none, and nothing by day. js/48-voyage.js walks them, js/70-view.js draws it. */
+  var BARE = {}; ['ICE', 'SAND', 'GRAVEL', 'CLIFF', 'SHALLOW', 'DEEP', 'SEA'].forEach(function (k) { if (G.T[k] !== undefined) BARE[G.T[k]] = 1; });
+  function nightFire(t) {
+    var home = G.byId(G.S.towns, t.home), k = G.landAt ? G.landAt(t.x, t.y, 9) : 0, sky = t.over || 'clear', crew = t.crew.map(person).filter(Boolean), flame, around, cold, q; if (!home || !crew.length) return;
+    flame = G.knows(home, 'fire_drill') || crew.some(function (p) { return p.gear && p.gear.hand && G.useOfGear && G.useOfGear(p.gear.hand) === 'light'; }); around = !BARE[k] && (k !== G.T.DRY || G.chance(0.6));
+    t.fire = flame && (around || t.wood > 0) && !/^(storm|blizzard)$/.test(sky) && !(sky === 'rain' && G.chance(0.4)) ? 1 : 0; if (t.fire && !around) t.wood--; else if (around && k !== G.T.DRY) t.wood = Math.min(2, (t.wood || 0) + 1);          // where there is wood, they take some along for the next night
+    if (t.fire) { crew.forEach(function (p) { p.need.warm = Math.max(p.need.warm, 58); }); return; } cold = k === G.T.ICE || /^(snow|blizzard)$/.test(sky) ? 1 : sky === 'clear' ? 0.5 : 0.7;
+    crew.forEach(function (p) { p.need.warm = Math.max(6, p.need.warm - 14 - 26 * cold); G.bother(p, 'warmth', 6 + 10 * cold); }); if (!flame || G.S.flow > 2) return; q = G.pick(crew); if (G.age(q) > 11 && G.chance(0.4)) feel(q, 'bare', 1);
+  }
+  var voyages = G.voyages;
+  G.voyages = function () {
+    var l, i, t; voyages(); l = G.S.trips; if (l) for (i = 0; i < l.length; i++) { t = l[i]; if (t.camp && !t.sea ? t.fire !== undefined : t.fire === undefined) continue; if (G.mine && !G.owns(G.tripAt(t))) continue; if (t.camp && !t.sea) nightFire(t); else delete t.fire; }
+  };
+  G.on('voyage', function (e) { var t = e && e.ship, home; if (!t || e.what !== 'leave' || t.st !== 'out' || t.sea || !(home = G.byId(G.S.towns, t.home)) || !(home.stock.stick > 8)) return; home.stock.stick -= 3; t.wood = 1; });
 
   /* ================================================================ words */
   var LOG = {
@@ -343,7 +374,8 @@
     spun: ['Turned the stick until it smoked, and then blew until there was a flame. Both palms are sore.', 'Got the fire going. It is mostly a matter of not stopping.', 'Smoke first, then nothing, then smoke, then fire. {He} would not have missed it.'],
     failed: ['Turned the stick until it smoked, and then it stopped smoking.', 'Spent a long time on the fire, and has two blisters to show for it.'], wet: ['Tried to light a fire in the wet. The wet had been there first.', 'The sticks are damp, the drill is damp, and so is {he}.'],
     struck: ['Flint, iron and a handful of dry moss. It caught at the second try.', 'Struck a spark, and it fell where it should for once.'], ember: ['Carried an ember over on a piece of bark, and did not breathe until it had caught.', 'Borrowed a little fire. One can take as much as one likes, and there is no less of it.'],
-    embers: ['There was still something red under the ash. A little wood, and it was a fire again.', 'Blew on the embers and got a face full of ash, and then a flame.'], night: ['Got up in the dark and put some wood on. The others went on snoring.', 'Woke because the light had changed. Fed the fire, and watched it for a while.'], log: ['Put a big log on for the night. It looked back at {him} like a bear.', 'A log for the night, and one that will do for morning.']
+    embers: ['There was still something red under the ash. A little wood, and it was a fire again.', 'Blew on the embers and got a face full of ash, and then a flame.'], night: ['Got up in the dark and put some wood on. The others went on snoring.', 'Woke because the light had changed. Fed the fire, and watched it for a while.'], log: ['Put a big log on for the night. It looked back at {him} like a bear.', 'A log for the night, and one that will do for morning.'],
+    bare: ['No wood for miles. They slept back to back, and everybody said that it was not that cold.', 'A night on bare ground without a fire. The stars were very close, and no help at all.', 'There was nothing to burn out there but the drill.']
   }, said = {};
   function one(key, l) { var i = Math.floor(G.rnd() * l.length); if (l.length > 1 && said[key] === i) i = (i + 1) % l.length; said[key] = i; return l[i]; }
   function words(s, p, t) { var f = p && p.sex === 'f'; return s.replace(/\{(\w+)\}/g, function (m, k) { return k === 'p' ? p.name : k === 't' ? String(t.name).replace(/^The /, 'the ') : k === 'he' ? (f ? 'she' : 'he') : k === 'He' ? (f ? 'She' : 'He') : k === 'him' ? (f ? 'her' : 'him') : f ? 'her' : 'his'; }); }
@@ -378,10 +410,12 @@
     if (idleHouse(b)) return 'It stands still. The power comes for nothing now.'; if (b.dim || f <= 0) return { lamp: 'It is dark. Somebody has to bring wax or oil.', torch_post: 'It is dark. Somebody has to bring resin and sticks.', bathhouse: 'The water is cold. Nobody has brought any wood.', lighthouse: 'It is dark, and the ships have to feel their way.' }[b.k] || 'It stands still. There is nothing left to burn, neither coal nor wood.';
     n = f / Math.max(0.01, n); if (LAMPS[b.k]) return 'It lights the way at night. There is enough in it for ' + some(n, 'night', 'nights') + '.'; return (q.eats ? 'What it has to burn' : 'The wood') + ' will last for ' + some(n, 'day', 'days') + '.';
   }
-  /* How it looks, for the picture: 0 a fire, 3 a small one, 2 embers, 1 ash. */
-  G._.fireLook = function (b) { return b.k !== 'campfire' ? (b.state || 0) : b.state ? b.state : b.fuel !== undefined && b.fuel < LOW ? 3 : 0; };
+  /* For whoever draws it. A campfire: 0 a fire, 3 a small one, 2 embers, 1 ash. Everything else as it is, or 9: nothing burns in it, and nobody is working there (use) with a fire of their own. */
+  G._.unlit = function (b) { var q = PLACE[b.k]; return !!b.dim || (b.k === 'campfire' ? b.state === 1 : !!q && !!q.heat && b.fuel !== undefined && b.fuel < q.heat); };
+  var DARK = { oven: 1, kiln: 1, smelter: 1, forge: 1, bathhouse: 1, lighthouse: 1, torch_post: 1, steam_engine: 1, generator: 1, steam_train: 1, mine_pump: 1 };
+  G._.fireLook = function (b, use) { return b.k === 'campfire' ? (b.state ? b.state : b.fuel !== undefined && b.fuel < LOW ? 3 : 0) : DARK[b.k] && G._.unlit(b) && !(use && !b.dim) ? 9 : b.state || 0; };
 
   /* An old world: what runs there has run for years, and does not stop at once. */
-  G.on('loaded', function () { var S = G.S, i, b, q; if (!S || !S.builds) return; for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.fuel !== undefined) continue; q = placeOf(b); if (q) b.fuel = cents(q.most * 0.7); } });
+  G.on('loaded', function () { var S = G.S, i, b, q; if (!S || !S.builds) return; for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.fuel !== undefined) continue; q = placeOf(b); if (q) b.fuel = cents(Math.min(q.most * 0.7, 640)); } });
   G._.fire = { GIVES: GIVES, PLACE: PLACE, MOST: MOST, GLOW: GLOW, wish: wish, lack: lack, rate: rate, pace: pace, burn: burn, feed: feed, kindle: kindle, forest: forest, pickFuel: pickFuel, fuelFor: fuelFor, stoke: stoke, rounds: rounds, carried: carried, power: power, uses: uses, full: full, heatOf: heatOf, alight: alight, flameFor: flameFor, tend: tend, wet: wet };
 })();

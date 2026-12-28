@@ -42,8 +42,8 @@
   }, parts: [
     { name: 'engine', x: 0, y: 0, w: 84, h: 62, n: 24, ms: 130, draw(px, f, o) { const run = o.state === 1, d = run ? ROLL[f] : 0; engine(px, 10 - d, d, o, run ? f : 0); } },
     /* steam out of the cylinder, and sometimes the valve on top lets off */
-    { x: -4, y: 34, w: 34, h: 22, n: 24, ms: 110, draw(px, f, o) { const d = o.state === 1 ? ROLL[f] : 0; for (let i = 0; i < 4; i++) { const t = f / 10 - i * 0.14; if (t > 0 && t < 1) cloud(px, 27 - d - t * 11, 15 - t * 3 + i % 2, 1 + 2.6 * Math.sin(t * Math.PI)); } } },
-    { x: 34, y: 0, w: 28, h: 22, n: 34, ms: 115, draw(px, f) { if (f < 20 || f > 30) return; for (let i = 0; i < 4; i++) { const t = (f - 20) / 10 - i * 0.12; if (t > 0 && t < 1) cloud(px, 15 + t * 6, 16 - t * 13, 0.9 + 2.4 * t); } } }
+    { hot: 1, x: -4, y: 34, w: 34, h: 22, n: 24, ms: 110, draw(px, f, o) { const d = o.state === 1 ? ROLL[f] : 0; for (let i = 0; i < 4; i++) { const t = f / 10 - i * 0.14; if (t > 0 && t < 1) cloud(px, 27 - d - t * 11, 15 - t * 3 + i % 2, 1 + 2.6 * Math.sin(t * Math.PI)); } } },
+    { hot: 1, x: 34, y: 0, w: 28, h: 22, n: 34, ms: 115, draw(px, f) { if (f < 20 || f > 30) return; for (let i = 0; i < 4; i++) { const t = (f - 20) / 10 - i * 0.12; if (t > 0 && t < 1) cloud(px, 15 + t * 6, 16 - t * 13, 0.9 + 2.4 * t); } } }
   ] });
 
   /* ---- power house: a hall of brick with a glass arch, behind it a wheel wound with copper, as tall as a man; the wires leave from the roof ---- */
@@ -78,11 +78,11 @@
     G._.brush.doorPart(2, 55, 12, 25, o => ({ ramp: POWER.door[kind(o)], frame: 'w12', step: false })),
     { name: 'wheel', x: 16, y: 47, w: 31, h: 29, n: 6, ms: 70, fast: true, draw(px, f, o) { dynamo(px, 15, 15, f / 6 / 5, o.night); } },
     /* lightning in a bottle: it jumps from brush to brush */
-    { x: 18, y: 38, w: 28, h: 40, n: 14, ms: 85, draw(px, f) { const k = [1, 2, 0, 0, 3, 1, 0, 0, 0, 2, 3, 0, 0, 0][f]; if (!k) return; const s = k === 2 ? 1 : -1; let x = 13 + s * 13, y = 26; for (let i = 0; i < 5; i++) { const u = 13 + s * (13 - i * 0.6) - s * Math.round(hash(i, f, 4) * 3), v = y - 3; px.line(x, y, u, v, i % 2 ? 'w' : 'O'); x = u; y = v; } px.set(x, y, 'w').set(x + 1, y, 'o').set(x, y - 1, 'o'); } },
+    { hot: 1, x: 18, y: 38, w: 28, h: 40, n: 14, ms: 85, draw(px, f) { const k = [1, 2, 0, 0, 3, 1, 0, 0, 0, 2, 3, 0, 0, 0][f]; if (!k) return; const s = k === 2 ? 1 : -1; let x = 13 + s * 13, y = 26; for (let i = 0; i < 5; i++) { const u = 13 + s * (13 - i * 0.6) - s * Math.round(hash(i, f, 4) * 3), v = y - 3; px.line(x, y, u, v, i % 2 ? 'w' : 'O'); x = u; y = v; } px.set(x, y, 'w').set(x + 1, y, 'o').set(x, y - 1, 'o'); } },
     /* somebody looks after it with an oil can */
     { x: 18, y: 48, w: 26, h: 28, n: 16, ms: 260, when: q => q.use || q.inside, draw(px, f, o) { const x = [2, 2, 2, 2, 3, 3, 2, 2, 23, 23, 23, 23, 22, 22, 23, 23][f]; put(px, guest(50 + kind(o) * 3, { move: 'work', dir: x < 9 ? 3 : 2, frame: f % 8, wear: 'woven_clothes' }), x, 32, 0, 0, 25, 27); } },
     /* the bells on the roof hum */
-    { x: 0, y: 23, w: 20, h: 8, n: 22, ms: 110, draw(px, f) { if (f < 9) { const i = Math.floor(f / 3), x = 2 + i * 7; px.set(x, 3 - f % 3, 'w').set(x + 1, 2 - f % 2, 'o'); if (f % 3 === 1) px.set(x - 1, 2, 'O').set(x + 2, 3, 'O'); } } }
+    { hot: 1, x: 0, y: 23, w: 20, h: 8, n: 22, ms: 110, draw(px, f) { if (f < 9) { const i = Math.floor(f / 3), x = 2 + i * 7; px.set(x, 3 - f % 3, 'w').set(x + 1, 2 - f % 2, 'o'); if (f % 3 === 1) px.set(x - 1, 2, 'O').set(x + 2, 3, 'O'); } } }
   ] });
 
   /* ---- car: small and round, chrome in front and behind; the driver looks out while it is on its way, and a cat sleeps on the warm hood while it is not. It looks to the left, six paints (G._.carPaint). Four looks: suitcases on the roof, no roof at all, white stripes, boards on its side ---- */

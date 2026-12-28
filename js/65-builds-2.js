@@ -111,7 +111,7 @@
     if (n === 3) q.rect(20, 14, 5, 4, 'c').rect(20, 14, 4, 1, 'd').set(19, 15, 'c').set(25, 16, 'b');                                         // where it has been mended
     maw(q, 10, 26, 11, 10, n === 1 ? 'JtWV' : '2345'); q.contour(); px.blit(q, 0, 0); px.shade(26, 26, 5, 3);
     for (x = 12; x < 20; x++) { const h = 1 + Math.round(3 * Math.sin((x - 11) / 9 * Math.PI) - hash(x, 3, 9)); px.shade(x, 15 - h + (x < 14 || x > 17 ? 1 : 0), 1, h); }                    // soot
-    px.glow(15, 26, o.night ? 6 : 4).coals(10, 25, 11, 0);
+    if (o.state !== 9) px.glow(15, 26, o.night ? 6 : 4).coals(10, 25, 11, 0);          /* 9: there is nothing in it to burn, js/49-fire.js */
     /* the peel leans behind the table */
     q.clear().line(37, 10, 38, 31, 'd').line(38, 10, 39, 31, 'b').stamp(33, 2, ['.EeeeeD'.replace('D', 'd'), 'Eeddddc', 'eddeddc', 'edddddc', 'edddedc', 'eddeddc', 'edddddc', '.edddc.', '..dcc..']); px.blit(q.contour(), 0, 0);
     q.clear(); board(q, 32, 31, 14, 43); q.stamp(34, 31, CLOTH); px.blit(q.contour(), 0, 0); px.blit(new G.Px(10, 10).stamp(1, 1, SACK).contour(), 34, 35);
@@ -119,7 +119,7 @@
     if (cold) { [[1, 9, 2], [25, 31, 2]].forEach(([a, b]) => { for (x = a; x <= b; x++) px.set(x, 25, x > a && x < b ? 'w' : '.').set(x, 26, 'w').set(x, 27, x % 5 ? 'O' : '2'); }); for (x = 33; x < 40; x++) px.set(x, 1, 'w').set(x, 2, x % 4 ? 'w' : 'O'); }
     grass(px, o, 5, 45, 1); grass(px, o, 27, 45, 2); grass(px, o, 43, 45, 0);
   }, parts: [
-    { x: 9, y: 16, w: 13, h: 11, n: 8, ms: 120, draw(px, f) { px.fire(3, 9, 7, 3, f, 8, 2).coals(1, 9, 11, f); } },
+    { hot: 1, x: 9, y: 16, w: 13, h: 11, n: 8, ms: 120, draw(px, f) { px.fire(3, 9, 7, 3, f, 8, 2).coals(1, 9, 11, f); } },
     { x: 8, y: 13, w: 15, h: 14, n: 8, ms: 90, when: 'use', draw(px, f) { px.fire(3, 12, 9, 8, f, 8, 4).coals(2, 12, 11, f); } },
     /* dough that rises and browns, and the peel that takes it out */
     { x: 8, y: 18, w: 15, h: 18, n: 12, ms: 420, when: 'use', draw(px, f) {
@@ -225,7 +225,7 @@
     if (n > 1) q.rect(26, 50, 6, 5, 't').rect(26, 50, 6, 1, 'J').rect(26, 50, 1, 4, 'J').rect(27, 54, 5, 1, 'V').set(31, 50, 'W');
     wicket(q); q.rubble(2, 69, 35, 73, 44 + n); maw(q, 12, 73, 13, 14, '2345'); px.blit(q.contour(), 0, 0);
     for (x = 13; x < 24; x++) { const h = 1 + Math.round(5 * Math.sin((x - 12) / 12 * Math.PI) * (0.6 + 0.4 * hash(x, 5, 9))); px.shade(x, 57 - h + Math.round(Math.abs(x - 18.5) * 0.25), 1, h); }           // soot over the fire
-    for (x = 14; x < 23; x++) px.shade(x, 27, 1, 1 + Math.round(hash(x, 4, 9) * 3)); px.glow(18, 73, o.night ? 8 : 5).coals(12, 72, 13, 0);
+    for (x = 14; x < 23; x++) px.shade(x, 27, 1, 1 + Math.round(hash(x, 4, 9) * 3)); if (o.state !== 9) px.glow(18, 73, o.night ? 8 : 5).coals(12, 72, 13, 0);
     /* a board on two stones, and what has come out so far */
     q.clear().stamp(35, 70, ['.222.', '23334', '33344', '.444.']).rect(42, 70, 4, 4, '3').rect(42, 70, 3, 1, '2').rect(45, 71, 1, 3, '5').rect(33, 67, 14, 3, 'c').rect(33, 67, 14, 1, 'e').rect(33, 69, 14, 1, 'a'); px.blit(q.contour(), 0, 0);
     const row = [['jar', 'cup'], ['bowl', 'cup'], ['jug', 'cup'], ['jar', 'bowl']][n]; potted(px, 34, 67, row[0]); if (n === 1) { potted(px, 34, 64, 'bowl'); potted(px, 34, 61, 'bowl'); } potted(px, n === 3 ? 39 : 42, 67, row[1]);
@@ -233,12 +233,12 @@
     if (cold) { for (x = 34; x < 47; x++) if (px.get(x, 66) === '.' || 'ak'.includes(px.get(x, 66))) px.set(x, 66, 'w').set(x, 67, 'O'); for (x = 3; x < 6; x++) px.set(x, 65, 'w'); for (y = 44; y < 68; y++) for (x = 1; x < 8; x++) if (px.get(x, y) !== '.' && px.get(x - 1, y) === '.' && y > 50 && y < 64) px.set(x, y, hash(x, y, 3) < 0.7 ? 'w' : 'O'); }
     grass(px, o, 10, 75, 2); grass(px, o, 28, 75, 0); grass(px, o, 44, 75, 1);
   }, parts: [
-    { x: 11, y: 58, w: 15, h: 17, n: 8, ms: 120, draw(px, f) { px.fire(4, 14, 8, 4, f, 8, 2).coals(1, 14, 13, f); } },
+    { hot: 1, x: 11, y: 58, w: 15, h: 17, n: 8, ms: 120, draw(px, f) { px.fire(4, 14, 8, 4, f, 8, 2).coals(1, 14, 13, f); } },
     { x: 10, y: 56, w: 17, h: 19, n: 8, ms: 85, when: 'use', draw(px, f) { px.fire(3, 16, 11, 14, f, 8, 5).coals(2, 16, 13, f); } },
     { x: 13, y: 40, w: 11, h: 11, n: 6, ms: 180, when: 'use', draw(px, f) { const q = wicket(new G.Px(28, 54), f); for (let y = 40; y < 51; y++) for (let x = 13; x < 24; x++) if ('uvxq'.includes(q.get(x, y))) px.set(x - 13, y - 40, q.get(x, y)); } },
     /* flames that come out at the top, and the hot air when it is only cooling down */
     { x: 10, y: 6, w: 18, h: 20, n: 8, ms: 90, when: 'use', draw(px, f) { px.fire(5, 19, 8, 13, f, 8, 3); } },
-    { x: 10, y: 6, w: 18, h: 19, n: 10, ms: 190, when: q => !q.use, draw(px, f) { px.steam(6, 18, 12, f, 10, 1).steam(10, 18, 14, f, 10, 2); } }
+    { hot: 1, x: 10, y: 6, w: 18, h: 19, n: 10, ms: 190, when: q => !q.use, draw(px, f) { px.steam(6, 18, 12, f, 10, 1).steam(10, 18, 14, f, 10, 2); } }
   ] });
 
   /* The loom: threads hang from a beam, pulled straight by clay rings, and the cloth grows from the top down. As long as somebody weaves, the shuttle flies, row after row is added, and then the cloth is wound up a little:
@@ -309,7 +309,7 @@
     q.rubble(1, 40, 33, 75, 61 + n); for (y = 18; y < 76; y++) for (x = 0; x < 48; x++) { const w = SHAFT[y - 18], s = (x - 16.5) / w; if (Math.abs(x - 16.5) > w) q.set(x, y, '.'); else if (y > 39) { if (s > 0.42) q.shadeAt(x, y); if (s > 0.86) q.set(x, y, 'I'); } }
     round(q, 16.5, 18, SHAFT.slice(0, 24), 'aVWttJJe', 0.2, 62 + n, 7).rect(9, 18, 16, 2, 'k').rect(8, 18, 1, 2, 'J').rect(9, 20, 15, 1, 'W'); [[12, 24], [13, 25], [13, 26], [21, 29], [20, 30], [21, 31]].forEach(([a, b]) => q.set(a, b, 'V'));
     for (x = 5; x < 29; x++) { const s = Math.abs(x - 16.5) / 11.4; if (s > 1) continue; const m = 38 + Math.round(1.6 * Math.sqrt(1 - s * s)); for (let j = 0; j < 4; j++) q.set(x, m + j, j === 3 ? 'a' : (x + j) % 3 === 0 ? 'c' : x > 22 ? 'd' : j ? 'e' : 'E'); }                                             // rope around the joint
-    maw(q, 11, 75, 12, 13, '2345'); px.blit(q.contour(), 0, 0); px.glow(17, 74, o.night ? 9 : 6); for (y = 68; y < 76; y++) for (x = 11; x < 23; x++) if (Math.abs(x - 16.5) < 4 + (y - 67) * 0.4) px.set(x, y, y < 70 ? 'q' : y < 72 ? 'r' : 'u');
+    maw(q, 11, 75, 12, 13, '2345'); px.blit(q.contour(), 0, 0); if (o.state !== 9) px.glow(17, 74, o.night ? 9 : 6); if (o.state !== 9) for (y = 68; y < 76; y++) for (x = 11; x < 23; x++) if (Math.abs(x - 16.5) < 4 + (y - 67) * 0.4) px.set(x, y, y < 70 ? 'q' : y < 72 ? 'r' : 'u');
     /* ore and charcoal, ingots */
     q.clear().stamp(1, 67, ['..4I.5I..', '.5kI4kIk.', '5I4kI5kI4', 'eEeEeEeed', 'dbdbdbdbb', 'edcedcdcb', 'bdbdbdbdb', '.dcdcdcb.', '..bbbbb..']); px.blit(q.contour(), 0, 0);
     /* the frame of the bellows and its pipe */
@@ -319,10 +319,10 @@
     if (cold) { for (x = 28; x < 46; x++) if (px.get(x, 70) === '.' ) px.set(x, 70, 'w'); for (y = 50; y < 72; y++) for (x = 0; x < 5; x++) if (px.get(x, y) !== '.' && px.get(x - 1, y) === '.' && y < 68) px.set(x, y, 'w'); }
     grass(px, o, 4, 77, 2); grass(px, o, 36, 77, 0);
   }, parts: [
-    { x: 10, y: 62, w: 14, h: 14, n: 8, ms: 130, draw(px, f) { px.fire(3, 12, 8, 5, f, 8, 6).coals(1, 12, 12, f); } },
+    { hot: 1, x: 10, y: 62, w: 14, h: 14, n: 8, ms: 130, draw(px, f) { px.fire(3, 12, 8, 5, f, 8, 6).coals(1, 12, 12, f); } },
     { x: 9, y: 58, w: 16, h: 18, n: 8, ms: 80, when: 'use', draw(px, f) { px.fire(2, 16, 12, 13, f, 8, 7).rect(5, 15, 6, 2, 'X').rect(6, 13, 4, 2, 'x').coals(2, 16, 12, f); } },
     { x: 6, y: 0, w: 22, h: 21, n: 8, ms: 85, when: 'use', draw(px, f) { px.fire(3, 20, 15, 17, f, 8, 4); } },
-    { x: 8, y: 2, w: 18, h: 18, n: 12, ms: 170, when: q => !q.use, draw(px, f) { px.coals(3, 17, 12, f).smoke(8, 15, f, 12, { puffs: 4, high: 13, far: 4, size: 2, tones: '234' }); } },
+    { hot: 1, x: 8, y: 2, w: 18, h: 18, n: 12, ms: 170, when: q => !q.use, draw(px, f) { px.coals(3, 17, 12, f).smoke(8, 15, f, 12, { puffs: 4, high: 13, far: 4, size: 2, tones: '234' }); } },
     { x: 27, y: 44, w: 21, h: 27, when: q => !q.use, draw(px) { const q = new G.Px(21, 27); bellows(q, 0, true); px.blit(q.contour(), 0, 4); } },
     { x: 27, y: 44, w: 21, h: 27, n: 10, ms: 110, when: 'use', draw(px, f) { const q = new G.Px(21, 27); bellows(q, [0, 0, 1, 2, 4, 5, 5, 3, 1, 0][f], true); px.blit(q.contour(), 0, 4); } },
     /* the heat shows between the stones */
@@ -455,7 +455,7 @@
     for (y = 32; y < 42; y++) { var l = 40 - Math.round((y - 32) * 0.7), r = 45 + Math.round((y - 32) * 0.7); px.rect(l, y, r - l + 1, 1, '5').set(l, y, '3').set(l + 1, y, '4').set(r, y, 'I').set(r - 1, y, 'I'); } px.rect(32, 42, 21, 2, '5').rect(32, 42, 14, 1, '3').rect(32, 43, 21, 1, 'I');
     px.rect(34, 44, 17, 9, 'k').stones(32, 54, 52, 67, 4, 73, '345Ik').rect(31, 53, 22, 1, '2').rect(31, 54, 22, 1, '4');
     for (y = 59; y < 68; y++) { i = y === 59 ? 2 : y === 60 ? 3 : 4; px.rect(42 - i, y, 2 * i + 1, 1, 'k'); } px.rect(39, 64, 7, 2, 'b').rect(39, 64, 7, 1, 'c').rect(40, 62, 5, 2, 'a').rect(40, 62, 5, 1, 'b').rect(38, 66, 9, 2, 'a').rect(38, 66, 9, 1, 'b');
-    px.glow(42, 50, 7).coals(35, 51, 15, 0);
+    if (o.state !== 9) px.glow(42, 50, 7).coals(35, 51, 15, 0);
     px.shadeOval(16, 71, 9, 1.6).blit(new G.Px(15, 16).stamp(1, 1, ANVIL).contour(), 9, 56);
     /* posts on stone feet, the beam, braces */
     [4, 51].forEach(function (u) { for (y = 33; y <= 71; y++) q.set(u, y, 'd').set(u + 1, y, 'c').set(u + 2, y, 'b'); q.rect(u - 1, 69, 5, 4, '3').rect(u - 1, 69, 5, 1, '1').rect(u + 3, 70, 1, 3, '4').rect(u - 1, 72, 5, 1, '4'); });
@@ -469,7 +469,7 @@
     q.stones(38, 5, 46, 16, 3, 75); for (y = 5; y <= 16; y++) q.set(45, y, '4').set(46, y, '5'); q.rect(37, 3, 11, 2, '2').rect(37, 3, 11, 1, winter ? 'w' : '1').rect(46, 3, 2, 2, '4').rect(39, 3, 7, 1, 'I');
     px.blit(q.contour(), 0, 0);
   }, parts: [
-    { x: 35, y: 41, w: 15, h: 13, n: 8, ms: 110, draw: function (px, f) { px.fire(3, 11, 9, 4, f, 8, 2).coals(0, 11, 15, f); } },
+    { hot: 1, x: 35, y: 41, w: 15, h: 13, n: 8, ms: 110, draw: function (px, f) { px.fire(3, 11, 9, 4, f, 8, 2).coals(0, 11, 15, f); } },
     { x: 34, y: 38, w: 17, h: 16, n: 8, ms: 80, when: 'use', draw: function (px, f) { px.fire(1, 13, 15, 11, f, 8, 1).coals(1, 14, 15, f); } },
     /* the bellows beside the hearth */
     { x: 24, y: 54, w: 11, h: 12, n: 10, ms: 100, when: 'use', draw: function (px, f) { var h = [0, 0, 1, 2, 3, 4, 4, 3, 2, 1][f]; px.rect(1, 9, 8, 1, 'c').rect(1, 10, 8, 1, 'b'); for (var y = 8; y > 4 - h + 2; y--) px.rect(2, y, 6, 1, y % 2 ? 'W' : 'V'); px.rect(1, 6 - h, 8, 1, 'e').rect(1, 7 - h, 8, 1, 'c').rect(9, 8, 2, 1, '4').contour(); } },

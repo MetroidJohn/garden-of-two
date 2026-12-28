@@ -44,8 +44,9 @@ grow old, and hand everything on, climbing from the stone age to roughly today. 
              'site'   something being built: { what: invention id, done: 0..1 }
              'lamp'   a lamp post, state 0 lantern, 1 electric.  'pole' a telegraph or power pole
              car, airplane, balloon and rocket are builds too; state 1 while they are out driving or flying
+             fuel: what there is to burn in whatever burns or runs, and dim 1 when nothing is left: see "What burns" below
              doomed and wreck: an old building being taken down has doomed set and wreck 0..1, how much of it is gone
-             field state: 0 bare, 1 sown, 2 growing, 3 ripe. campfire state: 0 burning, 1 out
+             field state: 0 bare, 1 sown, 2 growing, 3 ripe. campfire state: 0 burning, 2 embers, 1 cold ash (js/49-fire.js)
     people:  see below
     gone:    [{ id, name, sex, born, died, mom, dad, mate, kids, look, calling, made, why }]     the dead, kept short
     stock:   { item: number }                                    what the village owns, shared by all
@@ -310,6 +311,17 @@ tests/travel-test.js lives the same year both ways and compares. No notices on t
 
 Every town has its own, by its latitude: js/21-climate.js. `G.date().season`, `G.today().newSeason` and `S.sky` answer for the town one is in; for another one ask `G.seasonOf(t)`, `t.sky`, `G.warmth(t)`. Code that goes over all towns enters each of them first.
 `G.setSky(t, kind, ticks)` makes weather. Events: 'sky' {town, kind, was, until}, 'season' {season, year, town, word}, once for every town where it turns, and 'line' when the equator gets its name. tests/climate-test.js, tests/climate-shots.js.
+
+## What burns (js/49-fire.js)
+
+Whatever burns or runs has `b.fuel`, and somebody has to bring it. Nothing is taken out of the stores by itself.
+
+- **A campfire** burns down with every tick (a stick 55, a log 180, charcoal 200, coal 320; it holds about 340), faster in rain, snow and storm. Then it has embers for 60 ticks (`state` 2, `b.glow`), which come back with fresh wood, and then it is cold ash (`state` 1): somebody has to kneel down with a fire drill, with an ember from another fire, or later with flint and iron. Only one that burns cooks; `G._.hot(p, it, b)` sees to it before somebody makes something there.
+- **On a day with one step to a tick** (years fly by, or the tests) a stick lasts three times as long, so that wood is the same share of the work: `pace()`.
+- **Everything else** is in the table `PLACE`: how much it holds and what uses it up. `heat`: each thing made in a workshop (where charcoal is part of the recipe, that is the heat); `day`, `night`: the bathhouse, lamps, lighthouse, the bowl of an idol; `year`: engines, weighed so that a year of them costs the same however many of its days are lived; `trip`: cars, airplanes, balloons, rockets. `b.dim` is 1 when nothing is left, and then `G._.still(id)` takes what it gives out of `G.level`.
+- **Lamps with a wire** and whatever else needs a wire hang on `power()`: wind, sun and a dam for nothing, a power house as long as it has fuel. A town that has none of these is as well off as before.
+- **On the road** `trip.fire` is 1 while travelers have a fire at night, and 0 when there was nothing to burn.
+- For whoever draws: `G._.fireLook(b)` (0 a fire, 3 a small one, 2 embers, 1 ash; 9: a workshop or an engine with nothing in it), `G._.unlit(b)`, and `hot: 1` on the parts of a building that are gone then. For a card: `G.fireWords(b)`.
 
 ## Living together
 

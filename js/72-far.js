@@ -149,7 +149,7 @@
       home = G.item(b.k); home = home && home.beds;
       if (b.k === 'field') { box(q.x, q.y, w, h, G.PAL[b.state > 1 ? 'v' : 'd']); continue; }
       if (G.PART && G.PART[b.k]) { box(q.x, q.y - (G.PART[b.k].wall ? u * 0.4 : 0), w, h + (G.PART[b.k].wall ? u * 0.4 : 0), G.PAL[G._.liesFlat && G._.liesFlat(b) ? '2' : /_w\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
-      if (b.k === 'campfire') { box(q.x + u * 0.2, q.y + u * 0.2, u * 0.6, u * 0.6, G.PAL.u); continue; }
+      if (b.k === 'campfire') { box(q.x + u * 0.2, q.y + u * 0.2, u * 0.6, u * 0.6, G.PAL[b.state === 1 ? '4' : b.state ? 'q' : 'u']); continue; }
       box(q.x - 1, q.y - u * 0.5 - 1, w + 2, h + u * 0.5 + 2, G.PAL.k); box(q.x, q.y - u * 0.5, w, h * 0.55 + u * 0.5, G.PAL[home ? (b.k === 'brick_house' || b.k === 'timber_house' ? 'q' : b.k === 'modern_house' ? '3' : 'e') : 'c']); box(q.x, q.y + h * 0.55, w, h * 0.45, G.PAL[home ? 'E' : 'd']);
     }
     for (i = 0; i < S.people.length; i++) {

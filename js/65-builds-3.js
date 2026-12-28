@@ -11,7 +11,7 @@
   /* Bricks, stones and boards come as rectangles: here they are cut to a shape. paint(q, w, h) fills a sheet of the size of the box, inside(x, y) says what of it is used. */
   function clad(p, x0, y0, x1, y1, inside, paint) { const w = x1 - x0 + 1, h = y1 - y0 + 1, q = new G.Px(w, h); paint(q, w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = q.d[y * w + x]; if (c !== '.' && inside(x0 + x, y0 + y)) p.set(x0 + x, y0 + y, c); } return p; }
   /* The moving parts of a building in their first picture, for whoever shows it without them (js/60-art.js, o.live). */
-  function whole(px, id, o, list) { if (!o.live) G.art.builds[id].parts.forEach((q, i) => { if (list.includes(q.name)) px.blit(G._.partPx(id, i, 0, o), q.x, q.y); }); return px; }
+  function whole(px, id, o, list) { if (!o.live) G.art.builds[id].parts.forEach((q, i) => { if (list.includes(q.name) && !(q.hot && o.state === 9)) px.blit(G._.partPx(id, i, 0, o), q.x, q.y); }); return px; }
   /* A gable that looks at us, its tip at (cx, y0), half wide on each side: the boards along its edge, and behind them the two planes of its roof, the left one in the light. deep: how far back one sees them. */
   function gable(p, cx, y0, half, deep, slope, ramp, winter, seed, trim) {
     trim = trim || ['Edb', 'cba']; ramp = RAMP[ramp] || ramp;
@@ -310,7 +310,7 @@
     lay(px, p => { lying(p, 5, 38, 35, 20, iron); [[5, 35], [5, 54], [38, 35], [38, 54]].forEach(q => p.set(q[0], q[1], '.')); [11, 23, 33].forEach(x => lying(p, x, x + 1, 35, 20, 'XXxxvvvuuttVVt')); for (let x = 7; x < 38; x += 3) if (Math.abs(x - 11) > 1 && Math.abs(x - 23) > 1 && Math.abs(x - 34) > 1) p.set(x, 38, 'w').set(x + 1, 39, '4').set(x, 50, '3').set(x + 1, 51, 'I'); });
     if (winter) px.rect(6, 35, 14, 1, 'w').rect(8, 36, 9, 1, 'O').rect(29, 35, 7, 1, 'w');
     /* the fire door stands open */
-    lay(px, p => { p.rect(9, 57, 16, 13, '4').rect(9, 57, 16, 1, '2').rect(9, 57, 1, 13, '3').rect(24, 57, 1, 13, '5').rect(11, 59, 12, 10, 'k').rect(11, 66, 12, 1, '5').rect(11, 67, 12, 2, 'p').set(13, 67, 'u').set(17, 67, 'v').set(20, 67, 'u'); }); px.glow(17, 72, 8);
+    lay(px, p => { p.rect(9, 57, 16, 13, '4').rect(9, 57, 16, 1, '2').rect(9, 57, 1, 13, '3').rect(24, 57, 1, 13, '5').rect(11, 59, 12, 10, 'k').rect(11, 66, 12, 1, '5').rect(11, 67, 12, 2, o.state === 9 ? '5' : 'p'); if (o.state !== 9) p.set(13, 67, 'u').set(17, 67, 'v').set(20, 67, 'u'); }); if (o.state !== 9) px.glow(17, 72, 8);          /* 9: the coal has run out, js/49-fire.js */
     lay(px, p => p.rect(4, 58, 4, 11, '4').rect(4, 58, 1, 11, '2').rect(7, 58, 1, 11, '5').rect(5, 60, 2, 1, 'I').rect(5, 66, 2, 1, 'I').rect(8, 60, 1, 2, '3').rect(8, 65, 1, 2, '3'));
     /* the copper dome, a pipe to the cylinder, the gauge */
     lay(px, p => { standing(p, 19, 26, 35, 9, COPPER); p.rect(20, 25, 7, 1, 'J').rect(21, 24, 5, 1, 'e').rect(21, 24, 2, 1, winter ? 'w' : 'E'); standing(p, 18, 34, 35, 11, 'JtttWWVa'); standing(p, 18, 30, 30, 11, BRASS); p.rect(22, 21, 2, 3, 'v').set(22, 21, 'X').rect(21, 20, 4, 1, 'x'); });
@@ -321,12 +321,12 @@
     lay(px, p => { p.poly([[41, 71], [44, 58], [46, 58], [49, 71]], '4').line(41, 70, 44, 58, '2').line(49, 70, 46, 58, 'I').rect(42, 55, 6, 4, '3').rect(42, 55, 6, 1, '1'); }); lay(px, p => { p.poly([[25, 80], [29, 75], [33, 73], [38, 76], [41, 80]], 'I'); [[29, 77], [33, 75], [36, 78], [31, 79], [27, 79], [39, 79], [35, 76]].forEach((q, i) => p.rect(q[0], q[1], 2, 2, i % 2 ? '5' : 'k').set(q[0], q[1], i % 3 ? '4' : '2')); if (winter) p.rect(31, 73, 5, 1, 'w').rect(29, 74, 3, 1, 'O'); p.line(36, 74, 41, 64, 'd').line(37, 74, 42, 64, 'b').rect(40, 63, 4, 1, 'e'); });
     whole(px, 'steam_engine', o, ['drive', 'balls', 'fire']);
   }, parts: [
-    { name: 'fire', x: 11, y: 56, w: 12, h: 12, n: 8, ms: 110, draw(px, f) { px.fire(1, 10, 10, 8, f, 8, 2).coals(0, 10, 12, f); for (let x = 0; x < 12; x++) px.set(x, 0, '.').set(x, 1, '.').set(x, 2, '.'); } },
+    { name: 'fire', hot: 1, x: 11, y: 56, w: 12, h: 12, n: 8, ms: 110, draw(px, f) { px.fire(1, 10, 10, 8, f, 8, 2).coals(0, 10, 12, f); for (let x = 0; x < 12; x++) px.set(x, 0, '.').set(x, 1, '.').set(x, 2, '.'); } },
     { name: 'drive', x: 0, y: 21, w: 62, h: 44, n: 16, ms: 72, fast: true, draw(px, f, o) { drive(px, f / 16 + 0.06, STEAM.wheel[kind(o)]); } },
     /* the governor: the faster it runs, the higher they fly */
     { name: 'balls', x: 27, y: 6, w: 17, h: 21, n: 10, ms: 60, fast: true, draw(px, f) { const a = f / 10 * Math.PI, c = Math.cos(a) * 5.4; lay(px, p => p.rect(7, 4, 2, 17, '3').rect(7, 4, 1, 17, '1').rect(6, 2, 4, 2, 'v').rect(6, 2, 2, 1, 'X').rect(6, 13, 4, 2, 'v').rect(6, 13, 2, 1, 'x').rect(5, 19, 6, 2, '4')); [[c, 1], [-c, -1]].sort((p, q) => p[1] * Math.sin(a) - q[1] * Math.sin(a)).forEach(q => lay(px, p => { const x = 7.5 + q[0]; p.line(7, 4, x, 8, '4').line(8, 13, x, 10, '4').disc(x, 9, 1.9, 'v').set(x - 1, 8, 'X').set(x, 8, 'x').set(x + 1, 10, 't'); })); } },
     /* used steam leaves the cylinder, a breath with every stroke; the needle trembles */
-    { x: 24, y: 6, w: 34, h: 26, n: 16, ms: 72, fast: true, draw(px, f) { for (let i = 0; i < 2; i++) { const t = (f / 16 + i / 2) % 1; if (t > 0.8) continue; const x = 13 + t * 11, y = 21 - t * 13, r = 1.5 + t * 2.8 - Math.max(0, t - 0.5) * 7; cloud(px, x, y, r); if (r > 2) cloud(px, x + r, y + 2, r * 0.6); } } },
+    { hot: 1, x: 24, y: 6, w: 34, h: 26, n: 16, ms: 72, fast: true, draw(px, f) { for (let i = 0; i < 2; i++) { const t = (f / 16 + i / 2) % 1; if (t > 0.8) continue; const x = 13 + t * 11, y = 21 - t * 13, r = 1.5 + t * 2.8 - Math.max(0, t - 0.5) * 7; cloud(px, x, y, r); if (r > 2) cloud(px, x + r, y + 2, r * 0.6); } } },
     { name: 'needle', x: 14, y: 41, w: 8, h: 8, n: 12, ms: 170, draw(px, f) { const k = [0, 1, 1, 0, 1, 2, 1, 1, 0, 0, 1, 0][f]; px.line(4, 4, [5, 6, 6][k], [2, 2, 3][k], 'k').set(4, 4, 'q'); } },
     /* the whistle, when somebody works here */
     { x: 10, y: 4, w: 24, h: 20, n: 26, ms: 120, when: 'use', draw(px, f) { if (f > 7) return; for (let i = 0; i < 4; i++) { const t = f / 8 + i * 0.12; if (t < 1) cloud(px, 13 - t * 6 + i, 16 - t * 13, 1 + t * 2.4); } } }
