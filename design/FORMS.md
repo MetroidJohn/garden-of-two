@@ -23,7 +23,7 @@ You write a set of forms: data, words and picture together.
       sparks: ['The sun sits on my head all day like a hot stone.', 'Rain runs down my neck no matter how I stand.'],
       does: 'Keeps sun and rain off.',
       how: 'Reeds are plaited in a spiral from the crown outward, then the brim is bound with cord.',
-      art: [16 strings of 16 letters]      // the material is drawn with 9 (light), 8 (middle) and 7 (dark); everything else in normal palette letters
+      art: [16 strings of 16 letters]      // the material is drawn with 6 (a glint), 9 (light), 8 (middle), 7 (dark) and 0 (its darkest tone); everything else in normal palette letters
     };
 
 Rules
@@ -34,7 +34,15 @@ Rules
 - The picture follows design/ART.md exactly (read it): 14 x 14 inside, light from the top left, outline added for you. It must be recognisable in every one of its materials; test at least three on the sheet.
 - Friendly and peaceful things only.
 
-Materials (light, middle, dark): js/12-forms.js defines `G.MATS` with the look and the adjective of each: reed, leaf, fiber (Grass), stick (Wooden), plank (Wooden), bark, hide, leather, bone, shell, feather, stone, clay, wool, cloth, wax, paper, copper, bronze, iron,
+Materials (light, middle, dark, a glint, the darkest tone): js/12-forms.js defines `G.MATS` with the look and the adjective of each. Inside of a surface the middle tone gets a weave, a grain or specks by itself (`G.formArt`), so do not draw any. The materials: reed, leaf, fiber (Grass), stick (Wooden), plank (Wooden), bark, hide, leather, bone, shell, feather, stone, clay, wool, cloth, wax, paper, copper, bronze, iron,
 glass, steel, plastic, rubber. Do not offer both stick and plank for the same form, since they make the same name.
+
+Tools lie on the diagonal, the handle at the lower left and the head at the upper right, because people hold them that way.
+
+**Movement.** Every form moves: `MOVES` in js/61-icons-forms.js has one entry for each, a film as in design/MOVING.md. A form without one stands still.
+
+**Outdoors.** A form of the kind `place` is not shown in the town by its small picture but by a large one, in js/65-builds-own.js: as big as the thing would be beside a person of 30 pixels, on one tile, in all materials, with moving parts. One without a large picture stands there as its small one.
+
+Pictures are made anew from form and material whenever a world is opened; what an old world has saved in `art` is only used when nobody knows the form anymore.
 
 See your work: `node tools/forms-sheet.js <out.png> hat,cap,...` draws each form in all its materials, checks the data against these rules and lists what is wrong.
