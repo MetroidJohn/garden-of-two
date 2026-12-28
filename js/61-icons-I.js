@@ -1,7 +1,7 @@
 /* Item pictures, group I: engines, waves and chips, the last hundred years. How they are drawn is in design/ART.md. */
 (function () {
   'use strict';
-  const F = G._.film, TAU = Math.PI * 2;
+  const TAU = Math.PI * 2;
   /* The outermost pixels belong to the line around the picture. */
   const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
@@ -10,32 +10,32 @@
   function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
   /* A shape told by a function of the place, looked at four times as finely as the pixels: of(x, y) gives a letter or nothing. */
   function fine(px, x0, y0, x1, y1, of) {
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const n = {}; let best = null, most = 0, all = 0; for (let k = 0; k < 16; k++) { const c = of(x + (k % 4 - 1.5) / 4, y + ((k >> 2) - 1.5) / 4); if (!c) continue; all++; n[c] = (n[c] || 0) + 1; if (n[c] > most) { most = n[c]; best = c; } } if (all > 6) px.set(x, y, best); }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const seen = [], many = []; let all = 0, best = 0; for (let k = 0; k < 16; k++) { const c = of(x + (k % 4 - 1.5) / 4, y + ((k >> 2) - 1.5) / 4); if (!c) continue; let i = seen.indexOf(c); if (i < 0) { i = seen.length; seen.push(c); many.push(0); } all++; if (++many[i] > many[best]) best = i; } if (all > 6) px.set(x, y, seen[best]); }
     return px;
   }
 
   /* ---- one sees into the cylinder: spark, push, turn */
   live('engine', 8, 80, function (px, f) {
-    const a = (f + 1.6) / 8 * TAU, y = Math.round(5.6 - 1.7 * Math.cos(a)), x = Math.round(7 + 1.8 * Math.sin(a)), c = Math.round(11 - 1.6 * Math.cos(a) - 0.5); px.stamp(0, 0, [
+    const a = (f + 1.4) / 8 * TAU, y = Math.round(5.4 - 1.5 * Math.cos(a)), x = Math.round(7 + 1.6 * Math.sin(a)), c = Math.round(11 - 1.5 * Math.cos(a)); px.stamp(0, 0, [
       '................',
       '......w123......',
       '...1112222344...',
-      '...122aaaa345...',
-      '.w1122aaaa33445.',
-      '...122aaaa345...',
-      '.w1122aaaa33445.',
-      '...122aaaa345...',
-      '.w1122aaaa33445.',
-      '..1122aaaa3345..',
-      '.1122aaaaaa3345.',
+      '...112aaaa345...',
+      '.ww112aaaa34445.',
+      '...112aaaa345...',
+      '.ww112aaaa34445.',
+      '...112aaaa345...',
+      '.ww112aaaa34445.',
+      '..1112aaaa3445..',
+      '.1112aaaaaa3345.',
+      '.112aaaaaaaa345.',
       '.122aaaaaaaa345.',
-      '.122aaaaaaaa345.',
-      '.2233aaaaaa3455.',
-      '..444555555555..',
+      '.1223aaaaaa3445.',
+      '..334444555555..',
       '................'
     ]);
-    if (f < 3) px.rect(6, 3, 4, f + 1, 'u').rect(6, 3, 4, f ? f : 1, 'v').rect(7, 3, 2, 1, 'X'); px.line(7, y + 1, x, c, '3').line(8, y + 1, x + 1, c, '4'); px.rect(6, y - 1, 4, 3, 'v').rect(6, y - 1, 2, 3, 'x').set(9, y - 1, 't').set(9, y, 't').rect(6, y + 1, 4, 1, 't');
-    return px.rect(x, c, 2, 2, '2').set(x, c, 'w');
+    if (f < 3) for (let j = 3; j < y - 1 || j === 3; j++) px.rect(6, j, 4, 1, j > 3 ? 'u' : 'v').rect(7, j, 2, 1, j > 3 ? 'v' : 'X'); px.disc(7.5, 11.4, 2.2, 'q').disc(7, 11, 1.2, 'r').line(7, y + 1, x, c, '2').line(8, y + 1, x + 1, c, '4');
+    return px.stamp(6, y - 1, ['w112', '4445', '1123']).rect(x, c, 2, 2, 'x').set(x + 1, c + 1, 'v');
   }, (px, f) => { px.set(7, 0, 'r').set(8, 0, 'q'); if (f === 7) px.set(6, 0, 'X').set(9, 0, 'X').set(5, 1, 'x').set(10, 1, 'x'); });
 
   /* ---- it rolls, bounces and leaves a small cloud */
@@ -53,8 +53,8 @@
       '.21qqqqqqqqqq32.',
       '...IIII..IIII...'
     ]);
-    return [4, 11].reduce((p, x) => { for (let v = -3; v < 3; v++) for (let u = -3; u < 3; u++) { const d = Math.hypot(u + 0.5, v + 0.5); if (d < 2.6) p.set(x + u + 0, 12 + v, d > 1.6 ? 'I' : d > 1 ? '3' : '2'); } const a = f / 10 * TAU; return p.set(x - 0.5 + Math.cos(a) * 1.1, 11.5 + Math.sin(a) * 1.1, 'w'); }, px);
-  }, (px, f) => { const t = f - 1; if (t >= 0 && t < 6) px.puff(14.5 - (t > 3 ? 0 : 0), 11 - t * 0.7, t < 1 ? 0.8 : t < 4 ? 1.2 : 0.8); });
+    return [4, 11].reduce((p, x) => { for (let v = -3; v < 3; v++) for (let u = -3; u < 3; u++) { const d = Math.hypot(u + 0.5, v + 0.5); if (d < 2.6) p.set(x + u, 12 + v, d > 1.6 ? 'I' : d > 1 ? '3' : '2'); } const a = f / 10 * TAU; return p.set(x - 0.5 + Math.cos(a) * 1.1, 11.5 + Math.sin(a) * 1.1, 'w'); }, px);
+  }, (px, f) => { const t = f - 1; if (t >= 0 && t < 6) px.puff(14.5, 11 - t * 0.7, t < 1 ? 0.8 : t < 4 ? 1.2 : 0.8); });
 
   /* ---- the dashes come toward you */
   live('road', 8, 110, function (px, f) {
@@ -136,10 +136,9 @@
   });
 
   /* ---- the last brick clicks into place */
-  const BRICK = ['.ab.ab.ab.', 'aabbabbabb', 'abbbbbbbbc', 'bbbbbbbbbc', 'cccccccccc'];
   live('plastic', 16, 90, function (px, f) {
     const up = [0, 0, 0, 1, 2, 3, 3, 3, 3, 1, 0, 0, 0, 0, 0, 0][f], brick = (x, y, w, m) => { px.rect(x, y + 1, w, 5, m[1]).rect(x, y + 1, w, 1, m[0]).rect(x, y + 1, 1, 4, m[0]).rect(x + w - 1, y + 2, 1, 4, m[2]).rect(x, y + 5, w, 1, m[2]); for (let i = 1; i < w - 1; i += 3) px.rect(x + i, y, 2, 1, m[0]).set(x + i + 1, y, m[1]); px.set(x + 1, y + 2, 'w'); };
-    brick(1, 9, 7, 'onm'); brick(8, 9, 7, 'xvt'); brick(3 - (up > 2 ? 1 : 0), 3 - Math.min(up, 2) + 0, 10, 'srq'); if (up) px.rect(1, 9, 14, 1, '.').rect(2, 9, 2, 1, 'o').rect(5, 9, 2, 1, 'o').rect(9, 9, 2, 1, 'x').rect(12, 9, 2, 1, 'x'); return px;
+    brick(1, 9, 7, 'onm'); brick(8, 9, 7, 'xvt'); brick(3 - (up > 2 ? 1 : 0), 3 - Math.min(up, 2), 10, 'srq'); if (up) px.rect(1, 9, 14, 1, '.').rect(2, 9, 2, 1, 'o').rect(5, 9, 2, 1, 'o').rect(9, 9, 2, 1, 'x').rect(12, 9, 2, 1, 'x'); return px;
   }, (px, f) => { if (f === 10) px.set(2, 8, 'X').set(13, 8, 'X').set(1, 7, 'x').set(14, 7, 'x'); });
 
   /* ---- where the mold grows, the small dots go out */
@@ -147,7 +146,7 @@
     const g = [1, 1, 1, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1][f]; for (let y = 1; y < 14; y++) for (let x = 1; x < 14; x++) { const u = x - 7, v = y - 6.5, d = Math.hypot(u, v * 1.06), l = -u - v; if (d < 6.2) px.set(x, y, d > 5.1 ? (l > 2 ? 'w' : l > -2 ? 'O' : 'o') : l > 0 ? 'E' : 'e'); }
     [[4, 3], [10, 3], [11, 6], [3, 7], [4, 10], [8, 2], [9, 10], [6, 11], [11, 8], [3, 5]].forEach(([x, y]) => { if (Math.hypot(x - 7, y - 6) > 3.1 + g * 0.7) px.set(x, y, 't'); }); for (let y = 2; y < 12; y++) for (let x = 2; x < 13; x++) { const u = x - 7, v = y - 6, d = Math.hypot(u, v) + (G.hash(x, y, 4) - 0.5) * 0.7; if (d < 2.4 + g * 0.5) px.set(x, y, d > 1.7 + g * 0.5 ? 'w' : u + v < -1 ? 'j' : u + v < 0.5 ? 'i' : u + v < 2.5 ? 'h' : 'g'); }
     return before(px, new G.Px(16, 16).stamp(6, 10, ['.ssrwwww.', 'srrrwwwU.', 'rrrqwUUZ.', '.qqqZZZ..']));
-  }, (px, f) => px.star(8, 11, f - 11));
+  }, (px, f) => px.star(3, 3, f - 11));
 
   /* ---- pictures come and go on the screen */
   live('television', 20, 110, function (px, f) {
@@ -169,7 +168,7 @@
       '...a........a...',
       '................'
     ].map((r, j) => j ? r : '................'));
-    const s = f < 7 ? 0 : f < 9 ? 1 : f < 18 ? 2 : 1; for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { let c; if (s === 1) c = G.hash(x, y + f * 7, 3) > 0.5 ? 'w' : '4'; else if (s === 0) { const hill = y > 2 + (x > 3 ? 0 : 1) - (x === 5 ? 1 : 0); c = hill ? (x > 4 ? 'h' : 'i') : 'o'; if ((x === 1 || x === 2) && y < 2) c = y - x === -1 || true ? 'x' : 'v'; } else { const b = Math.abs(((f - 9) % 6) - 3), bx = (f - 9) * 0.8; c = y > 3 ? 'B' : 'z'; if (Math.abs(x - bx) < 1 && Math.abs(y - b) < 1) c = 'x'; } px.set(3 + x, 7 + y, c); } return px.set(3, 7, s === 1 ? 'w' : 'O');
+    const s = f < 7 ? 0 : f < 9 ? 1 : f < 18 ? 2 : 1; for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) { let c; if (s === 1) c = G.hash(x, y + f * 7, 3) > 0.5 ? 'w' : '4'; else if (s === 0) { const hill = y > 2 + (x > 3 ? 0 : 1) - (x === 5 ? 1 : 0); c = hill ? (x > 4 ? 'h' : 'i') : 'o'; if ((x === 1 || x === 2) && y < 2) c = 'x'; } else { const b = Math.abs(((f - 9) % 6) - 3), bx = (f - 9) * 0.8; c = y > 3 ? 'B' : 'z'; if (Math.abs(x - bx) < 1 && Math.abs(y - b) < 1) c = 'x'; } px.set(3 + x, 7 + y, c); } return px.set(3, 7, s === 1 ? 'w' : 'O');
   });
 
   /* ---- the heart beats */
@@ -247,7 +246,8 @@
   /* ---- three long blades */
   live('wind_turbine', 12, 120, function (px, f) {
     px.rect(7, 7, 2, 7, '1').rect(8, 7, 1, 7, '3').rect(7, 8, 1, 6, 'w').rect(5, 14, 6, 1, 'h').set(4, 14, 'g').set(11, 14, 'g').set(6, 13, 'i').set(10, 13, 'h');
-    return before(px, fine(new G.Px(16, 16), 0, 0, 15, 15, (x, y) => { const u = x - 7.5, v = y - 6.5, a = (f / 12 / 3 - 0.25) * TAU; for (let k = 0; k < 3; k++) { const b = a + k * TAU / 3, along = u * Math.cos(b) + v * Math.sin(b), across = -u * Math.sin(b) + v * Math.cos(b); if (along < 0 || along > 6.3) continue; const w = along < 1.4 ? 0.7 : 1.5 - along * 0.16; if (across > -0.55 && across < w - 0.1) return along > 5 ? 'r' : across > w - 0.8 ? '2' : 'w'; } return null; }).rect(7, 6, 2, 2, '3').set(7, 6, 'w'));
+    const blades = [0, 1, 2].map(k => ((f / 12 + k) / 3 - 0.25) * TAU).map(b => [Math.cos(b), Math.sin(b)]);
+    return before(px, fine(new G.Px(16, 16), 1, 0, 14, 14, (x, y) => { const u = x - 7.5, v = y - 6.5; for (let k = 0; k < 3; k++) { const [c, s] = blades[k], along = u * c + v * s, across = v * c - u * s; if (along < 0 || along > 6.3) continue; const w = along < 1.4 ? 0.7 : 1.5 - along * 0.16; if (across > -0.55 && across < w - 0.1) return along > 5 ? 'r' : across > w - 0.8 ? '2' : 'w'; } return null; }).rect(7, 6, 2, 2, '3').set(7, 6, 'w'));
   });
 
   /* ---- signals run in over the legs and out again */

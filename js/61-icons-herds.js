@@ -2,7 +2,7 @@
    How they are drawn is in design/ART.md. */
 (function () {
   'use strict';
-  const F = G._.film, TAU = Math.PI * 2;
+  const TAU = Math.PI * 2;
   /* The outermost pixels belong to the line around the picture. */
   const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */

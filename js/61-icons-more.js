@@ -119,8 +119,8 @@
   /* ---- they have taken hold of each other, and neither gives way */
   const FIGHTER = ['..bb....', '.bbb7...', '.b777...', '..77....', 'srrr777.', 'srrrq777', 'srrrq.7.', '.rrrq...', '.ccbb...', '.8..88..', '88...8..', 'bb...bb.'], RIVAL = { b: 'k', s: 'o', r: 'n', q: 'm', c: 'l', 8: '9', 7: '8' };
   live('wrestling_ring', 14, 130, function (px, f) {
-    const a = [0, 0, 1, 1, 0, 0, -1, -1, -1, 0, 1, 0, 0, 0][f], d = f > 5 && f < 9 ? 1 : 0; px.oval(7.5, 12.6, 6.6, 2.2, 'P').oval(7.2, 12.3, 5.4, 1.4, 'Q'); const q = new G.Px(16, 16), p = new G.Px(16, 16);
-    FIGHTER.forEach((r, j) => { const s = j < 9 ? a : 0; for (let i = 0; i < 8; i++) if (r[i] !== '.') { q.set(1 + i + s + (j < 4 && d ? 0 : 0), 2 + j, r[i]); p.set(14 - i + s, 2 + j, RIVAL[r[i]] || r[i]); } }); return before(before(px, p), q);
+    const a = [0, 0, 1, 1, 0, 0, -1, -1, -1, 0, 1, 0, 0, 0][f]; px.oval(7.5, 12.6, 6.6, 2.2, 'P').oval(7.2, 12.3, 5.4, 1.4, 'Q'); const q = new G.Px(16, 16), p = new G.Px(16, 16);
+    FIGHTER.forEach((r, j) => { const s = j < 9 ? a : 0; for (let i = 0; i < 8; i++) if (r[i] !== '.') { q.set(1 + i + s, 2 + j, r[i]); p.set(14 - i + s, 2 + j, RIVAL[r[i]] || r[i]); } }); return before(before(px, p), q);
   }, (px, f) => { const t = f - 2; if (t >= 0 && t < 3) px.set(1 - (t > 1 ? 1 : 0), 13 - t, 'Q').set(2, 14 - t, 'E'); const s = f - 6; if (s >= 0 && s < 3) px.set(14 + (s > 1 ? 1 : 0), 13 - s, 'Q').set(13, 14 - s, 'E'); });
 
   /* ---- a thread of smoke that winds */
@@ -246,7 +246,7 @@
       '...ee.eeee.dd...',
       '................'
     ]);
-    const k = Math.min(9, f), x = 3 + (k % 5) * 2, y = 9 + Math.floor(k / 5) * 2; for (let i = 0; i < k; i++) px.set(3 + (i % 5) * 2, 9 + Math.floor(i / 5) * 2, 'r'); if (f < 10 || f % 2) px.rect(x - (x > 3 ? 1 : 0), y, x > 3 ? 3 : 2, 1, 's').set(x, y - 1, 's').set(x, y + 1, 's').set(x, y, 'r'); if (f > 13) for (let i = 0; i < 9; i++) px.set(3 + (i % 5) * 2, 9 + Math.floor(i / 5) * 2, 'V'); return px;
+    const k = Math.min(9, f), x = 3 + (k % 5) * 2, y = 9 + Math.floor(k / 5) * 2; for (let i = 0; i < k; i++) px.set(3 + (i % 5) * 2, 9 + Math.floor(i / 5) * 2, 'r'); if (f < 10 || f % 2) px.rect(x - (x > 3 ? 1 : 0), y - 1, x > 3 ? 3 : 2, 3, 's').set(x, y, 'q'); if (f > 13) for (let i = 0; i < 9; i++) px.set(3 + (i % 5) * 2, 9 + Math.floor(i / 5) * 2, 'V'); return px;
   });
 
   /* ---- it is read aloud, line by line */
@@ -688,6 +688,6 @@
       '.wwwwwwwwwwhww2.',
       '.1II5II5II5III3.',
       '.23333333333334.'
-    ]).rect(2, 8, 11, 1, 'w'); if (o > 0) px.rect(2, 8, 11, 1, 'I').rect(2 - 0, 8 + (o > 1 ? 1 : 0), 12, 1, '1').set(13, 8 + (o > 1 ? 1 : 0), '3'); return px;
+    ]).rect(2, 8, 11, 1, 'w'); if (o > 0) px.rect(2, 8, 11, 1, 'I').rect(2, 8 + (o > 1 ? 1 : 0), 12, 1, '1').set(13, 8 + (o > 1 ? 1 : 0), '3'); return px;
   }, (px, f) => { [2, 5, 8, 11].forEach((x, i) => { for (let j = 0; j < 5; j++) { const y = 10 + j, t = (f + i * 5 - j * 2 + 24) % 12; if (t < 7) px.set(x + Math.round(Math.sin(j * 1.1 + i) * 0.9) + (i > 1 ? 1 : 0), y, t < 2 ? 'O' : t < 5 ? 'o' : 'n'); } }); const s = [[4, 13], [12, 11], [7, 14]][f >> 2]; if (f % 4 < 2) px.set(s[0], s[1], 'w'); });
 })();

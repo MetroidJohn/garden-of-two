@@ -1,7 +1,7 @@
 /* Item pictures, group E: art, play, memory and learning (music, games, marks, maps, books and the places for them). How they are drawn is in design/ART.md. */
 (function () {
   'use strict';
-  const F = G._.film, TAU = Math.PI * 2, SWAY = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0];
+  const SWAY = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0, 0, 0];
   /* The outermost pixels belong to the line around the picture. */
   const inside = px => { for (let i = 0; i < 16; i++) px.d[i] = px.d[240 + i] = px.d[i * 16] = px.d[i * 16 + 15] = '.'; return px; };
   /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
@@ -273,7 +273,6 @@
   });
 
   /* ---- a way is found: dot by dot to the red mark */
-  const WAY = [[4, 5], [5, 7], [6, 9], [8, 11], [10, 11]];
   G.defIcon('hide_map', [
     '................',
     '.ed.........eed.',
@@ -395,10 +394,10 @@
   /* ---- a hall full of books: somebody comes with a lamp and takes one of them out */
   G.defIcon('library', [
     '................',
-    '......1ww1......',
-    '....11wwww22....',
-    '..111w1112w222..',
-    '.11111111222223.',
+    '.......34.......',
+    '.....34ww45.....',
+    '...34wwwww145...',
+    '.334wwqrrqw1455.',
     '.23333333333334.',
     '..w2rnvkkhrqw2..',
     '..12rnvkkhrq13..',

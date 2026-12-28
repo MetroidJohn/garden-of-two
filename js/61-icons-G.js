@@ -11,7 +11,7 @@
 
   /* A shape told by a function of the place, looked at four times as finely as the pixels: of(x, y) gives a letter or nothing. */
   function fine(px, x0, y0, x1, y1, of) {
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const n = {}; let best = null, most = 0, all = 0; for (let k = 0; k < 16; k++) { const c = of(x + (k % 4 - 1.5) / 4, y + ((k >> 2) - 1.5) / 4); if (!c) continue; all++; n[c] = (n[c] || 0) + 1; if (n[c] > most) { most = n[c]; best = c; } } if (all > 6) px.set(x, y, best); }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const seen = [], many = []; let all = 0, best = 0; for (let k = 0; k < 16; k++) { const c = of(x + (k % 4 - 1.5) / 4, y + ((k >> 2) - 1.5) / 4); if (!c) continue; let i = seen.indexOf(c); if (i < 0) { i = seen.length; seen.push(c); many.push(0); } all++; if (++many[i] > many[best]) best = i; } if (all > 6) px.set(x, y, seen[best]); }
     return px;
   }
 
@@ -156,14 +156,14 @@
 
   /* ---- one drives the other */
   function gear(px, cx, cy, r, n, turn, t) {
-    return fine(px, Math.floor(cx - r - 1), Math.floor(cy - r - 1), Math.min(14, Math.ceil(cx + r + 1)), Math.min(14, Math.ceil(cy + r + 1)), (x, y) => { const u = x - cx, v = y - cy, d = Math.hypot(u, v), a = Math.atan2(v, u) / TAU - turn, edge = r + (Math.cos(a * n * TAU) > -0.1 ? 1 : -0.7), l = (-u * 0.6 - v * 0.8) / (d || 1); return d > edge ? null : d < 1.05 ? 'k' : d < r * 0.5 ? t[l > 0 ? 0 : 2] : d > r - 1.2 ? t[l > 0.45 ? 0 : l > -0.25 ? 1 : 2] : t[l > 0.3 ? 2 : 1]; });
+    return fine(px, Math.floor(cx - r - 1), Math.floor(cy - r - 1), Math.min(14, Math.ceil(cx + r + 1)), Math.min(14, Math.ceil(cy + r + 1)), (x, y) => { const u = x - cx, v = y - cy, d = Math.sqrt(u * u + v * v); if (d > r + 1 || d > r - 0.7 && Math.cos((Math.atan2(v, u) - turn * TAU) * n) <= -0.1) return null; const l = (-u * 0.6 - v * 0.8) / (d || 1); return d < 1.05 ? 'k' : d < r * 0.5 ? t[l > 0 ? 0 : 2] : d > r - 1.2 ? t[l > 0.45 ? 0 : l > -0.25 ? 1 : 2] : t[l > 0.3 ? 2 : 1]; });
   }
   live('gears', 12, 130, (px, f) => before(gear(px, 5.5, 5.5, 3.9, 8, f / 12 / 8 + 0.0625, '1234'), gear(new G.Px(16, 16), 11.4, 11.4, 2.5, 6, -f / 12 / 6, 'xvtW')));
 
   /* ---- four sails of cloth */
   live('windmill', 12, 130, function (px, f) {
     px.stamp(0, 4, ['......tJtW......', '.....JttWWV.....', '.....edccb......', '....eddccbb.....', '....edddccb.....', '....eddccbb.....', '...12223344.....', '...122qq344.....', '...122qp3445....', '..1222qp33445...', '..33334434455...']);
-    const sails = fine(new G.Px(16, 16), 0, 0, 15, 15, (x, y) => { const u = x - 7.5, v = y - 6, a = (f / 12 / 4 + 0.125) * TAU; for (let k = 0; k < 4; k++) { const b = a + k * TAU / 4, along = u * Math.cos(b) + v * Math.sin(b), across = -u * Math.sin(b) + v * Math.cos(b); if (along < 0.2 || along > 7) continue; if (Math.abs(across) < 0.55) return 'c'; if (along > 1.9 && across > 0 && across < 2.5) return (along % 2.4) < 0.5 ? 'Y' : across > 1.8 ? 'Y' : 'U'; } return null; });
+    const arms = [0, 1, 2, 3].map(k => ((f / 12 + 0.5 + k) / 4) * TAU).map(b => [Math.cos(b), Math.sin(b)]), sails = fine(new G.Px(16, 16), 0, 0, 14, 14, (x, y) => { const u = x - 7.5, v = y - 6; for (let k = 0; k < 4; k++) { const [c, s] = arms[k], along = u * c + v * s, across = v * c - u * s; if (along < 0.2 || along > 7 || across < -0.55 || across > 2.5) continue; if (across < 0.55) return 'c'; if (along > 1.9) return along % 2.4 < 0.5 || across > 1.8 ? 'Y' : 'U'; } return null; });
     return before(px, sails.rect(7, 5, 2, 2, 'b').set(7, 5, 'e'));
   });
 

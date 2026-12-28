@@ -203,7 +203,7 @@
       '.cb.........cb..',
       '................'
     ]);
-    px.rect(1, 11, 8, 1, 'r').rect(1, 11, 8, 1, 's'); for (let x = 1; x < 9; x++) px.set(x, 11, (x + f) % 4 < 2 ? 's' : 'r'); px.rect(2, 8, 1, 3, '.').rect(2, 8, 1, 2 + d - 0, '1').set(3, 8, '.'); px.set(2, 7, '4');
+    px.rect(1, 11, 8, 1, 'r').rect(1, 11, 8, 1, 's'); for (let x = 1; x < 9; x++) px.set(x, 11, (x + f) % 4 < 2 ? 's' : 'r'); px.rect(2, 8, 1, 3, '.').rect(2, 8, 1, 2 + d, '1').set(3, 8, '.'); px.set(2, 7, '4');
     for (let y = 4; y < 10; y++) for (let x = 11; x < 16; x++) { const u = x - 13, v = y - 6.5, q = Math.hypot(u, v); if (q < 2.3 && x < 15) px.set(x, y, q > 1.3 ? (u + v < 0 ? 'x' : 't') : 'I'); } const a = f / 8 * TAU; return px.set(13 + Math.cos(a) * 1.3, 6.5 + Math.sin(a) * 1.3, 'x').set(13, 6, 'v').set(13, 7, 'v');
   });
 
