@@ -94,11 +94,11 @@
 
   /* ================================================================ snow that sparkles in the sun */
   function sparkle(cx, m, now, x0, y0, x1, y1) {
-    var N = 3, a, b, x, y, u, no, life, k;
+    var N = 2, LAP = 4400, a, b, x, y, u, no, life, k;
     for (b = Math.floor(y0 / N); b * N < y1; b++) for (a = Math.floor(x0 / N); a * N < x1; a++) {
-      life = now + hash(a, b, 321) * 4600; no = Math.floor(life / 4600); u = life - no * 4600; if (u > 420) continue; x = a * N * T + (hash(a * 3 + no, b, 322) * N * T | 0); y = b * N * T + (hash(a, b * 3 + no, 323) * N * T | 0);
+      life = now + hash(a, b, 321) * LAP; no = Math.floor(life / LAP); u = life - no * LAP; if (u > 480) continue; x = a * N * T + (hash(a * 3 + no, b, 322) * N * T | 0); y = b * N * T + (hash(a, b * 3 + no, 323) * N * T | 0);
       if (x < 0 || y < 0 || x >= m.w * T || y >= m.h * T) continue; k = m.t[(y >> 4) * m.w + (x >> 4)]; if (k === SHALLOW || k === DEEP || L.worn(m, x >> 4, y >> 4) > 1) continue;
-      cx.fillStyle = hex('o'); if (u > 110 && u < 310) { cx.fillRect(x - 1, y, 3, 1); cx.fillRect(x, y - 1, 1, 3); } cx.fillStyle = hex('w'); cx.fillRect(x, y, 1, 1);
+      cx.fillStyle = hex('o'); if (u > 110 && u < 370) { cx.fillRect(x - 1, y, 3, 1); cx.fillRect(x, y - 1, 1, 3); } if (u > 190 && u < 290) { cx.fillRect(x - 2, y, 5, 1); cx.fillRect(x, y - 2, 1, 5); } cx.fillStyle = hex('w'); cx.fillRect(x, y, 1, 1);
     }
   }
 
