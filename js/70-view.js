@@ -725,13 +725,13 @@
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
     e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G._.liesFlat && G._.liesFlat(b)); e.home = HOME.test(k);
     e.frames = (def && def.frames) || 1; e.ms = (def && def.ms) || 0; e.parts = def && def.parts && !b.look && b.k !== 'site' && !b.wreck && !b.hurt ? def.parts : null; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
-    e.pics = []; e.state = state; e.kind = k; e.paint = b.k === 'car' ? G._.carPaint(b) : k !== b.k && G.item ? (G.item(b.k) || {}).paint : undefined;          // the two colors of a place somebody has thought up, for its moving parts as well
-   
+    e.pics = []; e.state = state; e.kind = k;
     if (b.look && G._.idolLights) e.lights = G._.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
     e.look = dig ? dig.look : null; if (dig) { e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
   var AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };          // what lies on the water throws no shadow like a wall
+  function paintOf(e) { var b = e.o; return b.k === 'car' ? G._.carPaint(b) : e.kind !== b.k && G.item ? (G.item(b.k) || {}).paint : undefined; }          // the two colors of a place somebody has thought up, for its moving parts as well
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
   function buildPic(e, frame) {
     var b = e.o, img, pic;
@@ -837,7 +837,7 @@
   /* What moves by itself in front of a building: G.defBuild in js/60-art.js says how. */
   var DOOR = { swing: 260, open: 900, shut: 340 }, asked = { use: 0, inside: 0, asleep: 0, night: false, season: 1, speed: 1 }, howNow = { season: 1, night: false, state: 0, v: 0 };
   function drawParts(e) {
-    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0; howNow.paint = e.paint;
+    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0; howNow.paint = paintOf(e);
     for (i = 0; i < l.length; i++) {
       q = l[i]; w = q.when; n = q.n || 1; f = 0;
       if (w === 'door') { t = e.openAt === undefined ? 1e9 : clock.life - e.openAt; if (t >= 0 && t < DOOR.swing + DOOR.open + DOOR.shut) f = Math.min(n - 1, Math.floor((t < DOOR.swing ? t / DOOR.swing : t < DOOR.swing + DOOR.open ? 1 : (DOOR.swing + DOOR.open + DOOR.shut - t) / DOOR.shut) * n)); }
