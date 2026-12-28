@@ -585,7 +585,7 @@ select { padding: 0 25px 0 8px !important; text-overflow: ellipsis; border-image
 .unfold { animation: unfold .18s steps(6); } .fold { animation: unfold .14s steps(5) reverse forwards; pointer-events: none; }
 /* nothing changes its place while it unrolls: js/78-chatter-view.js measures where the plates are, so that nobody talks behind them */
 @keyframes unfold { from { clip-path: inset(0 -40px 100% -40px); } to { clip-path: inset(-20px -40px -20px -40px); } }
-.come { animation: come .16s steps(4) both; animation-delay: calc(var(--i) * 17ms); }
+.come { animation: come .16s steps(4) both; }          /* one after the other: arrive() in js/90-ui.js gives each its delay */
 @keyframes come { from { opacity: 0; transform: translateX(16px); } }
 @media (max-width: 819px) { @keyframes unfold { from { transform: translateY(100%); } to { transform: none; } } }
 

@@ -813,8 +813,8 @@
   /* What has just been opened arrives line by line, as far as one can see it. Only then, and never while one reads. */
   const LINE = '[data-row], .folk-rows > li, .laws > li, .beasts, .card > *, .scroll > *, .page > *';
   function arrive(node) {
-    if (calm.matches) return; const low = panel.body.getBoundingClientRect().bottom, l = []; for (const q of node.querySelectorAll(LINE)) { if (l.length > 19) break; if (q.querySelector(LINE)) continue; const r = q.getBoundingClientRect(); if (!r.height || r.top > low) continue; l.push(q); }
-    l.forEach((q, i) => { q.style.setProperty('--i', i); q.classList.add('come'); }); setTimeout(() => l.forEach(q => { q.classList.remove('come'); q.style.removeProperty('--i'); }), 620);
+    if (calm.matches) return; const low = panel.body.getBoundingClientRect().bottom, l = []; for (const q of node.querySelectorAll(LINE)) { if (l.length > 44) break; if (q.querySelector(LINE)) continue; const r = q.getBoundingClientRect(); if (!r.height || r.top > low) continue; l.push(q); }
+    const pace = Math.min(17, 320 / Math.max(1, l.length)); l.forEach((q, i) => { q.style.animationDelay = Math.round(i * pace) + 'ms'; q.classList.add('come'); }); setTimeout(() => l.forEach(q => { q.classList.remove('come'); q.style.animationDelay = ''; }), 620);
   }
   /* A number that has grown ticks up to where it is now, while one looks at it. One that has fallen is simply there. */
   const rising = new Set();
