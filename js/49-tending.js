@@ -41,7 +41,7 @@
   /* {x}: what it is about, and the little words that go with it. */
   function slots(t, k, p, more) {
     var q = KIND[k], w = q ? q.w : BEARS[k] || k, m = q ? q.p : k !== 'fruit' && k !== 'cotton' && k !== 'spice', f = p && p.sex === 'f';
-    return Object.assign({ t: t ? low(t) : 'the village', x: w, X: G.cap(w), is: m ? 'are' : 'is', was: m ? 'were' : 'was', has: m ? 'have' : 'has', does: m ? 'do' : 'does', it: m ? 'they' : 'it', It: m ? 'They' : 'It', them: m ? 'them' : 'it', self: m ? 'themselves' : 'itself', did: q ? q.v[0] : 'picked', do: q ? q.v[1] : 'pick',
+    return Object.assign({ t: t ? low(t) : 'the village', x: w, X: G.cap(w), is: m ? 'are' : 'is', was: m ? 'were' : 'was', has: m ? 'have' : 'has', does: m ? 'do' : 'does', it: m ? 'they' : 'it', It: m ? 'They' : 'It', them: m ? 'them' : 'it', self: m ? 'themselves' : 'itself', much: m ? 'a great many' : 'a great deal', did: q ? q.v[0] : 'picked', do: q ? q.v[1] : 'pick',
       p: p ? p.name : 'somebody', he: f ? 'she' : 'he', He: f ? 'She' : 'He', him: f ? 'her' : 'him', his: f ? 'her' : 'his', item: q ? q.item : k, k: k }, more);
   }
   /* A sentence may say in front where it fits: #tall, #low, #fish, #nest, #shell, #tree, #plant (tall or low), #fire (there is one), #many (more than a handful of them), #born (somebody who grew up there). Several with a comma, one or the other with a bar. */
@@ -54,7 +54,7 @@
   function tell(t, key, o, who, big) { var s = one('tend' + key, STORY[key], t, o.k, (who || NONE)[0]); if (s) G.log('nature', G.cap(fill(s, o)), { who: (who || NONE).filter(Boolean).map(function (p) { return p.id; }), what: o.item || null, big: !!big }); }
   function note(p, key, o, icon) { var s = G.noteFeeling && G.age(p) >= 5 && one('own' + key, OWN[key], G.townOf(p), o.k, p); if (s) G.noteFeeling(p, 'tend' + key, icon || o.item, G.cap(fill(s, o))); }
   var STORY = {
-    gone: ['{p} {did} the last of the {x} near {t} today. There had always been {x} there, and so nobody had ever counted.', '#plant Where there {was} {x} near {t}, there is only ground now. {p} stood there with a knife in one hand and nothing in the other.', 'There {is} no {x} left around {t}. Everybody remembers that there {was} a great deal, and nobody remembers taking more than an armful.',
+    gone: ['{p} {did} the last of the {x} near {t} today. There had always been {x} there, and so nobody had ever counted.', '#plant Where there {was} {x} near {t}, there is only ground now. {p} stood there with a knife in one hand and nothing in the other.', 'There {is} no {x} left around {t}. Everybody remembers that there {was} {much}, and nobody remembers taking more than an armful.',
       'For {x} one has to leave {t} by now and walk until noon. {p} did, and came home when it was dark.', '{p} went out of {t} for {x}, to the old place, and then to the next one, and then to one that somebody had once mentioned.'],
     wet: ['{p} cut the last of the {x} near {t}. One can see all of the water now. It is a nice view, and nobody had asked for it.', 'The bank near {t} is bare. {p} took the last {x} home, and the ducks went somewhere else.', 'There {is} no {x} left at the water near {t}. The wind has nothing to play with there, and it is very quiet.'],
     water: ['Nobody near {t} has caught a fish for a long time. {p} says that they have moved. The others think that they have eaten them.', '{p} pulled the last fish out of the water near {t}. It was a small one. One does not notice that it is the last one until one goes fishing the next day.'],
@@ -119,8 +119,9 @@
 
   /* ================================================================ what a town has seen */
   function begin(t) { var d = t.tend = { was: null, now: {}, gone: [], took: 0, bare: 0, left: 0, sown: 0, stage: 0, share: 0, keen: 0, since: G.S.tick, first: {}, next: 0, miss: {} }; count(t, d); return d; }
+  var YOUNG = 0.8;                                                           // how much a young one counts: enough for somebody to think that there are enough
   function count(t, d) {
-    var a = t.nodes, c = t.camp, i, n, m = {}, k; for (k in KIND) m[k] = 0; for (i = 0; i < a.length; i++) { n = a[i]; if (m[n.k] === undefined || n.cut || n.empty) continue; if (Math.abs(n.x - c.x) > NEAR || Math.abs(n.y - c.y) > NEAR) continue; m[n.k] += n.young ? 0.5 : 1; }
+    var a = t.nodes, c = t.camp, i, n, m = {}, k; for (k in KIND) m[k] = 0; for (i = 0; i < a.length; i++) { n = a[i]; if (m[n.k] === undefined || n.cut || n.empty) continue; if (Math.abs(n.x - c.x) > NEAR || Math.abs(n.y - c.y) > NEAR) continue; m[n.k] += n.young ? YOUNG : 1; }
     d.now = m; if (!d.was) d.was = Object.assign({}, m);
   }
   /* 0: there is as much of it near the houses as there ever was. 1: nothing. Whatever was never there is not missed. */
@@ -227,7 +228,7 @@
   var SOWN = { reeds: 1, tallgrass: 1, flaxpatch: 1, wildgrain: 1, rootpatch: 1, mushrooms: 1, herbs: 1, flowers: 1 }, replantJob = G.replantJob, replantAct = G.replantAct, replanted = G.replanted;
   G.replantJob = function (t) { var a = replantJob ? replantJob(t) : null, b = sowJob(t); return !a ? b : !b ? a : Math.floor(G.S.tick / 40) % 2 ? a : b; };
   function sowJob(t) {
-    var d = t.tend, w, k, best = null, top = 0.3, v; if (!d || !d.keen || G.date().season === 3 || !G.S.known.digging_stick) return null; for (k in SOWN) { w = scarce(t, k); v = w * (0.75 + 0.5 * G.hash(G.date().days, k.length, 5)); if (w >= 0.3 && v > top && seedOf(t, k, t.camp)) { top = v; best = k; } }
+    var d = t.tend, w, k, best = null, top = 0.3, v; if (!d || !d.keen || G.date().season === 3 || !G.S.known.digging_stick || G.folk().filter(function (p) { return p.act && p.act.type === 'plant'; }).length > 1) return null; for (k in SOWN) { w = scarce(t, k); v = w * (0.75 + 0.5 * G.hash(G.date().days, k.length, 5)); if (w >= 0.3 && v > top && seedOf(t, k, t.camp)) { top = v; best = k; } }
     return best ? { k: 'replant', u: Math.round(16 + top * 26 + d.keen * 12 + (G.custom && G.custom('back', t) ? 10 : 0)), n: 2, sow: best } : null;
   }
   /* Where the seed comes from: a plant that still stands somewhere, or the stores. */
@@ -244,8 +245,8 @@
     for (i = 0; i < n; i++) { s = bed(t, k, at); if (!s) break; steps.push(['go', s.x, s.y, 1, 1, 1], ['craft', 26, tool], ['do', 'replanted', k, s.x, s.y]); at = s; } return i ? steps : null;
   }
   function plant(t, p, k, x, y) {
-    var come, i, a, b, now = Math.max(1, Math.round(G.S.tick)); if (!suits(k, x, y)) return false; come = [{ k: k, x: x, y: y, young: now, planted: p.id }]; for (i = 0; i < 6 && come.length < 2; i++) { a = x + G.int(-1, 1); b = y + G.int(-1, 1); if ((a !== x || b !== y) && suits(k, a, b)) come.push({ k: k, x: a, y: b, young: now, planted: p.id }); }          // a handful is more than one
-    G.changeNodes(come, []); G._.torn(t, k, x, y, -1.5); (t.tend || begin(t)).sown += come.length; G.fx('leaf', x + 0.5, y + 0.5); return true;
+    var come, i, a, b, d, now = Math.max(1, Math.round(G.S.tick)); if (!suits(k, x, y)) return false; come = [{ k: k, x: x, y: y, young: now, planted: p.id }]; for (i = 0; i < 6 && come.length < 2; i++) { a = x + G.int(-1, 1); b = y + G.int(-1, 1); if ((a !== x || b !== y) && suits(k, a, b)) come.push({ k: k, x: a, y: b, young: now, planted: p.id }); }          // a handful is more than one
+    G.changeNodes(come, []); G._.torn(t, k, x, y, -1.5); d = t.tend || begin(t); d.sown += come.length; if (Math.abs(x - t.camp.x) <= NEAR && Math.abs(y - t.camp.y) <= NEAR) d.now[k] = (d.now[k] || 0) + come.length * YOUNG; G.fx('leaf', x + 0.5, y + 0.5); return true;
   }
   G.replantAct = function (p, j, make) { var t = G.hereTown(), steps; if (!j.sow) return replantAct ? replantAct(p, j, make) : null; if ((p.tends || 0) < (G.custom && G.custom('back', t) ? 30 : 48)) return null; steps = sowSteps(t, p, j.sow, j.n || 1); j.done = true; return steps && make('plant', KIND[j.sow].sow, steps, { skill: 'farm' }); };
   G.replanted = function (p, k, x, y) {
