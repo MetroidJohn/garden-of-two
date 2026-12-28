@@ -107,7 +107,7 @@
   /* The joints of picture f of a movement. Old people stoop, and take their time. */
   B.joints = function (name, f, v, view, o) {
     var J; if (v.stage === 'baby') { J = (BABY[name] || little)(f, v, view); J.f = f; return J; }
-    J = (HOW[name] || HOW.stand)(f, v, view, o || {}); J.f2 = J.f; if (v.stage === 'elder' && J.lies === undefined && !J.bed) { J.lean = (J.lean || 0) + 2; J.head = [0.6, 1]; J.N = lower(J.N); J.F = lower(J.F); } J.ribbon = o && o.ribbon; return J;
+    B.tool = B.handy(name, o && o.p && o.p.tool); J = (HOW[name] || HOW.stand)(f, v, view, o || {}); J.f2 = f; if (v.stage === 'elder' && J.lies === undefined && !J.bed) { J.lean = (J.lean || 0) + 2; J.head = [0.6, 1]; J.N = lower(J.N); J.F = lower(J.F); } J.ribbon = o && o.ribbon; return J;
   };
   function lower(a) { return a.on ? a : { h: [a.h[0] + 0.6, a.h[1], a.h[2]], e: a.e, palm: a.palm, over: a.over }; }
 
@@ -126,6 +126,7 @@
     sit: function (p, r, t, stage) { var a = p.act && p.act.type; return a === 'fireside' ? 'sit_fire' : a === 'shelter' || a === 'hide' || a === 'woe' ? 'sit_knees' : a === 'stars' ? 'sit_back' : pick(p, r, t, always(p, stage === 'elder' ? [['sit', 0.4, 'sit_look', 0.5, 'sit_scratch', 0.1]] : [['sit', 0.4, 'sit_look', 0.45, 'sit_scratch', 0.15], ['sit_knees', 1], ['sit_back', 1], ['sit', 0.5, 'sit_look', 0.35, 'sit_scratch', 0.15]])); },
     talk: function (p, r, t) { return pick(p, r, t, speaks(p) || !(p.act && /^(talk|teach)$/.test(p.act.type)) || hash(p.id || 0, Math.floor(t / 9000), 49) < 0.3 ? SPEAKS : HEARS, TALKS); },
     think: function (p, r, t) { var x = p.tool; return x === 'book' ? 'read' : x === 'paper' ? 'write' : x === 'flower' ? 'smell' : x === 'stick' ? 'scribble' : x ? 'stand' : always(p, ['think', 'think_sit', 'think']); },
+    work: function (p, r) { return B.workOf(p, r); },
     eat: function (p, r, t) { return p.act && p.act.type === 'drink' ? 'drink' : hash(p.id || 0, Math.floor((G.S ? G.S.tick : 0) / 480), 50) < 0.5 ? 'eat' : 'eat_sit'; }
   };
   G._.moveOf = function (p, r, t) {

@@ -164,7 +164,7 @@
     var lN = fig.lN = leg(J.n, 1), lF = fig.lF = leg(J.f, -1), twist = J.twist || 0, slant = J.slant || 0, part = top / long, shoN, shoF, aN, aF;
     shoN = fig.shoN = [hip[0] + lean * part + sn * top + twist - (side ? 0.6 : 0), hip[1] + tilt * part + z.wide, hip[2] + top * cs + rise - slant]; shoF = fig.shoF = [hip[0] + lean * part + sn * top - twist + (side ? 1.6 : 0), hip[1] + tilt * part - z.wide, hip[2] + top * cs + rise + slant];
     function arm(sho, a, s, l) {
-      var h = a.h, k = z.k, c = sho, on = a.on; if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' ? aN[1] : sho; if (on !== 'sho') k = on === 'ground' ? z.l : 1; }
+      var h = a.h, k = z.k, c = sho, on = a.on; if (on) { c = on === 'knee' ? l.knee : on === 'hip' ? [hip[0], hip[1] + z.hips * s, hip[2]] : on === 'mouth' ? [neck[0] + (J.head ? J.head[0] : 0) + (side ? 3.4 : 2) * (z.trunk === 'k' ? 0.8 : 1), neck[1], neck[2] + (side ? 1 : 0.6) - (J.head ? J.head[1] : 0)] : on === 'head' ? [neck[0] + (J.head ? J.head[0] : 0), neck[1] + 3.4 * s, neck[2] + 6 - (J.head ? J.head[1] : 0)] : on === 'ground' ? [0, 0, 0] : on === 'foot' ? l.ankle : on === 'near' || on === 'tool' ? aN[1] : sho; k = on === 'ground' ? z.l : 1; if (on === 'tool') { q = J.tool.deg * Math.PI / 180; c = [c[0] + (side ? Math.sin(q) * J.tool.to : 0), c[1] + (side ? 0 : Math.sin(q) * J.tool.to), c[2] + Math.cos(q) * J.tool.to]; return bend(sho, c, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); } }
       h = [c[0] + h[0] * k, c[1] + h[1] * k * s, c[2] + h[2] * k]; h = bend(sho, h, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); h.palm = a.palm; return h;
     }
     aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
@@ -174,7 +174,7 @@
     /* ---- what is farthest away first ---- */
     if (J.under) J.under(P, fig);
     if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); B.thing(P, load, q[0], q[1], 0); } if (tool) { q = at(aN[1]); B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0); } }
-    q = G._.headBack ? G._.headBack(v, view, headOf(J)) : null; if (q && !back) hangHead(P, q, fig);
+    q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
     if (wear.before && !sits && !J.lies) wear.before(P, fig);
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
     q = lN.f * (back ? -1 : 1) < lF.f * (back ? -1 : 1);
@@ -190,7 +190,7 @@
       if (back) trunk();
     }
     if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; }
-    hangHead(P, headFor(v, faces(view, J.look), J), fig);
+    hangHead(P, headFor(v, faces(view, J.look), J, fig), fig);
     if (J.lies) return laid(P, N, fig, function () { B.arm(N, fig, aN, shoN, false); if (!side) B.arm(N, fig, aF, shoF, false); }, o.dir === 1 || o.dir === 3);
     P.contour();
     /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
@@ -224,8 +224,8 @@
   function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
   /* They look to one side while the body stays as it is. */
   function faces(view, look) { return !look ? view : view > 1 ? (look > 0 ? 0 : view) : look < 0 ? 2 : 3; }
-  function headOf(J) { return { swing: J.swing || 0, eyes: J.eyes || 'open', mouth: J.mouth || 0, nod: J.nod || 0, ribbon: J.ribbon }; }
-  function headFor(v, view, J) { return G._.head ? G._.head(v, view, headOf(J)) : plainHead(v, view, J); }
+  function headOf(J, g) { return { swing: (J.swing || 0) * (g && g.side ? g.m : 1), eyes: J.eyes || 'open', mouth: J.mouth || 0, nod: J.nod || 0, ribbon: J.ribbon }; }
+  function headFor(v, view, J, g) { return G._.head ? G._.head(v, view, headOf(J, g)) : plainHead(v, view, J); }
   function hangHead(P, q, g) { var a = g.at(g.neck), J = g.J; a = [a[0] + (J.head ? J.head[0] * (g.side ? g.m : 1) : 0), a[1] + (J.head ? J.head[1] : 0)]; q.r.forEach(function (l, j) { for (var i = 0; i < l.length; i++) if (l[i] !== '.') P.set(a[0] - q.ox + i, a[1] - q.oy + j, l[i]); }); }
 
   /* An arm in its sleeve, with a hand. */
