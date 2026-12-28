@@ -58,9 +58,10 @@
   var SHAFT = { axe: [8, 3], pick: [8, 3], spade: [9, 4], hoe: [9, 4], hammer: [5, 2], sickle: [1, 2], scythe: [9, 4], knife: [1, 1], broom: [7, 4], ladle: [8, 3], saw: [1, 1], spear: [20, 10], pole: [12, 5], twig: [7, 2], club: [2, 2] };
   /* A tool in the hand at x, y. It points where deg says, forward being the way they look. Gives true if the picture brings its own line. */
   B.held = function (P, id, x, y, deg, m, f) {
-    var g = gripOf(id), d = Math.round((deg - (B.POINTS[id] || 45)) / 15) * 15 * Math.PI / 180, p = pictured(id, deg, m < 0, f || 0), u = g[0] * Math.cos(d) - g[1] * Math.sin(d), v = g[0] * Math.sin(d) + g[1] * Math.cos(d), n = p.w, ox = Math.round(x - (n - 1) / 2 - u * m), oy = Math.round(y - (n - 1) / 2 - v), i, j, c, k = id[0] === '_' && id.slice(1).split(' ')[0], s, t, px, py, w, met;
+    var k = id[0] === '_' && id.slice(1).split(' ')[0], g, d, p, u, v, n, ox, oy, i, j, c, s, t, px, py, w, met;
     if (k === 'spear' || k === 'pole' || k === 'twig') { met = METAL[id.split(' ')[1]] || METAL.wood; s = SHAFT[k]; t = Math.round(deg / 5) * 5 * Math.PI / 180; u = Math.sin(t) * m; v = -Math.cos(t); stroke(P, x - u * s[1], y - v * s[1], x + u * s[0], y + v * s[0]); if (k === 'spear') for (i = -1; i < 6; i++) { w = i < 0 ? 0 : i < 2 ? 1 : i < 4 ? 0.6 : 0; px = x + u * (s[0] + i); py = y + v * (s[0] + i); P.set(px, py, met[2]); if (w) P.set(px - v * w, py + u * w, met[u > 0 || v < 0 ? 1 : 3]).set(px + v * w, py - u * w, met[u > 0 || v < 0 ? 3 : 1]); } return false; }
     if (id === 'flower') { P.line(x, y + 2, x + m, y - 3, 'h').set(x + m * 2, y - 1, 'i'); P.stamp(x + m - 2, y - 8, ['.BC..', 'BCxCq', 'CxvxC', '.CxCq', '..Cq.']); return false; }
+    g = gripOf(id); d = Math.round((deg - (B.POINTS[id] || 45)) / 15) * 15 * Math.PI / 180; p = pictured(id, deg, m < 0, f || 0); u = g[0] * Math.cos(d) - g[1] * Math.sin(d); v = g[0] * Math.sin(d) + g[1] * Math.cos(d); n = p.w; ox = Math.round(x - (n - 1) / 2 - u * m); oy = Math.round(y - (n - 1) / 2 - v);
     for (j = 0; j < n; j++) for (i = 0; i < n; i++) if ((c = p.d[j * n + i]) !== '.') P.set(ox + i, oy + j, c);
     if (k && SHAFT[k] && SHAFT[k][0] > 2) { s = SHAFT[k]; t = Math.round(deg / 15) * 15 * Math.PI / 180; u = Math.sin(t) * m; v = -Math.cos(t); stroke(P, x - u * s[1], y - v * s[1], x + u * (s[0] - 1), y + v * (s[0] - 1)); } return !p.plain;
   };

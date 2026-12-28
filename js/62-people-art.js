@@ -69,6 +69,7 @@
   var bone = new Uint8Array(W * H), cells = [];
   B.limb = function (P, pts, w, t) {
     var R = w / 2, i, k, n, ax, ay, bx, by, x, y, u, v, c, q, dark, light; cells.length = 0;
+    if (pts.length < 2) pts = [pts[0], pts[0]];
     for (i = 0; i + 1 < pts.length; i++) {
       ax = pts[i][0]; ay = pts[i][1]; bx = pts[i + 1][0]; by = pts[i + 1][1]; n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1) * 2;
       for (k = 0; k <= n; k++) {
@@ -191,6 +192,7 @@
       else { q = lN.ankle[0] > lF.ankle[0]; B.leg(P, fig, lF, false, 'thigh'); B.leg(P, fig, lN, false, 'thigh'); B.lap(P, fig); B.leg(P, fig, q ? lF : lN, true, 'shin'); B.leg(P, fig, q ? lN : lF, false, 'shin'); }
       if (back) trunk();
     }
+    if (wear.front && !J.lies) wear.front(P, fig);
     if (wear.above) { P.rec = []; wear.above(P, fig); fig.cape = P.rec; P.rec = null; } if (J.over) J.over(P, fig);
     hangHead(P, headFor(v, faces(view, J.look), J, fig), fig);
     if (J.lies) return laid(P, N, fig, function () { B.arm(N, fig, aN, shoN, false); if (!side) B.arm(N, fig, aF, shoF, false); }, o.dir === 1 || o.dir === 3);
@@ -244,7 +246,7 @@
   /* An arm in its sleeve, with a hand. */
   B.arm = function (P, g, a, sho, far, only) {
     var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid, d, q;
-    if (only !== 'up') B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
+    if (only !== 'up') { B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (w.cuff && w.low && z.trunk !== 'k') { d = [F[0] - E[0], F[1] - E[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; B.limb(P, [[F[0] - d[0] / q * 1.8, F[1] - d[1] / q * 1.8]], z.wrist + 0.6, deeper(t[w.cuff], dim)); } } if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
     if (w.up === 'S') B.limb(P, [S, E], z.wrist + 0.4, sk); else { if (w.short) B.limb(P, [S, E], z.wrist, sk); B.limb(P, [S, mid], z.sleeve + (w.wide || 0), up); }
     if (g.J.band && !w.short || g.J.band && only !== 'low') { t = g.J.band; d = [E[0] - S[0], E[1] - S[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; mid = [S[0] + d[0] * 0.62, S[1] + d[1] * 0.62]; B.limb(P, [[mid[0] - d[0] / q * 0.6, mid[1] - d[1] / q * 0.6], [mid[0] + d[0] / q * 0.6, mid[1] + d[1] / q * 0.6]], z.sleeve + 0.4, [t[0], t[0], t[1], t[2], t[2]]); }
     if (!only) B.hand(P, g, F, E, sk, a.palm);

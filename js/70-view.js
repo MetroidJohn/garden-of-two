@@ -1031,12 +1031,12 @@
     var M = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = M[name] || M.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null;
     if (looks) now += '?'; if (band) now += band.join(''); if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = M[name]; } }          // before the jar, or on a stump with something to say
     f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(M).indexOf(name);
-    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage);
+    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0);
     if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks }); });
     if (!r.bed && !m.wet) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
     put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
   }
-  /* How high their head is right now: whoever sits or lies has it lower. */
+  /* How high their head is right now: whoever sits or lies has it lower, and what stands on it or is held above it counts as well. */
   function headAt(r) { return r.tall - (r.low || 0); }
   /* The same picture, looking the other way. */
   var mirrored = new Map();
@@ -1678,7 +1678,6 @@
   }
   function drawBubble(r) {
     var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - headAt(r) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
-    if (r.p.umbrella && !r.p.carry && !r.low) y -= 10; else if (r.p.carry && r.arts.length && G._.onHead(r.p, r.stage)) y -= 14;
     if (r.sayKind !== 'think') y += 4;
     if (age < 70 && !calm) { cx.fillStyle = G.PAL.k; dot(x + 8, y + 12, 8, 8); cx.fillStyle = G.PAL.w; dot(x + 9, y + 13, 6, 6); return; }   // it pops up in two steps
     if (age < 140 && !calm) y += 2;
