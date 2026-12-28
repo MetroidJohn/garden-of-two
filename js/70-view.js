@@ -1774,10 +1774,16 @@
     return a;
   }
   function away(e) { return e.trip && e.trip.on; }
+  /* One thing after the other. If one of them cannot be drawn it is missing from the picture, and all others are there: js/05-faults.js */
+  function layer(f, a) { try { f(a); } catch (e) { mend(e, 'the picture'); } }
+  function apart(f, no) { try { return f(); } catch (e) { mend(e, 'another view'); return no; } }          // the sky, the map: a view of its own, which says whether it has drawn everything
+  function mend(e, what) { G.fault(e, what); cx.restore(); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; }
+  function oneThing(e) { try { drawThing(e); } catch (err) { mend(err, 'the picture of ' + (e.k || 'a thing')); } V.stats.drawn++; }
+  function oneMover(r) { try { drawMover(r); } catch (err) { mend(err, 'the picture of ' + (r.type || 'somebody')); } }
   function drawFlat() {
     for (var i = firstFoot(lie, see.y0 - 4), e; i < lie.length; i++) {
       e = lie[i]; if (e.foot > see.y1 + 60) break;
-      if (!e.hid && e.x < see.x1 && e.x + e.w > see.x0 && e.y < see.y1) { drawThing(e); V.stats.drawn++; }
+      if (!e.hid && e.x < see.x1 && e.x + e.w > see.x0 && e.y < see.y1) oneThing(e);
     }
     for (i = 0; i < works.length; i++) if (away(works[i])) vehicleShade(works[i]);
     if (V.woe) V.woe.ground();                                                // cracks, ash, water in the street
@@ -1789,10 +1795,10 @@
       e = stand[i];
       if (e.foot > see.y1 + TALL) break;
       if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || away(e)) continue;
-      while (j < moving && movers[j].foot <= e.foot) drawMover(movers[j++]);
-      drawThing(e); V.stats.drawn++;
+      while (j < moving && movers[j].foot <= e.foot) oneMover(movers[j++]);
+      oneThing(e);
     }
-    while (j < moving) drawMover(movers[j++]);
+    while (j < moving) oneMover(movers[j++]);
   }
   /* Vehicles on the ground take their place among the people; those in the air are drawn over everything. */
   function moveVehicles(dt) {
@@ -1827,21 +1833,21 @@
     if (!ready()) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); return; }
     clock.n = speed(); clock.soft = clock.n ? 1 + Math.log(clock.n) * 0.42 : 0;                      // how many times as fast time really runs, and what the wind in the trees makes of it
     clock.pace = clock.n > 3 ? 3 + Math.log(clock.n / 3) * 0.42 : clock.n; clock.life += dt * clock.pace; beatAll(dt);          // smoke, rain and voices keep up as long as an eye and an ear can
-    if (G.sky && G.sky.on && (readSky(alpha), G.sky.frame(W, H, dpr, dt, margin, sky, calm))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
-    if (G.far && G.far.on && (readSky(alpha), G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm))) { V.stats.frames++; if (G.far.landing && G.far.landing()) landingWork(Math.max(performance.now() + 3, began + 10)); else if (performance.now() - began < 7) spare(began, true); return; }
+    if (G.sky && G.sky.on && (readSky(alpha), apart(function () { return G.sky.frame(W, H, dpr, dt, margin, sky, calm); }, false))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
+    if (G.far && G.far.on && (readSky(alpha), apart(function () { return G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm); }, true))) { V.stats.frames++; if (G.far.landing && G.far.landing()) landingWork(Math.max(performance.now() + 3, began + 10)); else if (performance.now() - began < 7) spare(began, true); return; }
     V.stats.drawn = moving = 0;
-    readSky(alpha); tendThings(); moveFolk(alpha); moveCamera(dt); moveBeasts(alpha); moveVehicles(dt); sortMovers(); moveBits(dt * Math.min(2.4, clock.pace)); shedLeaf();
+    readSky(alpha); layer(tendThings); layer(moveFolk, alpha); moveCamera(dt); layer(moveBeasts, alpha); layer(moveVehicles, dt); sortMovers(); layer(moveBits, dt * Math.min(2.4, clock.pace)); layer(shedLeaf);
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
     cx.imageSmoothingEnabled = false;
     if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;
-    if ((G.S.trips && G.S.trips.length) || (G.S.battles && G.S.battles.length)) { moveTravelers(dt); sortMovers(); } else rovers.length = fires.length = 0;
+    if ((G.S.trips && G.S.trips.length) || (G.S.battles && G.S.battles.length)) { layer(moveTravelers, dt); sortMovers(); } else rovers.length = fires.length = 0;
     if (!atHome() && (coming >= 0 || sky.season !== shown)) { coming = -1; shown = sky.season; }          // far from any town it is the season of that place, at once: nothing here has to fade
-    if (around.length) { drawWildGround(dt); drawWildThings(false); }
-    if (atHome()) drawLand(dt);
-    drawFlat(); drawStanding();
-    if (around.length) drawWildThings(true); drawBits(false); drawAir(); drawAloft(); drawCloudShadows(); drawFlock(dt); if (around.length) drawWildMist(dt); if (atHome()) drawMist(dt); drawWeather(); drawLight(); if (V.air) V.air.light(); drawFireflies();
+    if (around.length) { layer(drawWildGround, dt); layer(drawWildThings, false); }
+    if (atHome()) layer(drawLand, dt);
+    layer(drawFlat); layer(drawStanding);
+    if (around.length) layer(drawWildThings, true); layer(drawBits, false); layer(drawAir); layer(drawAloft); layer(drawCloudShadows); layer(drawFlock, dt); if (around.length) layer(drawWildMist, dt); if (atHome()) layer(drawMist, dt); layer(drawWeather); layer(drawLight); if (V.air) layer(V.air.light); layer(drawFireflies);
     if (sky.dark > 0.5) for (i = 0; i < works.length; i++) if (works[i].k === 'campfire' && !works[i].o.state && !works[i].hid) drawEmbers(works[i]);
-    drawBits(true); drawMarks(); hover();
+    layer(drawBits, true); layer(drawMarks); layer(hover);
     now = performance.now() - began;
     V.stats.ms += (now - V.stats.ms) * 0.05; V.stats.worst = Math.max(V.stats.worst, now); V.stats.frames++;
     if (now - landed < 0) landed = -9999;

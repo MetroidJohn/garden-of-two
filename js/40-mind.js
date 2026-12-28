@@ -433,6 +433,8 @@
   G.fillProjects = fillProjects;
 
   /* ------------------------------------------------------------ choosing what to do next */
+  /* One wish after the other. If one of them goes wrong it is no wish, and the next one counts: js/05-faults.js */
+  function weigh(f, p, b, c) { try { return f(p, b, c); } catch (e) { G.fault(e, p); G.enterTown(G.townOf(p)); return null; } }
   G.choose = function (p) {
     var S = G.S, n = p.need, t = G.date().t, a = G.age(p), st = G.stage(p), night = t >= C.NIGHT || t < 14, evening = t >= C.DUSK && !night, opts = [], i, act, idle = false;
     function opt(score, fn) { opts.push([score + G.rnd() * 9, fn]); }
@@ -441,15 +443,15 @@
       if (q.sick && !q.helped && has('herb_remedy') && !taken('care', q.id)) opt(58 + p.trait.kind * 14, function () { return actHeal(p, q); });
     }
     if (st === 'baby') return babyAct(p);
-    if (p.shore && G.boats && (act = G.boats.stay(p))) return act;             // on the other side of the water, and no boat
-    if (S.woe && S.woe.length && G.woeAct && (act = G.woeAct(p))) return act;     // the ground is moving, or the river is in the street: js/22-disasters.js
-    if (S.trips && S.trips.length && (act = G.warAct(p))) return act;
-    if (G.frayAct && S.frays && S.frays.length && (act = G.frayAct(p))) return act;          // a fight inside the town: js/49-feuds.js
-    if (p.leaving && G.leaveAct && (act = G.leaveAct(p))) return act;
-    if (G.weatherAct && (act = G.weatherAct(p))) return act;                    // a storm, a blizzard, the heat of noon
+    if (p.shore && G.boats && (act = weigh(G.boats.stay, p))) return act;             // on the other side of the water, and no boat
+    if (S.woe && S.woe.length && G.woeAct && (act = weigh(G.woeAct, p))) return act;     // the ground is moving, or the river is in the street: js/22-disasters.js
+    if (S.trips && S.trips.length && (act = weigh(G.warAct, p))) return act;
+    if (G.frayAct && S.frays && S.frays.length && (act = weigh(G.frayAct, p))) return act;          // a fight inside the town: js/49-feuds.js
+    if (p.leaving && G.leaveAct && (act = weigh(G.leaveAct, p))) return act;
+    if (G.weatherAct && (act = weigh(G.weatherAct, p))) return act;                    // a storm, a blizzard, the heat of noon
 
-    if (p.carry) { act = actDeliver(p); if (act) return act; p.carry = null; }
-    if (G.helpBelow && (act = G.helpBelow(p))) return act;                     // somebody is shut in down in the mine
+    if (p.carry) { act = weigh(actDeliver, p); if (act) return act; p.carry = null; }
+    if (G.helpBelow && (act = weigh(G.helpBelow, p))) return act;                     // somebody is shut in down in the mine
     if (n.water < 12) G.noteFeeling(p, 'water', 'ui_water', 'Thirsty, and going to drink before anything else.');
     if (n.food < 12) G.noteFeeling(p, 'food', 'ui_food', 'Hungry enough to drop everything and eat.');
     if (n.warm < 25) G.noteFeeling(p, 'warm', 'ui_warmth', 'Too cold to think of anything but a warm place.');
@@ -458,9 +460,9 @@
     else if (n.food < 70 || (n.food < 84 && (t < 60 || evening))) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + (evening || t < 60 ? 8 : 0), actEat);
     if (night) opt(74 + (100 - n.rest) * 0.4, actSleep); else if (n.rest < 16) opt(92 - n.rest, actSleep);
     if (p.sick && !night) opt(70, actSleep);
-    var wish = p.hint && G.hintAct ? G.hintAct(p, night) : null; if (wish) opt(wish.u, function () { return wish.act; });      // what they were told in a dream: js/44-hints.js
+    var wish = p.hint && G.hintAct ? weigh(G.hintAct, p, night) : null; if (wish) opt(wish.u, function () { return wish.act; });      // what they were told in a dream: js/44-hints.js
     var doze = night ? 0 : napPull(p, t, a); if (doze > 0) opt(doze, actNap);
-    var pull = G.skyPull && (evening || night) && a >= 4 && S.sky.kind === 'clear' ? G.skyPull(p) : 0; if (pull) opt(pull, actStars);      // a night to stay up for
+    var pull = G.skyPull && (evening || night) && a >= 4 && S.sky.kind === 'clear' ? weigh(G.skyPull, p) : 0; if (pull) opt(pull, actStars);      // a night to stay up for
     if (n.warm < 42 && fire()) opt((60 - n.warm) * 1.3, actWarm);
     if (a < 14 && !night) opt(st === 'child' ? 44 : 22, actPlay);
     opt((100 - n.company) * 0.66 + (evening ? 18 : 0), evening && fire() && G.chance(0.6) ? actFireside : actTalk);
@@ -470,17 +472,17 @@
       for (var near = folk(), k = 0; k < near.length; k++) if (near[k] !== p && (near[k].need.food < 60 || near[k].sick)) helping(near[k]);
     }
     if (p.grief && p.grief > S.tick && !night) opt(30, actGrieve);
-    var anger = G.soreAct && a >= 16 && !night ? G.soreAct(p) : null;             // somebody they have to say something to: a few hard words, or that they are sorry
+    var anger = G.soreAct && a >= 16 && !night ? weigh(G.soreAct, p) : null;             // somebody they have to say something to: a few hard words, or that they are sorry
     if (anger) opt(86, function () { return anger; });
     if (evening && t > C.DUSK + 22 && S.sky.kind === 'clear' && a >= 5) opt(20 + p.trait.curious * 22 + (p.wonder || 0) * 0.15, actStars);
-    var bees = G.natureAct && a >= 5 && !night ? G.natureAct(p) : null; if (bees) opt(bees.u, function () { return bees; });          // a swarm in a tree, or honey without smoke: js/26-nature.js
-    var figure = G.idolAct && a >= 4 ? G.idolAct(p) : null; if (figure) opt(figure.u, function () { return figure; });      // making one, leaving something in front of it, raising it again: js/47-idols.js
-    var rite = G.riteFor && a >= 3 ? G.riteFor(p) : null;
+    var bees = G.natureAct && a >= 5 && !night ? weigh(G.natureAct, p) : null; if (bees) opt(bees.u, function () { return bees; });          // a swarm in a tree, or honey without smoke: js/26-nature.js
+    var figure = G.idolAct && a >= 4 ? weigh(G.idolAct, p) : null; if (figure) opt(figure.u, function () { return figure; });      // making one, leaving something in front of it, raising it again: js/47-idols.js
+    var rite = G.riteFor && a >= 3 ? weigh(G.riteFor, p) : null;
     if (rite) opt(night && n.rest > 26 && !p.sick ? 114 : 84, function () { return A('rite', rite.label || 'Going to the gathering', [['go', rite.x, rite.y, 1, 1, 1], ['rite', rite.how || 'sit', 70], ['do', 'atRite']], {}); });
-    var talkOf = G.meetingFor && a >= 12 ? G.meetingFor(p) : null;                // a speech, a circle, a vote, or everybody sitting down
+    var talkOf = G.meetingFor && a >= 12 ? weigh(G.meetingFor, p) : null;                // a speech, a circle, a vote, or everybody sitting down
     if (talkOf) opt(talkOf.u, function () { return A('meet', talkOf.label, [['go', talkOf.x, talkOf.y, 1, 1, talkOf.how === 'speak' ? 0 : 1], ['attend', talkOf.id, talkOf.how, talkOf.how === 'count' ? 14 : 160], ['do', 'atMeet', talkOf.id]], {}); });
-    var aim = G.goalAct && a >= 12 ? G.goalAct(p) : null; if (aim) opt(aim.u, aim.act);          // now and then an hour for what they live for: js/49-goals.js
-    var deal = G.tradeAct && a >= 12 && !night ? G.tradeAct(p) : null; if (deal) opt(deal.u, deal.act);          // something for somebody else, and what they get for it: js/49-trades.js
+    var aim = G.goalAct && a >= 12 ? weigh(G.goalAct, p) : null; if (aim) opt(aim.u, aim.act);          // now and then an hour for what they live for: js/49-goals.js
+    var deal = G.tradeAct && a >= 12 && !night ? weigh(G.tradeAct, p) : null; if (deal) opt(deal.u, deal.act);          // something for somebody else, and what they get for it: js/49-trades.js
     if (S.towns && T.rule && T.rule.laws.length) {                            // what a law asks of them today
       var day = G.date().days, meet;
       if (evening && a >= 4 && p.fires !== day && t < C.DUSK + 18 && fire() && (meet = G.together())) opt(82, function () { return actTogether(p, meet); });
@@ -490,17 +492,22 @@
       if (T.dark === day && a >= 5 && (evening || night) && t > C.DUSK && t < C.NIGHT + 40 && p.fires !== day && S.sky.kind === 'clear') opt(90, function (q) { q.fires = day; return actStars(q); });
     }
     if (wantsClothes(p)) opt(62, actDress);
-    var heed = G.heedFor && a >= 5 ? G.heedFor(p) : null; if (heed) opt(heed.u, heed.act);      // something their heart or their conscience tells them to do today: js/49-morals.js
+    var heed = G.heedFor && a >= 5 ? weigh(G.heedFor, p) : null; if (heed) opt(heed.u, heed.act);      // something their heart or their conscience tells them to do today: js/49-morals.js
     if (T.feast === G.date().days && evening && a >= 2) opt(90, actFeast);
-    var urge = G.workUrge ? G.workUrge(p, evening, night) : null; if (urge) opt(urge.u, urge.act);          // something they want to build, or something great that has been built: js/49-works.js
-    var beast = G.herdUrge && a >= 5 ? G.herdUrge(p, evening, night) : null; if (beast) opt(beast.u, beast.act);          // somebody sits with the wild ones, or goes out with a dog: js/29-herds.js
-    var thing = G.thingUrge ? G.thingUrge(p, evening, night) : null; if (thing) opt(thing.u, thing.act);          // a pond to look after, a ring to step into, ice to fall on: js/50-things.js
+    var urge = G.workUrge ? weigh(G.workUrge, p, evening, night) : null; if (urge) opt(urge.u, urge.act);          // something they want to build, or something great that has been built: js/49-works.js
+    var beast = G.herdUrge && a >= 5 ? weigh(G.herdUrge, p, evening, night) : null; if (beast) opt(beast.u, beast.act);          // somebody sits with the wild ones, or goes out with a dog: js/29-herds.js
+    var thing = G.thingUrge ? weigh(G.thingUrge, p, evening, night) : null; if (thing) opt(thing.u, thing.act);          // a pond to look after, a ring to step into, ice to fall on: js/50-things.js
     opts.sort(function (x, y) { return y[0] - x[0]; });
     for (i = 0; i < opts.length; i++) {
-      if (opts[i][0] < 32 && !idle && G.spare) { idle = true; act = G.spare(p, evening, night); if (act) return act; }          // nothing presses, and the work is done: js/46-spare.js
-      act = opts[i][1](p); if (act) return act;
+      if (opts[i][0] < 32 && !idle && G.spare) { idle = true; act = weigh(G.spare, p, evening, night); if (act) return act; }          // nothing presses, and the work is done: js/46-spare.js
+      act = weigh(opts[i][1], p); if (act) return act;
     }
     return actIdle(p);
+  };
+  /* What somebody does who keeps stumbling over the same thing (js/50-sim.js): the simplest life there is, with nothing in it that other files have added. */
+  G._.plainly = function (p) {
+    var n = p.need, t = G.date().t, l = [], i, act; if (G.stage(p) === 'baby') l.push([200, babyAct]); if (n.water < 60) l.push([100 - n.water, actDrink]); if (n.food < 60) l.push([100 - n.food, actEat]); if (t >= C.NIGHT || t < 14 || n.rest < 25) l.push([80, actSleep]);
+    l.sort(function (x, y) { return y[0] - x[0]; }); for (i = 0; i < l.length; i++) { act = weigh(l[i][1], p); if (act) return act; } return A('idle', 'Taking it slowly', [['pose', 'stand', 30]]);
   };
 
   function A(type, label, steps, extra) { return Object.assign({ type: type, label: label, steps: steps, i: 0, n: 0 }, extra); }
@@ -1270,6 +1277,7 @@
       a.i++; a.n = 0;
     }
   };
+  G._.plainLive = G.live;
 
   /* ------------------------------------------------------------ ideas */
   function satisfied(key) { return G.either(key).some(gettable); }

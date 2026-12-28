@@ -917,10 +917,12 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     for (i = 0; i < list.length; i++) {
       a = list[i]; b = BEASTS[a.k]; a.px = a.x; a.py = a.y;
       if (!b) continue;
+      try {
       if (a.hx === undefined) settle(a, a.x, a.y);
       if (a.st === 'flee' && !a.run) bolt(a, b, 5.5);                        // startled by something outside this file, such as a missed shot
       else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
       if (a.st !== 'stand') stride(a, b); else if (now >= a.t) decide(a, b, now);
+      } catch (e) { G.fault(e, a.k); settle(a, a.x, a.y); }                    // js/05-faults.js
     }
   };
   /* What an animal keeps in mind: hx, hy home; tx, ty where it is going; t when to think again; run; calm until when it will not shy again. */

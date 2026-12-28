@@ -477,8 +477,8 @@
   /* ================================================================ every tick */
   function ready() { var S = G.S; if (!Array.isArray(S.woe)) S.woe = []; if (!Array.isArray(S.woes)) S.woes = []; if (S.woe.length || !S.calm) peaks(); }
   G.woesTick = function (n) {
-    var S = G.S, i; if (S.calm && !(S.woe && S.woe.length)) return; if (n >= 40 && n <= 41 + S.towns.length && G.owns(S.towns[n - 41])) dice(function () { ready(); daily(n - 40); });
-    if (S.woe && S.woe.length) for (i = S.woe.length - 1; i >= 0; i--) if (S.woe[i] && G.owns(S.woe[i].town)) go(S.woe[i]);
+    var S = G.S; if (S.calm && !(S.woe && S.woe.length)) return; if (n >= 40 && n <= 41 + S.towns.length && G.owns(S.towns[n - 41])) dice(function () { ready(); daily(n - 40); });
+    if (S.woe && S.woe.length) G.each(S.woe, function (w) { if (G.owns(w.town)) go(w); });
   };
   /* What is over in seconds on a real clock (the ground shakes, a slope gives way, a twister passes) also is on a long day: everything between the first blow and the last moves closer together. */
   var SWIFT = { tremor: 1, quake: 1, slide: 1, twister: 1 };
@@ -486,7 +486,7 @@
     var k = G.steps(), d = w.dur; if (k < 2 || !SWIFT[w.k]) return; function at(n) { n -= w.at; return w.at + (n <= d ? n / k : d / k + n - d); }
     w.plan.forEach(function (e) { e[0] = at(e[0]); }); (w.shakes || []).forEach(function (q) { q[0] = at(q[0]); q[1] /= k; }); w.dur = d / k;
   }
-  G.woeSteps = function () { var l = G.S.woe, i; if (l) for (i = l.length - 1; i >= 0; i--) if (l[i] && SWIFT[l[i].k] && l[i].st === 'on' && G.owns(l[i].town)) go(l[i]); };          // between two ticks of the clock: js/50-sim.js
+  G.woeSteps = function () { var l = G.S.woe; if (l) G.each(l, function (w) { if (SWIFT[w.k] && w.st === 'on' && G.owns(w.town)) go(w); }); };          // between two ticks of the clock: js/50-sim.js
   function go(w) {
     var S = G.S, t = w.town !== null ? G.byId(S.towns, w.town) : null, now = S.tick, e;
     if (w.st === 'signs') { if (now < w.at) return; if (t && fighting(t)) { w.at += 90; return; } dice(function () { if (t) inTown(t, function () { strike(w); }); else strike(w); }); return; }

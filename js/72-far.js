@@ -562,22 +562,24 @@
   G.on('loaded', function () { skinFor = null; });
 
   /* One frame of the far view. */
+  /* What cannot be drawn is missing, and everything else is there: js/05-faults.js */
+  function layer(f, a) { try { f(a); } catch (e) { G.fault(e, 'the map'); cx.restore(); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = false; } }
   F.frame = function (ctx, w, h, ratio, dt, now, margin, season, still) {
     var k;
     cx = ctx; W = w / ratio; H = h / ratio; dpr = ratio; calm = still; clock += G.game && G.game.speed ? dt : dt * 0.3;
     midX = W / 2 + (margin.left - margin.right) / 2; midY = H / 2 + (margin.top - margin.bottom) / 2;
     mixPaints(G.yearQuarter ? G.yearQuarter() : season); turnSun(dt); move(dt); if (waiting) wait(dt); if (!F.on) return false;              // the season of the calendar, wherever the town in view may lie
     k = curl(); cx.imageSmoothingEnabled = false;
-    weave(k > 0 ? 7 : 1.5);
-    if (k > 0) { drawSpace(); if (G.sky && G.sky.space) G.sky.space(cx, dpr, midX, midY, radius(), sunAt().lon - P.lon(eye.x)); drawSun(); drawMoon(false); drawOrbit(false); drawBall(1); if (G.sky && G.sky.shadow) G.sky.shadow(cx, dpr, midX, midY, radius(), toScreen); drawOrbit(true); drawMoon(true); }          // a comet and an eclipse can be seen from here, too: js/73-sky-view.js
-    if (k < 1) { drawMap(1 - k); if (k === 0) drawLife(); }
-    if (F.woe) F.woe(cx, { toScreen: toScreen, box: box, curl: k, dpr: dpr, W: W, H: H, clock: clock, eye: eye, sun: sunAt(), calm: calm });          // mountains that smoke: js/74-disaster-view.js
+    layer(weave, k > 0 ? 7 : 1.5);
+    if (k > 0) { layer(drawSpace); if (G.sky && G.sky.space) layer(function () { G.sky.space(cx, dpr, midX, midY, radius(), sunAt().lon - P.lon(eye.x)); }); layer(drawSun); layer(drawMoon, false); layer(drawOrbit, false); layer(drawBall, 1); if (G.sky && G.sky.shadow) layer(function () { G.sky.shadow(cx, dpr, midX, midY, radius(), toScreen); }); layer(drawOrbit, true); layer(drawMoon, true); }          // a comet and an eclipse can be seen from here, too: js/73-sky-view.js
+    if (k < 1) { layer(drawMap, 1 - k); if (k === 0) layer(drawLife); }
+    if (F.woe) layer(function () { F.woe(cx, { toScreen: toScreen, box: box, curl: k, dpr: dpr, W: W, H: H, clock: clock, eye: eye, sun: sunAt(), calm: calm }); });          // mountains that smoke: js/74-disaster-view.js
     if (old) {                                                               // the last sight of life close up fades into the map
       old.t += dt; if (old.t > 320) old = null;
       else { var z = old.s / eye.s, a = 1 - old.t / 320; cx.globalAlpha = a; cx.drawImage(old.cv, Math.round(midX * dpr * (1 - z)), Math.round(midY * dpr * (1 - z)), Math.round(w * z), Math.round(h * z)); cx.globalAlpha = 1; }
     }
-    if (G.EQUATOR !== undefined && F.names !== false) drawLine();
-    drawPins(); drawScale();
+    if (G.EQUATOR !== undefined && F.names !== false) layer(drawLine);
+    layer(drawPins); layer(drawScale);
     return true;
   };
   F.idle = function (ms) { mixPaints(G.yearQuarter ? G.yearQuarter() : G.date().season); weave(ms); };         // js/70-view.js lends its spare moments, so the planet is ready in time

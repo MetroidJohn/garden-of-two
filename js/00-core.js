@@ -210,7 +210,7 @@ G._ears = {};
 G.on = function (type, fn) { (G._ears[type] = G._ears[type] || []).push(fn); };
 G.emit = function (type, data) {
   var l = G._ears[type], i;
-  if (l) for (i = 0; i < l.length; i++) l[i](data);
+  if (l) for (i = 0; i < l.length; i++) try { l[i](data); } catch (e) { G.fault(e, 'whoever listens to ' + type); }          // a card that cannot be drawn is no reason to stop a wedding: js/05-faults.js
 };
 /* A little visual effect in the world: heart, spark, note, puff, leaf, splash, new, tear, star. */
 G.fx = function (type, x, y, extra) { var t = G.hereTown && G.hereTown(); if (t && G.focus !== undefined && t.id !== G.focus) return; G.emit('fx', { type: type, x: x, y: y, extra: extra }); };

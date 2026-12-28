@@ -690,7 +690,7 @@
   function home(b) { var t = town(b.town) || G.S.towns[0]; free(b); delete b.tied; b.town = b.town && t.id; b.land = t.id; b.x = t.camp.x + 1; b.y = t.camp.y + 2; touch(); }
   function herdsTick(t) {
     var S = G.S, now = S.tick, l, i, seen; if (!t || !Array.isArray(S.beasts)) return; if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) { audit(); parties(); if (now % 10 === 2) { if (S.trips && S.trips.length) raiders(); wakers(); } } l = G._.beastsAt(t); if (!l.length) return;
-    seen = t.id === G.focus; if (!seen && (now + t.id) % 40) return; for (i = 0; i < l.length; i++) { live(l[i]); if (seen) stride(l[i], t, now); else put(l[i], t, now); }
+    seen = t.id === G.focus; if (!seen && (now + t.id) % 40) return; for (i = 0; i < l.length; i++) try { live(l[i]); if (seen) stride(l[i], t, now); else put(l[i], t, now); } catch (e) { G.fault(e, l[i].k); }
   }
   var plainTick = G.animalsTick; G.animalsTick = function () { plainTick(); herdsTick(G.hereTown()); };
 

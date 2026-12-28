@@ -302,7 +302,7 @@
     function live(m) {
       var t0 = now(), n = m.ticks, t1, t2, e, q, same, which = m.check === 2 ? {} : null; if (m.between) { G._.atOnce(G._.adding(JSON.parse(m.between))); G.agreed(); } G.focus = m.focus; G.S.tick = m.tick; G.S.flow = m.flow; same = m.check ? G.sameness(which) : 0; G._.refreshed(); t1 = now();
       if (m.steps) G.C.STEPS = m.steps; copy = m.copy; copies = m.copies; heard = []; G._.partBegin(m); n += m.tick; while (G.S.tick < n - 1e-6) G.tick(); e = G._.partEnd(); /* a tick may have several steps: js/00-core.js */ t2 = now(); q = G._.atOnce(G._.changes(false)); parts = q.parts;
-      send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, which: which, ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;
+      send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, which: which, faults: G.faults.hand(), ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;          /* faults: js/05-faults.js */
     }
     return function (m) {
       var q; if (m.do === 'world') { parts = next = null; got = {}; G._.readWritten(m); G.emit('loaded'); G.enterTown(G.town(G.focus)); G._.atOnce(G._.remember()); send({ is: 'ready', same: m.check ? G.sameness() : 0 }); return; }
@@ -320,7 +320,7 @@
     function all(m) { ports.forEach(function (p) { p(m); }); }
     crew.hear = function (i, m) {                                              // i: from which helper, 1 is the first
       if (m.is === 'ready') { ready++; if (crew.same && m.same !== crew.same) crew.odd = 'a helper has read another world'; } else if (m.is === 'broken') crew.broken = m.why || 'broken';
-      else if (m.is === 'part' && m.round === crew.round) { parts[i] = m; crew.ms[i] = m.ms; ports.forEach(function (p, j) { if (j + 1 !== i) p({ do: 'part', copy: i, text: m.text }); }); if (crew.same && m.same !== crew.same) { crew.odd = 'span ' + m.round + ': helper ' + i + ' began in another world'; if (o.odd) o.odd(i, m); } }
+      else if (m.is === 'part' && m.round === crew.round) { parts[i] = m; if (m.faults && m.faults.length) G.faults.take(m.faults); crew.ms[i] = m.ms; ports.forEach(function (p, j) { if (j + 1 !== i) p({ do: 'part', copy: i, text: m.text }); }); if (crew.same && m.same !== crew.same) { crew.odd = 'span ' + m.round + ': helper ' + i + ' began in another world'; if (o.odd) o.odd(i, m); } }
     };
     crew.lived = function (ms) { took += ms || 0; };
     crew.step = function (until, now) { var r; do { r = work.next(); if (r.done) return (crew.state = 'end'); if (r.value) return (crew.state = r.value); } while (!until || now() < until); return (crew.state = 'work'); };
