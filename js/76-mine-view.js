@@ -10,7 +10,7 @@
   var C = 16, SKY = 80, hash = G.hash, clamp = G.clamp;
 
   /* What a cell is made of, from light to dark: for loads, heaps and small pictures. */
-  G._.CELL_INK = { earth: 'dcba', clay: 'sutb', gravel: 'e2c4', stone: '1234', hard: '345K', flint: '245K', coal: '35Kk', copper: 'suFD', tin: 'wO23', iron: 'uutb', gold: 'Xxvu', salt: 'ww1B', gem: 'wBAz', oil: 'zKKk', water: 'Oonm', cave: 'BzyK', bone: 'wEed', lost: 'eutb', rubble: '234b' };
+  G._.CELL_INK = { earth: 'PRT@', clay: 'JtWV', gravel: 'e2c4', stone: '1234', hard: '345K', flint: '245K', coal: '35Kk', copper: 'suFD', tin: 'wO23', iron: 'uutb', gold: 'Xxvu', salt: 'ww1B', gem: 'wBAz', oil: 'zKKk', water: 'Oonm', cave: 'BzyK', bone: 'wEed', lost: 'eutb', rubble: '234b' };
   var CELL_OF = { copper_ore: 'copper', tin_ore: 'tin', iron_ore: 'iron', sand: 'gravel' };
   function inkOf(item) { return G._.CELL_INK[CELL_OF[item] || item] || G._.CELL_INK.earth; }
 
@@ -21,10 +21,10 @@
     var i; if (set) return; set = true;
     Object.keys(G.PAL).forEach(function (c) { NO[c] = RGB.length; RGB.push(G.rgb(c)); }); RGB[DARK] = G.rgb('k'); RGB[DARK + 1] = G.rgb('K');
     for (i = 0; i < 256; i++) LITE[i] = DIM[i] = BACK[i] = i;
-    ['kK54321w', 'kabcdeEw', 'kfghijX', 'KlmnoOw', 'fDFHO', 'apqrsSw', 'btuvxXw', 'KyzABw', 'pqCB'].forEach(function (run) {
+    ['k@TRPQE', 'aVWtJe', 'fNMGLj', 'KZYUw', 'kK54321w', 'kabcdeEw', 'kfghijX', 'KlmnoOw', 'fDFHO', 'apqrsSw', 'btuvxXw', 'KyzABw', 'pqCB'].forEach(function (run) {
       for (i = 0; i < run.length; i++) { var c = NO[run[i]]; if (i + 1 < run.length && LITE[c] === c) LITE[c] = NO[run[i + 1]]; if (i && DIM[c] === c) DIM[c] = NO[run[i - 1]]; }
     });
-    'w2 13 24 34 45 5K Kk Ec ec dc cb ba aK jh ig hg gf O n om nm ml lK HF FD Df St st rp qp pa Xv xu vt ut tb Bz Az zy yK Cz'.split(' ').forEach(function (q) { if (q.length === 2) BACK[NO[q[0]]] = NO[q[1]]; });
+    'T@ @a R@ PT QR WV Va tV Jt LM GN MN Nf Zy YZ UY w2 13 24 34 45 5K Kk Ec ec dc cb ba aK jh ig hg gf O n om nm ml lK HF FD Df St st rp qp pa Xv xu vt ut tb Bz Az zy yK Cz'.split(' ').forEach(function (q) { if (q.length === 2) BACK[NO[q[0]]] = NO[q[1]]; });
     BACK[NO.O] = NO.n;
   }
   function nums(s) { for (var a = new Uint8Array(s.length), i = 0; i < s.length; i++) a[i] = NO[s[i]] || 0; return a; }
@@ -77,20 +77,20 @@
     });
   }
   var MAKE = {
-    earth: function (t) {
+    earth: function (t) {                                       // dark and light patches with soft edges, a crumb here and there, pebbles, roots
       var a = field(8, 41), b = field(32, 42), x, y, v, h;
-      for (y = 0; y < TH; y++) for (x = 0; x < TW; x++) { v = a[(y & 255) * 256 + x] * 0.7 + b[((y * 2) & 255) * 256 + x] * 0.6; h = hash(x, y, 43); if (v < -0.72 || h < 0.06) t.put(x, y, 'a'); else if (v > 0.7 || h > 0.95) t.put(x, y, 'c'); if (h > 0.05 && h < 0.057) t.put(x, y, 'd'); }
-      t.strew([['.21', '334'], ['12', '34'], ['.2.', '343'], ['ed', 'cb'], ['.122.', '12334', '.445.'], ['a.a', '.K.']], 16, 0.7, 44);
+      for (y = 0; y < TH; y++) for (x = 0; x < TW; x++) { v = a[(y * 2 & 255) * 256 + x] * 0.6 + b[((y * 2) & 255) * 256 + x] * 0.7; h = hash(x, y, 43); if (v < -0.5 || h < 0.03) t.put(x, y, '@'); else if (v > 0.56 || h > 0.975) t.put(x, y, 'R'); }
+      t.strew([['.21', '334'], ['12', '34'], ['.2.', '343'], ['QP', 'RT'], ['.122.', '12334', '.445.'], ['@.@', '.a.'], ['.QP.', 'QPRT', '.T@.']], 16, 0.7, 44);
       t.strew([['c....', '.c.c.', '..c..', '..dc.'], ['.c', 'c.', 'c.', '.c'], ['d.....', '.dc...', '...c..', '...cc.', '....c.']], 32, 0.8, 47);
       t.strew([['.sS.', 's..S', '...s'], ['S..s', '.Ss.']], 64, 0.5, 51);
     },
-    clay: function (t) {
-      var a = field(16, 61), b = field(8, 62), x, y, v, k, h;
+    clay: function (t) {                                        // laid down year by year: bands that swing a little, each with a light upper edge
+      var a = field(16, 61), b = field(8, 62), x, y, v, k;
       for (y = 0; y < TH; y++) for (x = 0; x < TW; x++) {
-        v = y + a[y * 256 + x] * 3.4; k = ((v % 16) + 16) % 16; h = hash(x, y, 65);
-        if (b[y * 256 + x] > 0.3 && k > 4) t.put(x, y, 't'); if (k < 1.1 && hash(x >> 2, y >> 3, 62) < 0.8) t.put(x, y, 'b'); else if (k > 1.1 && k < 2.2 && hash(x >> 3, y >> 3, 63) < 0.7) t.put(x, y, 'd'); else if (k > 9 && k < 10 && hash(x >> 2, y >> 3, 64) < 0.5) t.put(x, y, 'd'); else if (h < 0.014) t.put(x, y, 'e');
+        v = y + a[y * 256 + x] * 3.4; k = ((v % 16) + 16) % 16;
+        if (k < 1.1) t.put(x, y, hash(x >> 3, y >> 3, 62) < 0.85 ? 'V' : 'W'); else if (k < 2.2) t.put(x, y, hash(x >> 3, y >> 3, 63) < 0.75 ? 'J' : 't'); else if (k > 8 && k < 9 && hash(x >> 3, y >> 3, 64) < 0.6) t.put(x, y, 'V'); else if (k < 8 ? b[y * 256 + x] > -0.1 : b[y * 256 + x] > 0.5) t.put(x, y, 't');
       }
-      t.strew([['e', 'd'], ['e', 'd', 'd'], ['td'], ['b.b', '.b.']], 16, 0.6, 66);
+      t.strew([['JQ', 'tJ'], ['J', 't', 't'], ['tJ'], ['V.V', '.a.'], ['.Je.', 'tJtV']], 16, 0.5, 66);
     },
     gravel: function (t) {
       var kinds = ['1235', '2345', '2344', 'edcb', 'Eedc', 'dcba', '3455', 'w134', 'sutb'].map(nums), dark = nums('ab');
@@ -120,7 +120,7 @@
     rubble: function (t) { rock(t, '123345K', 16, 16, 151, 2.4); t.strew([['e......', 'cdd....', '.bcdd..', '...bcdd', '.....bb'], ['....ed', '..edcb', 'edcb..', 'cb....'], ['kk.', 'k..']], 32, 1, 152); },
     cave: function (t) { rock(t, 'zyKKkkk', 32, 16, 161, 1.6); }
   };
-  function tile(k) { var t = tiles[k]; if (!t) { t = tiles[k] = new Tile({ earth: 'b', clay: 'c' }[k] || 'k'); (MAKE[k] || MAKE.stone)(t); } return t.d; }
+  function tile(k) { var t = tiles[k]; if (!t) { t = tiles[k] = new Tile({ earth: 'T', clay: 'W' }[k] || 'k'); (MAKE[k] || MAKE.stone)(t); } return t.d; }
   /* What sits in the rock where there is ore. Laid over the stone around it. */
   var ORE = {
     copper: [['..FHF...', '.FHusF..', 'FHuSSuF.', 'FusSuuFH', '.FuutFF.', '..FFF...'], ['...FHF', '.FHuSF', 'FHuSuF', 'HuSuF.', 'FFuF..', '.FF...'], ['..FHu.', '.HuSs.', 'FuSuF.', 'HuuF..', 'FF....'], ['.HF.', 'HuSF', 'FusF', '.FD.'], ['....FHu', '..FHuSu', 'FHusuF.', 'HusuFF.', 'FFFF...'], ['FH', 'uF'], ['uS', 'tu']],
@@ -160,20 +160,20 @@
   ];
   var DOWN = [['1332', '.33.', '.23.', '.3..', '.2..'], ['233', '.3.', '.3.', '.2.'], ['32', '3.', '2.'], ['12334', '.234.', '..3..', '..3..', '..3..', '..2..', '..1..']];      // what hangs from the roof of a cave
 
-  /* A small figure, seen from the side and facing left: h hair, i its shade, t u what is on the head (hair or hat), s S skin, 1 2 3 cloth, b a shoes. */
+  /* A small figure, seen from the side and facing left, no taller than a gallery: t u what is on the head (hair or hat), h hair, i its shade, s S skin, k an eye, 1 2 3 cloth, L M legs, b a boots. */
   var BODY = {
-    walk0: ['...tttt...', '..tttttu..', '..hhhhhi..', '..sshhhi..', '..skshii..', '..sssSi...', '...1122...', '..s1123...', '...1223...', '...2233...', '..bb.ab...', '..b...a...'],
-    walk1: ['...tttt...', '..tttttu..', '..hhhhhi..', '..sshhhi..', '..skshii..', '..sssSi...', '...1122...', '...1s23...', '...1223...', '...2233...', '....ba....', '....ba....'],
-    push0: ['..tttt....', '.tttttu...', '.hhhhhi...', '.sshhhi...', '.skshii...', '.sssSi....', '..1122....', 'sss1123...', '...1223...', '....2233..', '...bb.ab..', '...b...a..'],
-    push1: ['..tttt....', '.tttttu...', '.hhhhhi...', '.sshhhi...', '.skshii...', '.sssSi....', '..1122....', 'sss1123...', '...1223...', '....2233..', '.....ba...', '.....bba..'],
-    up: ['...tttt...', '..tttttu..', '..hhhhhi..', '..sshhhi..', '..skshii..', '..sssSi...', '...11ss...', '...112s...', '...1223...', '...2233...', '..bb.ab...', '..b...a...'],
-    hit: ['..tttt....', '.tttttu...', '.hhhhhi...', '.sshhhi...', '.skshii...', '.sssSi....', '..1122....', '.ss1123...', '.ss1223...', '...2233...', '..bb.ab...', '..b...a...'],
-    climb0: ['...tttt...', '..tttttu..', '..hhhhhi..', '..hhhhhi..', '..hhhhii..', '..shiiSs..', '.s1122.s..', '..1123....', '...1223...', '...2233...', '...a..b...', '......b...'],
-    climb1: ['...tttt...', '..tttttu..', '..hhhhhi..', '..hhhhhi..', '..hhhhii..', '..shiiSs..', '.s.1122s..', '...1123...', '...1223...', '...2233...', '...b..a...', '...b......'],
-    sit: ['..........', '..........', '...tttt...', '..tttttu..', '..hhhhhi..', '..sshhhi..', '..skshii..', '..sssSi...', '...1122...', '..s1123...', '..e22233..', '..bbb33...']
+    walk0: ['...ttt....', '..ttttu...', '..sshhi...', '..kssi....', '...122....', '..1s223...', '..s1123...', '...1223...', '...LLM....', '..LL.MM...', '..L...MM..', '.bb...ba..'],
+    walk1: ['...ttt....', '..ttttu...', '..sshhi...', '..kssi....', '...122....', '...1s23...', '...1s23...', '...1223...', '...LLM....', '...LLM....', '...LLM....', '..bbba....'],
+    push0: ['..ttt.....', '.ttttu....', '.sshhi....', '.kssi.....', '..1122....', 's111223...', '...11223..', '....1223..', '....LLMM..', '...LL..MM.', '..LL....M.', '..bb...ba.'],
+    push1: ['..ttt.....', '.ttttu....', '.sshhi....', '.kssi.....', '..1122....', 's111223...', '...11223..', '....1223..', '....LLM...', '.....LLM..', '.....LLM..', '....bbba..'],
+    up: ['...ttt....', '..ttttu.s.', '..sshhis..', '..kssi12..', '...12212..', '...1223...', '...1123...', '...1223...', '...LLMM...', '..LL..MM..', '..L....M..', '.bb...ba..'],
+    hit: ['..ttt.....', '.ttttu....', '.sshhi....', '.kssi.....', '..1122....', '.11223....', 's1.1223...', '.s.1223...', '...LLMM...', '..LL..MM..', '..L....M..', '.bb...ba..'],
+    climb0: ['...ttt....', '..ttttu...', '.shhhhi...', '.1hhii.s..', '..1122.2..', '...12223..', '...1123...', '...1223...', '...LLMM...', '...L.MMa..', '...L..a...', '..bb......'],
+    climb1: ['...ttt....', '..ttttu...', '..hhhhis..', '.s.hhii2..', '.1.11222..', '..11223...', '...1123...', '...1223...', '...LLMM...', '..bLL.M...', '...b..M...', '......ba..'],
+    sit: ['..........', '..........', '..........', '...ttt....', '..ttttu...', '..sshhi...', '..kssi....', '...122....', '..1s223...', '..ss123...', '.LLLLMM...', '.bbLLMM...']
   };
   /* The pick over the shoulder and in the wall: where it lies on the figure. */
-  var PICK = { up: [6, -3, ['..223..', '.d..3..', '.d...3.', 'd......', 'd......', 'c......', 'c......', 'c......', 'c......', 'c......']], hit: [-5, 5, ['.2.....', '22.....', '2dddddd', '33.....', '.3.....']], carry: [5, 1, ['.22..', '2.d..', '..d..', '..d..', '..c..', '..c..', '..c..']] };
+  var PICK = { up: [6, -4, ['..223..', '.d..3..', '.d...3.', 'd......', 'd......', 'c......', 'c......', 'c......', 'c......', 'c......']], hit: [-5, 5, ['.2.....', '22.....', '2dddddd', '33.....', '.3.....']], carry: [5, 1, ['.22..', '2.d..', '..d..', '..d..', '..c..', '..c..', '..c..']] };
   var DRILL = { up: [-6, 5, ['..........', '....vvu...', '2222vvu44.', '3333uut55.', '....5.....']], hit: [-7, 5, ['..........', '....vvu...', '2222vvu44.', '3333uut55.', '....5.....']] };
   var CART = ['.e.........d.', '.dcccccccccb.', '.dbbbbbbbbba.', '.cbcccccccba.', '..cbbbbbbba..', '...3.....3...', '..343...343..', '...4.....4...'];
   var BUCKET = ['..3333..', '.3....3.', '.dcccca.', '.4333345', '.dcccca.', '..cbba..'], CAGE = ['...3...', '..343..', '.4.3.4.', '4..3..5', '4..3..5', '4..3..5', '4445555'], BIRD = [['.xv', 'xvv', '.u.'], ['xv.', '.vv', '.uu']];
@@ -184,16 +184,11 @@
   /* How somebody looks from far off, taken from the picture of the real person: hair or hat, skin, and the three inks there is most of in what they wear. */
   var looks = {};
   function mini(p) {
-    var key = [p.id, p.head, p.wear && p.wear.id, G.stage && p.born !== undefined ? G.stage(p) : p.stage || '', p.armed && p.armed.h].join(), l = looks[p.id], px, x, y, skin;
-    if (l && l.key === key) return l;
-    function most(x0, y0, x1, y1, not) { var n = {}, list; for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { var c = px.get(x, y); if (c !== '.' && c !== 'k' && not.indexOf(c) < 0) n[c] = (n[c] || 0) + 1; } list = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); return list; }
-    function bright(a, b) { var p = G.rgb(a), q = G.rgb(b); return q[0] * 3 + q[1] * 6 + q[2] - p[0] * 3 - p[1] * 6 - p[2]; }
-    try { px = G._.personPx(p, { dir: 0, pose: 'stand', stage: p.stage }); } catch (e) { px = new G.Px(24, 24).rect(4, 2, 16, 8, 'b').rect(8, 10, 8, 4, 'S').rect(7, 15, 10, 6, 'm'); }
-    for (y = 0; y < 20 && px.d.slice(y * 24, y * 24 + 24).every(function (c) { return c === '.' || c === 'k'; });) y++;
-    var top = most(6, y, 17, y + 2, ''), hair, cloth; skin = most(10, 13, 13, 14, 'w').slice(0, 2); hair = most(4, 9, 6, 13, skin.join('')); if (!hair.length) hair = top;
-    cloth = most(8, 15, 15, 18, skin.join('')).slice(0, 3).sort(bright); while (cloth.length < 3) cloth.push(cloth[cloth.length - 1] || 'b');
-    skin.sort(bright); hair = hair.slice(0, 2).sort(bright); top = top.slice(0, 2).sort(bright);
-    return (looks[p.id] = { key: key, art: {}, map: { t: top[0], u: top[1] || top[0], h: hair[0], i: hair[1] || hair[0], s: skin[0] || 'S', S: skin[1] || skin[0] || 's', 1: cloth[0], 2: cloth[1], 3: cloth[2], b: 'b', a: 'a', k: 'k', e: 'e' } });
+    var stage = G.stage && p.born !== undefined ? G.stage(p) : p.stage || 'adult', key = [p.id, p.head, p.wear && p.wear.id, stage, p.armed && p.armed.h].join(), l = looks[p.id], t; if (l && l.key === key) return l;
+    function light(l) { return (l || []).filter(function (c) { return G.PAL[c]; }).sort(function (a, b) { a = G.rgb(a); b = G.rgb(b); return b[0] * 3 + b[1] * 6 + b[2] - a[0] * 3 - a[1] * 6 - a[2]; }); }
+    try { t = G._.figureTones(p, stage); } catch (e) { t = null; } t = t || { skin: ['0', '9', '8', '7'], hair: ['a', 'b', 'c'], hat: null, cloth: ['l', 'm', 'n'], legs: ['a', 'b', 'c'] };
+    var skin = light(t.skin), hair = light(t.hair), top = t.hat ? light(t.hat) : hair, cloth = light(t.cloth), legs = light(t.legs);
+    return (looks[p.id] = { key: key, art: {}, map: { t: top[0], u: top[1] || top[0], h: hair[0], i: hair[hair.length > 2 ? 2 : 1] || hair[0], s: skin[hair.length ? Math.min(1, skin.length - 1) : 0], S: skin[Math.min(2, skin.length - 1)], 1: cloth[0], 2: cloth[1] || cloth[0], 3: cloth[2] || cloth[1] || cloth[0], L: legs[0] || 'c', M: legs[legs.length - 1] || 'b', b: 'b', a: 'a', k: 'k', e: 'e' } });
   }
   /* rows of letters as numbers with a dark line around them: {w, h, d} */
   function sprite(rows, map, line) {
@@ -209,7 +204,6 @@
 
   /* ================================================================ one place, cut open */
 
-  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (n) { return (n + 0.5) / 16; });
   var PLAIN = { earth: 1, clay: 1, gravel: 1, stone: 1, hard: 1, flint: 1, salt: 1 }, OWN = { coal: 1, salt: 1, oil: 1, water: 1, cave: 1, flint: 1, rubble: 1 };
   function soft(f) { return f * f * (3 - 2 * f); }
   function dark() {                                            // rock nobody has seen: hardly anything
@@ -352,8 +346,7 @@
       for (x = 0; x < w; x++) {
         i = XI[x]; a = vis[r0 + i]; a += (vis[r0 + i + 1] - a) * XF[x]; b = vis[r1 + i]; b += (vis[r1 + i + 1] - b) * XF[x]; a += (b - a) * fv;
         ti = (gy + shift & TH - 1) * TW + (x + shift + (gy + shift >> 7) * 90 & TW - 1); i = k + x;
-        if (a < BAYER[(gy & 3) * 4 + (x & 3)]) { base[i] = night[ti]; continue; }
-        v = n + (x + shift & 255); X = x + wx[v] * 7.5 + ux[v] * 1.6; Y = gy + wy[v] * 5 + uy[v] * 2.6; X = X < 0 ? 0 : X >> 4; Y = Y < 0 ? 0 : Y >> 4; if (X >= W) X = W - 1; if (Y >= R) Y = R - 1;
+        v = n + (x + shift & 255); a += (wx[v] + uy[v]) * 0.07 * (a < 0.9 ? 1 : 0); if (a < 0.2) { base[i] = night[ti]; continue; } /* and from there to here in three steps */ X = x + wx[v] * 7.5 + ux[v] * 1.6; Y = gy + wy[v] * 5 + uy[v] * 2.6; X = X < 0 ? 0 : X >> 4; Y = Y < 0 ? 0 : Y >> 4; if (X >= W) X = W - 1; if (Y >= R) Y = R - 1;
         q = Y * W + X; c = face[q][ti]; o = over[q]; if (o) { o = o[ti]; if (o) c = o; }
         up = hole[i - w];
         if (hole[i]) {
@@ -364,7 +357,7 @@
           if (up) c = LITE[LITE[c]]; else if (hole[i - 2 * w]) c = LITE[c]; else if ((x && hole[i - 1]) || (x < w - 1 && hole[i + 1])) c = LITE[c]; else if (hole[i + w]) c = DIM[c];
           if (o && bright[o] && a > 0.9) gleam.push(x, SKY + gy);
         }
-        base[i] = c;
+        base[i] = a < 0.36 ? DIM[DIM[DIM[c]]] : a < 0.56 ? DIM[DIM[c]] : a < 0.76 ? DIM[c] : c;
       }
     }
     this.finds(cy);
@@ -380,7 +373,7 @@
   /* Old bones and lost things still in the ground. */
   S.finds = function (cy) {
     var x, k, l, r, W = this.m.w, self = this; this.y0 = cy * C; this.y1 = this.y0 + C;
-    function known(v) { return function (x, y) { return v > BAYER[(y & 3) * 4 + (x & 3)]; }; }
+    function known(v) { return function () { return v > 0.3; }; }
     for (x = 0; x < W; x++) {
       k = this.kind(x, cy); if ((k !== 'bone' && k !== 'lost') || this.isOpen(x, cy) || !(this.seen(x, cy) > 0)) continue;
       if (k === 'lost') { l = LOST[Math.floor(hash(x, cy, 341) * LOST.length)][0]; this.stampAt(l, x * C + 3, cy * C + 3, null, 'k', known(this.seen(x, cy))); continue; }
@@ -418,7 +411,7 @@
       this.shine.push({ x: cx * C + 6, y: cy * C + 11 });
     },
     /* what shines in the dark lights up the wall behind it a little */
-    aura: function (cx, cy, at) { var x, y, d, x0 = cx * C + 7, y0 = at * C + 9; for (y = cy * C; y < cy * C + C; y++) for (x = Math.max(0, x0 - 20); x < Math.min(this.w, x0 + 20); x++) { d = Math.sqrt((x - x0) * (x - x0) + (y - y0) * (y - y0)); if (d < 20 && this.hole[(SKY + y) * this.w + x] && (1 - d / 20) * 0.95 > BAYER[(y & 3) * 4 + (x & 3)]) this.base[(SKY + y) * this.w + x] = NO[(1 - d / 11) * 0.9 > BAYER[(x & 3) * 4 + (y & 3)] ? 'z' : 'y'] | SELF; } },
+    aura: function (cx, cy, at) { var x, y, d, x0 = cx * C + 7, y0 = at * C + 9; for (y = cy * C; y < cy * C + C; y++) for (x = Math.max(0, x0 - 20); x < Math.min(this.w, x0 + 20); x++) { d = Math.sqrt((x - x0) * (x - x0) + (y - y0) * (y - y0)); if (d < 20 && this.hole[(SKY + y) * this.w + x] && d + Math.sin(x * 0.9 + y * 0.6) < 15) this.base[(SKY + y) * this.w + x] = NO[d < 8 ? 'z' : 'y'] | SELF; } },
     down: function (cx, cy) { var i, r; for (i = 0; i < 2; i++) if (hash(cx, cy, 371 + i) < 0.75) { r = DOWN[Math.floor(hash(cx, cy, 373 + i) * DOWN.length)]; this.stampAt(r, cx * C + 1 + i * 8 + Math.floor(hash(cx, i, 375) * 4), cy * C + 1, null, null); } },
     nest: function () {
       var x = this.nest.x, self = this; NEST.forEach(function (l) { for (var i = 1; i < l.length; i++) line(l[i - 1], l[i], function (a, b) { self.dot(x + a, b, 'k'); self.dot(x + a + 1, b, 'k'); self.dot(x + a, b + 1, 'K'); }); });
@@ -578,8 +571,8 @@
   /* ================================================================ the grass, the sky of the hour, the building */
 
   var LAND = [                                                  // far hills, wood, meadow, turf: spring, summer, autumn, winter
-    [['H', 'F'], ['i', 'h', 'g'], ['j', 'i', 'h'], ['j', 'i', 'h', 'g']], [['F', 'D'], ['h', 'g', 'f'], ['i', 'h', 'g'], ['i', 'h', 'h', 'g']],
-    [['c', 'b'], ['v', 'u', 't'], ['e', 'd', 'c'], ['e', 'd', 'c', 'b']], [['2', '3'], ['1', '2', '3'], ['w', '1', '2'], ['w', 'w', 'O', '2']]
+    [['H', 'F'], ['i', 'h', 'g'], ['L', 'G', 'M'], ['L', 'G', 'M', 'N']], [['F', 'D'], ['h', 'g', 'f'], ['L', 'G', 'M'], ['L', 'G', 'M', 'N']],
+    [['Z', 'z'], ['v', 'u', 't'], ['Q', 'P', 'R'], ['Q', 'P', 'R', 'T']], [['2', '3'], ['1', '2', '3'], ['w', '1', '2'], ['w', 'w', 'O', '2']]
   ];
   S.paintTop = function () {
     if (this.topDone) return; this.topDone = true;
@@ -587,18 +580,25 @@
     base.fill(0, 0, SKY * w); this.mask(-1);
     for (x = 0; x < w; x++) { h = SKY - 21 - Math.round(5 * Math.sin(x / 41 + s) + 3 * Math.sin(x / 17 + s * 2)); for (y = h; y < SKY; y++) put(x, y, y === h ? L[0][0] : (x + y * 2) % 7 === 0 ? L[0][0] : L[0][1]); }
     for (i = 0; i < w / 9; i++) { cx = i * 9 + hash(i, s, 1) * 7; r = 4 + hash(i, s, 2) * 4; cy = SKY - 9 - r * 0.6; for (y = Math.floor(cy - r); y < SKY - 5; y++) for (x = Math.floor(cx - r); x <= cx + r; x++) { dx = (x - cx) / r; dy = (y - cy) / r; if (dy < 0 ? dx * dx + dy * dy > 1 : Math.abs(dx) > 1) continue; n = dx + dy * 1.3 + (hash(x, y, 3) - 0.5) * 0.7; put(x, y, L[1][n < -0.7 ? 0 : n < 0.35 ? 1 : 2]); } }
-    for (x = 0; x < w; x++) for (y = SKY - 7; y < SKY; y++) { n = hash(x, y, 9); put(x, y, y === SKY - 7 ? (n < 0.5 ? L[2][2] : L[2][1]) : n < 0.16 ? L[2][0] : n > 0.86 ? L[2][2] : L[2][1]); }
+    for (x = 0; x < w; x++) for (y = SKY - 9; y < SKY; y++) { n = Math.sin(x * 0.11 + y * 0.5 + s) + Math.sin(x * 0.047 - y * 0.9); put(x, y, n > 0.95 ? L[2][0] : n < -0.9 || y === SKY - 9 ? L[2][2] : L[2][1]); }
+    /* real trees on the meadow, the same as in the town, and a tuft or a flower between them; none where the ground is open */
+    for (i = 0, cx = 8 + hash(1, s, 14) * 20; cx < w; i++, cx += 26 + hash(i, s, 15) * 34) {
+      x = Math.round(cx); if (Math.abs(x - this.at * C - 8) < 58 || (this.nest && Math.abs(x - this.nest.x) < 26) || this.dug[this.i(clamp(x >> 4, 0, this.m.w - 1), 0)]) continue; n = ['oak', 'pine', 'hazel', 'berrybush', 'oak', 'flowers', 'pine'][Math.floor(hash(i, s, 16) * 7)]; try { h = G._.nodePx(n, { season: this.season, v: hash(i, s, 17), full: 1 }); } catch (e) { continue; }
+      for (dy = 0; dy < h.h; dy++) for (dx = 0; dx < h.w; dx++) { n = h.d[dy * h.w + dx]; if (n !== '.' && NO[n]) put(x - (h.w >> 1) + dx, SKY - 3 - h.h + dy, n); }
+    }
     /* the edge of the turf hangs over the earth a little */
     this.paint(0);
-    for (x = 0; x < w; x++) { if (this.hole[(SKY - 1) * w + x]) { if (this.pit) { h = hash(x >> 1, s, 13) < 0.4 ? 1 : 0; put(x, SKY - 1, L[3][1]); put(x, SKY, L[3][3]); if (h) put(x, SKY + 1, L[3][3]); put(x, SKY + 1 + h, 'k'); put(x, SKY + 2 + h, 'K'); } continue; } h = 1 + Math.floor(hash(x >> 1, s, 11) * 3.4); for (y = -3; y <= h; y++) if (y < 0 || !this.hole[(SKY + y) * w + x]) put(x, SKY + y, y < -1 ? L[3][0] : y === h ? L[3][3] : L[3][y < 1 ? 1 : 2]); if (!this.hole[(SKY + h + 1) * w + x]) put(x, SKY + h + 1, 'a'); if (hash(x, s, 12) < 0.12) { put(x, SKY - 4, L[3][0]); put(x, SKY - 5, L[3][1]); } }
+    for (x = 0; x < w; x++) { if (this.hole[(SKY - 1) * w + x]) { if (this.pit) { h = hash(x >> 1, s, 13) < 0.4 ? 1 : 0; put(x, SKY - 1, L[3][1]); put(x, SKY, L[3][3]); if (h) put(x, SKY + 1, L[3][3]); put(x, SKY + 1 + h, 'k'); put(x, SKY + 2 + h, 'K'); } continue; } h = 1 + Math.floor(hash(x >> 1, s, 11) * 3.4); for (y = -3; y <= h; y++) if (y < 0 || !this.hole[(SKY + y) * w + x]) put(x, SKY + y, y < -1 ? L[3][0] : y === h ? L[3][3] : L[3][y < 1 ? 1 : 2]); if (!this.hole[(SKY + h + 1) * w + x]) put(x, SKY + h + 1, 'a'); n = hash(x >> 1, s, 12); if (n < 0.3) for (y = 4; y < 5 + n * 9; y++) put(x + (y > 5 && x & 1 ? 1 : 0), SKY - y, L[3][n < 0.15 ? 0 : 1]); }
   };
-  var CLOUD = ['......wwww..........', '....wwwwwwww..www...', '..wwwwwwwwwwwwwwww..', '.wwwwwwwwwwwwwwwwww.', 'wwwwwwwwwwwwwwwwwwww', '.1111111111111111...'], CLOUD2 = ['....wwww....', '.wwwwwwwww..', 'wwwwwwwwwwww', '.11111111...'];
+  function cloud(big) {                                         // round heads over a flat foot, each with its light side
+    var l = big ? [7, 12, 5, 28, 12, 5, 21, 11, 6, 13, 8, 6.4] : [5, 8, 3.6, 17, 8, 3.6, 11, 6, 5], w = big ? 35 : 22, h = big ? 15 : 10, rows = [], x, y, i, u, v, c, r; for (y = 0; y < h; y++) { for (r = '', x = 0; x < w; x++) { for (c = '.', i = 0; i < l.length; i += 3) { u = (x - l[i]) / l[i + 2]; v = (y - l[i + 1]) / l[i + 2]; if (u * u + v * v < 1 && y < h - 1) c = u + v * 1.5 > 0.9 || y > h - 3 ? '2' : u + v * 1.4 > 0.35 ? '1' : 'w'; } r += c; } rows.push(r); } return rows;
+  }
   S.sky = function (o, now) {
     var d = o.dark, dusk = d > 0.02 && d < 0.98, wet = /rain|snow|storm/.test(o.kind || ''), bands = wet ? (d > 0.6 ? 'KKlly' : '3322') : d >= 0.98 ? 'KlllmD' : dusk ? (d > 0.6 ? 'llyzAs' : d > 0.3 ? 'mzAsSv' : 'onSSSx') : 'nooooO', x, y, i, c, a, v = this.view, fb = this.fb, top = Math.max(0, v.y), end = Math.min(SKY, v.y + v.h), w = this.w, base = this.base, q;
-    for (y = top; y < end; y++) { i = y / (SKY - 14) * bands.length; for (x = 0; x < v.w; x++) if (!fb[(y - v.y) * v.w + x]) { a = i + ((x + v.x + y & 1) - 0.5) * 0.24; c = bands[clamp(Math.floor(a), 0, bands.length - 1)]; fb[(y - v.y) * v.w + x] = NO[c] + SELF; } }
+    for (y = top; y < end; y++) { i = y / (SKY - 14) * bands.length; for (x = 0; x < v.w; x++) if (!fb[(y - v.y) * v.w + x]) { a = i; c = bands[clamp(Math.floor(a), 0, bands.length - 1)]; fb[(y - v.y) * v.w + x] = NO[c] + SELF; } }
     if (d > 0.55 && !wet) for (i = 0; i < 46; i++) { x = Math.floor(hash(i, 1, 21) * w); y = Math.floor(hash(i, 2, 21) * (SKY - 26)); if (!base[y * w + x] && hash(i, Math.floor(now / 700), 22) > 0.1) this.light(x, y, i % 4 ? 'n' : 'w'); }
     if (!wet && o.sun !== undefined) { a = o.sun; q = Math.sin(a) >= -0.1; if (!q) a += Math.PI; x = w / 2 + Math.cos(a) * w * 0.42; y = SKY - 22 - Math.sin(a) * (SKY - 34); this.behind(thing(q ? 'sun' : 'moon', function () { return fromPx(G._.iconPx(q ? 'ui_sun' : 'ui_moon')); }), Math.round(x - 8), Math.round(y - 8), true); }
-    if (d < 0.98 || wet) for (i = 0; i < (wet ? 9 : o.kind === 'cloudy' ? 6 : 3); i++) { x = ((hash(i, 4, 23) * (w + 60) + now / (240 + i * 60)) % (w + 60)) - 30; this.behind(thing('cloud' + (i & 1) + wet + (d > 0.4), function () { var m = wet || d > 0.4 ? { w: d > 0.4 ? 'z' : '2', 1: d > 0.4 ? 'y' : '3' } : null; return sprite(i & 1 ? CLOUD : CLOUD2, m, false); }), Math.round(x), 4 + Math.floor(hash(i, 5, 23) * 24), true); }
+    if (d < 0.98 || wet) for (i = 0; i < (wet ? 9 : o.kind === 'cloudy' ? 6 : 3); i++) { x = ((hash(i, 4, 23) * (w + 60) + now / (240 + i * 60)) % (w + 60)) - 30; this.behind(thing('cloud' + (i & 1) + wet + (d > 0.4), function () { var m = wet || d > 0.4 ? { w: d > 0.4 ? 'z' : '2', 1: d > 0.4 ? 'y' : '3', 2: d > 0.4 ? 'l' : '4' } : null; return sprite(cloud(i & 1), m, false); }), Math.round(x), 4 + Math.floor(hash(i, 5, 23) * 24), true); }
   };
 
   /* ================================================================ one frame */
@@ -643,7 +643,7 @@
       t = dark(); a = m.id * 53;
       for (y = 0; y < v.h; y++) for (b = v.y + y - SKY, k = (v.y + y) * w, x = 0; x < v.w; x++) {
         i = v.x + x; j = i < 0 ? -i : i >= w ? i - w + 1 : 0;
-        this.fb[y * v.w + x] = j && b > 9 && Math.max(1 - j / 40, 1 - b / 34) < BAYER[(b & 3) * 4 + (i & 3)] ? t[(b + a & TH - 1) * TW + (i + a + (b + a >> 7) * 90 & TW - 1)] : this.base[k + this.col(i)];
+        this.fb[y * v.w + x] = j && b > 9 && Math.max(1 - j / 40, 1 - b / 34) + 0.05 * Math.sin(b * 0.7 + j * 0.3) < 0.5 ? t[(b + a & TH - 1) * TW + (i + a + (b + a >> 7) * 90 & TW - 1)] : this.base[k + this.col(i)];
       }
     }
     this.people(o.find || function (id) { return G.S ? G.byId(G.S.people, id) : null; }, o.first || !this.last);
