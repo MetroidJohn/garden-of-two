@@ -33,6 +33,12 @@ js/65-builds-3.js, the later ages
 - clock_tower 2x2 (34x84): it shows the true time, six in the morning at tick 60, noon at 190, six in the evening at 320 · star_tower 2x2 (40x72): the dome turns at night · printing_press 3x2 (48x44): a workshop with sheets hanging to dry · steam_engine 3x2 (56x52, 4 frames)
 - balloon 2x2 (48x78, 2 frames), state 0 resting at its ropes, 1 flying
 
+js/65-builds-6.js, at the sea
+- ship 4x2 on water, 4 frames: state 0 at its posts with furled sails, 1 away (only the posts are left), 2 at sea under full sail with its crew
+- harbor 3x2 on the coast: a hut, a crane whose load goes down and up while somebody works here · lighthouse 2x2 on the coast: two beams that turn at night
+
+What is drawn as a moving part is not in the still picture when the display asks for it (`o.live`, js/60-art.js); lists, cards and the horizon get the whole thing.
+
 js/65-builds-4.js, the electric and modern ages, and buildings Claude dreams up
 - steam_train 4x2 (64x34) on a short piece of track, state 1 rolls to its end and back · generator 3x2 (48x56, 2 frames): the power house, brick, a tall chimney, a glowing coil
 - car 2x1 (28x18, 2 frames, facing left, body in the two letters of o.paint, default 'rs') · airplane 4x2 (64x34, 2 frames, facing left; state 1 flying)
@@ -41,12 +47,6 @@ js/65-builds-4.js, the electric and modern ages, and buildings Claude dreams up
 - Ten all-purpose designs for buildings Claude invents, ids any_hut, any_house, any_tower, any_dome, any_shed, any_stall, any_monument,
   any_garden, any_machine, any_pool, each 2x2 (32x40): main surfaces in the first letter of o.paint, details in the second, so that every
   pair of palette letters gives a new look. Add their light and shadow with a small table of lighter and darker neighbours for each letter.
-
-js/65-builds-6.js, at the sea
-- ship 4x2 on water, 4 frames: state 0 at its posts with furled sails, 1 away (only the posts are left), 2 at sea under full sail with its crew
-- harbor 3x2 on the coast: a hut, a crane whose load goes down and up while somebody works here · lighthouse 2x2 on the coast: two beams that turn at night
-
-What is drawn as a moving part is not in the still picture when the display asks for it (`o.live`, js/60-art.js); lists, cards and the horizon get the whole thing.
 
 ## People: js/62-people-art.js
 
