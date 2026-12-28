@@ -20,39 +20,39 @@
     .edcb.........
     .dcb..........`), { n: 12, ms: 130, film(px, f) { if (f === 3 || f === 5 || f === 7 || f === 8) { px.rect(11, 1, 4, 3, '.').set(10, 3, 'd').set(11, 3, 'b'); px.stamp(12, 2, f === 8 ? ['ji.', 'ihg'] : ['jii', '.hg']); } } });
 
-  /* A ladybird has a look at it. */
+  /* A ladybird has a look at it, and turns back at the edge. */
   G.defIcon('log', art(`
     ..............
-    ..........ed..
-    .........edcb.
-    ..EEEeedddcbd.
-    .EdddEeedddddc
-    EdEEEdEddcdddb
-    EdEcEdEcccdccb
-    EdEcEdEcbcccbb
-    EdEEEdEcccbccb
-    .EdddEcbccccba
+    ........Ee....
+    ........dcb...
+    ..EEEeedddcdb.
+    .EdddEeeddddcc
+    EdEEEdEdccddcb
+    EdEcEdEccdcccb
+    EdEcEdEbcccdcb
+    EdEEEdEccbcccb
+    .EdddEcbcccbba
     ..EEEcccbbbba.
     ....bbbbbbaa..
     ..............
-    ..............`), { n: 18, ms: 130, over(px, f) { const x = [9, 9, 9, 9, 9, 10, 11, 12, 12, 12, 12, 12, 11, 10, 9, 9, 9, 9][f], back = f > 8 && f < 15, y = 6 + (f === 5 || f === 7 || f === 13 ? 1 : 0); px.stamp(x, y, back ? ['.sr', 'krr'] : ['sr.', 'rrk']); } });
+    ..............`), { n: 22, ms: 120, over(px, f) { const x = [0, 0, 15, 14, 13, 12, 11, 10, 9, 8, 8, 8, 8, 8, 9, 10, 11, 12, 13, 14, 15, 0][f], back = f > 13, y = 6 + (f % 4 === 1 && (f < 9 || back) ? 1 : 0); if (x) px.stamp(x, y, back ? ['sr.', 'rrk'] : ['.sr', 'krr']); if (x === 14) px.set(15, y, '.').set(15, y + 1, '.'); if (f === 11) px.set(8, 6, 'w').set(10, 5, 'w'); } });
 
   /* The dry sheet curls and opens. */
   G.defIcon('bark', art(`
-    ...ed..ed.....
-    ..edcbedcbEE..
-    .edccadcbceEE.
-    .dcbbadccbdEEe
-    .dccaecbaccEEe
-    edcbadccbcbeEd
-    dcbadccbadbEEd
-    dccaedcbccbEEd
-    .bbedcbadcbeEd
-    .edccbaeccbEe.
-    .dcbadcdcbcEd.
-    .dcbadcbbcb...
-    ..bb.dcbacb...
-    ......cb.b....`), { n: 12, ms: 150, film(px, f) { const k = Math.round(once(f - 1 < 0 ? 0 : f - 1, 9) * 2); if (!k) return; for (let y = 2; y < 12; y++) { let x = 15; while (px.get(x, y) === '.') x--; const c = px.get(x, y); for (let i = 0; i < k; i++) px.set(x - i, y, '.'); px.set(x - k, y, c); } } });
+    ...edcedc.....
+    ..edcbdcbeE...
+    .edccadcbdEEe.
+    .dcbbaedcbdEEe
+    edccaedcbadEEe
+    dcbbadccbadEEd
+    dcbaedcbbadEEd
+    .dcadccbaedEEd
+    .dbaedcbbdcEed
+    edcadcbbadcEe.
+    dccaedcbadbEd.
+    .cbadccbacbd..
+    ..baacbbabb...
+    .....bb.......`), { n: 12, ms: 150, film(px, f) { const k = Math.round(once(f - 1 < 0 ? 0 : f - 1, 9) * 2); if (!k) return; for (let y = 2; y < 12; y++) { let x = 15; while (px.get(x, y) === '.') x--; const c = px.get(x, y); for (let i = 0; i < k; i++) px.set(x - i, y, '.'); px.set(x - k, y, c); } } });
 
   /* A drop of dew runs down the rib. */
   G.defIcon('leaf', art(`
@@ -207,17 +207,17 @@
     ..............
     ..............
     ..............
-    ......www.....
-    ....ww1112....
-    ...w1111223...
+    .........kI...
+    .....w1.kI5...
+    ....w11kI5....
+    ...w1112I2....
     ..w111211223..
-    .w1111112122..
-    .1112111122223
-    w111rr1121I233
-    1I1rur112222I3
-    112I1II5I22233
-    .2223I55I5I334
-    ...333II43433.`), { n: 12, ms: 150, film(px, f) { const k = Math.round(once(f, 12) * 2); if (k) tint(px, k > 1 ? { u: 'v', r: 'u' } : { u: 'v' }, 3, 9, 8, 13); }, over(px, f) { if (f) steam(px, 7, 3, 4, f, 12, 2); } });
+    .w1112111223..
+    .111rv12112233
+    11211ur1122I33
+    1I12112221kI33
+    2222223333Ik44
+    ..............`), { n: 12, ms: 150, film(px, f) { const k = Math.round(once(f, 12) * 2); if (k) tint(px, k > 1 ? { u: 'x', r: 'u', v: 'X' } : { u: 'v', r: 'u', v: 'x' }, 4, 9, 9, 12); }, over(px, f) { if (f) steam(px, 7, 4, 5, f, 12, 2); } });
 
   /* The wind gets under one edge. */
   G.defIcon('hide', art(`
@@ -288,20 +288,20 @@
 
   /* Honeycomb: full cells, empty ones, one with its lid on. A bee looks after them. */
   G.defIcon('wax', art(`
-    ....X...X.....
-    ...XvX.XtX....
-    ..XXvvXWttX...
-    ..XvvvXWttX...
-    ..XvvuXttuX...
-    .XtXuXeXuXvX..
-    XWttXEeeXXvvX.
-    XWttXeeexvvvx.
-    XttuxeedxvvuxX
-    .XuXvxdxtxuxt.
-    ..XXvvxWttxWtx
-    ..xvvvxWttxWtx
-    ..xvvuxttuxttx
-    ...xxx.xxx.xx.`), { n: 18, ms: 110, over(px, f) { const way = [[13, 1], [11, 2], [9, 3], [8, 4], [8, 4], [8, 5], [7, 6], [6, 7], [6, 7], [6, 7], [5, 5], [3, 3], [1, 1]], q = way[f - 3]; if (!q) return; const [x, y] = q, fly = f < 5 || f > 12; px.set(x, y, 'x').set(x + 1, y, 'k').set(x + 2, y, 'v').set(x + 3, y, 'k').set(x, y + 1, 'u').set(x + 1, y + 1, 'k').set(x + 2, y + 1, 'u'); if (fly ? f % 2 : f % 4 < 2) px.set(x + 1, y - 1, 'w').set(x + 2, y - 1, 'O'); else px.set(x + 1, y - 1, 'O'); if (fly && f % 2) px.set(x + 1, y - 2, 'w').set(x + 2, y - 2, 'O'); } });
+    .....JJJ......
+    ....JXxvt.....
+    .JJJJxxvtttt..
+    JWWtJxvutXxvt.
+    JWtuJttttxxvt.
+    JtuutEEetxvut.
+    .JJttEeetttt..
+    JXxvteedtWWtW.
+    JxxvtttttWtuW.
+    txvutXxvttuuW.
+    .ttttxxvWWWW..
+    ....txvuW.....
+    .....tWW......
+    ..............`), { n: 20, ms: 110, over(px, f) { const way = [[13, 1], [11, 2], [10, 4], [9, 5], [9, 5], [8, 6], [7, 7], [6, 8], [6, 8], [6, 8], [5, 8], [4, 7], [3, 4], [1, 2], [-1, 1]], q = way[f - 3]; if (!q) return; const [x, y] = q, fly = f < 6 || f > 14, up = fly ? f % 2 : f % 4 < 2; px.stamp(x, y, ['vkvk', '.kuk']); px.stamp(x, y - 2, up ? ['.wO.', '.Ow.'] : ['....', 'wO.O']); } });
 
   /* Green crust, and the copper under it. */
   G.defIcon('copper_ore', art(`

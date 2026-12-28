@@ -206,19 +206,19 @@
   /* Something stirs in there. */
   G.defIcon('egg', art(`
     ..............
-    .......www....
-    ......wUUUU...
-    ..ww..UUUtUY..
-    .wUUU.UtUUUYY.
-    wUUtUYYUUUUtY.
-    UUUUUUYtUUUYY.
-    UtUUUUYUUUUYZ.
-    UUUUtUYYtUUYe.
-    eYUUUUYZUYYZEe
-    EeYYYYZeYYeEed
-    deEeeeeEeeEdec
-    .dedEdeedEedc.
-    ..ccbdccbdcb..`), { n: 18, ms: 110, film(px, f) { const k = [0, 0, 1, 1, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][f], q = [0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, 1, 0, 0, 0, 0, 0][f]; if (k) lean(px, 2, 7, y => y < 6 ? k : 0, 7, 13); if (q) lean(px, 4, 7, () => q, 1, 6); } });
+    ........ww....
+    .......wUUU...
+    ..ww..wUUUtY..
+    .wUUU.UtUUUUY.
+    wUUtUYUUUUUUY.
+    UUUUUUdUUtUUYY
+    UtUUUUdUUUUUYZ
+    UUUUtUYdUUtUYZ
+    EUUUUUYdUUUYYe
+    dEYYUYYeYYYYEd
+    deEeYYeEeeeEdc
+    .ddEeedEedEdc.
+    ..cbdccbdccb..`), { n: 18, ms: 110, film(px, f) { const k = [0, 0, 1, 1, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][f], q = [0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, 0, 1, 0, 0, 0, 0, 0][f]; if (k) lean(px, 2, 7, () => k, 8, 13); if (q) lean(px, 4, 7, () => q, 1, 6); } });
 
   /* The last drop, and its rings. */
   G.defIcon('milk', art(`

@@ -68,7 +68,7 @@
     EEEEEeevEeEEEe
     eddddccucdddec
     dccccbbbbcccdb
-    .bbbbaaaabbbb.`), { n: 12, ms: 110, film(px, f) { const k = (f < 6 ? f : 12 - f) % 3; for (let y = 1; y < 10; y++) px.stamp(7, y, [['edc', 'dec', 'cde'][(k + (y > 4 ? 1 : 0)) % 3]]); [3, 7].forEach(y => px.stamp(7, y + 1, ['dcb'])); px.set(7 + k, 3, 'E').set(9 - k, 6, 'E'); }, over(px, f) { px.stamp(5, 10, [['quuuuq', 'uuvvuu', 'uvxxvu', 'uuvvuq'][f % 4]]).set(f % 5 ? 4 : 11, 9, 'v'); steam(px, 12, 9, 8, f, 12); steam(px, 3, 8, 6, f, 12, 4); } });
+    .bbbbaaaabbbb.`), { n: 12, ms: 110, film(px, f) { const k = (f < 6 ? f : 12 - f) % 3; for (let y = 1; y < 10; y++) px.stamp(7, y, [['edc', 'dec', 'cde'][(k + (y > 4 ? 1 : 0)) % 3]]); [3, 7].forEach(y => px.stamp(7, y + 1, ['dcb'])); px.set(7 + k, 3, 'E').set(9 - k, 6, 'E'); }, over(px, f) { px.stamp(5, 10, [['quuuuq', 'uuvvuu', 'uvxxvu', 'uuvvuq'][f % 4]]).set(f % 5 ? 4 : 11, 9, 'v'); steam(px, 12, 9, 8, f, 12); } });
 
   /* The wind plays with it. */
   G.defIcon('torch', art(`
@@ -211,17 +211,17 @@
   /* Somebody pulls at it; it starts late, and stands again. */
   G.defIcon('sledge', art(`
     ..............
-    ..........eed.
-    .........e..cd
-    .........d...d
-    ............ed
-    EeeEeeEeeE.edc
-    dcdcdcdcdcedc.
-    .b...b...bdc..
-    .dc..dc..dc...
-    .dc..dc.edc...
-    eeeeeeeeddc...
-    cccccccccb....
-    .bbbbbbbb.....
-    ..............`), { n: 14, ms: 130, film(px, f) { if (f > 1 && f < 9) bob(px, 0, 11, () => (f === 2 || f === 8 ? 1 : 0), 6, 7); }, over(px, f) { [[1, 14, 'w'], [0, 13, '1'], [0, 12, '1']].forEach((q, i) => { if (f === 3 + i || f === 5 + i) px.set(q[0], q[1], q[2]).set(q[0] + 2, 14, 'w'); }); } });
+    ...........ee.
+    ..........e..e
+    ..........d..d
+    EeeEeeEeeE...d
+    dcddcddcddb.ed
+    .db....db...dc
+    .db....db..ed.
+    .db....db..dc.
+    .db....db.ed..
+    Eeeeeeeeeeedc.
+    dddddddddddc..
+    .bbbbbbbbbb...
+    ..............`), { n: 14, ms: 130, film(px, f) { if (f > 1 && f < 9) bob(px, 0, 11, () => (f === 2 || f === 8 ? 1 : 0), 5, 6); }, over(px, f) { [[1, 14, 'w'], [0, 13, '1'], [0, 12, '1']].forEach((q, i) => { if (f === 3 + i || f === 5 + i) px.set(q[0], q[1], q[2]).set(q[0] + 2, 14, 'w'); }); } });
 })();

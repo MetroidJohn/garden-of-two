@@ -85,23 +85,11 @@
   });
 
   /* They have struck it. */
-  G.defIcon('oil_well', art(`
-    ..............
-    ..............
-    .....2332.....
-    .....d34c.....
-    ....dc34cb....
-    ....d.34.b....
-    ....d.34.b....
-    ...dc.34.cb...
-    ...d..34..b...
-    ...d..34..b...
-    ..dc..34..cb..
-    ..d...34...b..
-    .eeeeeeeeeeec.
-    kaIkzkkkFkIakk`), { n: 16, ms: 110, over(px, f) {
-    [[6, 6, 9, 8], [9, 6, 6, 8], [5, 9, 7, 11], [10, 9, 9, 11], [4, 12, 6, 10], [11, 12, 9, 10]].forEach(([a, b, c, d], i) => { if (px.get(a, b) === '.' || i < 2) px.line(a, b, c, d, i % 2 ? 'b' : 'c'); }); px.rect(7, 4, 1, 9, '3').rect(8, 4, 1, 9, '4');
-    if (f > 2 && f < 14) { const h = f < 5 ? 1 : 0; px.set(7, 2, 'I').set(8, 2, 'k').set(7, 1 + h, 'I').set(8, 1 + h, 'k'); [[-1, 0], [2, 1], [-2, 3], [3, 4], [-1, 6], [2, 6], [-3, 7], [4, 8]].forEach(([u, late], i) => { const t = mod(f - 3 - late, 9), x = 7 + u + Math.sign(u) * Math.floor(t / 2), y = 1 + Math.floor(t * t * 0.22) - (t === 1 ? 1 : 0); if (f - 3 >= late && t < 8) px.set(x, y, 'Ik5'[(i + t) % 3]); }); } px.set(5 + mod(f >> 1, 4), 14, 'z').set(10 + mod(f >> 1, 3), 14, 'F'); } });
+  drawn('oil_well', 14, 100, function (px, f) { px.stamp(1, 5, ['.....2332.....', '.....d34c.....', '....dc34cb....', '....d.34.b....', '...dc.34.cb...', '...d..34..b...', '..dc..34..cb..', '..d...34...b..', '.eeeeeeeeeeec.', 'kIkkIkkkIkkIkk']); },
+    function (px, f) {
+      [[6, 8, 9, 9], [9, 8, 6, 9], [5, 10, 7, 12], [10, 10, 9, 12]].forEach(([a, b, c, d], i) => { px.set(a, b + 1, i % 2 ? 'b' : 'c'); }); px.rect(7, 6, 1, 7, '3').rect(8, 6, 1, 7, '4'); const high = [3, 2, 2, 1, 2, 3, 2, 1, 1, 2, 3, 2, 2, 3][f]; for (let y = high; y < 5; y++) px.set(7, y, '5').set(8, y, 'k'); px.set(7, high, '4').set(6, high + 1, 'I').set(9, high + 1, 'I');
+      [-4.4, 3.6, -2.4, 5, -3.4, 2.4, 4.3, -5.2, 1.6, -1.6].forEach((v, i) => { const t = mod(f / 14 + i * 0.27, 1) * 1.45, x = Math.round(7.5 + v * t * 1.15), y = Math.round(5 - 16 * t + 15 * t * t); if (t > 0.12 && y < 14 && y > -1) px.set(x, y, i % 3 ? 'k' : '5'); }); [[4, 'z'], [10, 'F']].forEach(([x, c]) => px.set(x + mod(f >> 1, 3), 14, c));
+    });
 
   /* It hammers, and one's teeth rattle. */
   drawn('rock_drill', 16, 90, function (px, f) {
@@ -223,5 +211,7 @@
     .ihhg3aaaa4hgg
     ihhgg3aaaa4ggf
     hhggf3aaaa4gff`), PICK = ['.....www11....', '...w1122234...', '..w1...dcb34..', '......dcb.234.', '.....dcb...34.', '....dcb.....4.', '...dcb........', '..dcb.........', '.dcb..........', '.cb...........'];
-  drawn('ui_dig', 16, 110, function (px, f) { const k = [0, 0, 0, -1, -1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0][f]; px.stamp(0, 0, HILL).contour(); const p = new G.Px(16, 16).stamp(1 - Math.max(0, k), 1 + k + (k < 0 ? 1 : 0), PICK); if (k < 0) p.shift(1, 0); px.blit(p.contour(), 0, 0); }, function (px, f) { [[[3, 5, 'x'], [2, 6, 'X'], [4, 6, 'v']], [[1, 5, 'v'], [4, 8, '3'], [2, 8, 'u']], [[1, 9, '3'], [5, 10, '4']], [[0, 12, '4']]].forEach((l, i) => { if (f === 6 + i) l.forEach(q => px.set(q[0], q[1], q[2])); }); });
+  drawn('ui_dig', 16, 110, function (px, f) {
+    const k = [0, 0, 0, -1, -1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0][f], pick = new G.Px(16, 16).stamp(1 - k, 1 + Math.max(0, k), PICK), own = pick.clone(); px.stamp(0, 0, HILL); pick.contour(); pick.d.forEach((c, i) => { if (c !== '.' && (own.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = c; });
+  }, function (px, f) { [[[3, 5, 'x'], [2, 6, 'X'], [4, 6, 'v']], [[1, 5, 'v'], [4, 8, '3'], [2, 8, 'u']], [[1, 9, '3'], [5, 10, '4']], [[0, 12, '4']]].forEach((l, i) => { if (f === 6 + i) l.forEach(q => px.set(q[0], q[1], q[2])); }); });
 })();
