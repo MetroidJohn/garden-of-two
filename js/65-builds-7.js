@@ -86,6 +86,6 @@
   }, parts: [
     { x: 0, y: 0, w: 50, h: 38, n: 16, ms: 170, when: q => !q.use, draw(px, f, o) { gun(px, o, 0); carriage(px, 0); if (f > 0 && f < 10) for (let y = 6; y < 22; y++) { const x = 9 + f * 3 - (y >> 2); if ('xvutX'.includes(px.get(x, y)) && px.get(x, y) !== '.') px.set(x, y, 'X').set(x + 1, y, px.get(x + 1, y) === 't' ? 'v' : 'x'); } } },
     { x: 0, y: 0, w: 50, h: 38, n: 12, ms: 130, when: 'use', draw(px, f, o) { gun(px, o, BACK[f]); carriage(px, BACK[f]); if (f === 11) px.set(18, 10, 'x').set(17, 9, 'v').set(19, 9, 'X').set(18, 8, 'u'); } },
-    { x: 34, y: -4, w: 26, h: 26, n: 12, ms: 130, when: 'use', draw(px, f) { if (f === 1) px.stamp(6, 8, ['....x....u..', '..x.xx.xu...', '.xXXXXxx....', 'xXwwwwXXxxu.', '.xXXXXxx....', '..x.xx.xu...', '....x....u..']); else if (f > 1 && f < 10) [[8, 12, 0], [13, 9, 1], [12, 14, 2], [18, 11, 3]].forEach(([x, y, i]) => { const r = f < 5 ? 1.6 + (f - 1) * 0.9 : 4.4 - (f - 4) * 0.8; px.puff(x + (f - 1) * (0.5 + i * 0.16), y - (f - 1) * 0.7, r - i * 0.3, f < 5 ? 'w12' : '123'); }); } }
+    { x: 34, y: -4, w: 33, h: 26, n: 12, ms: 130, when: 'use', draw(px, f) { if (f === 1) px.stamp(6, 8, ['....x....u..', '..x.xx.xu...', '.xXXXXxx....', 'xXwwwwXXxxu.', '.xXXXXxx....', '..x.xx.xu...', '....x....u..']); else if (f > 1 && f < 10) [[8, 12, 0], [13, 9, 1], [12, 14, 2], [18, 11, 3]].forEach(([x, y, i]) => { const r = f < 5 ? 1.6 + (f - 1) * 0.9 : 4.4 - (f - 4) * 0.8; px.puff(x + (f - 1) * (0.5 + i * 0.16), y - (f - 1) * 0.7, r - i * 0.3, f < 5 ? 'w12' : '123'); }); } }
   ] });
 })();

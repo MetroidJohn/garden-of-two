@@ -422,8 +422,11 @@
     px.blit(new G.Px(10, 6).stamp(1, 1, GIFTS[o.season]).contour(), 31, 57); foot(27, 51, 72);
     slab(q, 47, 72, [9, 7, 6], [15, 18, 19], 14, o).line(12, 52, 11, 58, '4'); lay(); foot(7, 19, 73); slab(q, 55, 72, [62, 61, 60], [68, 71, 72], 15, o).line(66, 60, 68, 64, '5'); lay(); foot(61, 72, 73);
   }, parts: [
-    /* somebody has tied their wishes to a stone */
-    { x: 5, y: 51, w: 26, h: 20, n: 10, ms: 170, draw(px, f) { const q = new G.Px(26, 20); q.rect(3, 3, 11, 1, 'E').rect(3, 4, 11, 1, 'c').set(13, 5, 'e').set(12, 6, 'd'); [['r', 'q', 0], ['w', '2', 0.33], ['n', 'm', 0.66]].forEach(([a, b, p], i) => { for (let j = 0; j < 9 - i; j++) { const s = Math.round(j / 8 * (1.6 + 1.6 * Math.sin(TAU * (f / 10 + p) - j / 4))); q.set(10 + i * 2 + s, 4 + j, a).set(11 + i * 2 + s, 4 + j, b); } }); px.blit(q.contour(), 0, 0); } },
+    /* somebody has tied a cord around a stone, and their wishes to the cord */
+    { x: 5, y: 50, w: 22, h: 18, n: 10, ms: 170, draw(px, f) {
+      const q = new G.Px(22, 18), sag = x => 3 + Math.round(2 * Math.sin((x - 2) / 13 * Math.PI)); [[4, 'r', 'q', 0, 7], [8, 'w', '2', 0.3, 9], [12, 'x', 'v', 0.55, 7], [15, 'n', 'm', 0.8, 6]].forEach(([x, a, b, p, h]) => { for (let j = 0; j < h; j++) { const s = Math.round(j / h * (1.4 + 1.5 * Math.sin(TAU * (f / 10 + p) - j / 4))); q.set(x + s, sag(x) + 1 + j, a).set(x + 1 + s, sag(x) + 1 + j, b); } });
+      q.contour(); for (let x = 2; x < 17; x++) q.set(x, sag(x), 'E').set(x, sag(x) + 1, x % 3 ? 'd' : 'c'); px.blit(q, 0, 0);
+    } },
     { x: 24, y: -5, w: 14, h: 10, n: 20, ms: 220, when: q => !q.night, draw(px, f) { px.blit(new G.Px(13, 9).stamp(1, 1, RAVEN[f < 7 ? 0 : f < 9 ? 2 : f < 11 ? 0 : f < 17 ? 1 : 0]).contour(), 0, 0); } },
     { x: 34, y: 42, w: 18, h: 20, n: 12, ms: 150, when: 'use', draw(px, f) { px.fire(7, 18, 5, 5, f, 12, 3).smoke(9, 14, f, 12, { puffs: 5, high: 13, far: 5, size: 1.8, tones: 'w12' }); } },
     /* a small light at night, and in summer those that fly */
