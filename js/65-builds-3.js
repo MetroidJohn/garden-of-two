@@ -8,11 +8,33 @@
   /* ================================================================ what several pictures are made of */
   /* Every pixel of a box gets the letter that f(x, y) gives, or stays as it is. */
   function each(p, x0, y0, x1, y1, f) { for (let y = Math.ceil(y0); y <= y1; y++) for (let x = Math.ceil(x0); x <= x1; x++) { const c = f(x, y); if (c) p.set(x, y, c); } return p; }
-  /* Bricks, stones and boards come as rectangles: here they are cut to a shape. */
-  function clad(p, x0, y0, x1, y1, inside, paint) { const q = new G.Px(p.w, p.h); paint(q); return each(p, x0, y0, x1, y1, (x, y) => { const c = q.get(x, y); return c !== '.' && inside(x, y) ? c : null; }); }
+  /* Bricks, stones and boards come as rectangles: here they are cut to a shape. paint(q, w, h) fills a sheet of the size of the box, inside(x, y) says what of it is used. */
+  function clad(p, x0, y0, x1, y1, inside, paint) { const w = x1 - x0 + 1, h = y1 - y0 + 1, q = new G.Px(w, h); paint(q, w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = q.d[y * w + x]; if (c !== '.' && inside(x0 + x, y0 + y)) p.set(x0 + x, y0 + y, c); } return p; }
   /* The moving parts of a building in their first picture, for whoever shows it without them (js/60-art.js, o.live). */
   function whole(px, id, o, list) { if (!o.live) G.art.builds[id].parts.forEach((q, i) => { if (list.includes(q.name)) px.blit(G._.partPx(id, i, 0, o), q.x, q.y); }); return px; }
-  G._.town = { each, clad, whole, kind, build };
+  /* A gable that looks at us, its tip at (cx, y0), half wide on each side: the boards along its edge, and behind them the two planes of its roof, the left one in the light. deep: how far back one sees them. */
+  function gable(p, cx, y0, half, deep, slope, ramp, winter, seed, trim) {
+    trim = trim || ['Edb', 'cba']; ramp = RAMP[ramp] || ramp;
+    for (let x = -half; x <= half; x++) {
+      const left = x <= 0, a = Math.abs(x), e = y0 + Math.floor(a * slope), c = a >> 2, rs = a % 4;
+      for (let d = 1; d <= deep; d++) { const q = d + (c % 2) * 2, r = hash(q >> 2, c, seed + (left ? 0 : 1)), i = left ? (rs === 0 ? 2 : q % 4 === 0 ? 3 : rs === 3 ? 5 : r > 0.35 ? 4 : 3) : rs === 0 ? 0 : q % 4 === 0 ? 1 : rs === 3 ? 3 : r < 0.25 ? 1 : 2; p.set(cx + x, e - d, winter && d > 1 + hash(x >> 1, 4, seed) * Math.min(3, deep / 2) ? (left ? (d === deep ? 'O' : 'w') : d < deep / 2 ? '2' : '1') : ramp[i]); }
+      for (let d = 0; d < 3; d++) p.set(cx + x, e + d, trim[left ? 0 : 1][d]);
+    }
+    for (let d = 0; d <= deep; d++) p.set(cx, y0 - d, winter ? 'w' : d % 4 ? ramp[5] : ramp[3]); return p;
+  }
+  /* Snow in the shade is gray, not blue. */
+  function melt(p) { for (let i = 0; i < p.d.length; i++) if (p.d[i] === 'n') p.d[i] = '2'; return p; }
+  /* Somebody as people look out in the town (js/62-people-art.js), for whoever is seen at work in here. who: a number, the same face every time; o as for G._.personPx. */
+  const faces = new Map();
+  function guest(who, o) {
+    const key = who + JSON.stringify(o); let q = faces.get(key); if (q) return q; if (faces.size > 160) faces.clear();
+    q = G._.personPx({ id: who, sex: o.sex || (who % 2 ? 'f' : 'm'), look: { skin: (who * 7) % 6, hair: (who * 5) % 6, style: who % 6, beard: o.beard ? 1 : 0, dye: (who * 3) % 8 }, born: -9999, wear: { id: o.wear || 'dyed_clothes' } }, Object.assign({ move: 'stand', dir: 0, frame: 0, stage: 'adult' }, o)); faces.set(key, q); return q;
+  }
+  /* A picture inside another one, with its spot on the ground at (x, y), and only what lies in the box. */
+  function put(px, q, x, y, x0, y0, x1, y1) { const u = Math.round(x) - (q.fx || 0), v = Math.round(y) - (q.fy || 0); for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const c = q.d[j * q.w + i], a = u + i, b = v + j; if (c !== '.' && (x0 === undefined || (a >= x0 && a <= x1 && b >= y0 && b <= y1))) px.set(a, b, c); } return px; }
+  /* The tick of the day, for whatever goes by the clock; ten past ten where there is no world. */
+  const today = () => G.S && G.S.tick !== undefined ? G.S.tick % 480 : 150;
+  G._.town = { each, clad, whole, kind, build, gable, melt, guest, put, today };
 
   /* ---- windmill: eight walls on a stone foot, a gallery around it, a cap that turns, four great sails; sacks go up on a rope ---- */
   const MILL = { door: ['HFD', 'onm', 'srq', 'xvt'], cap: ['teal', 'slate', 'shingle', 'tile'], cloth: ['w123', 'srqp', 'XEed', 'wOon'], turns: [2 / 5, 4 / 7, 3 / 4, 1, 4 / 3, 7 / 4, 5 / 2, 4, 8, 0, 1 / 8, 1 / 4].map((t, i) => (Math.atan(t) + (i > 8 ? Math.PI / 2 : 0)) / TAU) };
@@ -37,12 +59,10 @@
     const n = kind(o), winter = o.season === 3, half = y => 12.4 + (y - 40) * 0.112, face = (x, y) => { const s = (x - 35.5) / half(y); return s < -1 || s > 1 ? -1 : s < -0.44 ? 0 : s < 0.46 ? 1 : 2; };
     /* the eight walls, of which one sees three: in the light, straight on, in the shade */
     lay(px, p => {
-      const wall = [
-        [q => q.bricks(16, 40, 55, 71, 5, 'VWtJJe'), q => q.bricks(16, 40, 55, 71, 6, 'aVWttJ'), q => q.bricks(16, 40, 55, 71, 7, 'kaVVWt')],
-        [q => q.rect(16, 40, 40, 32, 'w'), q => q.plaster(16, 40, 40, 32, 0, 4), q => q.rect(16, 40, 40, 32, 'Z')],
-        [q => q.planks(16, 40, 40, 32, { dir: 'h', ramp: 'bdde', seed: 2 }), q => q.planks(16, 40, 40, 32, { dir: 'h', ramp: 'acdd', seed: 3 }), q => q.planks(16, 40, 40, 32, { dir: 'h', ramp: 'abbc', seed: 4 })],
-        [q => q.rubble(16, 40, 55, 71, 5, '11223'), q => q.rubble(16, 40, 55, 71, 6, '12334'), q => q.rubble(16, 40, 55, 71, 7, '3445I')]][n];
-      wall.forEach((paint, i) => clad(p, 16, 40, 55, 71, (x, y) => face(x, y) === i, paint));
+      const box = [[17, 30], [27, 45], [40, 54]], skin = [
+        (i, q, w, h) => q.bricks(0, 0, w - 1, h - 1, 5 + i, ['VWtJJe', 'aVWttJ', 'kaVVWt'][i]), (i, q, w, h) => i === 1 ? q.plaster(0, 0, w, h, 0, 4) : q.rect(0, 0, w, h, i ? 'Z' : 'w'),
+        (i, q, w, h) => q.planks(0, 0, w, h, { dir: 'h', ramp: ['bdde', 'acdd', 'abbc'][i], seed: 2 + i }), (i, q, w, h) => q.rubble(0, 0, w - 1, h - 1, 5 + i, ['11223', '12334', '3445I'][i])][n];
+      box.forEach((b, i) => clad(p, b[0], 40, b[1], 71, (x, y) => face(x, y) === i, (q, w, h) => skin(i, q, w, h)));
       for (let y = 40; y < 72; y++) { const l = Math.ceil(35.5 - half(y) * 0.44), r = Math.floor(35.5 + half(y) * 0.46); p.set(l, y, n === 2 ? 'e' : LIT[p.get(l, y)] || 'w').set(r, y, SHADE[p.get(r, y)] || 'a'); }
       p.window(31, 50, 10, 12, { panes: 2, bars: 1, lit: o.night, frame: n === 1 ? 'dcb' : 'w12', sill: false }).rect(30, 62, 12, 1, winter ? 'w' : n === 1 ? 'e' : '1').rect(30, 63, 12, 1, n === 1 ? 'b' : '3');
       p.shade(16, 42, 40, 4);
@@ -50,7 +70,7 @@
     /* the foot: cut stone, the door in the middle */
     const low = y => 18.4 + (y - 72) * 0.05, at = (x, y) => { const s = (x - 35.5) / low(y); return s < -1 || s > 1 ? -1 : s < -0.46 ? 0 : s < 0.48 ? 1 : 2; };
     lay(px, p => {
-      ['w1123', '12234', '3445I'].forEach((t, i) => clad(p, 15, 70, 56, 101, (x, y) => at(x, y) === i, q => q.stones(15, 70, 56, 101, 4, 8 + i, t)));
+      ['w1123', '12234', '3445I'].forEach((t, i) => clad(p, [15, 25, 42][i], 70, [29, 46, 56][i], 101, (x, y) => at(x, y) === i, (q, w, h) => q.stones(0, 0, w - 1, h - 1, 4, 8 + i, t)));
       p.rect(15, 100, 41, 2, '3').rect(15, 100, 41, 1, winter ? 'w' : '2').rect(45, 100, 11, 2, '4'); p.door(29, 75, 13, 25, { ramp: MILL.door[n], lit: o.night, arch: true, step: false }); p.rect(28, 99, 15, 1, winter ? 'w' : '1').rect(28, 100, 15, 1, '2').rect(28, 101, 15, 1, '4'); p.shade(15, 70, 41, 6);
     });
     /* the gallery: its floor seen from above, brackets below, a rail in front */
@@ -116,6 +136,166 @@
     { x: 5, y: 5, w: 66, h: 14, n: 10, ms: 160, when: q => q.season !== 3, draw(px, f, o) { const n = kind(o); if (n % 2 === 0) return; [[5, 0], [11, 1], [22, 2], [27, 3], [43, 1], [57, 2], [61, 0]].forEach(([x, c], i) => { const r = [['s', 'r', 'q'], ['O', 'o', 'n'], ['X', 'x', 'v'], ['B', 'A', 'z']][(c + n) % 4], y = 6 - bow(x + 5) - (i % 2 ? 0 : 1); for (let j = 0; j < 6; j++) { const by = Math.round(Math.sin((f / 10 - j / 9 + i * 0.17) * TAU) * j * 0.3); px.set(x + by, y + j, r[j ? 1 : 0]).set(x + 1 + by, y + j, r[j > 3 ? 2 : 1]); if (j === 5 && i % 2) px.set(x + by, y + 6, r[1]); } }); } },
     /* a wagtail on the rail: it bobs, looks around, hops a post further */
     { x: 15, y: -9, w: 32, h: 12, n: 24, ms: 210, when: q => !q.night && q.season !== 3, draw(px, f) { const far = f > 8 && f < 20, hop = f === 8 || f === 9 || f === 19 || f === 20, x = hop ? (f === 8 || f === 20 ? 8 : 15) : far ? 22 : 3, y = hop ? 1 : far ? 4 : 5, up = f % 3 === 1, look = f % 7 > 4; lay(px, p => p.stamp(x, y, hop ? ['.k1......', 'vkw33322.', '.www3.32.', '..w1.....'] : up ? ['.k1....k.', 'vkw3333..', '.www33...', '..v.v....'] : look ? ['.1k......', '.wkv33...', '.www3333k', '..v.v....'] : ['.k1......', 'vkw33....', '.www3333k', '..v.v....'])); } }
+  ] });
+
+  /* ---- school: the entrance under a gable with the bell above it, and a long window through which one sees the class. What lies in front of it goes with the season ---- */
+  const SCHOOL = { wall: ['VWWt', 'aYUU', 'abcd', 'fDDF'], roof: ['shingle', 'tile', 'straw', 'slate'], door: ['HFD', 'onm', 'srq', 'xvt'], trim: ['w12', 'dcb', 'w12', 'w12'] };
+  /* What the teacher has drawn on the board: a sun over the hills, a fish, a tree, a house. */
+  const CHALK = [['..x..x..x......', '...xxx........o', '.x.xxx.x....oo.', '....x.....oo...', '...ww...ww.....', '.ww..www..ww...'], ['...............', '...oooo...o....', '.ooooooo.oo..w.', 'okoooooooo..w..', '.ooooooo.oo..w.', '...oooo...o....'], ['....jjj........', '...jjjjj...x.x.', '...jjjjj....x..', '....jjj....x.x.', '.....e.........', '...wwewww......'], ['.....s.........', '...sssss....x..', '..sssssss..xxx.', '...w.w.w....x..', '...w.www..h.h..', '...wwwww.hhhhh.']];
+  function classroom(p, x, y, w, h, night, n) {
+    p.rect(x, y, w, h, night ? 'v' : 'c').rect(x, y, w, 2, night ? 'u' : 'a'); if (night) each(p, x, y + 2, x + w - 1, y + h - 1, (a, b) => { const d = Math.hypot((a - x - 23) / 1.5, b - y - 9); return d < 6 ? 'x' : d < 11 ? null : 'u'; }); for (let i = 5; i < w; i += 6) p.rect(x + i, y + 2, 1, h - 2, night ? 't' : 'b');
+    p.rect(x + 4, y + 1, 17, 9, 'd').rect(x + 5, y + 2, 15, 7, night ? 'g' : 'f').rect(x + 4, y + 10, 17, 1, night ? 't' : 'a').stamp(x + 5, y + 2, CHALK[n]);
+    p.rect(x + 23, y, 1, 5, 'I').rect(x + 22, y + 5, 3, 3, night ? 'X' : '2').set(x + 23, y + 8, night ? 'x' : '4'); return p.rect(x, y + h - 3, w, 1, 'e').rect(x, y + h - 2, w, 2, 'b').rect(x + 3, y + h - 4, 4, 1, 'w').rect(x + 18, y + h - 4, 4, 1, 'o');
+  }
+  build('school', { sw: 60, sh: 82, lights: [[41, 58, 2.6], [14, 64, 1.4]], draw(px, o) {
+    const n = kind(o), winter = o.season === 3, w = SCHOOL.wall[n], roof = SCHOOL.roof[n], t = SCHOOL.trim[n], right = y => 55 + Math.round((y - 18) * 0.13), left = y => 22 - Math.round((y - 18) * 0.2), plane = (x, y) => x >= left(y) && x <= right(y);
+    /* the long room behind */
+    lay(px, p => {
+      p.planks(20, 44, 36, 30, { dir: 'h', size: 3, ramp: w, seed: 4 }).rect(55, 44, 2, 30, t[1]).rect(56, 44, 1, 30, t[2]).stones(20, 73, 57, 79, 3, 14).rect(20, 73, 38, 1, winter ? 'w' : '1').shade(20, 44, 38, 2);
+      p.rect(27, 46, 28, 25, t[1]).rect(27, 46, 28, 1, t[0]).rect(27, 46, 1, 25, t[0]).rect(54, 47, 1, 24, t[2]); classroom(p, 28, 47, 26, 23, o.night, n);
+      p.rect(26, 70, 30, 1, winter ? 'w' : t[0]).rect(26, 71, 30, 1, t[2]); for (let y = 45; y < 80; y++) for (let x = 20; x < 28 + (y - 45) * 0.06; x++) if (x < 27 || y > 71) p.shadeAt(x, y);
+    });
+    lay(px, p => {
+      if (roof === 'straw') p.thatch(14, 18, 60, 45, plane, 5); else p.tiles(14, 18, 60, 44, plane, roof, 21); if (winter) p.snowed(14, 17, 60, 44, plane, 5 + n);
+      const r = RAMP[roof]; for (let x = left(18); x <= right(18); x++) p.set(x, 17, winter ? 'w' : r[x % 6 ? 5 : 3]).set(x, 18, winter ? '1' : r[x % 6 ? 3 : 1]); for (let y = 19; y < 45; y++) if (!winter || y > 42) p.set(right(y), y, r[1]);
+      if (roof !== 'straw') p.rect(17, 45, 43, 1, winter ? '1' : t[1]).rect(17, 46, 43, 1, t[2]); p.shadePoly([[24, 18], [36, 38], [36, 45], [26, 45]]); if (winter) melt(p);
+    });
+    /* the entrance stands forward: walls, door, a round window, steps */
+    lay(px, p => {
+      const front = (x, y) => y > 29 + Math.abs(x - 14) * 1.1; clad(p, 3, 29, 25, 75, front, (q, a, b) => q.planks(0, 0, a, b, { dir: 'h', size: 3, ramp: w, seed: 9 })); p.rect(3, 45, 2, 31, t[0]).rect(5, 45, 1, 31, w[0]).rect(24, 45, 2, 31, t[1]).rect(25, 45, 1, 31, t[2]);
+      p.door(8, 49, 13, 26, { ramp: SCHOOL.door[n], frame: t, lit: o.night, arch: true, step: false }).shade(6, 45, 18, 1); p.disc(14.5, 41, 3.3, t[1]).disc(14.5, 41, 2.3, o.night ? 'x' : 'm').rect(12, 41, 6, 1, t[2]).rect(14, 39, 1, 5, t[2]).set(13, 40, o.night ? 'w' : 'O').set(16, 42, o.night ? 'v' : 'n');
+    });
+    lay(px, p => p.rect(4, 75, 21, 2, '2').rect(4, 75, 21, 1, winter ? 'w' : '1').rect(4, 77, 21, 1, '4').rect(2, 78, 25, 2, '2').rect(2, 78, 25, 1, winter ? 'w' : '1').rect(2, 80, 25, 1, '4').rect(11, 76, 1, 1, '3').rect(19, 79, 1, 1, '3').rect(7, 79, 1, 1, '3'));
+    lay(px, p => gable(p, 14, 28, 13, 9, 1.18, roof, winter, 31, [n === 1 ? 'Edb' : 'w13', n === 1 ? 'cba' : '234'])); for (let x = 5; x < 24; x++) for (let y = 0; y < 3; y++) px.shadeAt(x, 31 + Math.floor(Math.abs(x - 14) * 1.18) + y);
+    /* the bell in its little house on the ridge */
+    lay(px, p => { p.rect(8, 19, 13, 2, t[0]).rect(8, 21, 13, 1, t[2]).rect(9, 9, 11, 10, 'a').rect(8, 9, 2, 10, t[0]).rect(18, 9, 2, 10, t[1]).rect(20, 9, 1, 10, t[2]).rect(10, 9, 8, 1, 'k'); });
+    lay(px, p => { const r = RAMP[roof]; for (let y = 1; y < 9; y++) { const a = Math.round((y + 0.6) * 0.98); for (let x = -a; x <= a; x++) p.set(14 + x, y + 1, winter && y < 7 - hash(x >> 1, 2, 3) * 3 ? (x < 1 ? 'w' : '1') : y % 3 === 2 ? r[x < 0 ? 2 : 1] : r[x < 0 ? 4 : 2]); } p.set(14, 1, 'x').set(14, 0, 'x'); });
+    if (winter) px.rect(8, 19, 13, 1, 'w');
+    /* in front: a ball in spring and summer, a heap of leaves in autumn, a man of snow in winter */
+    if (winter) px.rect(30, 79, 4, 1, 'O').rect(37, 80, 6, 1, 'O');
+    else if (o.season === 2) { lay(px, p => { for (let i = 0; i < 90; i++) { const a = hash(i, 1, 6) * 2 - 1, b = hash(i, 2, 6); p.rect(48 + a * 8, 80 - b * 6.5 * (1 - a * a), 2, 1, 'uvxtWrvu'[i % 8]); } }); [[30, 79, 'v'], [35, 80, 'u'], [38, 78, 'x'], [58, 79, 'r'], [33, 77, 't']].forEach(q => px.rect(q[0], q[1], 2, 1, q[2])); }
+    else { lay(px, p => p.disc(50.5, 76.5, 3, 'r').rect(50, 74, 1, 6, 'q').rect(48, 76, 3, 1, 'w').rect(51, 77, 3, 1, 'x').set(49, 75, 'S').set(52, 79, 'p').set(53, 78, 'q')); px.posy(33, 80, B.rows([['.x.', 'xux'], ['.C.', 'CxC'], ['.w.', 'wvw'], ['.o.', 'oxo']][n]), [[-3, 5], [2, 6]], 0); }
+    if (!winter) px.tuft(58, 80, 0, 0.6); whole(px, 'school', o, winter ? ['bell', 'snowman'] : ['bell']);
+  }, parts: [
+    G._.brush.doorPart(8, 49, 13, 26, o => ({ ramp: SCHOOL.door[kind(o)], frame: SCHOOL.trim[kind(o)], arch: true, step: false })),
+    /* the class: one looks out, one knows the answer, one draws */
+    { x: 28, y: 47, w: 26, h: 23, n: 16, ms: 230, when: 'home', draw(px, f, o) {
+      const n = kind(o), up = [0, 0, 0, 1, 2, 2, 1, 2, 2, 1, 2, 1, 0, 0, 0, 0][f], kid = (who, x, dir, move, fr, y) => put(px, guest(who, { stage: 'child', dir, move, frame: fr }), x, (y || 24) + 8, 0, 0, 25, 19);
+      kid(5 + n, 4, f > 9 && f < 14 ? 3 : 0, 'talk', f % 8); kid(9 + n * 3, 22, f < 6 ? 0 : 2, 'talk', (f + 3) % 8, 25); kid(14 + n * 5, 13, 0, 'stand', (f >> 1) % 8, 24 - (up > 1 ? 1 : 0));
+      if (up) lay(px, p => p.limb([[18, 20], [18, up > 1 ? 11 : 15]], 2, 'wUY').rect(17, up > 1 ? 8 : 12, 2, 2, '7')); px.rect(0, 20, 26, 1, 'e').rect(0, 21, 26, 2, 'b').rect(2, 19, 5, 1, 'w').rect(18, 19, 5, 1, 'o').set(7, 19 - (f & 1), 'u').set(8, 18 - (f & 1), 'x'); } },
+    /* the bell: it hangs still, and calls when school begins (the sound of it is in js/76-life-sounds.js) */
+    { name: 'bell', x: 9, y: 9, w: 11, h: 10, n: 1, draw(px, f, o) { ring(px, 5, 1, 0); } },
+    { x: 9, y: 9, w: 11, h: 10, n: 8, ms: 90, when: q => { const t = today(); return t >= 62 && t < 78 && q.speed < 10; }, draw(px, f) { ring(px, 5, 1, [0, 1, 2, 1, 0, -1, -2, -1][f]); } },
+    { name: 'snowman', x: 42, y: 58, w: 18, h: 24, n: 10, ms: 190, when: q => q.season === 3, draw(px, f) {
+      lay(px, p => { p.line(12, 14, 15, 9, 'b').set(16, 9, 'b').set(15, 7, 'b').line(5, 14, 2, 11, 'b').set(1, 12, 'b').disc(8, 18, 4.6, '2').disc(7.6, 17.6, 3.8, 'w').disc(8, 9.6, 3.6, '1').disc(7.6, 9.2, 2.8, 'w').rect(4, 5, 8, 1, 'l').rect(5, 2, 6, 3, 'm').rect(5, 2, 1, 3, 'n').rect(5, 4, 6, 1, 'r'); });
+      px.rect(6, 8, 1, 2, 'k').rect(9, 8, 1, 2, 'k').rect(5, 10, 3, 1, 'u').set(4, 10, 'v').set(8, 16, 'I').set(8, 19, 'I'); const by = [0, 0, 1, 1, 1, 0, 0, -1, -1, 0][f]; px.rect(4, 13, 8, 1, 'r').rect(5, 14, 6, 1, 'q').rect(10, 14, 2, 2, 'r').rect(10 + (by > 0 ? 1 : 0), 16, 2, 2, 'r').rect(10 + by, 18, 2, 1, 's'); } },
+    /* a butterfly over the flowers, a leaf that the wind takes from the heap */
+    { x: 24, y: 62, w: 34, h: 18, n: 24, ms: 130, when: q => !q.night && q.season !== 3, draw(px, f, o) { const a = f / 24 * TAU; if (o.season === 2) { if (f < 16) { const x = 24 - f * 1.5, y = 12 - Math.sin(f / 16 * Math.PI) * 8; px.rect(x, y, f % 4 < 2 ? 2 : 1, 1, 'v').set(x, y + 1, 'u'); } return; } const x = Math.round(12 + 9 * Math.sin(a)), y = Math.round(8 + 4 * Math.sin(a * 2 + 1)), c = ['x', 'w', 'o', 'C'][kind(o)]; if (f % 2) px.set(x, y, c).set(x, y + 1, 'k').set(x + 1, y, c); else px.set(x - 1, y, c).set(x + 1, y, c).set(x, y + 1, 'k').set(x - 1, y - 1, c).set(x + 1, y - 1, c); } }
+  ] });
+  /* A bell with its crown at (x, y), 7 high; swing: -2 to 2, how far it hangs to the right, the clapper later than the bell. */
+  function ring(px, x, y, swing) {
+    const s = swing, B7 = ['..v..', '.xvu.', '.xvu.', '.xvut', 'Xxvut', 'vvuut']; px.rect(x - 1, y, 3, 1, '3'); B7.forEach((r, j) => px.stamp(x - 2 + Math.round(s * j / 4), y + 1 + j - (Math.abs(s) > 1 && j > 3 ? 1 : 0), [r])); return px.rect(x + Math.round(s * 1.6) - (s > 0 ? 1 : 0), y + 7 - (Math.abs(s) > 1 ? 1 : 0), 2, 1, 'd');
+  }
+
+  /* ---- clock tower: a door, a white face as large as a cart wheel, a bell under a copper spire. It shows what time it really is; pigeons sit on the ledge, and when the hour strikes they are all in the air ---- */
+  const CLOCK = { wall: ['brick', 'XEedc', '12334', 'YUUZZ'], edge: ['EedcY', 'w1233', 'w1Z4Y', 'dcbaT'], roof: ['teal', 'slate', 'tile', 'blue'], door: ['dcb', 'onm', 'srq', 'HFD'] };
+  /* Six in the morning when the bell is first heard, noon at tick 190, six in the evening at 320 (js/76-life-sounds.js rings it then). */
+  function oclock() { const t = today(); return ((t < 60 ? 6 - (60 - t) / 220 * 12 : t < 320 ? 6 + (t - 60) / 130 * 6 : 18 + (t - 320) / 220 * 12) + 24) % 24; }
+  const strikes = q => q.speed < 10 && oclock() % 1 < 0.17;
+  /* A hand of a clock around the middle of four pixels at (x, y). */
+  function hand(px, x, y, turn, long, thick) { const a = turn * TAU, dx = Math.sin(a), dy = -Math.cos(a); for (let q = -1; q <= long; q += 0.25) { const u = x + 0.5 + dx * q, v = y + 0.5 + dy * q; px.set(Math.floor(u + 0.001), Math.floor(v + 0.001), 'k'); if (thick) px.set(Math.floor(u + Math.abs(dy) * 0.8), Math.floor(v + Math.abs(dx) * 0.8), 'k'); } return px; }
+  const hands = []; for (let k = 0; k < 24; k++) hands.push({ name: 'hour' + k, x: 11, y: 51, w: 22, h: 22, when: () => Math.floor(oclock() * 2) % 24 === k, draw(px) { hand(px, 10, 10, k / 24, 4.6, true); } });
+  for (let k = 0; k < 12; k++) hands.push({ name: 'minute' + k, x: 11, y: 51, w: 22, h: 22, when: () => Math.floor(oclock() % 1 * 12) === k, draw(px) { hand(px, 10, 10, k / 12, 7.4).rect(10, 10, 2, 2, 'q'); } });
+  build('clock_tower', { sw: 46, sh: 112, lights: [[22, 62, 2.6], [22, 96, 1.4]], draw(px, o) {
+    const n = kind(o), winter = o.season === 3, e = CLOCK.edge[n], wall = (p, x0, y0, x1, y1, s) => { const w = CLOCK.wall[n]; if (n === 0) p.bricks(x0, y0, x1, y1, s, w); else if (n === 3) p.plaster(x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, s); else p.stones(x0, y0, x1, y1, 3, s, w); };
+    const quoins = (p, x0, x1, y0, y1) => { for (let y = y0, k = 0; y <= y1; y += 4, k++) { const a = k % 2 ? 3 : 5, h = Math.min(4, y1 - y + 1); p.rect(x0, y, a, h, e[1]).rect(x0, y, a, 1, e[0]).rect(x0, y + h - 1, a, 1, e[2]).rect(x1 - a + 1, y, a, h, e[2]).rect(x1 - a + 1, y, a, 1, e[1]).rect(x1 - a + 1, y + h - 1, a, 1, e[3]); } };
+    const ledge = (p, x, y, w) => p.rect(x, y, w, 1, winter ? 'w' : e[0]).rect(x, y + 1, w, 1, winter ? e[0] : e[1]).rect(x + 1, y + 2, w - 2, 1, e[3]);
+    /* the lower story with the door */
+    lay(px, p => { wall(p, 9, 77, 34, 106, 5); quoins(p, 9, 34, 77, 104); p.shade(28, 77, 7, 30).stones(6, 102, 37, 108, 4, 12).rect(6, 102, 32, 1, winter ? 'w' : '1'); });
+    lay(px, p => { p.rect(13, 83, 18, 25, e[1]).rect(13, 83, 1, 25, e[0]).rect(30, 83, 1, 25, e[3]); p.poly([[13, 84], [16, 80], [21, 78], [23, 78], [28, 80], [31, 84]], e[1]).rect(20, 77, 4, 4, e[0]).rect(23, 78, 1, 3, e[3]); p.door(15, 82, 14, 26, { ramp: CLOCK.door[n], frame: e, lit: o.night, arch: true, step: false }); });
+    lay(px, p => p.rect(11, 107, 22, 2, '2').rect(11, 107, 22, 1, winter ? 'w' : '1').rect(9, 109, 26, 2, '3').rect(9, 109, 26, 1, winter ? 'w' : '2').rect(9, 111, 26, 1, '5'));
+    if (n % 2 && winter) lay(px, p => p.line(6, 107, 9, 99, 'b').line(9, 99, 7, 92, 'b').line(7, 92, 11, 84, 'b').line(11, 84, 17, 78, 'b').line(9, 99, 12, 94, 'a').line(7, 92, 5, 88, 'a').line(10, 86, 7, 83, 'a').rect(6, 91, 2, 1, 'w').rect(9, 98, 2, 1, 'w').rect(13, 80, 3, 1, 'w')); else if (n % 2) lay(px, p => p.leaves([[7, 106, 3.4, 2.6, -0.04], [10, 102, 2.6, 2.2, 0], [7, 98, 3, 2.8, 0], [10, 93, 2.2, 2.2, 0], [7, 89, 2.4, 2.4, 0.04], [11, 85, 2.4, 2, 0.02], [12, 80, 2.2, 1.8, 0.06], [17, 78, 2.6, 1.6, 0.06]], 8, o.season === 2 ? 'VWtuv' : 'fghij')); else px.lantern(33, 86, o.night).rect(32, 85, 3, 1, 'I');
+    /* the story of the clock juts out over it */
+    px.shade(9, 77, 26, 3); lay(px, p => { wall(p, 7, 49, 36, 73, 7); quoins(p, 7, 36, 50, 72); p.shade(30, 49, 7, 25); }); lay(px, p => ledge(p, 5, 74, 34)); for (let x = 8; x < 36; x += 5) px.rect(x, 77, 2, 2, e[2]).rect(x, 77, 1, 2, e[1]).set(x + 1, 78, e[3]);
+    lay(px, p => {
+      each(p, 10, 50, 33, 73, (x, y) => { const u = x - 21.5, v = y - 61.5, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d > 11.3) return null; if (d > 9.4) return l > 0.65 ? 'X' : l > 0 ? 'x' : l > -0.6 ? 'v' : 'u'; if (d > 8.4) return l > 0.2 ? (o.night ? 'v' : '3') : o.night ? 'x' : '1'; return o.night ? (d < 6 ? 'w' : 'X') : l < -0.7 && d > 6 ? '1' : 'w'; });
+      for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, r = 7.7, x = 21.5 + Math.sin(a) * r, y = 61.5 - Math.cos(a) * r; if (k % 3) p.set(x, y, '3'); else p.rect(k === 3 ? 28 : k === 9 ? 14 : 21, k === 0 ? 54 : k === 6 ? 68 : 61, 2, 2, '5'); }
+    });
+    /* the bell hangs behind an arch */
+    lay(px, p => { wall(p, 10, 27, 33, 46, 9); p.shade(28, 27, 6, 20); p.rect(14, 33, 16, 14, e[1]).rect(14, 33, 1, 14, e[0]).rect(29, 33, 1, 14, e[3]).poly([[14, 33], [17, 30], [27, 30], [30, 33]], e[0]); each(p, 15, 29, 28, 46, (x, y) => y > 34 || Math.hypot((x - 21.5) / 7, (y - 35) / 5) <= 1 ? (y < 34 || x < 17 ? 'k' : 'a') : null); });
+    lay(px, p => { ledge(p, 7, 47, 30); for (let x = 9; x < 35; x += 5) p.rect(x, 43, 2, 4, e[1]).rect(x + 1, 43, 1, 4, e[3]); p.rect(9, 42, 26, 1, winter ? 'w' : e[0]).rect(9, 43, 26, 1, e[3]); });
+    /* the spire: four planes, of which one sees the lit and the shaded half of the front, and a rooster that knows the wind */
+    lay(px, p => {
+      const r = RAMP[CLOCK.roof[n]], w = y => 1 + (y - 6) * 0.6 + Math.pow(Math.max(0, y - 20), 1.6) * 0.2; for (let y = 6; y <= 27; y++) for (let x = Math.ceil(21.5 - w(y)); x <= 21.5 + w(y); x++) { const u = (x - 21.5) / w(y), left = u < -0.12, q = (y - 6 + Math.floor(Math.abs(u) * 2)) % 4, k = hash(Math.floor((u + 1) * w(y) / 4), (y - 6) >> 2, 6); let i = left ? (q === 3 ? 3 : k > 0.6 ? 5 : 4) : (q === 3 ? 1 : k > 0.7 ? 3 : 2); if (Math.abs(u + 0.12) * w(y) < 0.8) i = 5; p.set(x, y, winter && y < 25 - hash(x >> 1, 3, 2) * 5 && (left || y < 18) ? (left ? 'w' : '1') : r[clamp(i, 0, 5)]); }
+      for (let x = Math.ceil(21.5 - w(27)); x <= 21.5 + w(27); x++) p.set(x, 28, r[x < 20 ? 3 : 1]);
+    });
+    px.shade(10, 29, 24, 3); lay(px, p => p.rect(21, 0, 1, 6, '4').rect(20, 3, 3, 3, 'v').rect(20, 3, 2, 1, 'x').set(20, 4, 'X').set(22, 5, 'u')); whole(px, 'clock_tower', o, ['bell', 'hour20', 'minute2', 'rooster']);
+  }, parts: [
+    G._.brush.doorPart(15, 82, 14, 26, o => ({ ramp: CLOCK.door[kind(o)], frame: CLOCK.edge[kind(o)], arch: true, step: false })),
+    { name: 'bell', x: 15, y: 30, w: 14, h: 13, n: 1, when: q => !strikes(q), draw(px) { swinging(px, 6, 1, 0); } },
+    { x: 15, y: 30, w: 14, h: 13, n: 10, ms: 105, when: strikes, draw(px, f) { swinging(px, 6, 1, [0, 1, 2, 2, 1, 0, -1, -2, -2, -1][f]); } }].concat(hands, [
+    { name: 'rooster', x: 13, y: -11, w: 17, h: 12, n: 14, ms: 260, draw(px, f) { const k = [0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 1, 1, 0, 0][f]; lay(px, p => { p.stamp([2, 4, 6][k], 1, [['..rr.....xv..', '.rxxv...xvvv.', 'uxkvvv.xvvuv.', '..vvvvxvvu.v.', '...vvvvvvu...', '...uvvvvu....', '.....uuu.....'], ['..rr..xv.', '.rxxvxvvv', 'uxkvvvvuv', '..vvvvvu.', '..uvvvvu.', '...uvuu..', '....uu...'], ['.rr..', '.xxv.', 'uxkv.', '.vvvv', '.vvvu', '.uvvu', '..uu.']][k]).rect(8, 8, 1, 4, '4').rect(4, 9, 9, 1, '3').set(4, 9, '1'); }); } },
+    /* pigeons on the ledge under the clock: they walk, bow, look down */
+    { x: 5, y: 68, w: 34, h: 7, n: 24, ms: 230, when: q => !q.night && !strikes(q), draw(px, f, o) { const P = [['.1o...', '3kF22.', '.32233', '..rr..'], ['......', '.1o22.', '3k2233', '..r.r.']], a = [2, 2, 2, 3, 4, 5, 5, 5, 5, 5, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2][f], q = new G.Px(8, 6).stamp(1, 1, P[[0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0][f]]); px.blit((f > 2 && f < 10 ? q.flip() : q).contour(), a - 1, 1); const z = new G.Px(8, 6).stamp(1, 1, P[f % 9 < 2 ? 1 : 0]).swap({ 2: 'w', 3: '1', F: 'A', o: 'Y' }); px.blit((f > 13 ? z : z.flip()).contour(), 25, 1); } },
+    /* and when it strikes they circle around the spire */
+    { x: -20, y: -8, w: 86, h: 52, n: 16, ms: 80, when: q => !q.night && strikes(q), draw(px, f) {
+      const WING = [['.2...2.', '.12.12.', '..111..', '...1113', '...22..'], ['.......', '2221222', '..1111.', '...1113', '...22..'], ['.......', '...1...', '..1111.', '.121113', '12..2..']];
+      for (let i = 0; i < 6; i++) { const a = (f / 16 + i / 6 + hash(i, 1, 4) * 0.08) * TAU, r = 28 + hash(i, 2, 4) * 9, x = Math.round(42 + r * Math.cos(a)), y = Math.round(22 + 11 * Math.sin(a) + hash(i, 3, 4) * 14 - 7), front = Math.sin(a) > 0; if (!front && Math.abs(x - 42) < 15) continue; const q = new G.Px(9, 7).stamp(1, 1, WING[[0, 1, 2, 1][(f + i * 3) % 4]]); if (i % 3 === 1) q.swap({ 1: 'w', 2: '1', 3: 'J' }); else if (i % 3 === 2) q.swap({ 1: '3', 2: '4', 3: 'k' }); px.blit((front ? q.flip() : q).contour(), x - 4, y - 3); }
+    } }
+  ]) });
+  /* A large bell on its beam, the beam at (x, y) and x + 1: swing -2 to 2, the clapper always a little behind. */
+  function swinging(px, x, y, s) {
+    const l = ['..vv..', '.XvuW.', '.XvuW.', '.xvuW.', 'Xxvuut', 'XxvvuW', 'tuutWV']; px.rect(x - 4, y, 10, 1, 'c').rect(x - 4, y, 10, 1, 'd'); l.forEach((r, j) => px.stamp(x - 2 + Math.round(s * j * 0.42), y + 1 + j - (Math.abs(s) > 1 && j > 4 ? 1 : 0), [r])); return px.rect(x + Math.round(s * 2.1), y + 8 - Math.abs(s), 2, 2, '3').set(x + Math.round(s * 2.1), y + 8 - Math.abs(s), '1');
+  }
+
+  /* ---- steam engine: a boiler of riveted iron over a brick firebox, a chimney with a copper crown; a piston drives the great wheel, two brass balls keep it from running away ---- */
+  const STEAM = { wheel: ['Ssrqp', 'OHFDf', 'Oonml', 'XxvtV'], iron: ['21123344455I5', '21123344455I5', 'JeeJJttWWWVaV', '21123344455I5'], roundel: 16 };
+  /* A pipe or a boiler that lies on its side: ramp from its upper to its lower edge. */
+  function lying(p, x0, x1, y, h, ramp) { for (let j = 0; j < h; j++) p.rect(x0, y + j, x1 - x0 + 1, 1, ramp[Math.floor((j + 0.5) / h * ramp.length)]); return p; }
+  /* One that stands: ramp from left to right. */
+  function standing(p, x, y0, y1, w, ramp) { for (let i = 0; i < w; i++) p.rect(x + i, y0, 1, y1 - y0 + 1, ramp[Math.floor((i + 0.5) / w * ramp.length)]); return p; }
+  const BRASS = 'XxxvvuttV', COPPER = 'eJJttWWVa', IRON = '32112334445II';
+  /* The great wheel, its crank, the rod and what slides at the end of it. turn: 0 to 1. The middle of the wheel is (44, 24) in a picture of 62 x 44. */
+  function drive(px, turn, c) {
+    const cx = 44, cy = 24, a = turn * TAU, r = 5, X = cx + r * Math.cos(a), Y = cy + r * Math.sin(a), long = 17, head = X - Math.sqrt(long * long - (Y - 11) * (Y - 11) * 0.6);
+    lay(px, p => each(p, cx - 16, cy - 16, cx + 16, cy + 16, (x, y) => {
+      const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d > 15.3) return null; if (d > 13.9) return l > 0.5 ? '1' : l > -0.2 ? '3' : '5'; if (d > 11.2) return c[l > 0.6 ? 0 : l > 0.05 ? 1 : l > -0.6 ? 2 : 3]; if (d > 10.4) return c[l > 0 ? 4 : 1];
+      for (let k = 0; k < 5; k++) { const b = a + k / 5 * TAU, s = u * Math.cos(b) + v * Math.sin(b), t = v * Math.cos(b) - u * Math.sin(b); if (s > 0 && Math.abs(t) < 1.25 - s * 0.03) return c[t * (Math.sin(b) * 0.6 - Math.cos(b) * 0.8) > 0.2 ? 1 : t * (Math.sin(b) * 0.6 - Math.cos(b) * 0.8) < -0.6 ? 3 : 2]; } return d < 4 ? c[l > 0 ? 1 : 3] : null; }));
+    lay(px, p => { p.disc(cx, cy, 2.4, 'v').rect(cx - 1, cy - 2, 2, 1, 'X').set(cx - 2, cy - 1, 'x').set(cx + 1, cy + 2, 't').set(cx + 2, cy + 1, 't'); p.limb([[cx, cy], [X, Y]], 3, '234'); });
+    lay(px, p => { p.rect(24, 10, Math.max(1, Math.round(head) - 24), 1, 'w').rect(24, 11, Math.max(1, Math.round(head) - 24), 1, '3'); }); lay(px, p => { p.limb([[head, 11], [X, Y]], 2, '123').rect(Math.round(head) - 1, 9, 3, 5, '4').rect(Math.round(head) - 1, 9, 3, 1, '1').rect(Math.round(head) - 1, 9, 1, 5, '2').disc(X, Y, 1.5, 'v').set(X - 1, Y - 1, 'X'); });
+    return px;
+  }
+  build('steam_engine', { sw: 62, sh: 82, smoke: [12, 1], lights: [[16, 62, 2.4], [44, 40, 1.2]], draw(px, o) {
+    const n = kind(o), winter = o.season === 3, iron = STEAM.iron[n], cap = winter ? 'w' : '1';
+    /* the bed it stands on */
+    lay(px, p => p.stones(2, 71, 59, 80, 4, 6).rect(2, 70, 58, 1, cap).rect(2, 71, 58, 1, '2').rect(50, 71, 10, 9, '4').stones(50, 72, 59, 80, 4, 3, '2345I'));
+    /* the chimney behind */
+    lay(px, p => { standing(p, 8, 8, 42, 9, iron); [14, 24, 34].forEach(y => { standing(p, 7, y, y + 1, 11, iron).set(9, y, '1').set(12, y, '1').set(15, y, '3'); }); standing(p, 5, 3, 7, 15, COPPER).rect(5, 3, 15, 1, winter ? 'w' : 'E').rect(7, 2, 11, 1, 'k').rect(5, 7, 15, 1, 'V'); standing(p, 6, 8, 9, 13, 'JtttWWVa'); });
+    /* the firebox of brick, and the boiler on top of it */
+    lay(px, p => { p.bricks(4, 50, 36, 70, 4).shade(4, 50, 33, 6).rect(4, 50, 2, 21, 'J').rect(35, 50, 2, 21, 'V'); });
+    lay(px, p => { lying(p, 5, 38, 35, 20, iron); [[5, 35], [5, 54], [38, 35], [38, 54]].forEach(q => p.set(q[0], q[1], '.')); [11, 23, 33].forEach(x => lying(p, x, x + 1, 35, 20, 'XXxxvvvuuttVVt')); for (let x = 7; x < 38; x += 3) if (Math.abs(x - 11) > 1 && Math.abs(x - 23) > 1 && Math.abs(x - 34) > 1) p.set(x, 38, 'w').set(x + 1, 39, '4').set(x, 50, '3').set(x + 1, 51, 'I'); });
+    if (winter) px.rect(6, 35, 14, 1, 'w').rect(8, 36, 9, 1, 'O').rect(29, 35, 7, 1, 'w');
+    /* the fire door stands open */
+    lay(px, p => { p.rect(9, 57, 16, 13, '4').rect(9, 57, 16, 1, '2').rect(9, 57, 1, 13, '3').rect(24, 57, 1, 13, '5').rect(11, 59, 12, 10, 'k').rect(11, 66, 12, 1, '5').rect(11, 67, 12, 2, 'p').set(13, 67, 'u').set(17, 67, 'v').set(20, 67, 'u'); }); px.glow(17, 72, 8);
+    lay(px, p => p.rect(4, 58, 4, 11, '4').rect(4, 58, 1, 11, '2').rect(7, 58, 1, 11, '5').rect(5, 60, 2, 1, 'I').rect(5, 66, 2, 1, 'I').rect(8, 60, 1, 2, '3').rect(8, 65, 1, 2, '3'));
+    /* the copper dome, a pipe to the cylinder, the gauge */
+    lay(px, p => { standing(p, 19, 26, 35, 9, COPPER); p.rect(20, 25, 7, 1, 'J').rect(21, 24, 5, 1, 'e').rect(21, 24, 2, 1, winter ? 'w' : 'E'); standing(p, 18, 34, 35, 11, 'JtttWWVa'); standing(p, 18, 30, 30, 11, BRASS); p.rect(22, 21, 2, 3, 'v').set(22, 21, 'X').rect(21, 20, 4, 1, 'x'); });
+    lay(px, p => { lying(p, 26, 31, 20, 3, 'eJW'); standing(p, 29, 20, 27, 3, 'eJW').set(31, 20, '.'); });
+    lay(px, p => { lying(p, 26, 38, 27, 10, IRON); standing(p, 25, 26, 37, 2, 'xu'); standing(p, 38, 26, 37, 2, 'vt'); p.set(25, 26, 'X').rect(28, 29, 1, 1, 'w').rect(33, 29, 1, 1, 'w').rect(28, 35, 1, 1, 'I').rect(33, 35, 1, 1, 'I'); if (winter) p.rect(27, 26, 8, 1, 'w'); });
+    lay(px, p => p.disc(18, 45, 4.2, 'v').disc(17.8, 44.8, 3.1, 'w').rect(16, 41, 3, 1, 'X').set(14, 43, 'x').set(14, 44, 'x').set(18, 42, '4').set(15, 45, '4').set(21, 45, '4').rect(16, 47, 4, 1, 'r').rect(21, 46, 1, 2, 't').rect(18, 49, 3, 1, 't'));
+    /* coal, a shovel, a bearing for the wheel */
+    lay(px, p => { p.poly([[41, 71], [44, 58], [46, 58], [49, 71]], '4').line(41, 70, 44, 58, '2').line(49, 70, 46, 58, 'I').rect(42, 55, 6, 4, '3').rect(42, 55, 6, 1, '1'); }); lay(px, p => { p.poly([[25, 80], [29, 75], [33, 73], [38, 76], [41, 80]], 'I'); [[29, 77], [33, 75], [36, 78], [31, 79], [27, 79], [39, 79], [35, 76]].forEach((q, i) => p.rect(q[0], q[1], 2, 2, i % 2 ? '5' : 'k').set(q[0], q[1], i % 3 ? '4' : '2')); if (winter) p.rect(31, 73, 5, 1, 'w').rect(29, 74, 3, 1, 'O'); p.line(36, 74, 41, 64, 'd').line(37, 74, 42, 64, 'b').rect(40, 63, 4, 1, 'e'); });
+    whole(px, 'steam_engine', o, ['drive', 'balls', 'fire']);
+  }, parts: [
+    { name: 'fire', x: 11, y: 56, w: 12, h: 12, n: 8, ms: 110, draw(px, f) { px.fire(1, 10, 10, 8, f, 8, 2).coals(0, 10, 12, f); for (let x = 0; x < 12; x++) px.set(x, 0, '.').set(x, 1, '.').set(x, 2, '.'); } },
+    { name: 'drive', x: 0, y: 21, w: 62, h: 44, n: 16, ms: 72, fast: true, draw(px, f, o) { drive(px, f / 16 + 0.06, STEAM.wheel[kind(o)]); } },
+    /* the governor: the faster it runs, the higher they fly */
+    { name: 'balls', x: 27, y: 6, w: 17, h: 21, n: 10, ms: 60, fast: true, draw(px, f) { const a = f / 10 * Math.PI, c = Math.cos(a) * 5.4; lay(px, p => p.rect(7, 4, 2, 17, '3').rect(7, 4, 1, 17, '1').rect(6, 2, 4, 2, 'v').rect(6, 2, 2, 1, 'X').rect(6, 13, 4, 2, 'v').rect(6, 13, 2, 1, 'x').rect(5, 19, 6, 2, '4')); [[c, 1], [-c, -1]].sort((p, q) => p[1] * Math.sin(a) - q[1] * Math.sin(a)).forEach(q => lay(px, p => { const x = 7.5 + q[0]; p.line(7, 4, x, 8, '4').line(8, 13, x, 10, '4').disc(x, 9, 1.9, 'v').set(x - 1, 8, 'X').set(x, 8, 'x').set(x + 1, 10, 't'); })); } },
+    /* used steam leaves the cylinder, a breath with every stroke; the needle trembles */
+    { x: 24, y: 6, w: 34, h: 26, n: 16, ms: 72, fast: true, draw(px, f) { for (let i = 0; i < 2; i++) { const t = (f / 16 + i / 2) % 1; if (t > 0.8) continue; const x = 13 + t * 11, y = 21 - t * 13, r = 1.5 + t * 2.8 - Math.max(0, t - 0.5) * 7; if (r > 1) px.puff(Math.round(x), Math.round(y), r, 'w12'); if (r > 2) px.puff(Math.round(x + r), Math.round(y + 2), r * 0.6, 'w12'); } } },
+    { name: 'needle', x: 14, y: 41, w: 8, h: 8, n: 12, ms: 170, draw(px, f) { const k = [0, 1, 1, 0, 1, 2, 1, 1, 0, 0, 1, 0][f]; px.line(4, 4, [5, 6, 6][k], [2, 2, 3][k], 'k').set(4, 4, 'q'); } },
+    /* the whistle, when somebody works here */
+    { x: 10, y: 4, w: 24, h: 20, n: 26, ms: 120, when: 'use', draw(px, f) { if (f > 7) return; for (let i = 0; i < 4; i++) { const t = f / 8 + i * 0.12; if (t < 1) px.puff(Math.round(13 - t * 6 + i), Math.round(16 - t * 13), 1 + t * 2.4, 'w12'); } } }
   ] });
 })();
 (function () {
@@ -261,40 +441,6 @@
     px.stamp(x + 1, y + 1, [['333', '...', '333', '...', '33.'], ['rrq', 'rxq', 'rrq', '...', '333'], ['333', '33.', '...', 'FFD', 'FHD']][print]);
   }
 
-  /* ---- school: an open hall under a straw roof, with a big clay tablet to learn from ---- */
-  G.defBuild('school', { sw: 50, sh: 48, snow: false, lights: [[25, 32, 2.4]], draw: function (px, o) {
-    var winter = o.season === 3, flip = kind(o) & 1, beads = flip ? 36 : 6, shelf = flip ? 6 : 36, x;
-    // the hall: a reed wall at the back, an earth floor, a brick step in front
-    each(px, 4, 23, 45, 37, function (x, y) { return y < 27 || y === 37 || (x + 1) % 4 === 0 ? 'a' : o.night ? 'c' : 'b'; });
-    each(px, 3, 38, 46, 44, function (x, y) { return y === 38 || x > 38 || H(x >> 1, y, 4) < 0.16 ? 'c' : 'd'; });
-    each(px, 2, 44, 47, 46, function (x, y) { return y === 44 ? (x > 40 ? 't' : 'u') : brick(x, y - 45, x > 40 ? 2 : 1); });
-    // the tablet in its frame: a sun, a fish and water
-    px.rect(16, 25, 18, 13, 'c').rect(16, 25, 18, 1, 'd').rect(33, 26, 1, 12, 'b').rect(17, 26, 16, 11, 'E').rect(17, 36, 16, 1, 'e').rect(32, 26, 1, 11, 'e');
-    px.stamp(17, 27, [
-      '.t.t....DDD.....',
-      '..u....DDDDD.D..',
-      'tuuut.DDEDDDDD..',
-      '..u....DDDDD.D..',
-      '.t.t....DDD.....',
-      '................',
-      '..mm..mm..mm..m.',
-      '.m..mm..mm..mm..']);
-    // a counting frame, and a shelf with tablets and a pot of reed pens
-    px.stamp(beads, 26, ['eddddddc', 'dsraasrc', 'drqaarqc', 'daaaaaac', 'dxvxvaac', 'dvuvuaac', 'daaaaaac', 'dHFaaHFc', 'dFDaaFDc', 'dccccccb', '.b....b.']);
-    px.stamp(shelf, 26, ['.e.d....', '.eed....', '.suu.EEe', '.uut.Ebe', '.utt.EEe', 'eeeeeeed', 'bbbbbbbb', '........', 'EEe.EEe.', 'EeedEeed']);
-    // log benches
-    [7, 20, 33].forEach(function (x) { px.rect(x, 40, 9, 1, 'E').set(x + 9, 40, 'e').rect(x, 41, 10, 1, 'c').rect(x + 1, 42, 8, 1, 'b').rect(x + 1, 43, 2, 1, 'b').rect(x + 7, 43, 2, 1, 'b'); });
-    post(px, 14, 23, 2, 15, 'dc'); post(px, 34, 23, 2, 15, 'cb');
-    post(px, 3, 23, 3, 22, 'edb'); post(px, 44, 23, 3, 22, 'dcb');
-    // the roof, its fringe, and a ridge trimmed into points
-    roof(px, 24.5, 2, 22, function (t) { return 12.5 + 11 * Math.pow(t, 0.62); }, straw, winter ? 4 : 0);
-    for (x = 1; x < 49; x++) if (H(x, 1, 8) < 0.6) px.set(x, 23, winter && H(x, 2, 8) < 0.3 ? 'O' : x > 42 ? 'b' : 'c');
-    if (!winter) each(px, 11, 1, 38, 7, function (x, y) {
-      var e = (x - 11) % 7, low = 5 + Math.min(2, e, 6 - e);
-      if (y > low || y === 1 && (x < 13 || x > 36)) return null;
-      return y === low || (x + y) % 7 === 0 || (x - y + 70) % 7 === 0 ? 'c' : x > 33 ? 'd' : y < 3 ? 'E' : 'e';
-    });
-  } });
 
   /* ---- library: a brick hall with a pale portico and an open book over the door ---- */
   G.defBuild('library', { sw: 50, sh: 56, snow: false, lights: [[25, 40, 1.8], [6, 35, 1.2], [44, 35, 1.2]], draw: function (px, o) {
@@ -393,46 +539,6 @@
   } });
 
 
-  /* ---- clock tower: red brick with pale corners, a bell, a big white face and a green copper spire ---- */
-  G.defBuild('clock_tower', { sw: 36, sh: 88, snow: false, lights: [[18, 50, 2.4], [18, 68, 1]], draw: function (px, o) {
-    var i, a, k = kind(o), winter = o.season === 3, cx = 17.5, cy = 50.5;
-    wall(px, 6, 27, 24, 59, brick, 2);
-    for (i = 0; i < 19; i++) {                             // corner stones, long and short in turn
-      a = i & 1 ? 2 : 4;
-      px.rect(6, 27 + i * 3, a, 2, 'E').rect(6, 29 + i * 3, a, 1, 'd').rect(30 - a, 27 + i * 3, a, 2, 'd').rect(30 - a, 29 + i * 3, a, 1, 'c');
-    }
-    // the bell in its arch
-    px.rect(12, 30, 12, 9, 'e').rect(13, 29, 10, 1, 'E').rect(14, 28, 8, 1, 'E').rect(12, 30, 1, 9, 'E').rect(23, 30, 1, 9, 'd');
-    px.rect(13, 31, 10, 8, 'a').rect(14, 30, 8, 1, 'a').rect(15, 29, 6, 1, 'a');
-    px.stamp(14, 30, ['bbbccbbb', '...vu...', '..xvut..', '.xXvvut.', '.xvvvut.', 'xvvvvutt', 'tuuttttb', '...vt...', '...tb...']);
-    // stone bands
-    [26, 39, 61].forEach(function (y) {
-      px.rect(4, y, 28, 1, 'w').rect(27, y, 5, 1, 'E').rect(4, y + 1, 28, 1, 'e').rect(27, y + 1, 5, 1, 'd').rect(5, y + 2, 26, 1, 'c');
-      if (winter) ledge(px, 4, y, 28);
-    });
-    // clock: a gold ring that shades the bricks beside it, a white face, ten past ten
-    each(px, 7, 40, 28, 61, function (x, y) {
-      var dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy), l = dx + dy;
-      if (d > 9.1) return d <= 10 && l > 2 ? 'a' : null;
-      if (d > 7.6) return l < -8 ? 'X' : l < -2 ? 'x' : l < 8 ? 'v' : 'u';
-      return o.night ? (d > 6.7 ? 'x' : 'X') : d > 6.7 ? (l < 0 ? '2' : '1') : 'w';
-    });
-    [[17, 44], [18, 44], [17, 57], [18, 57], [11, 50], [11, 51], [24, 50], [24, 51]].forEach(function (p) { px.set(p[0], p[1], '5'); });
-    [[14, 45], [21, 45], [12, 47], [23, 47], [12, 54], [23, 54], [14, 56], [21, 56]].forEach(function (p) { px.set(p[0], p[1], '3'); });
-    px.line(17, 50, 14, 48, 'k').line(17, 51, 14, 49, 'k').line(18, 50, 22, 46, 'k').line(18, 51, 21, 48, 'k').rect(17, 50, 2, 2, 'q');
-    // window, plinth, door
-    px.rect(14, 65, 8, 5, 'e').rect(15, 64, 6, 1, 'E').rect(13, 70, 10, 1, winter ? 'w' : 'E').rect(21, 65, 1, 5, 'd');
-    pane(px, 16, 65, 4, 5, o.night, true);
-    each(px, 4, 80, 31, 86, function (x, y) { return blocks('w1234', 7, 3)(x, y - 80, x < 8 ? 0 : x > 27 ? 3 : 1.6); });
-    px.rect(12, 74, 12, 11, 'e').rect(13, 73, 10, 1, 'e').rect(14, 72, 8, 1, 'E').rect(12, 74, 1, 11, 'E').rect(23, 74, 1, 11, 'd');
-    door(px, 14, 74, 8, 11, PAINT[k], 2);
-    px.rect(11, 85, 14, 1, 'w').rect(11, 86, 14, 1, '3');
-    if (k & 1) ivy(px, k === 1 ? 6 : 24, 64, 5, 16, o.season);
-    // spire
-    roof(px, cx, 6, 25, function (t) { return 0.5 + 14 * (0.75 * t + 0.25 * t * t * t); }, slates('OHFDf', 4, 3), winter ? 10 : 0);
-    px.rect(3, 25, 30, 1, 'D').rect(3, 25, 9, 1, 'F');
-    px.stamp(15, 1, ['.xxvv.', 'xXxvvu', 'xxvvuu', 'vvvuut', '.uutt.', '..dc..']); if (winter) px.rect(16, 1, 4, 1, 'w');   // a gilded ball
-  } });
 
   /* ---- star tower: a round stone tower with a starry blue dome and a bronze telescope looking out of it ---- */
   G.defBuild('star_tower', { sw: 46, sh: 78, snow: false, lights: [[22, 47, 1.6], [30, 18, 1.5]], draw: function (px, o) {
@@ -515,48 +621,6 @@
     if (winter) px.rect(8, 1, 34, 2, 'w');
   } });
 
-  /* ---- steam engine: an iron boiler over a brick firebox, a copper-crowned chimney and a big red flywheel ---- */
-  G.defBuild('steam_engine', { sw: 58, sh: 54, frames: 4, snow: false, smoke: [10, 3], lights: [[19, 41, 2.2]], draw: function (px, o) {
-    var cx = 43, cy = 32, turn = o.frame * Math.PI / 2, paint = kind(o) === 3 ? 'HFFDDf' : 'srrqqp';
-    var pinx = Math.round(cx + Math.cos(turn) * 6), piny = Math.round(cy + Math.sin(turn) * 6), head = 34 + Math.round(Math.cos(turn) * 4), i;
-    // brick bed with a stone top
-    wall(px, 2, 45, 54, 8, brick, 0);
-    px.rect(1, 44, 56, 1, '1').rect(1, 45, 56, 1, '3').rect(46, 44, 11, 1, '2').rect(46, 45, 11, 1, '4');
-    // chimney
-    each(px, 6, 7, 13, 26, function (x, y) { return tone('2344555K', x - 6 + (y === 8 ? 1 : 0)); });
-    each(px, 4, 2, 15, 7, function (x, y) { return y === 2 || y === 7 ? tone('Xxvut', (x - 4) * 0.4) : y === 3 ? 'a' : (x < 5 || x > 14) && y > 4 ? null : tone('Ssuutttb', (x - 4) * 0.7); });
-    px.rect(5, 22, 10, 2, '4').rect(5, 22, 3, 1, '2').rect(13, 22, 2, 2, '5');
-    // brick firebox, and over it the boiler: a cylinder on its side with brass bands and rivets
-    each(px, 3, 36, 35, 43, function (x, y) { return brick(x, y, x < 5 ? 0 : x > 31 ? 2 : 1); });
-    each(px, 4, 24, 35, 39, function (x, y) {
-      var v = (y - 31.5) / 8;
-      if ((x === 4 || x === 35) && (y < 26 || y > 37)) return null;
-      return x === 11 || x === 24 || x === 32 ? tone('xXxvvuttbb', (v + 1) * 4.6) : tone('32122334445555KK', (v + 1) * 7.6);
-    });
-    for (i = 0; i < 5; i++) px.set(6, 26 + i * 3, i < 3 ? '1' : '3').set(34, 26 + i * 3, i < 3 ? '2' : '4');
-    px.stamp(13, 36, ['...43334...', '..4kkkkk5..', '.4kkkkkkk5.', '.3kkkkkkk5.', '.3kkkkkkk5.', '.3kkkkkkk5.', '.3kkkkkkk5.', '.3kkkkkkk5.', '43333333345']);
-    px.stamp(15, 38, [['...r...', '.r.ur.r', '.urvu.u', 'ruvxvru', 'uvxXxvu', 'vxXwXxv'], ['.r...r.', '.u.r.ur', 'ruru.vu', 'uvuvrvu', 'vxvxvxv', 'xXwXXwx']][o.frame & 1]);
-    px.stamp(24, 46, ['....K4k.....', '..k43k5k4K..', '.k4k5Kk3k5k.', 'eddddddddddc', 'dcccbccccccb', 'cccccccbcccb', 'bbbbbbbbbbba']);   // a box of coal
-    // steam dome and pressure gauge
-    each(px, 16, 14, 21, 24, function (x, y) { return (x === 16 || x === 21) && y < 16 ? null : y === 19 ? tone('Xxvvut', x - 16) : tone('sSsuut', x - 16 + (y > 22 ? 1 : 0)); });
-    px.rect(15, 23, 8, 1, 't').rect(18, 12, 2, 2, 'v').set(18, 12, 'X');
-    px.stamp(25, 29, ['.xvv.', 'xwwrv', 'vwkwv', 'vwwwu', '.uuu.']);
-    // flywheel: five spokes and a quarter turn a frame, so the eye sees the spokes creep on while the crank really goes round
-    each(px, cx - 13, cy - 13, cx + 13, cy + 13, function (x, y) {
-      var dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy), l = (dx + dy) / (d || 1), s, a;
-      if (d > 12.4) return null;
-      if (d > 9.6) return tone(paint, d > 11.4 ? 2.4 + l * 2 : d < 10.4 ? 3.4 - l * 1.6 : 1.6 + l * 1.4);
-      for (s = 0; s < 5; s++) { a = turn + s * Math.PI * 0.4; if (dx * Math.cos(a) + dy * Math.sin(a) > 0 && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 0.95) return paint.charAt(l < 0 ? 1 : 3); }
-      return 'a';
-    });
-    px.stamp(cx - 2, cy - 2, ['.xvv.', 'xXxvu', 'vxvut', 'vvutt', '.uut.']);
-    if (o.season === 3) px.snow(2);                        // before the moving rods, or the snow would jump about
-    // cylinder, crosshead and connecting rod
-    px.rect(28, 21, head - 28, 2, '1').rect(28, 22, head - 28, 1, '3');
-    px.line(head, 21, pinx, piny - 1, 'k').line(head, 23, pinx, piny + 1, 'k').line(head, 22, pinx, piny, 'w').line(head + 1, 22, pinx + 1, piny, '2');
-    px.rect(head - 1, 20, 3, 4, '4').rect(head - 1, 20, 2, 1, '2').rect(pinx - 1, piny - 1, 3, 3, '3').set(pinx - 1, piny - 1, 'w').set(pinx, piny, '1');
-    each(px, 22, 18, 29, 24, function (x, y) { return x === 22 || x === 29 ? tone('Xxvvutt', y - 18) : tone('2123445', y - 18); });
-  } });
 
   /* ---- balloon: red and yellow gores, a wicker basket, a small fire under the mouth; state 0 tied to its pegs, 1 flying ---- */
   G.defBuild('balloon', { sw: 48, sh: 80, frames: 2, line: false, snow: false, lights: [[24, 58, 2.8]], draw: function (px, o) {
