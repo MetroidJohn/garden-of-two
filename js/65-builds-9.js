@@ -4,7 +4,8 @@
    Everything is also drawn unfinished: o.raw is 1 and o.done says how much of it stands. */
 (function () {
   'use strict';
-  const B = G._.brush, hash = G.hash, noise = B.noise, clamp = B.clamp, lay = G._.lay, shine = G._.shine, TAU = B.TAU, kind = o => Math.min(3, Math.floor((o.v || 0) * 4));
+  const B = G._.brush, hash = G.hash, noise = B.noise, clamp = B.clamp, lay = G._.lay, TAU = B.TAU, kind = o => Math.min(3, Math.floor((o.v || 0) * 4));
+  const shine = (px, cx, cy, r) => G._.shine(px, cx, cy, r);                  // the light of a lamp on what is near it: js/65-builds-13.js, which the page loads after this file
   const size = (px, w, h) => { px.w = w; px.h = h; px.d = new Array(w * h).fill('.'); px.dim = null; return px; };
   const STONE = 'w12345Ik', st = n => STONE[n < 0 ? 0 : n > 7 ? 7 : Math.round(n)];
 
