@@ -604,7 +604,7 @@
     else if (step === N + 2) { if (G.partings) return; t = S.towns.slice().sort(function (a, b) { return size(b) - size(a); }); t = t[G.chance(0.6) ? 0 : G.int(0, Math.min(t.length, 6) - 1)]; if ((G.seasonOf ? G.seasonOf(t) : d.season) !== 3) leave(t); }          // mostly the largest, now and then another one that has seen a good place
     else if (N > 1) for (n = Math.ceil(Math.pow(many(), 0.7) / 4); n > 0; n--) trade();
   };
-  G._voyage = { campOf: campOf, goalOf: goalOf, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle, notice: notice, said: SAID, why: WHY, byShip: byShip, daysOf: daysOf, swift: swift, again: again, move: move };          // for js/49-yonder.js, and for tests
+  G._voyage = { campOf: campOf, goalOf: goalOf, pace: pace, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle, notice: notice, said: SAID, why: WHY, byShip: byShip, daysOf: daysOf, swift: swift, again: again, move: move };          // for js/49-yonder.js, js/49-meeting.js and tests
   /* Words for the panels. */
   G.tripName = function (t) { return t.title; };
   G.tripDoing = function (t) {

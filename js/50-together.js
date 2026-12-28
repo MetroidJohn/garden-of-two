@@ -224,11 +224,11 @@
   G.canPart = function () { return G.S.tick % C.DAY >= 2 * G.S.towns.length + 8; };
 
   /* ================================================================ who lives what
-     Towns that may touch each other before the span is over stay together: towns with a war band on the way to them or in them, and whatever a great disaster falls on, stay with the page, which looks after
+     Towns that may touch each other before the span is over stay together: towns with a war band on the way to them, past them (js/49-meeting.js) or in them, and whatever a great disaster falls on, stay with the page, which looks after
      the journeys, and so does the town in view. Mines that have met below ground belong together. */
   G.groups = function () {
     var S = G.S, up = {}, page = {}, by = {}, out; S.towns.forEach(function (t) { up[t.id] = t.id; }); function top(i) { while (up[i] !== i) i = up[i]; return i; } function join(a, b) { if (up[a] !== undefined && up[b] !== undefined) up[top(a)] = top(b); }
-    page[G.focus] = 1; (S.trips || []).forEach(function (t) { if (t.why === 'war' || (t.word && t.word.k === 'guard') || t.hole) { if (t.to && t.st !== 'gather' && t.st !== 'back') page[t.to] = 1; else if (t.for && t.st !== 'back') page[t.for] = 1; } });
+    page[G.focus] = 1; (S.trips || []).forEach(function (t) { if (t.why === 'war' || (t.word && t.word.k === 'guard') || t.hole) { if (t.to && t.st !== 'gather' && t.st !== 'back') page[t.to] = 1; else if (t.for && t.st !== 'back') page[t.for] = 1; } if (G.fieldTowns) G.fieldTowns(t).forEach(function (id) { page[id] = 1; }); });
     (S.woe || []).forEach(function (w) { if (w.town === null || w.town === undefined) S.towns.forEach(function (t) { if (!w.falls || w.falls[t.id]) page[t.id] = 1; }); });
     (S.galleries || []).forEach(function (g) { if (g.shut) return; if (g.k === 'siege') page[g.town] = 1; else if (g.town && g.foe && g.foe !== g.town) join(g.town, g.foe); });
     S.towns.forEach(function (t) { var k = top(t.id); (by[k] || (by[k] = [])).push(t.id); }); out = { page: [], rest: [] };
@@ -279,7 +279,7 @@
   /* ================================================================ what is told
      Panels, notices and pictures listen to events, and a helper has none of them. So it writes down what it has heard, with numbers in place of people and things, and the page tells it to its panels once
      the world is put together. Whatever listens in the logic has done its part in the helper and does not hear it a second time. */
-  var LISTS = ['people', 'towns', 'gone', 'trips', 'builds', 'lands', 'faiths', 'sides', 'idols', 'causes', 'grudges', 'feuds', 'works', 'beasts', 'deals', 'realms', 'blocs', 'mines', 'woe', 'woes', 'cases', 'galleries', 'passes', 'wars', 'frays', 'meets'],
+  var LISTS = ['people', 'towns', 'gone', 'trips', 'builds', 'lands', 'faiths', 'sides', 'idols', 'causes', 'grudges', 'feuds', 'works', 'beasts', 'deals', 'realms', 'blocs', 'mines', 'woe', 'woes', 'cases', 'galleries', 'passes', 'wars', 'battles', 'frays', 'meets'],
     DEAF = { loaded: 1, patched: 1, focus: 1, fx: 1, day: 1, season: 1, sky: 1, sense: 1, made: 1, ground: 1, crash: 1, flash: 1, scar: 1, dug: 1, drained: 1, game: 1, saved: 1, trod: 1 }, mineEars = {}, heard = null;
   function named(v, deep) {
     var S = G.S, i, k, o; if (!thing(v)) return typeof v === 'function' ? null : v; if (v.a !== undefined && v.b !== undefined && S.ties) for (k in S.ties) if (S.ties[k] === v) return { '@': 'ties', id: k };

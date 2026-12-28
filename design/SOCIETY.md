@@ -37,6 +37,10 @@ This file is the contract between the parts. Shapes and names below are fixed; e
 - js/49-war.js: wars between towns; a war band is a trip with `fight` = {since, until, a: [ids], d: [ids], hp, arms, dead, walls, tower, guns, over, won}; `G.warAct`, `G.clash`, `G.fightTick`, `G.fightIn(t)`.
 - js/49-warpath.js: what one sees of a war while days are lived one by one: weapons taken out of the stores one at a time, in over the edge in a row (`trip.tail`), who sees them first (`fight.step`, `seen`, `told`), and all of it back again
   (`trip.inn`). Who belongs to a town: `G.peopleOf(t)` (also those who are away), `G.ownFolk()` (those who are there); `G.folk()` is everybody who is there, guests too, but nobody who has come to fight (`G.isFoe(p)`).
+- js/49-meeting.js: a band that is met on the way: who has seen it and brings the news (`trip.heard`), what a town makes of it (`G.politics` decides, `town.tactic` is what somebody has dreamed), those who go out (`trip.word`
+  {k: 'meet' | 'parley' | 'scout' | 'warn'}, `trip.spot`), and `S.battles`: both sides, the place, words, blows, how it ended and what it is called. Event 'field' {what: 'seen' | 'scout' | 'news' | 'wall' | 'talk' | 'out' | 'left' |
+  'wait' | 'met' | 'words' | 'night' | 'blows' | 'round' | 'over' | 'home' | 'told'}. `G.battleOf(id)`, `G.battlesNow()`, `G.battleLine(b)`, `G.battlePlace(b)`. Words in js/46-talk-meeting.js, pictures in js/77-meeting-view.js, the card in
+  js/92-meeting-ui.js. Like everything about wars it stops where `S.noWar` is set.
 - js/47-faith.js: `S.faiths` [{id, key, name, about, symbol, tenets, rite, founder, founderName, born, town, place, ended}], `p.faith` {id, depth}, `G.faithIn(t, share)`; themes tree, star, moon, sun, river, flame, hand, dream, grain, bird
   (`f.symbol` is 'sy_' + theme).
 - Pictures being drawn: js/61-icons-sides.js (sd_own1 ... sd_sky2, rule_elders ... rule_strong, ui_grudge, ui_fist, ui_idol, ui_ideal, ui_speech; `G.SIDE_INK[symbol]` = [light, base, dark] palette letters), js/65-builds-8.js

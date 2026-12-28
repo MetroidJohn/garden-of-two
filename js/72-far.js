@@ -345,12 +345,13 @@
       var war = t.why === 'war', there = t.st === 'stay' && t.to; if (t.st === 'gather' || t.st === 'pack' || (there && !war)) return;
       list.push({ x: t.x, y: t.y, name: war ? bandName(t) : t.title || 'Travelers', small: true, trip: t.id, sail: t.sea, war: war, band: war ? t : null, there: there });
     });
+    if (F.signs) F.signs(list);                                              // whatever else is to be seen for a while: js/77-meeting-view.js
     return list;
   }
   /* Soldiers on the map: whose they are, how many, and where they are going, in the color of their country, or of their town if it stands alone. */
   function bandName(t) {
-    var home = G.town(t.home), to = G.town(t.to), r = home && G.realmOf ? G.realmOf(home) : null, n = t.crew.length, side = t.word && t.word.side ? G.town(t.word.side) : null, at = to ? to.name.replace(/^The /, 'the ') : 'somewhere far away';
-    return (r ? G.cap(r.name) : home ? home.name : 'Somebody') + ': ' + n + (n === 1 ? ' soldier' : ' soldiers') + (t.st === 'back' ? ', on the way home' : t.st === 'stay' ? ' in ' + at : side && side !== to ? ', coming to help ' + side.name.replace(/^The /, 'the ') : side ? ', on the way to guard ' + at : ', marching on ' + at);
+    var meets = G.meetWords ? G.meetWords(t) : null, home = G.town(t.home), to = G.town(t.to), r = home && G.realmOf ? G.realmOf(home) : null, n = t.crew.length - (t.caught ? t.caught.length : 0), side = t.word && t.word.side ? G.town(t.word.side) : null, at = to ? to.name.replace(/^The /, 'the ') : 'somewhere far away';
+    return (r ? G.cap(r.name) : home ? home.name : 'Somebody') + ': ' + n + (n === 1 ? ' soldier' : ' soldiers') + (meets !== null ? meets : t.st === 'back' ? ', on the way home' : t.st === 'stay' ? ' in ' + at : side && side !== to ? ', coming to help ' + side.name.replace(/^The /, 'the ') : side ? ', on the way to guard ' + at : ', marching on ' + at);
   }
   function bandInk(t) { var home = G.town(t.home), r = home && G.realmOf ? G.realmOf(home) : null, l = G.REALM_INK || []; return l[r ? r.color : home && home.hue >= 0 ? home.hue : 1] || ['s', 'r', 'q']; }
   var bandPins = {};
@@ -367,6 +368,7 @@
       }
     }
   }
+  F.march = drawMarch;
   /* From space, towns close to each other share a pin. */
   function gather(list) {
     var out = [];
@@ -399,15 +401,17 @@
     if (curl() <= 0.5) pins.forEach(function (p) { if (p.band && p.band.st !== 'stay') drawMarch(p.band); });
     for (i = pins.length - 1; i >= 0; i--) {
       p = pins[i]; q = toScreen(p.x, p.y); if (p.there) { q.x -= 30; q.y += 5; }                // beside the town, not on top of it
+      if (p.push) { q.x += p.push[0]; q.y += p.push[1]; }                    // two who stand across from each other: room for both
       p.sx = q.x; p.sy = q.y; p.seen = q.seen && q.x > -30 && q.y > -30 && q.x < W + 30 && q.y < H + 40;
       if (!p.seen) continue;
-      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small && !p.band ? 1.5 : 3); u = p.band ? 2 : p.small ? 1.5 : hot ? 2.5 : p.quiet ? 1.25 : 2; if (p.quiet || p.ruin) bob = 0; w = 9 * u; h = 11 * u; c = p.band ? bandPin(p.band) : p.ruin ? pinGray : p.small ? pinTeal : pinPic; if (hot && p.full) p.name = p.full;
+      hot = over === i; bob = calm ? 0 : Math.abs(Math.sin(clock / 420 + i)) * (p.small && !p.band ? 1.5 : 3); u = p.band ? 2 : p.small ? 1.5 : hot ? 2.5 : p.quiet ? 1.25 : 2; if (p.quiet || p.ruin || p.push) bob = 0; w = 9 * u; h = 11 * u; c = p.band ? bandPin(p.band) : p.ruin ? pinGray : p.small ? pinTeal : pinPic; if (hot && p.full) p.name = p.full;
+      if (p.paint) { p.paint(cx, q, hot, dpr); if ((F.names !== false && (p.tells || eye.s < 1.5) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p); continue; }
       box(q.x - 4, q.y - 1, 8, 2, 'rgba(12,8,30,0.45)');
       cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
       if (p.trip && G.riderPic && (c = G.riderPic(p.trip, clock))) { w = c.width * (c.far || 1.5); h = c.height * (c.far || 1.5); cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - 2) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // they ride: js/79-herds-view.js
       if (p.town !== undefined && G.flagPicOf && (c = G.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
-      if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x - 19) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
-      if (p.war) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? 5 : 7)) * dpr), Math.round((q.y - (p.small ? 32 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
+      if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x + (p.side > 0 ? 3 : -19)) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
+      if (p.war && !p.push) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? 5 : 7)) * dpr), Math.round((q.y - (p.small ? 32 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
       if (((F.names !== false && !p.quiet && (!p.small || p.band || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
     }
     writeNames(named);
@@ -416,7 +420,7 @@
   function writeNames(list) {
     var many = pins.length > few, taken = pins.filter(function (p) { return p.seen; }).map(function (p) { return p.quiet ? { x: p.sx - 6, y: p.sy - 14, w: 12, h: 14, p: p } : { x: p.sx - 9, y: p.sy - 22, w: 18, h: 22, p: p }; }), right = Math.min(W, midX * 2); if (many) taken = taken.concat(behind());
     list.sort(function (a, b) { return (pins[over] === b ? 1 : 0) - (pins[over] === a ? 1 : 0) || (a.small ? 1 : 0) - (b.small ? 1 : 0) || (b.v || 0) - (a.v || 0); }).forEach(function (p) {
-      var c = plate(p.name, p.small), w = c.width / dpr, h = c.height / dpr, x = p.sx - w / 2, at = [5, -h - 32, h + 8, -h * 2 - 35, h * 2 + 11], i, y;
+      var c = plate(p.name, p.small), w = c.width / dpr, h = c.height / dpr, x = p.sx - w / 2, at = [5, -h - 32, h + 8, -h * 2 - 35, h * 2 + 11], i, y; if (p.side) { x = p.side > 0 ? p.sx + 21 : p.sx - w - 21; at = [-27, 5, -h - 32, h + 8]; }          // side: two who stand across from each other have their names on the outside
       if (p.sx < right) x = Math.max(6, Math.min(right - w - 6, x));
       for (i = 0; i < at.length; i++) { y = p.sy + at[i]; if (y > 4 && y + h < H - 4 && !taken.some(function (q) { return q.p !== p && x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h; })) break; }
       if (i === at.length) { if (many && pins[over] !== p && !p.band && p.town !== G.focus) return; y = p.sy + 5; }          // no room for it: it is there as soon as somebody points at it
@@ -526,7 +530,7 @@
     hand.down = false; if (performance.now() - hand.at > 60) spin.x = spin.y = 0;
     if (hand.moved) return;
     var i = hit(x, y); spin.x = spin.y = 0;
-    if (i >= 0) { if (pins[i].ruin && G.ui && G.ui.ruin) G.ui.ruin(pins[i].ruin); else if (pins[i].trip && G.view.follow) G.view.follow(pins[i].trip); else F.land(pins[i].x, pins[i].y, { home: true, town: pins[i].town }); return; }
+    if (i >= 0) { if (pins[i].go) pins[i].go(); else if (pins[i].ruin && G.ui && G.ui.ruin) G.ui.ruin(pins[i].ruin); else if (pins[i].trip && G.view.follow) G.view.follow(pins[i].trip); else F.land(pins[i].x, pins[i].y, { home: true, town: pins[i].town }); return; }
     if (arguments[2] || (F.pick && F.pick(x, y))) return;                    // two fingers have come down, or somebody has clicked on a land
     if (placeAt(x, y)) F.zoomBy(1, x, y);
   };

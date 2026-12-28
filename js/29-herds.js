@@ -627,6 +627,12 @@
     if (e.what !== 'fought' || e.won !== 'a' || !t.to) return; o = town(t.to); l = G.beastsOf(o).filter(function (b) { return b.land === o.id && !b.with && b.k !== 'dog' && !pal(b).flock; }).sort(function (a, b) { return pal(b).hay - pal(a).hay; }).slice(0, chance(0.5) ? 2 : 1); if (!l.length) return; if (!r) book().out.push(r = { trip: t.id, home: t.home, to: t.to, ids: [], crew: t.crew.slice(), who: {}, v: 1, here: o.id });
     r.stolen = (r.stolen || []).concat(l.map(function (b) { return b.id; })); r.ids = r.ids.concat(r.stolen); r.tries = {}; tell('driven', slots(o, null, l[0], { h: low(town(t.home)), n: num(l.length) }), 0, { big: false });
   });
+  /* js/49-meeting.js: whoever drove them off has been caught on the road. They go home with the band m, or are there already. */
+  G.beastsBack = function (t, m, h) {
+    var r = party(t.id), l, o; if (!r || !r.stolen || !r.stolen.length) return; l = r.stolen.map(G.beast).filter(Boolean); r.ids = r.ids.filter(function (id) { return r.stolen.indexOf(id) < 0; }); delete r.stolen;
+    if (m) { o = party(m.id); if (!o) book().out.push(o = { trip: m.id, home: m.home, to: 0, ids: [], crew: m.crew.slice(), who: {}, v: 1, here: 0, on: 0 }); }
+    l.forEach(function (b) { if (o) { o.ids.push(b.id); b.with = m.crew[0]; b.st = 'away'; b.land = 0; } else { free(b); b.land = h.id; b.x = h.camp.x + 1; b.y = h.camp.y + 2; } }); touch();
+  };
   /* A wedding: somebody gives them a lamb. */
   G.on('love', function (e) { var a = e && e.a, t = a && town(a.town), b; if (!t || !Array.isArray(G.S.beasts) || a.town !== e.b.town || !chance(0.3)) return; b = G.beastsOf(t).filter(function (x) { return !x.own && !x.name && !x.with && x.land === t.id && (x.k === 'sheep' || x.k === 'goat' || x.k === 'cow') && age(x) < 2; })[0]; if (!b || mine(t, b.k).length < 4) return; b.own = a.id; christen(t, b, a); storyOf(b, fill(one('gift_s'), slots(t, a, b, { q: e.b.name }))); tell('gift', slots(t, a, b, { q: e.b.name }), 9, { who: [a.id, e.b.id] }); });
 

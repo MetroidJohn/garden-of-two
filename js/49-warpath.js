@@ -39,7 +39,7 @@
   G.muster = function (t, home) {
     if (!slow()) return false;
     t.off = 0; t.call = {}; crewOf(t).forEach(function (p, i) { t.call[p.id] = G.soon(2 + i * 5 + G.int(0, 9)); });
-    G.emit('war', { trip: t, tie: G.tie(home, G.town(t.to)), what: 'muster', friend: !!t.word.side || t.word.k === 'guard' }); return true;
+    G.emit('war', { trip: t, tie: G.tie(home, G.town(t.to || t.foe)), what: 'muster', friend: !!t.word.side || t.word.k !== 'war' }); return true;          // foe: they go to meet them on the way, js/49-meeting.js
   };
   var ARMS = ['musket', 'sword', 'bow', 'stone_spear', 'wooden_spear'], TOOLS = ['stone_axe', 'copper_axe', 'bronze_tools', 'iron_tools', 'hand_axe', 'hammer', 'sickle', 'hoe', 'stone_pick', 'digging_stick'];
   /* One weapon leaves the stores and is in somebody's hand. If there is none left they take a tool, and if there is no tool a stick. */
@@ -71,7 +71,7 @@
     if (!p.armed) return act('leave', 'Going to the stores for a weapon', [toPile(home), ['war', 'arm', t.id]]);
     if (!t.off) { b = beside(home, t, i); return act('leave', 'Waiting at the stores for the others', [['go', b[0], b[1], 1, 1, b[2]], ['war', 'wait', t.id]]); }
     stop = G.idolStop && G.idolStop(p, t); if (stop) return stop;                // a moment in front of the idol first
-    return act('leave', 'Setting out to ' + (t.word && t.word.k === 'guard' ? 'help ' : 'fight ') + low(G.town(t.to)), [['war', 'turn', t.id], toEdge(t, 2), ['war', 'edge', t.id], ['do', 'depart']]);
+    return act('leave', t.word && t.word.k === 'meet' ? (t.word.home ? 'Going after them' : 'Going out to meet them on the way') : 'Setting out to ' + (t.word && t.word.k === 'guard' ? 'help ' : 'fight ') + low(G.town(t.to)), [['war', 'turn', t.id], toEdge(t, 2), ['war', 'edge', t.id], ['do', 'depart']]);
   }
   /* A place for each of them beside the stores, on the side where they will leave, and not on top of each other. */
   function beside(home, t, i) {
@@ -151,14 +151,14 @@
   function callOut(t, who, how) {
     var S = G.S, f = t.fight, town = G.town(t.to), home = G.town(t.home), crew = f.a.map(person).filter(Boolean), all = own(town), n, list, o, met;
     inTown(town, function () {
-      n = f.a.length + (f.tower || f.watch ? 2 : 1) + (G.law('arms', town) ? 1 : 0); if (t.climb) n = G.fromBelow(t, f, n); met = f.below === 'met';
+      n = f.a.length + (f.tower || f.watch ? 2 : 1) + (G.law('arms', town) ? 1 : 0) + (t.awaited ? 1 : 0); if (t.climb) n = G.fromBelow(t, f, n); met = f.below === 'met';          // awaited: somebody had brought the news
       list = K.war.called(t, town, n); if (!who) who = list[0] || all.filter(function (p) { return G.age(p) > 8 && !below(p); })[0] || null;
       f.seen = S.tick; f.by = who ? who.id : null; f.d = list.map(function (p) { return p.id; }); list.forEach(function (p) { f.hp[p.id] = K.war.hearty(town, p); });
       o = { p: who ? who.name : 'Somebody', a: low(home), b: low(town), who: K.war.namesOf(crewOf(t)), arms: K.war.plural((crew[0] && crew[0].armed || { w: 'stick' }).w) };
       if (who && !who.in) { who.say = { icon: 'ui_war', until: G.soon(75), kind: 'say', text: f.below ? 'The ground is moving. There is somebody down there.' : fill(G.pick(CALLS), o) }; if (crew[0]) face(who, crew[0]); }
       all.forEach(function (p) { if (G.age(p) < 2) return; f.told[p.id] = G.soon(p === who ? 14 : Math.round(8 + Math.min(46, who ? apart(p, who) * 0.55 : 20) + (p.in ? 7 : 0) + (p.pose === 'sleep' ? 12 : 0) + p.id % 7)); });
     });
-    if (!f.below) G.log('war', G.cap(fill(G.pick(how === 'tower' ? TOWERS : how === 'close' ? CLOSE : SAW), o)), { who: (who ? [who.id] : []).concat(t.crew) });
+    if (!f.below) G.log('war', G.cap(fill(G.pick(how === 'awaited' ? G.MET.awaited : how === 'tower' ? TOWERS : how === 'close' ? CLOSE : SAW), o)), { who: (who ? [who.id] : []).concat(t.crew) });
     G.emit('war', { tie: G.tie(home, town), trip: t, what: 'seen', by: who, met: met });
   }
   function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? '' : o[k]; }); }
@@ -174,9 +174,9 @@
     if (!foes.length && !outside(t)) { begin(t); return; }
     inTown(town, function () {
       if (!f.seen && G.beat() % 2 === 0 && foes.length) {
-        far = f.tower ? 70 : f.watch ? 26 : 15;
-        own(town).some(function (p) { if (p.in || p.pose === 'sleep' || G.age(p) < 5 || !foes.some(function (q) { return apart(p, q) < far; })) return false; eye = p; return true; });
-        if (eye) callOut(t, eye, f.tower && !foes.some(function (q) { return apart(eye, q) < 20; }) ? 'tower' : 'seen');
+        far = f.tower ? 70 : f.watch ? 26 : 15; if (t.awaited) eye = K.war.called(t, town, 1)[0] || null;          // somebody had brought the news, and somebody has been sitting there ever since: js/49-meeting.js
+        if (!eye) own(town).some(function (p) { if (p.in || p.pose === 'sleep' || G.age(p) < 5 || !foes.some(function (q) { return apart(p, q) < far; })) return false; eye = p; return true; });
+        if (eye) callOut(t, eye, t.awaited ? 'awaited' : f.tower && !foes.some(function (q) { return apart(eye, q) < 20; }) ? 'tower' : 'seen');
         else if (foes.some(function (q) { return dist(q, f.meet) < 6 || dist(q, c) < 12; })) callOut(t, null, 'close');
       }
       if (f.seen) for (k in f.told) if (S.tick >= f.told[k]) { q = person(+k); delete f.told[k]; hears(t, q); }
@@ -245,7 +245,7 @@
   /* Somebody has come in over the edge at home with it. */
   function arms(t, p) { var l = t.load && t.load[p.id]; if (l && !p.at && !p.carry) { p.carry = l; delete t.load[p.id]; } }
   /* js/48-voyage.js: they stand at the edge of their own land. */
-  G.bandIn = function (t) { if (!slow()) return false; t.inn = G.S.tick; t.racked = []; crewOf(t).forEach(function (p) { arms(t, p); }); return true; };
+  G.bandIn = function (t) { if ((G.fieldIn && G.fieldIn(t)) || !slow()) return false; t.inn = G.S.tick; t.racked = []; crewOf(t).forEach(function (p) { arms(t, p); }); return true; };
   function homeward(t) {
     var S = G.S, home = G.town(t.home), crew = crewOf(t); if (t.tail) { tailIn(t); }
     crew.forEach(function (p) { arms(t, p); }); if (!t.met && !t.tail) { t.met = 1; inTown(home, function () { kin(t, home, crew); }); }
@@ -257,6 +257,7 @@
   /* ================================================================ every tick, for every band: true if there is nothing left for js/48-voyage.js to do */
   G.bandTick = function (t) {
     var f = t.fight, S = G.S, m;
+    if (G.fieldTick && G.fieldTick(t)) return true;                              // face to face with somebody on the road, or waiting for them there: js/49-meeting.js
     if (!slow()) return hurry(t);
     if (f && f.over && f.step) { delete f.step; delete f.told; }                    // called off before the first blow
     if (f && !f.step) asleep(f);
@@ -302,7 +303,7 @@
     if (k === 'arm') { p.pose = 'work'; p.tool = null; if (++a.n < 7) return 0; arm(p, town); keep(t, p); if (t.fight) t.fight.arms[p.id] = p.armed; return 1; }
     if (k === 'look') { q = nearestOf(p, t); p.pose = 'stand'; a.n++; if (q) face(p, q); return (!q && a.n > (t.st === 'gather' || t.tail ? 60 : 20)) || a.n > 170 ? 1 : 0; }
     if (k === 'wait') { p.pose = 'stand'; a.n++; if (a.n % 40 < 26) p.dir = 0; else { q = nearestOf(p, t); if (q) face(p, q); } return t.off || t.st !== 'gather' ? 1 : 0; }
-    if (k === 'turn') { p.pose = 'stand'; return S.tick >= t.off + t.crew.indexOf(p.id) * 6 ? 1 : 0; }
+    if (k === 'turn') { p.pose = 'stand'; return S.tick >= t.off + t.crew.indexOf(p.id) * (t.word && t.word.k === 'meet' ? 6 / G.steps() : 6) ? 1 : 0; }          // whoever goes out to meet them does not wait to be in a row
     if (k === 'load') { p.pose = 'work'; if (++a.n < 14 + t.crew.indexOf(p.id) * 9) return 0; load(p, t); return 1; }          // one after the other, and one behind the other on the way back
     if (k === 'near') { p.pose = 'stand'; a.n++; if (t.fight && t.fight.rally) face(p, t.fight.rally); return !t.fight || !t.fight.step ? 1 : 0; }
     if (k === 'edge') { p.pose = p.sick || (a.n > 60 && p.id % 2) ? 'sit' : 'stand'; a.n++; if (t.st === 'stay') return 0;

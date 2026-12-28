@@ -412,7 +412,7 @@
     return { sea: false, pts: out, len: lengthOf(out) };
   }
   G.on('voyage', function (e) {
-    var t = e && e.ship, i, l, p, j, k, d, dx, dy, x, y, side, n; if (!t || e.what !== 'leave' || t.st !== 'out' || !lived() || !t.legs || /^(war|dig)$/.test(t.why) || (t.word && t.word.k === 'guard') || (G.pavedTo && G.pavedTo(t.home, t.to))) return;
+    var t = e && e.ship, i, l, p, j, k, d, dx, dy, x, y, side, n; if (!t || e.what !== 'leave' || t.st !== 'out' || !lived() || !t.legs || /^(war|dig)$/.test(t.why) || (t.word && /^(guard|parley|warn|scout)$/.test(t.word.k)) || (G.pavedTo && G.pavedTo(t.home, t.to))) return;
     for (i = 0; i < t.legs.length; i++) {
       l = t.legs[i]; if (l.sea || l.pts.length < 4) continue; p = l.pts;
       if (!t.wrong && !t.word && /^(explore|trade)$/.test(t.why) && l.len > 70 && G.chance(0.12 / (1 + 0.25 * (G.signsOf ? G.signsOf(G.town(t.home)).length : 0)) * (t.crew.map(person).some(function (q) { return q && wayThing(q); }) ? 0.3 : 1))) {

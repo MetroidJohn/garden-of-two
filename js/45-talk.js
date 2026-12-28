@@ -73,6 +73,7 @@ G.TALK = {};
     if (G.goalTalk && (f = G.goalTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                       // what somebody lives for
     if (G.diploTalk && (f = G.diploTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                    // treaties, borders, the guest from the other town: js/50-diplomacy.js
     if (G.scarceTalk && (f = G.scarceTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                  // what has become rare, and who has it
+    if (G.fieldTalk && (f = G.fieldTalk(p, q))) put(f.w, f.topic, f.slots, f.after);                    // somebody was met on the way: js/49-meeting.js
     /* who decides, what was decided, how it stands with the others, and what travelers saw */
     var home = G.townOf && G.townOf(p), r = home && home.rule, head = r && G.byId(S.people, r.head), t0, l0;
     if (head && head !== p && head !== q && G.chance(0.3)) put(5, r.kind === 'votes' && r.last && S.tick - r.last.tick < C.DAY * 6 ? 'vote' : 'rule', { name: head.name });
