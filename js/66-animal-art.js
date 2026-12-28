@@ -110,7 +110,7 @@
       .tt.`, `.X.
       xvu
       .ut`], spots: [[12, 11, 0], [18, 6, 1], [7, 15, 1], [15, 9, 2], [9, 12, 2], [4, 18, 2]], stain: '', lump: ['.xX.', 'xvvu', '.uut'] },
-    silverrock: { host: '45IIIk', threads: true, pieces: [], spots: [[3, 17, 9, 12], [9, 12, 14, 9], [14, 9, 20, 3], [9, 12, 12, 17], [14, 9, 19, 12], [6, 14, 6, 7], [17, 6, 11, 4]], stain: '', lump: ['.w5.', '5O1w', '.w55'] },
+    silverrock: { host: '45IIIk', threads: true, pieces: [], spots: [[9, 13, 14, 9], [4, 18, 9, 13], [14, 9, 19, 5], [12, 11, 18, 14], [9, 13, 7, 7], [6, 16, 12, 18], [15, 8, 13, 3]], stain: '', lump: ['.w5.', '5O1w', '.w55'] },
     redrock: { host: 'UYZ445', pieces: [`....S...
       .S.Ss...
       .Ss.sr..
@@ -135,7 +135,7 @@
         rock(q, x, base, wide, high, n * 5 + k * 3 + 4, host); crack(q, x + (flip ? -5 : 5), base - high + 5, 6, host[5], k + n); if (id === 'ironrock') for (let y = 0; y < 27; y++) for (let u = 0; u < 30; u++) if (q.get(u, y) !== '.' && Math.round(y + (flip ? -u : u) * 0.35 + B.noise(u / 4, y / 4, k) * 2) % 6 === 0) q.set(u, y, left ? 'V' : '5');      /* it lies in bands */
         if (d.vein) for (let i = 0; i < 36; i++) { const u = Math.round(3 + i * 0.6 + (B.noise(i / 4, 1, k + 3) - 0.5) * 3), v = Y(flip ? 3 + i * 0.44 : 19 - i * 0.44) + Math.round((B.noise(i / 5, 2, k) - 0.5) * 2); [-2, -1, 0, 1, 2].forEach(j => { if (q.get(u, v + j) !== '.') q.set(u, v + j, 'w1123'[j + 2]); }); }      /* the white band of quartz that gold lies in */
         d.spots.forEach((c, i) => {
-          if (d.threads) { const l = i < left, m = 14; for (let j = 0; j <= m; j++) { const t = j / m, u = Math.round(lerp(X(c[0]), X(c[2]), t) + Math.sin(t * 9 + i) * 0.8), v = Math.round(lerp(Y(c[1]), Y(c[3]), t) + Math.sin(t * 7 + i * 2) * 0.7); if (q.get(u, v) === '.') continue; q.set(u, v, l ? (j % 4 ? 'w' : 'O') : 'k'); if (q.get(u + 1, v) !== '.' && i < 4) q.set(u + 1, v, l ? (j % 3 ? '1' : '2') : '5'); if (q.get(u, v + 1) !== '.') q.set(u, v + 1, l ? (i < 4 ? '3' : 'k') : '5'); if (l && j % 5 === 2 && q.get(u - 1, v - 1) !== '.') q.set(u - 1, v - 1, '1'); } return; }
+          if (d.threads) { const l = i < left, m = 12, main = i < 3; for (let j = 0; j <= m; j++) { const t = j / m, u = Math.round(lerp(X(c[0]), X(c[2]), t) + (main ? 0 : Math.sin(t * 5 + i) * 0.6)), v = Math.round(lerp(Y(c[1]), Y(c[3]), t) + Math.sin(t * Math.PI) * (i & 1 ? 0.8 : -0.8)); if (q.get(u, v) === '.') continue; if (q.get(u, v + 1) !== '.') q.set(u, v + 1, l ? (main ? '2' : '4') : '5'); if (main && q.get(u, v + 2) !== '.') q.set(u, v + 2, l ? '4' : 'I'); q.set(u, v, l ? (j % 5 === 3 ? 'O' : main || j < m * 0.6 ? 'w' : '1') : 'k'); if (l && main && j % 4 === 1 && q.get(u, v - 1) !== '.') q.set(u, v - 1, '1'); } return; }
           const p = (i < left ? d.pieces : HOLLOW)[c[2]], [u, v] = at[i], a = u - (p[0].length >> 1), b = v - (p.length >> 1); if (d.stain && i < left) for (let j = 0; j < 3; j++) { const c = u - 1 + j, e = b + p.length + (j & 1); if (q.get(c, e) !== '.' && hash(i, j, k) < 0.7) q.set(c, e, d.stain[j]); }
           p.forEach((r, j) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && (q.get(a + c, b + j) !== '.' || (i < left && b + j < base && q.get(a + c, Math.min(base - 1, b + p.length)) !== '.'))) q.set(a + c, b + j, r[c]); });
         });
@@ -248,8 +248,8 @@
 
   /* Crude oil that wells up in stained earth: black, a hard shine on one side, the colors of its film on the other. Now and then a bubble rises and bursts. */
   define('oilseep', 30, 19, (px, k, se, o, w) => {
-    const f = 0.42 + 0.58 * o.full, cx = 14.4 + (k & 1 ? 1 : -1), cy = 10, R = 13 * f, S = 6.6 * f; for (let y = 1; y < 18; y++) for (let x = 1; x < 29; x++) {
-      const a = (x - 14.4) / 13.4, b = (y - 9.6) / 7.6, n = B.noise(x / 4, y / 3, k + 5), e = a * a + b * b + (n - 0.5) * 0.5, u = (x - cx) / R, v = (y - cy) / S, d = u * u + v * v + (B.noise(x / 4, y / 3, k + 8) - 0.5) * 0.8; if (e > 1 && d > 1) continue; if (d > 1.24) { px.set(x, y, se === 3 && n > 0.44 ? 'w' : e > 0.8 ? 'T' : n < 0.4 ? 'a' : '@'); continue; }
+    const f = 0.42 + 0.58 * o.full, cx = 14.4 + (k & 1 ? 1 : -1), cy = 10, R = 11.6 * f, S = 6 * f; for (let y = 1; y < 18; y++) for (let x = 1; x < 29; x++) {
+      const a = (x - 14.4) / 13.4, b = (y - 9.6) / 7.6, n = B.noise(x / 4, y / 3, k + 5), e = a * a + b * b + (n - 0.5) * 0.5, u = (x - cx) / R, v = (y - cy) / S, d = u * u + v * v + (B.noise(x / 4, y / 3, k + 8) - 0.5) * 1.1; if (e > 1 && d > 1) continue; if (d > 1.24) { px.set(x, y, se === 3 && n > 0.44 ? 'w' : e > 0.8 ? 'T' : n < 0.4 ? 'a' : '@'); continue; }
       if (d > 0.98) { px.set(x, y, v < -0.2 ? 'k' : 'a'); continue; } const film = u * 0.8 + v * 1.1 + (n - 0.5) * 0.7; px.set(x, y, d > 0.8 && v > 0 ? 'K' : film > 0.28 && film < 0.4 ? 'F' : film >= 0.4 && film < 0.56 ? 'n' : film >= 0.56 && film < 0.72 ? 'z' : film >= 0.72 && film < 0.84 ? 'A' : v < -0.55 ? 'I' : 'k');
     }
     const X = Math.round(cx - R * 0.42), Y = Math.round(cy - S * 0.3); px.rect(X, Y, Math.max(2, Math.round(4 * f)), 1, 'w').set(X - 1, Y + 1, 'w').set(X, Y + 1, '2').set(X + 1, Y + 1, '4').set(X - 1, Y + 2, '3'); if (o.full > 0.6) [[4, 14], [24, 5], [23, 15]].forEach(([x, y], i) => px.rect(x, y, 2 + (i & 1), 1, 'k').set(x, y, '4'));

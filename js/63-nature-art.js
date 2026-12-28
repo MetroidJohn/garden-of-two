@@ -44,7 +44,7 @@
       if (many) ramp = many[own || 0];
       const X = rx * rx, Y = ry * ry, inside = (x, y) => x * x / X + y * y / Y <= 1, light = (x, y) => { const a = x / rx, c = y / ry; return (0.5 * Math.sqrt(Math.max(0, 1 - a * a - c * c)) - 0.45 * a - 0.78 * c + 0.4) / 1.42 + (li || 0); }, t = Math.ceil(ry), x0 = Math.round(cx), y0 = Math.round(cy);
       for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y; if (r < 0) continue; const l = Math.floor(rx * Math.sqrt(r)); for (let n = 0; n < 2; n++) { const v = y0 + y + n + 1 + (crease || 0); if (v < 0 || v >= H) continue; for (let x = -l; x <= l; x++) { const u = x0 + x + n; if (u < 0 || u >= W) continue; const i = v * W + u, c = deeper[d[i]]; if (c && deep[i * 2 + n] !== b + 1) { d[i] = c; deep[i * 2 + n] = b + 1; } } } }
-      for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y, v = y0 + y; if (r < 0 || v < 0 || v >= H) continue; const l = Math.floor(rx * Math.sqrt(r)); for (let x = -l; x <= l; x++) if (x0 + x >= 0 && x0 + x < W) d[v * W + x0 + x] = ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]; }
+      for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y, v = y0 + y; if (r < 0 || v < 0 || v >= H) continue; const l = Math.floor(rx * Math.sqrt(r)); let c = ''; for (let x = -l; x <= l; x++) { if (!c || rx < 7 || (x + y) % 2) c = ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]; if (x0 + x >= 0 && x0 + x < W) d[v * W + x0 + x] = c; } }
       const list = [];
       for (let v = -ry + 0.5, n = 0; v <= ry; v += kind.dy, n++) for (let u = -rx + 0.5 + (n % 2) * kind.dx / 2; u <= rx; u += kind.dx) {
         const x = u + (hash(u * 9, v * 7, seed + b) - 0.5) * 1.5, y = v + (hash(u * 5, v * 11, seed + b + 20) - 0.5) * 1.2; if (!inside(x * 0.96, y * 0.96)) continue; const w = hash(u * 7, v * 3, seed + b + 60);
@@ -770,7 +770,7 @@ owl: [rows(`.Z...4.
   G.defNode('berrybush', plant(32, 28, (px, k, se, o, w) => {
     const lean = leaning(w, 25, 20, 1.6), blobs = shaped(BUSH, 15, 25, k & 1, [0.98, 0.92, 1, 0.96][k], [1, 1.04, 0.94, 1][k]);
     if (se < 3) {
-      px.rect(10, 20, 11, 4, se === 2 ? 'a' : 'f'); wood(px, [[1.4, 1.2, [12, 26], [9, 19]], [1.7, 1.2, [15, 26.5], [15, 19]], [1.4, 1.2, [18, 26], [21, 19]]], 'abccd', k); foliage(px, swayed(blobs, lean), 9 + k * 7, se === 2 ? BERRY.autumn[k] : 'fghij', LEAF.round, B.wind(w, 61)); px.contour(); turf(px, [[9, 26], [20, 26, 1]], se);
+      px.rect(10, 20, 11, 4, se === 2 ? 'a' : 'f'); wood(px, [[1.4, 1.2, [11.6, 26], [8, 19]], [1.4, 1.2, [18.4, 26], [22, 19]], [2, 1.4, [15, 26.6], [15, 19]]], 'abcde', k, true); foliage(px, swayed(blobs, lean), 9 + k * 7, se === 2 ? BERRY.autumn[k] : 'fghij', LEAF.round, B.wind(w, 61)); px.contour(); turf(px, [[9, 26], [20, 26, 1]], se);
       if (se === 0) places(blobs.slice(1), 9, 4, 80 + k).forEach(([x, y], i) => px.stamp(Math.round(x + lean(y)) - 1, y - 1, i % 3 ? ['.w.', 'wxw', '.1.'] : ['w1', '1B']));
     }
     let spots = BERRIES[k]; if (se === 3) { const canes = [-1.1, -0.8, -0.52, -0.26, -0.04, 0.2, 0.46, 0.74, 1.06]; spots = spread(branches(px, canes.map((a, i) => [15 + (i - 4) * 1.1, 25, a * (0.92 + 0.16 * hash(i, k, 2)), 20 - Math.abs(a) * 4 + hash(i, k, 3) * 3, 0]), [['b', 'c', 't'], ['a', 'V', 'W'], ['b', 'W', 'c'], ['a', 'b', 'c']][k], 11 + k, { up: 0.022, waver: 0.24, forks: [0.45, 0.68, 0.86], less: 0.42, wide: 0.8, deep: 1, snow: 0.5, lean }), 9, 4.5, k).map(p => [p[0], p[1]]); heap(px, 6, 25, 27, 3.4); }
@@ -778,7 +778,7 @@ owl: [rows(`.Z...4.
   }));
 
   /* ------------------------------------------------------------------ cotton: bolls that have burst open, like snow in the middle of autumn */
-  const COTTON = { crown: [[14, 14, 9.5, 7.5, -0.28], [9, 8.5, 5, 4, 0.06], [18, 7.5, 5.4, 4, 0.03], [5.5, 14, 3.8, 4, 0.02], [22.5, 13, 3.8, 4.2, -0.07], [14, 12, 5.4, 4, 0.03], [8, 19, 5, 3.4, 0], [20.5, 19, 5, 3.4, -0.08]], ramp: ['fghij', 'fghij', 'VWtJx'],
+  const COTTON = { crown: [[14, 14, 9.5, 7.5, -0.28], [9, 8.5, 5, 4, 0.06], [18, 7.5, 5.4, 4, 0.03], [5.5, 14, 3.8, 4, 0.02], [22.5, 13, 3.8, 4.2, -0.07], [14, 12, 5.4, 4, 0.03], [7.4, 20, 4.8, 3.4, 0], [20.8, 20, 4.6, 3.4, -0.08]], ramp: ['fghij', 'fghij', 'VWtJx'],
     boll: rows(`.ww.1.
       wwwww1
       w1ww12
@@ -791,14 +791,14 @@ owl: [rows(`.Z...4.
   G.defNode('cottonbush', plant(30, 28, (px, k, se, o, w) => {
     const lean = leaning(w, 25, 20, 1.4), blobs = shaped(COTTON.crown, 14, 25, k & 1, [0.98, 0.94, 1, 0.98][k], [1, 1.06, 0.94, 1.02][k]); let spots = BOLLS[k];
     if (se < 3) {
-      wood(px, [[1.6, 1.2, [12, 26], [9, 18]], [1.8, 1.2, [14, 26.5], [14, 18]], [1.6, 1.2, [16.5, 26], [19, 18]]], 'abccd', k); foliage(px, swayed(blobs, lean), 5 + k * 7, COTTON.ramp[se], LEAF.lobed, B.wind(w, 61)); px.contour(); turf(px, [[9, 26, 1], [19, 26]], se);
+      px.rect(9, 21, 10, 3, 'f'); wood(px, [[1.4, 1.2, [11.4, 26], [8, 18]], [1.4, 1.2, [16.8, 26], [20, 18]], [2, 1.4, [14, 26.6], [14, 18]]], 'abcde', k, true); foliage(px, swayed(blobs, lean), 5 + k * 7, COTTON.ramp[se], LEAF.lobed, B.wind(w, 61)); px.contour(); turf(px, [[9, 26, 1], [19, 26]], se);
       if (se === 0) places(blobs.slice(1), 6, 6, 90 + k).forEach(([x, y]) => px.stamp(Math.round(x + lean(y)) - 1, y - 2, COTTON.bud));
     } else { spots = spread(branches(px, [-0.95, -0.55, -0.2, 0.14, 0.5, 0.9].map((a, i) => [14 + (i - 2.5) * 1.1, 25, a, 18 - Math.abs(a) * 3 + hash(i, k, 3) * 3, 0]), ['b', 'c', 'c'], 31 + k, { up: 0.02, waver: 0.22, forks: [0.5, 0.75], less: 0.42, deep: 1, snow: 0.4, lean }).filter(p => p[0] > 3 && p[0] < 26 && p[1] > 3), 8, 5, k); heap(px, 5, 24, 27, 3); }
     spots = some(spots, o.full); if (se === 3) spots.forEach(([x, y]) => px.blit(new G.Px(30, 28).stamp(x - 3, y - 2, COTTON.boll).contour(), 0, 0)); else fruit(px, spots.map(([x, y]) => [x, y - 2]), COTTON.boll, se === 2 ? 'V' : 'f', y => lean(y) + (w > 1 ? 1 : 0));
   }));
 
   /* ------------------------------------------------------------------ coffee: glossy dark leaves on boughs that hang over, and red cherries along them */
-  const COFFEE = { crown: [[14, 16, 9.5, 9, -0.3], [14, 6, 5, 4, 0.05], [8.5, 11, 5.5, 4, 0.05], [20, 10.5, 5.4, 4, -0.02], [14.5, 14, 5.6, 4, 0.03], [6.5, 18, 5, 3.8, 0.02], [22.5, 17.5, 4.8, 3.8, -0.08], [14, 21, 6.5, 3.6, -0.03]], ramp: ['fghiL', 'fghML', 'fghML', 'fghOw'],
+  const COFFEE = { crown: [[14, 16, 9.5, 9, -0.3], [14, 6, 5, 4, 0.05], [8.5, 11, 5.5, 4, 0.05], [20, 10.5, 5.4, 4, -0.02], [14.5, 14, 5.6, 4, 0.03], [6.5, 17.6, 4.6, 3.8, 0.02], [22, 17.4, 4.6, 3.8, -0.08], [7.6, 22.8, 4.6, 3.2, -0.02], [21, 22.8, 4.4, 3.2, -0.1], [14, 21.4, 5.6, 3.4, 0]], ramp: ['fghiL', 'fghML', 'fghML', 'fghOw'],
     ripe: rows(`.sr
       srq
       rqp`), half: rows(`.vu
@@ -806,8 +806,8 @@ owl: [rows(`.Z...4.
       urq`) };
   const CHERRIES = [0, 1, 2, 3].map(k => places(shaped(COFFEE.crown.slice(1), 14, 28, k & 1), 11, 4.4, 60 + k, 0.8));
   G.defNode('coffeebush', plant(30, 32, (px, k, se, o, w) => {
-    const lean = leaning(w, 29, 24, 1.4), blobs = shaped(COFFEE.crown, 13.4, 28, k & 1, [0.97, 0.92, 0.97, 0.95][k], [0.97, 1, 0.92, 0.98][k]);
-    px.rect(9, 22, 11, 4, 'f'); wood(px, [[1.8, 1.4, [12, 30], [10, 21]], [2, 1.4, [14.5, 30.5], [14.5, 20]], [1.8, 1.4, [17, 30], [19, 21]]], 'abccd', k); foliage(px, swayed(blobs, lean), 3 + k * 7, COFFEE.ramp[se], LEAF.long, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour(); turf(px, [[9, 30, 1], [20, 30]], se);
+    const lean = leaning(w, 29, 24, 1.4), blobs = shaped(COFFEE.crown, 13.4, 28, k & 1, [0.96, 0.92, 0.93, 0.95][k], [0.97, 1, 0.92, 0.98][k]);
+    px.rect(9, 23, 11, 4, 'f'); wood(px, [[1.5, 1.2, [12, 30], [9, 22]], [1.5, 1.2, [17, 30], [20, 22]], [2.2, 1.6, [14.4, 30.6], [14.4, 21]]], 'abcde', k, true); foliage(px, swayed(blobs, lean), 3 + k * 7, COFFEE.ramp[se], LEAF.long, B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour(); turf(px, [[9, 30, 1], [20, 30]], se);
     if (se === 0) places(blobs.slice(1), 9, 4, 70 + k, 0.7).forEach(([x, y]) => px.stamp(Math.round(x + lean(y)) - 1, y - 1, ['w.w', '.X.', 'w.w']));
     fruit(px, some(CHERRIES[k], o.full), [COFFEE.ripe, COFFEE.ripe, COFFEE.ripe, COFFEE.half], 'f', y => lean(y) + (w > 1 ? 1 : 0)); if (se === 3) heap(px, 7, 22, 31, 2);
   }));
