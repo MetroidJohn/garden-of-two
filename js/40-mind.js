@@ -1195,7 +1195,7 @@
       p.carry = { id: 'grain', n: Math.round(7 * (1 + 0.035 * G.level('food')) * (0.9 + p.skill.farm * 0.003) * (G.fieldGives && b ? G.fieldGives(b) : 1)), also: { fiber: 2 } };
       return 1;
     },
-    tended: function (p, a, s) { var b = buildById(s[2]); if (!b) return -1; if (b.k !== 'fish_trap' && G.herdTended) return DO.tendHerd(p, a, b); b.tended = G.date().days; if (b.k === 'fish_trap') { p.carry = { id: 'fish', n: 2 + (G.chance(0.5) ? 1 : 0) }; skillUp(p, 'fish', 2); return 1; } p.carry = { id: 'milk', n: 2 + Math.floor(G.level('food') / 14), also: { wool: 1 + (G.date().season < 2 ? 1 : 0) } }; skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
+    tended: function (p, a, s) { var b = buildById(s[2]); if (!b) return -1; if (b.k !== 'fish_trap' && G.herdTended) return DO.tendHerd(p, a, b); b.tended = G.date().days; if (b.k === 'fish_trap') { a = G._.trapped ? G._.trapped(b) : 2 + (G.chance(0.5) ? 1 : 0); if (a) p.carry = { id: 'fish', n: a }; skillUp(p, 'fish', 2); return 1; } /* js/28-gone.js */ p.carry = { id: 'milk', n: 2 + Math.floor(G.level('food') / 14), also: { wool: 1 + (G.date().season < 2 ? 1 : 0) } }; skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
     tendHerd: function (p, a, b) { G.herdTended(p, b); skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
     bees: function (p, a, s) { return G.beesDo ? G.beesDo(p, a, s) : -1; },          // stung, watched, a swarm in a basket, honey: js/26-nature.js
     repaired: function (p, a, s) { var b = buildById(s[2]); if (b && b.hurt) { b.hurt--; if (b.hurt <= 0) { delete b.hurt; b.mended = G.S.tick; } G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); return 1; },

@@ -64,12 +64,12 @@
   G._.grownBy = function (n) { return !n.young ? 1 : G.clamp(G.since(n.young) / growsFor(n), 0, 1); };
   /* 0 grown, 1 only just up, 2 small, 3 nearly there. For js/70-view.js. */
   G.youngSize = function (n) { var g; if (!n.young) return 0; g = G._.grownBy(n); return g < 0.25 ? 1 : g < 0.62 ? 2 : 3; };
-  /* js/20-world.js: does a stump sprout again? An oak does, a hazel does. A pine does not, and neither does a tree that fell because it was old. */
-  G.springsUp = function (n) { return n.k !== 'pine' && !n.down; };
-  /* What a young one gives: nothing at first, later a little. No logs before it is a tree. */
+  /* js/20-world.js: does it come up again from its root? A bush does, and grass that has burned. A tree does not, whoever or whatever has laid it down: only a seed grows, or one that somebody plants. */
+  G.springsUp = function (n) { var q = kind(n.k); return !!q && q.room > 0 && !n.down; };
+  /* What a young one gives: nothing at first, later a little. No logs before it is a tree. Grass, herbs and whatever else is taken with its root is too small to be worth bending down for until it is grown. */
   G.shoots = function (n, def, open) {
     var g = G._.grownBy(n), k, q, top; if (g < 0.45 || n.cut) return;
-    for (k in def.gives) { q = def.gives[k]; if (!q.grow) continue; top = q.max * (g - 0.35) * 0.62; if ((n.have[k] || 0) < top) n.have[k] = r2(Math.min(top, (n.have[k] || 0) + q.grow * open * 0.5)); }
+    for (k in def.gives) { q = def.gives[k]; if (!q.grow) continue; top = def.whole ? 0.9 : q.max * (g - 0.35) * 0.62; if ((n.have[k] || 0) < top) n.have[k] = r2(Math.min(top, (n.have[k] || 0) + q.grow * open * 0.5)); }
   };
 
   /* ================================================================ what is worked out again whenever it is needed: one set of sheets for the land of each town */
@@ -154,9 +154,18 @@
       if (!n.young) { o.kin.push(n); if (q.feeds) M.feeds.push(n.x, n.y, q.feeds); }
     }
     l = G.S.builds; for (i = 0; i < l.length; i++) { b = l[i]; if (b.town !== t.id) continue; if (b.k === 'skep') M.homes.push(b); c = b.k === 'field' && b.state ? 0.7 * (b.w || 1) : b.k === 'flowerbed' ? 2 : 0; if (c) M.feeds.push(b.x + 1, b.y, c); }
+    M.torn = null; if (w && w.torn) for (k in w.torn) { b = tornNow(w.torn[k]); if (b < 0.2) { delete w.torn[k]; continue; } if (!M.torn) M.torn = [null, null, new Float32Array(M.cells), new Float32Array(M.cells)]; if (M.torn[k & 3]) M.torn[k & 3][k >> 2] = b; }
     M.burnt = null; l = (t.earth && t.earth.scars) || []; for (i = 0; i < l.length; i++) if (l[i].k === 'burnt' && l[i].p) { if (!M.burnt) M.burnt = new Float32Array(M.N); b = G.since(l[i].t) < 0.6 ? -0.2 : 0.14; for (c = 0; c < l[i].p.length; c += 2) for (y = Math.max(0, l[i].p[c + 1] - 2); y <= Math.min(M.H - 1, l[i].p[c + 1] + 2); y++) for (x = Math.max(0, l[i].p[c] - 2); x <= Math.min(W - 1, l[i].p[c] + 2); x++) M.burnt[y * W + x] = b; }
     flights(M); M.seen = G.S.tick;
   }
+  /* Where a patch has been taken with its roots the ground is open, and it does not close by itself in a summer: for some years that spot of 8 x 8 tiles carries one patch less of that sort. w.torn: {spot * 4 + room: [how many, the year]}.
+     Whoever digs and sows there closes it at once: js/49-tending.js. */
+  var HEAL = 4.5;
+  function tornNow(e) { return e[0] * Math.exp(-Math.max(0, years() - e[1]) / HEAL); }
+  G._.torn = function (t, k, x, y, n) {
+    var w = wild(t), q = kind(k), c, v; if (!w || !w.part || !q || q.room < 2 || !t.map) return 0; c = cellOf(sheets(t), x, y) * 4 + q.room; v = w.torn && w.torn[c] ? tornNow(w.torn[c]) : 0; if (!n) return v;
+    v = G.clamp(v + n, 0, 12); if (v < 0.2) { if (w.torn) delete w.torn[c]; } else (w.torn || (w.torn = {}))[c] = [r2(v), r2(years())]; return v;
+  };
   /* What somebody has planted by the houses is looked after, and does not have to fight for its place with what grows wild. */
   function tended(n, q) { return n.planted && q.room === 2; }
   /* Where people walk and live nothing comes up. 1: no tree here, 2: nothing at all. */
@@ -193,7 +202,7 @@
   /* How many of them a spot has room for: a whole number, some more and some less than the average, and not the same for ever, so that thickets and patches wander. Where trees are
      missing there is light for the small ones. Bushes are few, and only their number in each part of the land counts. */
   function holds(M, room, c) {
-    var v, h = G.hash(c, room, 79); if (room === 1) return Math.max(2, Math.ceil(M.cap[1][c] * 1.5)); v = M.cap[room][c] * (1 - Math.min(0.9, M.shut[c])) * (room === 2 ? 1.12 : 1.04) + (room === 2 ? Math.max(0, M.cap[0][c] - M.n[0][c]) * 0.22 : 0);
+    var v, h = G.hash(c, room, 79); if (room === 1) return Math.max(2, Math.ceil(M.cap[1][c] * 1.5)); v = M.cap[room][c] * (1 - Math.min(0.9, M.shut[c])) * (room === 2 ? 1.12 : 1.04) + (room === 2 ? Math.max(0, M.cap[0][c] - M.n[0][c]) * 0.22 : 0); if (M.torn && M.torn[room]) v = Math.max(0, v - M.torn[room][c]);
     return Math.floor(v + G.hash(c, room, 80 + Math.floor(M.now / 22 + h)));
   }
   /* Can something come up here, and how gladly? 0..1. */
@@ -277,11 +286,12 @@
   /* What there is for them to live on around here: apple blossom, flowers, a field of beans, and who else is after it. */
   function forage(M, h) { var f = M.feeds, s = 0, i, d, dx, dy, o; for (i = 0; i < f.length; i += 3) { dx = Math.abs(f[i] - h.x); if (dx > FAR) continue; dy = Math.abs(f[i + 1] - h.y); if (dy > FAR) continue; d = dx > dy ? dx + 0.4 * dy : dy + 0.4 * dx; if (d < 15) s += f[i + 2] * (1 - d / 16); } for (o = 1, i = 0; i < M.homes.length; i++) if (M.homes[i] !== h && (d = gap(M.homes[i], h)) < 15) o += (M.homes[i].bees || 0) / 100 * (1 - d / 16) * 0.8; return s / o; }
   function hum(t, w, M, dt, come, go) {
-    var c = G.climateOf ? G.climateOf(t) : { w: 0.5 }, cold = c.w === undefined ? 0.5 : c.w, s = G.date().season, line = c.zone === 'equator', year = Math.floor(years()), i, h, b, top, l = M.homes, live = 0;
+    var c = G.climateOf ? G.climateOf(t) : { w: 0.5 }, cold = c.w === undefined ? 0.5 : c.w, s = G.date().season, line = c.zone === 'equator', year = Math.floor(years()), i, h, b, top, l = M.homes, live = 0, bare;
     for (i = 0; i < l.length; i++) {
       h = l[i]; if (h.cut) { h.bees = 0; continue; } b = h.bees || 0; if (!b) continue; live++; top = forage(M, h); top = 100 * top / (top + 2); if (t.air && t.air.dry) top *= 0.6;
-      if (s < 3) b += (top - b) * (1 - Math.exp(-dt * (top > b ? 2.8 : 1.4))); else b -= b * (1 - Math.exp(-dt * 0.95 * (0.3 + 1.3 * cold) * (skep(h) ? 0.8 : 1)));
-      if (G.rnd() < dt * (b < 14 ? 0.5 : b < 28 ? 0.1 : 0.018)) { h.bees = 0; delete h.queen; h.quiet = G.S.tick; live--; if (near(t, h.x, h.y) < 26 || skep(h)) { w.lost = r2(years()); tell(t, w, 'dead', 12, DEAD_HIVE, {}, { what: 'honey' }); } continue; }
+      bare = s === 3 && !skep(h) && !((h.have || {}).honey >= 1);              // winter, and somebody has taken all of it
+      if (s < 3) b += (top - b) * (1 - Math.exp(-dt * (top > b ? 2.8 : 1.4))); else b -= b * (1 - Math.exp(-dt * 0.95 * (0.3 + 1.3 * cold) * (skep(h) ? 0.8 : 1) * (bare ? 2.2 : 1)));
+      if (G.rnd() < dt * (b < 14 ? 0.5 : b < 28 ? 0.1 : 0.018) * (bare ? 5 : 1)) { h.bees = 0; delete h.queen; h.quiet = G.S.tick; live--; if (near(t, h.x, h.y) < 26 || skep(h)) { w.lost = r2(years()); tell(t, w, 'dead', 12, DEAD_HIVE, {}, { what: 'honey' }); } continue; }
       if (b > 70 && !w.swarm && h.swarmed !== year && (line ? G.wetNow(t) : s === 1) && G.rnd() < 1 - Math.pow(0.5, dt / 0.25)) { leave(t, w, M, h); b *= 0.52; h.swarmed = h.queen = year; }
       if (h.queen !== undefined && year - h.queen > 2 && G.rnd() < dt * 0.6) h.queen = year;          // a queen gets four or five years old, and then they raise another
       h.bees = r2(b);
@@ -456,7 +466,7 @@
     var w, q = kind(n.k), out = [], age, y, v, l, i, d, tree = TREE[n.k], name = low(G.NODE[n.k].name), left, who; t = t || G.hereTown(); w = wild(t); if (n.k === 'hive') return hiveWords(n, t); if (n.k === 'oldtree') return [HOW.oldtree]; if (!q) return out;
     if (n.cut && n.young) return ['It was still young, and it is broken.'];
     if (n.down) return ['It fell by itself, old and tired of standing. Mushrooms, flowers and young trees like it here now, in the light.'];
-    if (n.cut) { d = G.NODE[n.k] && G.NODE[n.k].fells; return [n.burnt ? (d ? 'Burnt down to the root. The ash is good for whatever comes up here next.' : 'Burnt down to the root. It will come up again from there, and the ash is good for it.') : d ? 'Only a stump now, ' + yearsWord(G.since(n.cut)) + ' old. Nothing grows again from it. A new one has to come from a seed, or from somebody with a spade.' : 'Only a stump now, but this one sprouts again.'].concat(n.k === 'pine' ? [youngPines(t, n)] : []).filter(Boolean); }
+    if (n.cut) { d = !G.springsUp(n); return [n.burnt ? (d ? 'Burnt down to the root. The ash is good for whatever comes up here next.' : 'Burnt down to the root. It will come up again from there, and the ash is good for it.') : d ? 'Only a stump now, ' + yearsWord(G.since(n.cut)) + ' old. Nothing grows again from it. A new one has to come from a seed, or from somebody with a spade.' : 'Only a stump now, but this one sprouts again.'].concat(n.k === 'pine' ? [youngPines(t, n)] : []).filter(Boolean); }
     age = w ? G._.ageOfPlant(n, t) : 0; who = n.planted && G.person ? G.person(n.planted) : null; y = yearsWord(age);
     if (n.young) { left = growsFor(n) - age; out.push((who ? who.name + ' planted it' : 'It came up') + (age < 0.12 ? ' only just now' : ' ' + y + ' ago') + (who ? '. ' : ', and nobody planted it. ') + (tree ? 'It will be a tree in ' + (left < 0.8 ? 'less than a year' : 'about ' + yearsWord(left)) + '.' : left < 0.4 ? 'It will be grown before long.' : 'It is still small.')); }
     else if (w) out.push(n.id < w.id && w.fresh && tree ? 'About ' + y + ' old. It stood here before anybody came.' : who ? who.name + ' planted it, ' + (age < 0.7 ? 'not long ago' : 'about ' + y + ' ago') + '.' : tree || q.room === 1 ? 'About ' + y + ' old' + (age > lifeOf(n, q) * 0.85 ? ', and that is old for one of its kind.' : '.') : age < 0.7 ? 'It came up here this year.' : 'It has been here for about ' + y + '.');
@@ -492,5 +502,5 @@
     return null;
   };
   /* For tests: the numbers of a town. */
-  G._.nature = { sheets: sheets, look: look, begin: begin, kinds: KIND, forage: forage, years: years, lifeOf: lifeOf, leave: leave, settle: settle, hum: hum, rates: rates };
+  G._.nature = { sheets: sheets, look: look, begin: begin, kinds: KIND, forage: forage, years: years, lifeOf: lifeOf, leave: leave, settle: settle, hum: hum, rates: rates, tell: tell, takes: takes, fence: fence };
 })();

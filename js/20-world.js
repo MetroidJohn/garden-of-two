@@ -515,7 +515,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
 
   /* ================================================================ taking and growing back */
   var ANY_SEASON = { stone: 1, flint: 1, clay: 1, sand: 1, shell: 1, copper_ore: 1, tin_ore: 1, coal: 1, iron_ore: 1, gold: 1, oil: 1 };
-  /* A felled tree stands again after 32 days that were lived, and not before half a year has gone by on the calendar. */
+  /* A bush or a patch of grass that has burned comes up again from its root after 32 days that were lived, and not before half a year has gone by on the calendar. A tree never does: G.springsUp in js/26-nature.js and js/27-woods.js. */
   function regrown(n) { var k = G.law && G.law('trees') ? 0.5 : 1; if (G.springsUp && !G.springsUp(n)) return false; return S.tick - n.cut >= 32 * C.DAY * k && G.since(n.cut) >= 0.55 * k; }
   function cents(v) { return Math.round(v * 100) / 100; }
 
@@ -535,7 +535,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (def && def.once && drained(node)) {
       G.fx('puff', node.x + 0.5, node.y + 0.2); G.emit('drained', { node: node, item: item, town: G.hereTown ? G.hereTown() : null });
       if (def.vein) node.out = Math.max(1, G.S.tick); else G.removeNode(node.id);
-    }
+    } else if (def && !def.once && !node.cut && node.have[item] < 1 && G._.pickedBare) G._.pickedBare(node, item, def);          // the last one: a tree rests now, and what is taken with its root is gone. js/28-gone.js
     return got;
   };
   G.growNodes = function () {
@@ -550,8 +550,9 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       if (!i) fill = G.fills ? G.fills(home) : null;
       if (!def) continue;
       if (n.young && G.shoots) { G.shoots(n, def, inGarden(n.x, n.y) ? walled : open); continue; }              // not grown yet: js/26-nature.js
+      if (n.empty) continue;                                                      // a nest without birds
       if (n.cut) {
-        if (regrown(n)) { n.cut = 0; for (k in def.gives) n.have[k] = def.gives[k].max; showsNew(n.x, n.y); }
+        if (regrown(n)) { n.cut = 0; for (k in def.gives) n.have[k] = def.gives[k].grow ? 0 : def.gives[k].max; showsNew(n.x, n.y); }
         continue;
       }
       for (k in def.gives) {
@@ -559,6 +560,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
         if (!g.grow || n.have[k] >= g.max) continue; kept = rest && G.custom('spare', undefined, k) ? 1.6 : 1;      // what is left alone for a season is there in plenty afterward
         f = ANY_SEASON[k] ? 1 : k === 'fish' ? fish : inGarden(n.x, n.y) ? walled : open;
         if (fill) f *= fill[n.y * W + n.x];                                       // good soil, and bees
+        if (def.whole) f *= def.stock ? 0.1 + 0.9 * G.clamp((n.have[k] || 0) / g.max, 0, 1) : 0.4 + 0.6 * G.clamp((n.have[k] || 0) / g.max, 0, 1);          // the less is left, the longer it takes
         n.have[k] = cents(Math.min(g.max, (n.have[k] || 0) + (g.year ? g.year * G.today().passed / C.YEAR : g.grow * f * kept))); showsNew(n.x, n.y);
       }
     }
@@ -1037,9 +1039,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     ready();
     var i, a = null;
     for (i = 0; i < S.animals.length; i++) if (S.animals[i].id === id) { a = S.animals.splice(i, 1)[0]; break; }
-    if (a && BEASTS[a.k] && BEASTS[a.k].herd) (map.due = map.due || []).push({ k: a.k, at: S.tick + Math.round(C.DAY * G.range(2, 3)), far: a.hx !== undefined && isBeyond(a) ? 1 : 0 });
+    if (a && BEASTS[a.k] && BEASTS[a.k].herd) (map.due = map.due || []).push({ k: a.k, at: S.tick + Math.round(C.DAY * G.range(2, 3) * comesBack(a.k)), far: a.hx !== undefined && isBeyond(a) ? 1 : 0 });
     return !!a;
   };
+  /* The fewer of them are left on this land, the longer it takes until there is another one. And where the last one has been shot, somebody has to wander in from far away. */
+  function comesBack(k) { var n = 0, i, all = BEASTS[k].herd + BEASTS[k].beyond; for (i = 0; i < S.animals.length; i++) if (S.animals[i].k === k) n++; return n ? 1 + 3 * Math.pow(Math.max(0, 1 - n / all), 1.5) : 6; }
   /* Once a day: those who are due come in out of the distance and wander to a place that suits them. */
   G.growAnimals = function () {
     ready(); label();

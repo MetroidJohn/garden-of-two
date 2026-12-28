@@ -88,7 +88,9 @@ G.GAME = {
 
   /* ------------------------------------------------------------------ places in nature
      gives: {item: {max, grow (per day), role (tool needed), power (how good the tool must be)}}
-     once: it never grows back. max is what one of them holds on average, some more and some less (G.held). A rock is gone when it is used up, a vein stays there and is empty. */
+     once: it never grows back. max is what one of them holds on average, some more and some less (G.held). A rock is gone when it is used up, a vein stays there and is empty.
+     whole: whoever takes the last piece takes the root as well, and then it is gone. As long as something is left it recovers, and the less is left the longer that takes. stock: something alive that has to
+     multiply, as fish do. New ones come from others of their kind, or from somebody who sows: js/26-nature.js, js/28-gone.js, js/49-tending.js */
   function node(id, name, extra) { G.NODE[id] = Object.assign({ id: id, name: name }, extra); }
   node('oldtree', 'The old tree', { solid: true, gives: { leaf: { max: 12, grow: 6 }, stick: { max: 8, grow: 4 } } });
   node('figtree', 'Fig tree', { solid: true, gives: { fruit: { max: 7, grow: 3.5 } } });
@@ -98,20 +100,20 @@ G.GAME = {
   node('oak', 'Oak', { solid: true, fells: true, gives: { leaf: { max: 6, grow: 3 }, stick: { max: 4, grow: 2 }, bark: { max: 2, grow: 0.5, role: 'cut' }, log: { max: 3, grow: 0, role: 'chop' } } });
   node('pine', 'Pine', { solid: true, fells: true, gives: { stick: { max: 4, grow: 2 }, resin: { max: 3, grow: 0.8, role: 'cut' }, log: { max: 3, grow: 0, role: 'chop' } } });
   node('hive', 'Bee tree', { solid: true, gives: { honey: { max: 3, grow: 0.6, role: 'smoke' }, wax: { max: 3, grow: 0.6, role: 'smoke' } } });
-  node('nest', 'Bird nest', { gives: { egg: { max: 3, grow: 1.2 }, feather: { max: 3, grow: 1 } } });
-  node('reeds', 'Reeds', { gives: { reed: { max: 6, grow: 3 } } });
-  node('tallgrass', 'Tall grass', { gives: { fiber: { max: 5, grow: 2.5 } } });
-  node('flaxpatch', 'Flax', { gives: { flax: { max: 5, grow: 2 } } });
-  node('wildgrain', 'Wild grain', { gives: { grain: { max: 4, grow: 1.2 } } });
-  node('rootpatch', 'Wild roots', { gives: { root: { max: 5, grow: 1.6, role: 'dig' } } });
-  node('mushrooms', 'Mushrooms', { gives: { mushroom: { max: 4, grow: 1.4 } } });
-  node('herbs', 'Herbs', { gives: { herb: { max: 4, grow: 1.4 } } });
-  node('flowers', 'Flowers', { gives: { flower: { max: 5, grow: 2 } } });
+  node('nest', 'Bird nest', { whole: true, gives: { egg: { max: 3, grow: 0.9 }, feather: { max: 3, grow: 0.5 } } });
+  node('reeds', 'Reeds', { whole: true, gives: { reed: { max: 6, grow: 1.5 } } });
+  node('tallgrass', 'Tall grass', { whole: true, gives: { fiber: { max: 5, grow: 1.3 } } });
+  node('flaxpatch', 'Flax', { whole: true, gives: { flax: { max: 5, grow: 1 } } });
+  node('wildgrain', 'Wild grain', { whole: true, gives: { grain: { max: 4, grow: 0.7 } } });
+  node('rootpatch', 'Wild roots', { whole: true, gives: { root: { max: 5, grow: 0.9, role: 'dig' } } });
+  node('mushrooms', 'Mushrooms', { whole: true, gives: { mushroom: { max: 4, grow: 0.9 } } });
+  node('herbs', 'Herbs', { whole: true, gives: { herb: { max: 4, grow: 0.8 } } });
+  node('flowers', 'Flowers', { whole: true, gives: { flower: { max: 5, grow: 1.1 } } });
   node('rocks', 'Rocks', { solid: true, once: true, gives: { stone: { max: 12, grow: 0 } } });
   node('flintbed', 'Flint bed', { once: true, gives: { flint: { max: 8, grow: 0 } } });
-  node('claybank', 'Clay bank', { gives: { clay: { max: 60, grow: 0.01, year: 16 } } });          // year: what the river brings back in a whole year
-  node('sandbar', 'Sand', { gives: { sand: { max: 60, grow: 0.01, year: 30 } } });
-  node('shells', 'Shells', { gives: { shell: { max: 5, grow: 1 } } });
+  node('claybank', 'Clay bank', { once: true, gives: { clay: { max: 60, grow: 0 } } });          // the river leaves another one somewhere, now and then
+  node('sandbar', 'Sand', { once: true, gives: { sand: { max: 60, grow: 0 } } });
+  node('shells', 'Shells', { whole: true, gives: { shell: { max: 5, grow: 0.01, year: 5 } } });          // year: what the water brings in a whole year
   node('copperrock', 'Copper vein', { solid: true, once: true, vein: true, gives: { copper_ore: { max: 30, grow: 0, role: 'mine' } } });
   node('tinrock', 'Tin vein', { solid: true, once: true, vein: true, gives: { tin_ore: { max: 26, grow: 0, role: 'mine' } } });
   node('coalrock', 'Coal seam', { solid: true, once: true, vein: true, gives: { coal: { max: 40, grow: 0, role: 'mine' } } });
@@ -119,7 +121,7 @@ G.GAME = {
   node('goldrock', 'Gold vein', { solid: true, once: true, vein: true, gives: { gold: { max: 9, grow: 0, role: 'mine', power: 2 } } });
   node('rubbertree', 'Rubber tree', { solid: true, gives: { rubber: { max: 4, grow: 1.5, role: 'cut', power: 2 } } });
   node('oilseep', 'Oil seep', { once: true, vein: true, gives: { oil: { max: 40, grow: 0, role: 'dig', power: 3 } } });
-  node('fishing', 'Fishing spot', { water: true, gives: { fish: { max: 7, grow: 3.5, role: 'fish' } } });
+  node('fishing', 'Fishing spot', { water: true, whole: true, stock: true, gives: { fish: { max: 7, grow: 2, role: 'fish' } } });
   /* The way into a quarry, a mine or an oil well (js/41-digging.js). What it holds is what can be got at right now. */
   node('digging', 'Under the ground', { below: true, once: true, gives: { stone: { max: 99, grow: 0, role: 'mine' }, clay: { max: 99, grow: 0, role: 'dig' }, flint: { max: 99, grow: 0, role: 'mine' }, coal: { max: 99, grow: 0, role: 'mine' }, copper_ore: { max: 99, grow: 0, role: 'mine' }, tin_ore: { max: 99, grow: 0, role: 'mine' }, iron_ore: { max: 99, grow: 0, role: 'mine', power: 2 }, gold: { max: 99, grow: 0, role: 'mine', power: 2 }, salt: { max: 99, grow: 0, role: 'mine' }, gem: { max: 99, grow: 0, role: 'mine', power: 2 }, oil: { max: 99, grow: 0, role: 'dig', power: 3 } } });
   /* Three raw materials do not come from a place in nature:
