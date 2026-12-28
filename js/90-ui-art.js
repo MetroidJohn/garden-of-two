@@ -177,6 +177,7 @@
     O('mark', plate(px(7, 11), (x, y) => x > 0 && x < 6 && y > 0 && y < 10 && !((x === 1 || x === 5) && (y === 1 || y === 9)), 'XxedC'.replace('C', 'c'), 'k').rect(3, 3, 1, 5, 'c'));
     /* a handle of brass that slides in its groove, for long lists */
     F.thumb = frame(plate(px(6, 14), (x, y) => x > 0 && x < 5 && y > 0 && y < 13 && !((x === 1 || x === 4) && (y === 1 || y === 12)), 'Xxdcb', 'k').rect(2, 5, 2, 1, 'b').rect(2, 7, 2, 1, 'b'), [9, 2, 4, 2], { show: [6, 24], stretch: true });
+    O('glint', px(9, 9).stamp(0, 0, ['....X....', '....w....', '...XwX...', '..XwwwX..', 'XwwwwwwwX', '..XwwwX..', '...XwX...', '....w....', '....X....'])); O('love', px(7, 6).stamp(0, 0, ['.CC.CC.', 'CwCCCCq', 'CCCCCCq', '.CCCCq.', '..CCq..', '...q...']));
     O('rail', px(32, 3).rect(0, 0, 32, 1, 'k').rect(0, 1, 32, 1, 'd').rect(0, 2, 32, 1, 'b'));
     return F;
   }

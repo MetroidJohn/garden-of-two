@@ -88,7 +88,7 @@
   const films = new Set(), eyes = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(q => { q.target._seen = q.isIntersecting; }), { rootMargin: '30px' }) : null; let filmAt = 0;
   function watch(c) { if (films.has(c)) return; films.add(c); c._seen = !eyes; c._since = performance.now(); if (eyes) eyes.observe(c); }
   function playFilms(now) {
-    if (now - filmAt < 60 || calm.matches) return; filmAt = now;
+    if (now - filmAt < 60 || calm.matches) return; filmAt = now; if (rising.size) tickUp();
     films.forEach(c => {
       const src = c._src; if (c._hush && src.film && c._seen) { const on = c._hush.matches(':hover, :focus-visible'); if (!on) { c._from = 0; if (c._now && c._now !== src) { c._now = src; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0); } return; } if (!c._from) c._from = now; }
       if (!src.film || !c._seen) { if (!src.film || (!c.isConnected && now - c._since > 5000)) { films.delete(c); if (eyes) eyes.unobserve(c); } return; }
@@ -646,13 +646,13 @@
     opt = opt || {}; if (G.game && G.game.trip) return;                                     // on the way to another year nobody could read them: the report at the end does
     if (notes.wait.length > 5) notes.wait.shift();                                         // the story keeps them all; nobody can read ten at once
     const kind = opt.kind || (/^ui_(scroll|idea|question)$/.test(opt.pic) ? opt.pic : ''), now = performance.now(); if (kind && now - (notes.last[kind] || -1e9) < 7000) return; notes.last[kind] = now;
-    notes.wait.push({ text, who: opt.who, pic: opt.pic, art: opt.art, gold: opt.gold, ms: opt.ms, act: opt.act, go: opt.go });
+    notes.wait.push({ text, who: opt.who, pic: opt.pic, art: opt.art, gold: opt.gold, ms: opt.ms, act: opt.act, go: opt.go, cls: opt.cls });
     showNotes();
   }
   function showNotes() {
     while (notes.up < 3 && notes.wait.length) {
       const q = notes.wait.shift(), fast = G.game && G.game.speed >= 10, p = q.who ? G.person(q.who) : null;
-      const n = el(q.act || p ? 'button' : 'div', 'note plate' + (q.gold ? ' gold' : ''), q.art ? pic(q.art, 2) : p ? face(p, 2) : q.pic ? icon(q.pic, 2) : null, el('span', 'text', q.text), q.go ? el('span', 'note-go', q.go) : null);          // go: what a click on it does, for places one can go to
+      const n = el(q.act || p ? 'button' : 'div', 'note plate' + (q.gold ? ' gold' : '') + (q.cls ? ' ' + q.cls : ''), q.art ? pic(q.art, 2) : p ? face(p, 2) : q.pic ? icon(q.pic, 2) : null, el('span', 'text', q.text), q.go ? el('span', 'note-go', q.go) : null);          // go: what a click on it does, for places one can go to
       if (q.act || p) { n.type = 'button'; n.addEventListener('click', q.act || (() => openPerson(p.id, { goTo: true }))); }
       notes.up++;
       notes.node.append(n);
@@ -816,6 +816,13 @@
     if (calm.matches) return; const low = panel.body.getBoundingClientRect().bottom, l = []; for (const q of node.querySelectorAll(LINE)) { if (l.length > 19) break; if (q.querySelector(LINE)) continue; const r = q.getBoundingClientRect(); if (!r.height || r.top > low) continue; l.push(q); }
     l.forEach((q, i) => { q.style.setProperty('--i', i); q.classList.add('come'); }); setTimeout(() => l.forEach(q => { q.classList.remove('come'); q.style.removeProperty('--i'); }), 620);
   }
+  /* A number that has grown ticks up to where it is now, while one looks at it. One that has fallen is simply there. */
+  const rising = new Set();
+  function rise(n, v) {
+    const was = n._v; if (was === v) return n; n._v = v; if (was === undefined || v < was || calm.matches || fast() || !n.isConnected) { rising.delete(n); mark(n, 'rise', false); n._s = v; return put(n, v); }
+    rising.add(n); mark(n, 'rise', true); return n;
+  }
+  function tickUp() { rising.forEach(n => { n._s = Math.min(n._v, n._s + Math.max(1, Math.ceil((n._v - n._s) / 5))); put(n, n._s); if (n._s === n._v) { rising.delete(n); setTimeout(() => { if (!rising.has(n)) mark(n, 'rise', false); }, 260); } }); }
   /* The panel rolls down from its bookmarks and up again. What was in it stays in it until it is up. */
   let folding = null;
   function folded() { if (!folding) return; clearTimeout(folding.t); if (folding.node && folding.node !== (panel.view || {}).node) folding.node.remove(); folding = null; mark(panel.frame, 'fold', false); if (!panel.open) show(panel.frame, false); }
@@ -1097,7 +1104,7 @@
           return li;
         })));
       }
-      box.querySelectorAll('li').forEach(li => { const id = li.dataset.row, n = Math.floor(S.stock[id] || 0); put(li._n, n); put(li._w, name(id, n)); const o = UI.outWith ? UI.outWith(id) : ''; put(li._o, o); mark(li, 'out', n < 1 && !o); });
+      box.querySelectorAll('li').forEach(li => { const id = li.dataset.row, n = Math.floor(S.stock[id] || 0); rise(li._n, n); put(li._w, name(id, n)); const o = UI.outWith ? UI.outWith(id) : ''; put(li._o, o); mark(li, 'out', n < 1 && !o); });
       show(none, !Object.keys(seen).length);
     };
     return v;
@@ -1128,7 +1135,7 @@
     const what = e.what && known(e.what) ? e.what : null, p = e.who && e.who.length ? G.person(e.who[0]) : null;
     const kids = [el('span', 'mark', entryArt(e)), el('span', 'words', el('span', 'text', e.text), el('span', 'when', 'Day ' + G.date(Math.max(0, e.t)).day))];
     const go = !what && UI.entryGo ? UI.entryGo(e) : null, row = what || go || p ? button('entry', () => what ? openItem(what) : go ? go() : openPerson(p.id), kids) : el('div', 'entry', kids);
-    return attr(el('li', e.big ? 'large' : '', row), 'data-row', keyOfEntry(e));
+    return attr(el('li', (e.big ? 'large' : '') + (e.kind === 'love' ? ' love' : ''), row), 'data-row', keyOfEntry(e));
   }
   /* Two people talking: every line next to the face that said it. A click on a line opens the one who said it. */
   function exchange(talk) {
@@ -2168,7 +2175,7 @@
     G.on('row', e => { stale(); if (playing()) note(told('row', 'Two towns have fallen out.'), { pic: 'ui_question', ms: 7000, act: () => openTown(e.tie.a) }); });
     G.on('log', e => {
       if (!playing() || !NOTICE[e.kind]) return;
-      note(e.text, { who: e.kind === 'death' || e.kind === 'era' || e.kind === 'birth' ? null : (e.who || [])[0], pic: NOTICE[e.kind], gold: e.kind === 'era' });
+      note(e.text, { who: e.kind === 'death' || e.kind === 'era' || e.kind === 'birth' ? null : (e.who || [])[0], pic: NOTICE[e.kind], gold: e.kind === 'era', cls: e.kind === 'love' ? 'love' : '' });
     });
     G.on('claude', () => { if (G.game && G.game.state === 'title') tellTitle(); if (menuTell) menuTell(); tellView(); });
     G.on('pick', q => {

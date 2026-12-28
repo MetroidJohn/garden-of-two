@@ -401,7 +401,7 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
 #ui[data-state=title] :is(.hud, .side, .moment), #ui[data-state=elsewhere] .moment { display: none; }
 
 /* ---- a window too narrow for the moment to fit between the clock and the keys: then it stands below everything that hangs from the clock ---- */
-@media (max-width: 1399px) { .moment { left: var(--gap); top: calc(var(--gap) + var(--clock) + 116px); } }
+@media (max-width: 1399px) { .moment { left: var(--gap); top: calc(var(--gap) + var(--clock) + 116px); justify-items: end; } #ui:not(.with-panel) .moment { right: var(--gap); } #ui:not(.with-panel) .notes { right: 84px; } }
 
 /* ---- tablets and phones: the panel is a sheet from the bottom, with its tabs as a bar below it ---- */
 @media (max-width: 819px) {
@@ -419,8 +419,8 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
   .ideas, .zoom { display: none; }
   .idea-line { display: flex; align-items: center; gap: 9px; position: absolute; left: var(--gap); right: calc(var(--gap) * 2 + 62px); bottom: calc(var(--bar) + var(--gap) + 3px); min-height: 52px; font-size: 15px; line-height: 1.15; }
   .with-panel .idea-line { display: none; }
-  .notes { left: var(--gap); right: var(--gap); bottom: auto; top: calc(var(--gap) * 2 + var(--clock)); }
-  .moment { left: var(--gap); right: var(--gap); top: calc(var(--gap) * 2 + var(--clock)); }
+  #ui .notes { left: var(--gap); right: var(--gap); bottom: auto; top: calc(var(--gap) * 2 + var(--clock)); }
+  #ui .moment { left: var(--gap); right: var(--gap); top: calc(var(--gap) * 2 + var(--clock)); justify-items: center; }
 }
 
 @media (max-width: 599px) {
@@ -559,6 +559,16 @@ select { padding: 0 25px 0 8px !important; text-overflow: ellipsis; border-image
 .gear-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; } .gear-cell { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: 14px; line-height: 1.1; min-width: 0; }
 .gear-cell .plinth { width: 50px; height: 50px; margin-top: 3px; } .gear-cell.none .plinth { opacity: 0.45; } button.gear-cell:hover .plinth { border-image: var(--b-slotlit); } .gear-cell .name { hyphens: auto; margin: 0 -4px; }
 .gear-does { margin: 8px 0 0; padding: 0; list-style: none; } .gear-does li { margin: 3px 0; line-height: 1.25; } .out-with { display: block; font-size: 13px; line-height: 1.1; color: var(--gold); hyphens: auto; } .out-with:empty { display: none; }
+
+/* ---- light and small hearts ---- */
+/* now and then brass catches the light, never two corners at once */
+.sheet::after, .clock::after, .speed::after, .moment-card::after { content: ""; position: absolute; width: 18px; height: 18px; background: var(--b-glint) center / 18px 18px no-repeat; opacity: 0; pointer-events: none; animation: glint 17s infinite; }
+.sheet { position: relative; } .sheet::after { left: -20px; top: -20px; animation-delay: 3s; } .clock::after { right: -10px; top: -11px; animation-delay: 9s; } .speed::after { left: -11px; bottom: -10px; animation-delay: 14s; } .moment-card { position: relative; } .moment-card::after { right: -19px; top: -19px; animation: glint 3s .7s infinite; }
+@keyframes glint { 0%, 2.6% { opacity: 0; } .4%, 2% { opacity: .55; } 1%, 1.6% { opacity: 1; } 100% { opacity: 0; } }
+.n, .rise { transition: transform .12s steps(2); } .rise { color: var(--c-x); transform: translateY(-2px); }
+/* where two have fallen in love, two small hearts rise when it is told */
+.love .mark, .note.love { position: relative; } .love .mark::before, .love .mark::after, .note.love::before, .note.love::after { content: ""; position: absolute; z-index: 1; left: 50%; top: 2px; width: 14px; height: 12px; background: var(--b-love) center / 14px 12px no-repeat; opacity: 0; animation: hearts 1.1s steps(9) .35s 2; } .love .mark::after, .note.love::after { margin-left: -16px; animation-delay: .7s; } .note.love::before, .note.love::after { left: 28px; }
+@keyframes hearts { from { transform: translateY(8px); opacity: 1; } 70% { opacity: 1; } to { transform: translateY(-18px); opacity: 0; } }
 
 /* ---- what moves when something opens ---- */
 .unfold { animation: unfold .18s steps(6); } .fold { animation: unfold .14s steps(5) reverse forwards; pointer-events: none; }
