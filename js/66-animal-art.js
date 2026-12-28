@@ -1,689 +1,299 @@
-/* Rocks, ores, the things of shore and water, and every animal, drawn as rows of palette letters.
-   Light comes from the top left; the ink line round each shape is added by G._.nodePx and G._.animalPx. */
+/* Garden of Two — rocks and ores, the things of shore and water, a nest, and every animal.
+   Stones are cut from a few flat faces, each with one tone of its own, lit from the top left. What people take out of them sits in them in pieces, so that one can see how much is left; where a piece has been there is a hollow.
+   Whatever shines has four pictures for the wind (gusts: 4), and in a gust it sparkles. js/60-brush.js has the brushes, js/63-nature-art.js lends grass and snow (G._.plantKit). */
 (function () {
   'use strict';
+  const B = G._.brush, K = G._.plantKit, hash = G.hash, rows = B.rows, clamp = B.clamp, lerp = B.lerp, { turf, heap, whiten, blade, some, plant } = K, define = (id, w, h, draw, more) => G.defNode(id, plant(w, h, draw, more));
 
-  /* ================================================================ shared helpers */
-
-  /* Lay one loose thing (a stone, a lump, a shell) over what is already there, its lower left corner at (x, bottom).
-     Its line (ink, unless told otherwise) is drawn only where it overlaps something; the outer line comes later, once for the whole pile. */
-  function lay(px, art, x, bottom, line) {
-    var one = new G.Px(art.w + 2, art.h + 2).blit(art, 1, 1).outline('#'), i, j, c, u, v;
-    for (j = 0; j < one.h; j++) for (i = 0; i < one.w; i++) {
-      c = one.get(i, j); u = x - 1 + i; v = bottom - art.h + j;
-      if (c === '#') { if (px.get(u, v) !== '.') px.set(u, v, line || 'k'); } else if (c !== '.') px.set(u, v, c);
+  /* ================================================================ rocks */
+  /* One stone standing on row base, w wide and h high. t: six tones from light to dark. o: {flat: how level its top is, lean, faces} */
+  function rock(px, cx, base, w, h, seed, t, o) {
+    o = o || {}; const n = 9, pts = [], R = w / 2, r = (i, j) => hash(i, j, seed); t = t || 'w12345';
+    for (let i = 0; i <= n; i++) { const a = Math.PI * i / n, k = 0.9 + 0.2 * r(i, 1) - (i === 0 || i === n ? 0.04 : 0); pts.push([cx - Math.cos(a) * R * k * (Math.sin(a) < 0.2 ? 0.94 : 1) + (o.lean || 0) * Math.sin(a), base - Math.pow(Math.sin(a), o.flat || 0.62) * h * (0.86 + 0.18 * r(i, 2))]); } pts.push([cx + R * 0.66, base + 0.6], [cx - R * 0.62, base + 0.6]);
+    const m = new G.Px(px.w, px.h).poly(pts, '#'), faces = [];
+    [[-0.5, -0.86], [0.12, -0.92], [0.62, -0.6], [-0.78, -0.3], [-0.12, -0.34], [0.46, -0.1], [-0.52, 0.3], [0.1, 0.42], [0.74, 0.4]].forEach(([u, v], i) => { u += (r(i, 5) - 0.5) * 0.34; v += (r(i, 6) - 0.5) * 0.3; const z = Math.sqrt(Math.max(0.05, 1.1 - u * u - v * v)); faces.push([u, v, -0.52 * u - 0.8 * v + 0.42 * z + (r(i, 7) - 0.5) * 0.16]); });
+    const cy = base - h * 0.5, of = (x, y) => { const u = (x - cx) / R, v = (y - cy) / (h * 0.52); let a = 9, b = 9, f = null, g = null; faces.forEach(q => { const d = (q[0] - u) * (q[0] - u) + (q[1] - v) * (q[1] - v) * 0.9; if (d < a) { b = a; g = f; a = d; f = q; } else if (d < b) { b = d; g = q; } }); return [f, g, Math.sqrt(b) - Math.sqrt(a)]; }, has = (x, y) => m.get(x, y) === '#';
+    for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) if (has(x, y)) {
+      const [f, g, near] = of(x, y); let i = f[2] > 0.98 ? 0 : f[2] > 0.66 ? 1 : f[2] > 0.3 ? 2 : f[2] > -0.05 ? 3 : 4; if (near < 0.09 && g[2] < f[2] - 0.1) i = Math.max(0, i - 1); else if (near < 0.06 && g[2] < f[2] - 0.3) i++;
+      if (!has(x, y - 1) || (!has(x - 1, y) && y < base - 2)) i = Math.max(0, i - 1); if (!has(x, y + 1) || (!has(x + 1, y) && i > 1)) i = Math.min(5, i + 1); if (hash(x, y, seed + 3) < 0.03 && i > 1 && i < 4) i++; px.set(x, y, t[i]);
     }
+    return m;
   }
+  /* A crack that runs down from x, y. */
+  const crack = (px, x, y, l, c, seed) => { for (let j = 0; j < l; j++) { if (px.get(x, y + j) === '.') return; px.set(x, y + j, c); if (hash(j, x, seed || 3) < 0.45) x += hash(j, y, seed || 3) < 0.5 ? 1 : -1; } };
+  /* One thing with its line, laid over what is already there. */
+  const put = (px, draw, white, seed) => { const q = new G.Px(px.w, px.h); draw(q); if (white) whiten(q, white, seed || 1); px.blit(q.contour(), 0, 0); };
+  /* [middle, row it stands on, wide, high, dice, from how much on it is there, up to how much], those at the back first */
+  const ROCKS = [
+    [[13, 17, 20, 15, 3, 0.9], [11, 17, 15, 10, 16, 0.5, 0.9], [20, 20, 12, 9, 25, 0.3], [6, 20, 10, 7, 9, 0], [14, 21, 6, 4, 4, 0, 0.6]],
+    [[16, 18, 15, 17, 9, 0.9], [17, 18, 12, 9, 44, 0.5, 0.9], [8, 20, 14, 10, 37, 0.3], [21, 21, 9, 6, 16, 0], [15, 21, 5, 3, 7, 0, 0.6]],
+    [[9, 16, 15, 12, 23, 0.5], [18, 18, 15, 13, 31, 0.9], [17, 18, 11, 8, 2, 0.3, 0.9], [11, 21, 11, 7, 11, 0], [22, 21, 5, 4, 5, 0, 0.6]],
+    [[13, 19, 22, 10, 30, 0.3], [11, 11, 12, 8, 18, 0.9], [21, 21, 9, 6, 40, 0], [5, 21, 7, 5, 6, 0]]];
+  define('rocks', 30, 24, (px, k, se, o) => {
+    ROCKS[k].forEach(([x, y, w, h, seed, from, to]) => { x += 1; if (o.full >= from && o.full <= (to || 1)) put(px, q => { rock(q, x, y, w, h, seed); if (h > 8) crack(q, x + 2, y - h + 4, h > 12 ? 5 : 3, '5', seed); if (k > 1 && h > 9 && se < 3) for (let i = 0; i < 26; i++) { const u = Math.round(x + (hash(i, 1, seed) - 0.62) * w * 0.7), v = Math.round(y - h * (0.45 + 0.5 * hash(i, 2, seed))); if (q.get(u, v) !== '.' && B.noise(u / 3, v / 3, seed) > 0.42) q.set(u, v, q.get(u, v - 1) === '.' ? 'i' : 'h').set(u, v + 1, q.get(u, v + 1) === '.' ? '.' : 'g'); } }, se === 3 ? 2 : 0, seed); });
+    if (se < 3) turf(px, [[4, 22, 1], [k & 1 ? 12 : 16, 22], [24, 22, 1]], se); else { heap(px, 2, 11, 22, 1.4); heap(px, 14, 26, 22, 1.4); }
+  }, { gusts: 1 });
 
-  /* Snow lying on a thing: deep where the top is level, a dusting where it is steep, with a blue shadow along its lower edge.
-     The pale stone straight under it steps down a tone, or white snow would be lost on it. */
-  function snowed(art) {
-    var p = art.clone(), top = [], x, y, n, i;
-    for (x = 0; x < p.w; x++) { for (y = 0; y < p.h && art.get(x, y) === '.'; y++); top[x] = y; }
-    for (x = 0; x < p.w; x++) {
-      n = Math.max(Math.abs(top[x] - (x ? top[x - 1] : 99)), Math.abs(top[x] - (x < p.w - 1 ? top[x + 1] : 99)));
-      n = n > 1 || p.h < 5 ? 1 : p.h > 6 ? 3 : 2;
-      for (i = 0; i < n; i++) if (art.get(x, top[x] + i) !== '.') p.set(x, top[x] + i, i && i === n - 1 ? 'O' : 'w');
-      for (y = top[x] + n; 'w1'.indexOf(art.get(x, y)) >= 0; y++) p.set(x, y, '2');
-    }
-    return p;
-  }
-
-  function look(o, n) { return Math.min(n - 1, Math.floor(o.v * n)); }          // which of n looks this one has
-  var TURF = [{ i: 'j', h: 'i', g: 'h' }, {}, { i: 'E', h: 'e', g: 'd' }, { i: 'w', h: 'O', g: 'o' }];       // the colours of grass, season by season
-
-  /* A place where things lie in a pile. parts: {name: rows}. plans: one per look, chosen by o.v; each is a list, back to front,
-     of [part, x, bottom, from, to]: the part is there while the share left of the pile is between `from` and `to` (0 to 1).
-     def.caps: snow lies on the parts in winter. def.over paints last. */
-  function pile(id, def, parts, plans) {
-    var art = {}, white = {}, name;
-    for (name in parts) { art[name] = G.Px.rows(parts[name]); if (def.caps) white[name] = snowed(art[name]); }
-    G.defNode(id, Object.assign({
-      snow: false,
-      draw: function (px, o) {
-        plans[look(o, plans.length)].forEach(function (p) {
-          if (o.full >= (p[3] || 0) && o.full <= (p[4] || 1)) lay(px, (o.season === 3 && white[p[0]]) || art[p[0]], p[1], p[2]);
+  /* ================================================================ veins: a boulder with its ore in it, piece by piece */
+  /* spots: [x, y, which piece] on a boulder of 24 x 21, those that are taken out first at the end. What is gone leaves a hollow with a lit lower rim. */
+  const HOLLOW = [`..III4..
+      .IkkI52.
+      IkkI5552
+      .I555524
+      ..4422..`, `.II4.
+      IkI52
+      I5552
+      .422.`, `.I4.
+      I552
+      .42.`].map(rows);
+  const VEIN = {
+    copperrock: { host: '123455', pieces: [`..FHHF..
+      .FHuSuF.
+      FHuSSuuF
+      FusSutuD
+      DFuututD
+      .DFFFDD.`, `.FHFF.
+      FHuSuF
+      FuSutD
+      .FutuD
+      ..DFD.`, `.HF.
+      FuSF
+      .FuD`], spots: [[12, 11, 0], [6, 15, 1], [18, 7, 1], [18, 16, 1], [7, 7, 2], [12, 17, 2], [13, 4, 2]], stain: 'FFD', lump: ['.Fu.', 'FuSs', '.uut'] },
+    tinrock: { host: '345555', pieces: [`....w...
+      ...wwO..
+      .w.w1O2.
+      .wOw1O23
+      wwOw1O23
+      w1Ow1223
+      w1O212O3
+      .122O233
+      ..23343.`, `..w...
+      .wO2w.
+      .w1OwO
+      ww1Ow2
+      w1O213
+      .23343`, `.w..
+      wO2.
+      w1O3
+      .233`], spots: [[13, 5, 0], [6, 11, 1], [19, 11, 1], [12, 15, 1], [18, 17, 2], [6, 18, 2]], stain: '', lump: ['.w..', 'wO2w', 'O23O'] },
+    coalrock: { host: '123345', pieces: [`.kk3kkk.
+      kk34kkkk
+      k3kkkk3k
+      kkkk5k4k
+      .kkkkkkk
+      ...k5kk.`, `.kk3k.
+      k34kkk
+      kkkk3k
+      k5kkkk
+      .kkkk.`, `.k3k
+      k4kk
+      .kk5`], spots: [[7, 12, 0], [14, 10, 0], [19, 7, 1], [11, 16, 1], [18, 14, 2], [5, 17, 2], [13, 5, 2]], stain: 'I5k', lump: ['.3k.', 'k4kk', 'kk5k'] },
+    ironrock: { host: 'JtW5II', spent: '234455', pieces: [`..sJJt..
+      .JJttWW.
+      JtuttWWV
+      tttWWVVa
+      WtWWVVaa
+      .VVVaa..`, `.sJt..
+      JutWWV
+      ttWWVa
+      WWVVa.
+      .Vaa..`, `.Jt.
+      tuWV
+      .WVa`], spots: [[8, 8, 0], [16, 13, 0], [17, 5, 1], [7, 16, 1], [12, 18, 2], [20, 18, 2], [13, 11, 2]], stain: 'WtV', lump: ['.Jt.', 'tuWV', 'WVVa'] },
+    goldrock: { host: '234455', vein: true, pieces: [`..xX..
+      .xXvv.
+      xXvvut
+      vvuut.
+      .utt..`, `.xX.
+      xvvu
+      vuut
+      .tt.`, `.X.
+      xvu
+      .ut`], spots: [[12, 11, 0], [18, 6, 1], [7, 15, 1], [15, 9, 2], [9, 12, 2], [4, 18, 2]], stain: '', lump: ['.xX.', 'xvvu', '.uut'] },
+    silverrock: { host: '45IIIk', threads: true, pieces: [], spots: [[3, 17, 9, 12], [9, 12, 14, 9], [14, 9, 20, 3], [9, 12, 12, 17], [14, 9, 19, 12], [6, 14, 6, 7], [17, 6, 11, 4]], stain: '', lump: ['.w5.', '5O1w', '.w55'] },
+    redrock: { host: 'UYZ445', pieces: [`....S...
+      .S.Ss...
+      .Ss.sr..
+      .SrSsrS.
+      .srSsrSr
+      SrrqsrSr
+      SrrqrrqS
+      srqqrqrq
+      .rqpqqp.`, `...S..
+      .S.sr.
+      .srsrS
+      SsrsqS
+      srqrqr
+      .qqpq.`, `.S..
+      Ssr.
+      srqS
+      .qpq`], spots: [[13, 5, 0], [6, 11, 1], [19, 11, 1], [12, 15, 1], [18, 17, 2], [5, 18, 2]], stain: 'qrq', lump: ['.S..', 'SsrS', 'rrqr'] } };
+  Object.keys(VEIN).forEach((id, n) => {
+    const d = VEIN[id]; d.pieces = d.pieces.map(rows); define(id, 30, 28, (px, k, se, o, w) => {
+      const many = d.spots.length, left = Math.round(o.full * many), flip = k & 1, x = 14, base = 24, wide = [22, 21, 19, 23][k], high = [18, 17, 19, 15][k], X = a => Math.round((flip ? 24 - a : a) + 2 + (a - 12) * (wide - 22) * 0.05), Y = b => Math.round(base - (20 - b) * high / 18 - 1), at = d.spots.map(q => d.threads ? [X(q[2]), Y(q[3])] : [X(q[0]), Y(q[1])]), host = left || !d.spent ? d.host : d.spent;
+      const body = q => {
+        rock(q, x, base, wide, high, n * 5 + k * 3 + 4, host); crack(q, x + (flip ? -5 : 5), base - high + 5, 6, host[5], k + n); if (id === 'ironrock') for (let y = 0; y < 27; y++) for (let u = 0; u < 30; u++) if (q.get(u, y) !== '.' && Math.round(y + (flip ? -u : u) * 0.35 + B.noise(u / 4, y / 4, k) * 2) % 6 === 0) q.set(u, y, left ? 'V' : '5');      /* it lies in bands */
+        if (d.vein) for (let i = 0; i < 36; i++) { const u = Math.round(3 + i * 0.6 + (B.noise(i / 4, 1, k + 3) - 0.5) * 3), v = Y(flip ? 3 + i * 0.44 : 19 - i * 0.44) + Math.round((B.noise(i / 5, 2, k) - 0.5) * 2); [-2, -1, 0, 1, 2].forEach(j => { if (q.get(u, v + j) !== '.') q.set(u, v + j, 'w1123'[j + 2]); }); }      /* the white band of quartz that gold lies in */
+        d.spots.forEach((c, i) => {
+          if (d.threads) { const l = i < left, m = 14; for (let j = 0; j <= m; j++) { const t = j / m, u = Math.round(lerp(X(c[0]), X(c[2]), t) + Math.sin(t * 9 + i) * 0.8), v = Math.round(lerp(Y(c[1]), Y(c[3]), t) + Math.sin(t * 7 + i * 2) * 0.7); if (q.get(u, v) === '.') continue; q.set(u, v, l ? (j % 4 ? 'w' : 'O') : 'k'); if (q.get(u + 1, v) !== '.' && i < 4) q.set(u + 1, v, l ? (j % 3 ? '1' : '2') : '5'); if (q.get(u, v + 1) !== '.') q.set(u, v + 1, l ? (i < 4 ? '3' : 'k') : '5'); if (l && j % 5 === 2 && q.get(u - 1, v - 1) !== '.') q.set(u - 1, v - 1, '1'); } return; }
+          const p = (i < left ? d.pieces : HOLLOW)[c[2]], [u, v] = at[i], a = u - (p[0].length >> 1), b = v - (p.length >> 1); if (d.stain && i < left) for (let j = 0; j < 3; j++) { const c = u - 1 + j, e = b + p.length + (j & 1); if (q.get(c, e) !== '.' && hash(i, j, k) < 0.7) q.set(c, e, d.stain[j]); }
+          p.forEach((r, j) => { for (let c = 0; c < r.length; c++) if (r[c] !== '.' && (q.get(a + c, b + j) !== '.' || (i < left && b + j < base && q.get(a + c, Math.min(base - 1, b + p.length)) !== '.'))) q.set(a + c, b + j, r[c]); });
         });
-        if (def.over) def.over(px, o);
-      }
-    }, def));
-  }
-
-  /* ================================================================ rocks and flint */
-
-  pile('rocks', {
-    sw: 18, sh: 16, caps: true,
-    over: function (px, o) {                                        // grass has taken root between some of them
-      var n = look(o, 4);
-      if (n > 1 && o.full > 0.5 && o.season < 3) px.stamp(n === 2 ? 5 : 6, 12, ['.i..i.', 'ih.ihi', 'hhihhh']).swap(TURF[o.season]);
-    }
-  }, {
-    broad: [
-      '....wwww....',
-      '..ww1111122.',
-      '.w1111112223',
-      'w11111122233',
-      '111111222333',
-      '2wwww2223344',
-      '122222333344',
-      '122223334444',
-      '222253344445',
-      '222533334455',
-      '.22233334455',
-      '..333444455.'
-    ],
-    tall: [
-      '...ww.....',
-      '..w111....',
-      '.w11112...',
-      '.w11112233',
-      'w111122233',
-      'w111222334',
-      '1112w23334',
-      '1222223344',
-      '1222233344',
-      '2222333445',
-      '2225233445',
-      '3252333455',
-      '.333334455',
-      '..3344455.'
-    ],
-    block: [
-      '.wwwwww..',
-      'w11111122',
-      '111112233',
-      '2222w2334',
-      '122222344',
-      '222223345',
-      '.33344455'
-    ],
-    round: [
-      '..wwww...',
-      '.w111122.',
-      'w11112233',
-      '1222w2334',
-      '122223344',
-      '222233445',
-      '.33334455'
-    ],
-    wedge: [
-      '...www...',
-      '.ww1112..',
-      'w1111223.',
-      '122222333',
-      '222223344',
-      '.33334455'
-    ],
-    cobble: [
-      '..www.',
-      '.w1122',
-      'w11223',
-      '122234',
-      '222344',
-      '.33445'
-    ],
-    small: [
-      '.www.',
-      'w1123',
-      '12234',
-      '.3345'
-    ],
-    pebble: [
-      '.w1.',
-      '1223',
-      '.345'
-    ]
-  }, [
-    [['broad', 1, 13, 0.9], ['wedge', 3, 11, 0.5, 0.9], ['round', 8, 14, 0.3], ['cobble', 1, 14, 0.3], ['small', 2, 14, 0, 0.2], ['pebble', 10, 14, 0, 0.2]],
-    [['tall', 6, 14, 0.9], ['cobble', 8, 12, 0.5, 0.9], ['block', 1, 14, 0.3], ['small', 11, 14, 0], ['pebble', 5, 14, 0, 0.2]],
-    [['round', 8, 9, 0.9], ['broad', 2, 13, 0.5], ['block', 4, 14, 0.3, 0.5], ['cobble', 11, 14, 0.3], ['pebble', 1, 14], ['small', 9, 14, 0, 0.2]],
-    [['tall', 3, 14, 0.9], ['round', 3, 13, 0.5, 0.9], ['wedge', 8, 14, 0.3], ['small', 1, 14], ['pebble', 11, 14, 0, 0.2]]
-  ]);
-
-  /* Dark glassy chips lying about, each with one glint on its sharp edge and a bit of its pale outer skin. */
-  pile('flintbed', { sw: 16, sh: 12, flat: true, caps: true }, {
-    dart: [
-      '.2...',
-      '.w3..',
-      '2345.',
-      '23445',
-      '23455',
-      'e455.'
-    ],
-    blade: [
-      '.....2.',
-      '...w24.',
-      '..23445',
-      '.234455',
-      'e34455.',
-      '.e55...'
-    ],
-    wedge: [
-      '...w2..',
-      '.22344.',
-      '2344455',
-      'e34555.',
-      '.e55...'
-    ],
-    chip: [
-      '..2.',
-      'w345',
-      'e455'
-    ],
-    sliver: [
-      '.23',
-      'w45'
-    ]
-  }, [
-    [['dart', 1, 6, 0.6], ['blade', 7, 6, 0.9], ['wedge', 8, 10, 0.3], ['chip', 3, 10], ['sliver', 7, 3, 0, 0.6]],
-    [['blade', 1, 7, 0.3], ['dart', 10, 6, 0.9], ['wedge', 7, 10, 0.6], ['chip', 2, 10, 0.6], ['sliver', 9, 10, 0, 0.6]],
-    [['wedge', 6, 6, 0.6], ['dart', 1, 7, 0.9], ['blade', 7, 10, 0.3], ['chip', 3, 10], ['sliver', 10, 4, 0, 0.6]],
-    [['chip', 2, 4], ['dart', 9, 6, 0.9], ['blade', 1, 10, 0.3], ['wedge', 8, 10, 0.6], ['sliver', 9, 10, 0, 0.6]]
-  ]);
-
-  /* ================================================================ ore boulders */
-
-  /* The same picture without some of its columns and rows, still standing on the ground: a slimmer or a lower boulder from one drawing. */
-  function less(p, cols, rows) {
-    var q = new G.Px(p.w, p.h), x, y, u, v = rows.length;
-    for (y = 0; y < p.h; y++) {
-      if (rows.indexOf(y) >= 0) continue;
-      for (x = 0, u = cols.length >> 1; x < p.w; x++) if (cols.indexOf(x) < 0) q.set(u++, v, p.get(x, y));
-      v++;
-    }
-    return q;
-  }
-
-  /* A boulder with its ore. dig: tests (x, y) for the pieces of the ore, in the order they are taken out. gone(letter, x, y) says what is
-     left where a piece has been. looks: small things lying at its foot, one list of [part, x, bottom] per look; plain stones stay, bits of
-     ore go with the last of it. The second look is the one shown on cards, so it is the plainest; the third is slim, the fourth low. */
-  function boulder(id, rows, dig, gone, parts, looks) {
-    var art = { stone: G.Px.rows(['.w11.', 'w1223', '12234', '.3445']), dark: G.Px.rows(['.23..', '23344', '34455']) }, name;
-    for (name in parts) art[name] = G.Px.rows(parts[name]);
-    G.defNode(id, {
-      sw: 18, sh: 18, snow: false,
-      draw: function (px, o) {
-        var n = look(o, 4), p = G.Px.rows(rows), white = o.season === 3 ? snowed : function (a) { return a; }, dug = Math.round((1 - o.full) * dig.length);
-        dig.slice(0, dug).forEach(function (inside) {
-          for (var y = 0; y < p.h; y++) for (var x = 0; x < p.w; x++) if (inside(x, y)) p.set(x, y, gone(p.get(x, y), x, y));
-        });
-        if (id === 'ironrock' && !(o.full > 0)) p.swap({ v: '1', u: '2', t: '3', b: '4', a: 'K', S: '1', s: '2' });      // empty: only rock with holes in it
-        if (n > 1) p = n === 2 ? less(p, [5, 11], []) : less(p, [], [5, 10]);
-        px.blit(white(p), 0, 0);
-        looks[n].forEach(function (l) { if (dug < dig.length || !parts[l[0]]) lay(px, white(art[l[0]]), l[1], l[2]); });
-      }
+      };
+      put(px, body, se === 3 ? 2 : 0, k);
+      const loose = (u, v) => put(px, q => q.stamp(u, v, d.lump), se === 3 ? 1 : 0), stone = (u, w, h, seed) => put(px, q => { rock(q, u, 25, w, h, seed, d.spent || d.host); }, se === 3 ? 1 : 0); if (left > 1) loose(flip ? 2 : 23, 22); if (left < many) stone(flip ? 23 : 6, 8, 5, k + 4); if (left < many / 2) stone(flip ? 7 : 20, 7, 4, k + 9);
+      if (se < 3) turf(px, [[k > 1 ? 10 : 15, 26], [flip ? 24 : 5, 26, 1]], se); else heap(px, 5, 23, 26, 1.4);
+      if (w && left) { const a = at[w > 2 ? Math.min(left - 1, 1) : 0], b = at[Math.min(left - 1, 3)]; px.star(a[0] - 1, a[1] - 1, w > 1 ? 2 : 1); if (w === 3) px.star(b[0], b[1] - 1, 1); }      /* it catches the light when the wind moves the shadows */
     });
-  }
-  /* What digging leaves in solid rock: the ore's lights turn dark and its darks turn lighter, so the same shape reads as a hollow. */
-  function hollow(map) { return function (c) { return map[c] || c; }; }
-
-  boulder('copperrock', [
-    '..................',
-    '....wwww..........',
-    '...w11112..FF.....',
-    '..w111112.FHuF....',
-    '.w1111112FHusF33..',
-    '.w1111122FusSF223.',
-    '.1111112FHuSsF233.',
-    '.111122FusSuF2334.',
-    '.1ww2FFuSsutF3344.',
-    '.122FHusSuFD33445.',
-    '.122FHuSutFF33445.',
-    '.22FHusutFHHF3445.',
-    '.2FFuSuFFHusF4455.',
-    '.2FHusuFDFuSu4455.',
-    '.2FuutFD33tutD455.',
-    '..FFFD33333DD455..',
-    '...3333344445555..',
-    '..................'
-  ], [
-    function (x, y) { return x > 8 && y > 10; },
-    function (x, y) { return x - y > 5; },
-    function (x, y) { return x - y < -4; },
-    function () { return true; }
-  ], hollow({ F: '4', H: '5', D: '3', S: '5', s: '5', u: '5', t: '4' }), {
-    lump: ['.Fuu.', 'FHuSs', '.DFut']
-  }, [[['stone', 12, 16]], [], [['lump', 9, 16]], [['stone', 9, 16], ['lump', 12, 16]]]);
-
-  boulder('tinrock', [
-    '..................',
-    '..........w.......',
-    '.........ww2......',
-    '.........wO3......',
-    '....333.wwO23.....',
-    '...33344wwO234....',
-    '..3w444445O345....',
-    '..ww24444454w4....',
-    '.3wO2344444ww244..',
-    '.wwO2345444wO2344.',
-    '.4wO3454444wO2345.',
-    '.44O344w4444O3455.',
-    '.34454ww244454555.',
-    '.34444wO234444455.',
-    '.4445445O34455555.',
-    '.5444444544554555.',
-    '..5544455555455...',
-    '..................'
-  ], [
-    function (x, y) { return x > 4 && x < 10 && y > 10; },
-    function (x, y) { return x < 5 && y < 12; },
-    function (x, y) { return x > 9 && y > 6; },
-    function (x, y) { return x > 6 && y < 7; }
-  ], function (c, x, y) {
-    return 'wO23'.indexOf(c) < 0 ? c : y < 5 ? '.' : (x + y) % 4 ? '4' : '5';                    // plain rock again, and nothing where a crystal stood up into the air
-  }, {
-    chip: ['.w..', 'wO2.', 'wO23']
-  }, [[['chip', 12, 16]], [], [['dark', 1, 16]], [['dark', 11, 16], ['chip', 2, 16]]]);
-
-  boulder('coalrock', [
-    '..................',
-    '........wwww......',
-    '.......w1112kk....',
-    '...www.w112k3kk...',
-    '..w111ww12k34kkk..',
-    '..w11112kkk4kkk3k.',
-    '.w1111k3kkkkkk34k.',
-    '.w112k34kkkk3k5k2.',
-    '.111kk5kkk3k4kkk2.',
-    '.12kkkkkk34kkkk23.',
-    '.2k3kkk3kk5kkk223.',
-    '.k34kk34kkkkk2233.',
-    '.kk5kkk5kkkk22333.',
-    '.kkkk3kkkkk222334.',
-    '.k3kk4kkk22233344.',
-    '.kk4kkk2222333445.',
-    '..kkkkk233334455..',
-    '..................'
-  ], [
-    function (x, y) { return x - y > 5; },
-    function (x, y) { return x - y < -5; },
-    function (x, y) { return x + y < 27; }                     // not the shadow at the foot, which shares a letter with the coal
-  ], hollow({ k: '5', 5: '4' }), {
-    lump: ['..34.', '.35kk', '34kkk', 'kkkk5'],
-    bit: ['.3k', 'k5k']
-  }, [[['lump', 10, 16]], [['lump', 12, 16], ['bit', 8, 16]], [['stone', 12, 16], ['bit', 8, 16]], [['stone', 9, 16], ['lump', 12, 16]]]);
-
-  boulder('ironrock', [
-    '..................',
-    '......vvu.........',
-    '....vvuuutt.......',
-    '...vuuuuuttb......',
-    '..vuuuuuttttbbb...',
-    '..uuuutttt33bbbb..',
-    '.vuuuttt331w3bbbb.',
-    '.uuutt331w1344bbb.',
-    '.uuttt43113344bbb.',
-    '.uttttt44344bbbba.',
-    '.t3tttttttttbbbba.',
-    '.31w3ttuuutttbbba.',
-    '.b4134tttttttbbaa.',
-    '.bb443ttttbb33baa.',
-    '.bbbttttttb3144aa.',
-    '..bbbtttbbbb44aa..',
-    '....bbbbbbbbaa....',
-    '..................'
-  ], [
-    function (x, y) { return x > 8 && y > 11; },
-    function (x) { return x < 6; },
-    function () { return true; }
-  ], hollow({ w: 'a', 1: 'a', 3: 'a', 4: 'b' }), {
-    lump: ['.uu..', 'vutt.', 'utt3b', '.bbba']
-  }, [[['lump', 1, 16]], [], [['lump', 12, 16]], [['stone', 1, 16], ['lump', 11, 16]]]);
-
-  boulder('goldrock', [
-    '..................',
-    '..........w3......',
-    '.........w234.....',
-    '........w2vx44....',
-    '.......w2vXxv45...',
-    '......w23wXvvu45..',
-    '...w3w223wvvut45..',
-    '..w2332231xXvut45.',
-    '..23333312Xxvvu45.',
-    '.w23333wxxvvvt455.',
-    '.23333w1Xxvut4455.',
-    '.2333wxXxvut44455.',
-    '.3334w1vvut44x445.',
-    '.344441uut44xXv45.',
-    '.34454w1444wvvut5.',
-    '.444444444441uut5.',
-    '..44444455555555..',
-    '..................'
-  ], [
-    function (x, y) { return x > 10 && y > 11; },
-    function (x, y) { return x - y < 1; },
-    function () { return true; }
-  ], hollow({ X: '5', x: '5', v: '5', u: '5', t: '4' }), {
-    nugget: ['.xv.', 'xXvu', '.vut']
-  }, [[['dark', 1, 16]], [], [['nugget', 2, 16]], [['dark', 12, 16], ['nugget', 8, 16]]]);
-
-  /* White rock in layers, the bottom of an old sea. It is taken away from the top, block by block, until only the lowest step is left. */
-  boulder('limerock', [
-    '..................',
-    '.......www1.......',
-    '.....wwwwww122....',
-    '....www1www1223...',
-    '....1ww2wE11223...',
-    '...h33233324334...',
-    '.ihwww1wwwww1123..',
-    '.w1wwwwwwww11223..',
-    '.www2222ww2112333.',
-    '.w12wEE2ww2112234.',
-    '.ww2w22www1122334.',
-    '.3323323343334434.',
-    '.wwww1wwwwww11223.',
-    '.w1ww2www1ww12233.',
-    '.wwww2wEwww112334.',
-    '.12wwwwwww1123344.',
-    '..3343233434444...',
-    '..................'
-  ], [
-    function (x, y) { return y < 6 && x > 9; },
-    function (x, y) { return y < 6; },
-    function (x, y) { return y < 12 && x > 9; },
-    function (x, y) { return y < 12; }
-  ], function () { return '.'; }, {
-    block: ['.www.', 'wwww2', 'w1122', '.223.'], bit: ['.w1', 'w12']
-  }, [[['bit', 13, 16]], [], [['block', 1, 16]], [['bit', 12, 16], ['block', 13, 16]]]);
-
-  /* Silver runs through dark rock in threads that glitter when one walks past. */
-  boulder('silverrock', [
-    '..................',
-    '......4444........',
-    '....44555544..w...',
-    '...4555555554wwO..',
-    '..455555ww555Kw...',
-    '..45555ww12555K...',
-    '.45555ww125555KK..',
-    '.4555ww12555w5KK..',
-    '.555ww12555ww1KKK.',
-    '.55www1555ww12KKK.',
-    '.55w1w2w5www25KKK.',
-    '.5ww125ww1w1255KK.',
-    '.5w12555ww1255wKK.',
-    '.K125555w1255w1KK.',
-    '.KK5555w1255w12KK.',
-    '..KKK55125KK12KK..',
-    '...KKKKKKKKKKKK...',
-    '..................'
-  ], [
-    function (x, y) { return x > 11 && y > 11 || y < 5 && x > 12; },
-    function (x, y) { return x + y < 15; },
-    function () { return true; }
-  ], function (c, x, y) { return y < 5 && x > 12 ? (c === '4' || c === 'K' ? c : '.') : { w: 'K', O: 'K', 1: 'K', 2: '3' }[c] || c; }, {
-    chip: ['.w1.', 'w125', '.25K']
-  }, [[['dark', 1, 16]], [], [['chip', 2, 16]], [['chip', 12, 16], ['dark', 8, 16]]]);
-
-  /* Cinnabar: red as nothing else in the hills, in splinters that stand up out of pale rock. */
-  boulder('redrock', [
-    '..................',
-    '.........S........',
-    '........Ssr.......',
-    '...S....Ssrq......',
-    '..Ssr..Sssrq......',
-    '..Ssrq.Ssrrq.S....',
-    '...ssrqSsrrqSsr...',
-    '.22ssrrSsrrqSsrq..',
-    '.122srrqsrrqsrrq..',
-    '.1122srrqsrqsrrq3.',
-    '.11222rrqsrqrrq33.',
-    '.12222srrqrqrq334.',
-    '.122S23srrqqq3344.',
-    '.22Srq3qsrq333445.',
-    '.222qq33qq33Sr445.',
-    '..22333333444q55..',
-    '...333344445555...',
-    '..................'
-  ], [
-    function (x, y) { return x > 11 && y > 2; },
-    function (x, y) { return x < 7; },
-    function () { return true; }
-  ], function (c, x, y) { return 'Ssrq'.indexOf(c) < 0 ? c : y < 10.6 - Math.abs(x - 8.5) * 0.45 ? '.' : (x * 2 + y) % 5 < 2 ? '5' : '4'; }, {
-    shard: ['.S..', 'Ssr.', 'srrq', '.qq.']
-  }, [[['stone', 12, 16]], [], [['shard', 1, 16]], [['stone', 1, 16], ['shard', 12, 16]]]);
-
-  /* ================================================================ clay, sand, shells, oil */
-
-  /* A bank of red clay in layers under a cover of turf, and the fat wet lumps that came out of it, pressed and dented by hand. */
-  pile('claybank', { sw: 16, sh: 12, caps: true, over: function (px, o) { px.swap(TURF[o.season]); } }, {
-    left: [
-      '.iihhh........',
-      'ihhhhhhhii....',
-      'hgghhghhhhhii.',
-      'sSgtghhghhhhhh',
-      'sSsttggtghhghg',
-      'ssttttttttgtgb',
-      'bbttttttttttbb',
-      'stbbbbttttbbbb',
-      'ssttttbbbbsttb',
-      'sttttttttttttb'
-    ],
-    right: [
-      '........iihh..',
-      '...iiihhhhhhh.',
-      '.iihhhhhghhhhg',
-      'hhghhggtgghgtb',
-      'gstggttttttttb',
-      'sSsttttttttttb',
-      'ssttttttttbbbb',
-      'bbbbbttbbbssbb',
-      'sstttbbssttttb',
-      'stttttttttttbb'
-    ],
-    ledge: [
-      '..iihhhh...',
-      'ihhhhhhhhi.',
-      'hgghhghhhgh',
-      'sSsggttggtb',
-      'ssttttttttb',
-      'bbbttttbbbb',
-      'ssttbbbsttb',
-      'sttttttttbb'
-    ],
-    step: [
-      '.iihhh...',
-      'hhghhghhi',
-      'sSgttggtb',
-      'ssttttbbb',
-      'bbbttttbb'
-    ],
-    scar: [
-      '.ihhhhi..',
-      'hggtgghhg',
-      'sttttttbb'
-    ],
-    lump: [
-      '.ssst.',
-      'sSsttt',
-      'sttbbt',
-      'ttttsb',
-      '.tbbb.'
-    ],
-    bit: [
-      '.st.',
-      'sttb',
-      '.bb.'
-    ]
-  }, [
-    [['left', 1, 10, 0.9], ['ledge', 1, 10, 0.6, 0.9], ['step', 1, 10, 0.3, 0.6], ['scar', 2, 10, 0, 0.3], ['lump', 9, 10, 0.3], ['bit', 10, 10, 0, 0.3]],
-    [['right', 1, 10, 0.9], ['ledge', 4, 10, 0.6, 0.9], ['step', 6, 10, 0.3, 0.6], ['scar', 5, 10, 0, 0.3], ['lump', 1, 10, 0.3], ['bit', 2, 10, 0, 0.3]],
-    [['left', 1, 10, 0.9], ['ledge', 1, 10, 0.6, 0.9], ['step', 1, 10, 0.3, 0.6], ['scar', 1, 10, 0, 0.3], ['lump', 7, 10, 0.3, 0.9], ['bit', 11, 10]],
-    [['right', 1, 10, 0.9], ['ledge', 4, 10, 0.6, 0.9], ['step', 6, 10, 0.3, 0.6], ['scar', 6, 10, 0, 0.3], ['bit', 4, 10, 0.3, 0.9], ['bit', 1, 10]]
-  ]);
-
-  /* Heaps the wind has blown together, slopes hollowed towards the foot, a few dark grains in the pale ones. */
-  pile('sandbar', { sw: 16, sh: 10, flat: true, caps: true }, {
-    dune: [
-      '.....XX.......',
-      '.....XEe......',
-      '....XEEed.....',
-      '...XEEEedd....',
-      '..XEEdEEedd...',
-      '.XEEEEEEeeddd.',
-      'XEEdEEEEEEeedd',
-      '.eeeeeeeeeeee.'
-    ],
-    drift: [
-      '....XX....',
-      '...XEEd...',
-      '..XEEEdd..',
-      '.XEEEEeed.',
-      'XEEdEEEeed',
-      '.eeeeeeee.'
-    ],
-    heap: [
-      '..XX..',
-      '.XEEd.',
-      'XEEEed',
-      '.eeee.'
-    ]
-  }, [
-    [['dune', 1, 8, 0.9], ['drift', 3, 8, 0.6, 0.9], ['heap', 5, 8, 0, 0.6]],
-    [['drift', 5, 7, 0.6], ['drift', 1, 8, 0.3], ['heap', 9, 8]],
-    [['drift', 4, 6, 0.6], ['heap', 1, 8, 0.3], ['heap', 9, 8]],
-    [['heap', 1, 6, 0.9], ['dune', 1, 8, 0.6], ['drift', 4, 8, 0.3, 0.6], ['heap', 2, 8, 0, 0.6]]
-  ]);
-
-  /* Shells washed up together; how many lie there shows how many are left to pick up. */
-  pile('shells', { sw: 16, sh: 10, flat: true }, {
-    fan: [
-      '.wSwSw.',
-      'wSwSwSs',
-      'wSwSwSs',
-      '.SwSws.',
-      '..wSs..',
-      '.sSSss.'
-    ],
-    whelk: [
-      '..wEEe.',
-      '.wEcccE',
-      'wEcEEcd',
-      'EEcEcEd',
-      'dEEcEEd',
-      '.ddddd.'
-    ],
-    mussel: [
-      '.onm.',
-      'onmml',
-      '.mml.'
-    ],
-    pink: [
-      '.wB.',
-      'wBCB',
-      '.CA.'
-    ],
-    snail: [
-      '.EE.',
-      'Eded',
-      'edcd'
-    ],
-    tiny: [
-      '.w.',
-      'wSs'
-    ]
-  }, [
-    [['fan', 1, 6, 0.3], ['whelk', 8, 7, 0.6], ['mussel', 3, 8, 0.9], ['tiny', 12, 8, 0, 0.9]],
-    [['whelk', 1, 7, 0.3], ['fan', 8, 6, 0.6], ['pink', 7, 8, 0.9], ['snail', 11, 8]],
-    [['mussel', 1, 4, 0.6], ['fan', 6, 6, 0.3], ['snail', 11, 8, 0.9], ['tiny', 3, 8]],
-    [['whelk', 8, 6, 0.6], ['fan', 1, 7, 0.3], ['pink', 11, 8], ['tiny', 8, 8, 0.9]]
-  ]);
-
-  /* Crude oil welling up in stained earth: black, with a hard white shine on one side and the colours of its film on the other.
-     Taken away it shrinks to a few small pools. Listed from empty to full, the full one in two shapes. */
-  var OIL = [[
-    '.....bbbbbb.....',
-    '..bbKkbbbbbbb...',
-    '.abbbbbbkKbbba..',
-    '..aabbbbbbaa....'
-  ], [
-    '....bbbbbb......',
-    '..bbKKKKbbbbbb..',
-    '.bbKw1kkKbbbbbb.',
-    '.abbkkznmkbkKba.',
-    '..aabbbbbbbbaa..'
-  ], [
-    '....bbbbbbbb....',
-    '..bbKKKKbbbbbb..',
-    '.bKkw1kkKKKkKbb.',
-    '.bkk1kkkkzzAkKb.',
-    '.abKkkkzznmFkba.',
-    '..aabbbbbbbbaa..'
-  ], [
-    '...bbbbb........',
-    '..bKKKKKbbbbb...',
-    '.bKkkkkkKKKKKb..',
-    '.bkw1kkkkkzzAKb.',
-    '.bK1kkkkzznnmzb.',
-    '..bKkkkkznmFFKb.',
-    '...bbKKkkkKKbb..',
-    '.....bbbbbbb....'
-  ], [
-    '......bbbbb.....',
-    '..bbbbKKKKKbb...',
-    '.bKKKKkkkkkkKb..',
-    '.bkw1kkkkkkkkKb.',
-    '.bk1kkkzzAAkkkb.',
-    '.bKkkkznnmmzkKb.',
-    '..bKKkknFFFKbb..',
-    '...bbbbbbbbb....'
-  ]];
-  G.defNode('oilseep', {
-    sw: 16, sh: 10, flat: true, snow: false,
-    draw: function (px, o) {
-      var left = Math.round(o.full * 3), art = OIL[left === 3 ? 3 + look(o, 4) % 2 : left];
-      px.stamp(0, 9 - art.length, art);
-      if (o.season === 3) px.snow(1);
-    }
   });
 
-  /* Rings where a fish has just taken a fly, and the dark shape of the shoal below. No ink line: it is all water. */
-  G.defNode('fishing', {
-    sw: 16, sh: 14, flat: true, snow: false, line: false,
-    draw: function (px, o) {
-      var n = look(o, 4), big = G.Px.rows(['...llll...l', '.llmmmmllll', 'lOmmmmmmml.', '.llmmmmllll', '...llll...l']), small = G.Px.rows(['..mm..m', 'mmmmmm.', '..mm..m']);
-      if (n % 2) { big = big.flip(); small = small.flip(); }
-      if (o.full >= 0.9) px.blit(small, n % 2 ? 1 : 8, n > 1 ? 3 : 4);
-      if (o.full >= 0.3) px.blit(big, [2, 3, 4, 1][n], 8);
-      px.stamp([2, 3, 1, 3][n], 0, [
-        '...ooooo...',
-        '.oo.....oo.',
-        'o...OOO...o',
-        'o..O...O..o',
-        'o...OOO...o',
-        '.oo.....oo.',
-        '...ooooo...'
-      ]);
-    }
-  });
+  /* White rock in layers, the bottom of an old sea. It is split off from above, block by block. [x, y of its lower left corner, wide, high] */
+  const LIME = [[2, 25, 10, 7], [19, 25, 9, 6], [11, 26, 10, 7], [5, 17, 11, 7], [15, 18, 10, 7], [9, 10, 10, 6]];
+  define('limerock', 32, 29, (px, k, se, o) => {
+    const left = Math.max(1, Math.round(o.full * LIME.length)), flip = k & 1; if (left < 6) [[3, 26, 6], [24, 27, 5], [14, 27, 4]].forEach(([x, y, w], i) => { if (i < 6 - left) put(px, q => rock(q, x + 3, y, w, w - 1, i + k * 3, 'wUYYZZ')); });
+    LIME.slice(0, left).sort((a, b) => a[1] - b[1]).forEach(([x, y, w, h], i) => put(px, q => {
+      if (flip) x = 30 - x - w; const seed = Math.round(x + y * 3 + k * 6), high = h - (hash(seed, 1, 2) < 0.4 ? 1 : 0), l1 = 2 + Math.floor(hash(seed, 2, 2) * 2);
+      for (let v = 0; v < 3; v++) for (let u = 2 - v; u < w; u++) q.set(x + u, y - high - 3 + v, v === 0 && u > w - 3 ? '1' : hash((x + u) >> 1, v + y, 4) < 0.18 ? '1' : 'w');
+      for (let v = 0; v < high; v++) for (let u = 0; u < w - 2; u++) { const line = v === l1 + (hash(u >> 2, seed, 4) < 0.35 ? 1 : 0) || v === l1 + 3; q.set(x + u, y - high + v, u === 0 && v < high - 1 ? 'w' : v === high - 1 ? 'Z' : line ? 'Z' : hash(u >> 1, v, seed) < 0.16 ? 'Y' : 'U'); }
+      for (let v = 0; v < high; v++) { const line = v === l1 || v === l1 + 3; q.set(x + w - 2, y - high + v - 1, line ? '3' : 'Z').set(x + w - 1, y - high + v - 2, line ? '4' : '3'); } q.set(x + w - 1, y - 2, '4').set(x + w - 2, y - 1, '3');
+      if (hash(seed, 5, 1) < 0.5) q.set(x + 3, y - 2, '3').set(x + 4, y - 3, 'Z').set(x + 5, y - 2, 'Z').set(x + 4, y - 1, 'Z');      /* somebody that lived in that sea */
+      if (se < 3 && k > 1 && i < 2) q.set(x + 3, y - high - 3, 'i').set(x + 4, y - high - 3, 'h').set(x + 2, y - high - 2, 'h').set(x + 3, y - high - 2, 'h').set(x + 2, y - high - 1, 'g').set(x + 2, y - high, 'g');
+    }, se === 3 ? 2 : 0, i)); if (se < 3) turf(px, [[4, 28, 1], [15, 28], [27, 28, 1]], se); else heap(px, 5, 25, 28, 1.2);
+  }, { gusts: 1 });
 
-  /* A nest woven of twigs, with as many eggs as there are to take. Now and then a bird lays blue ones. */
-  G.defNode('nest', {
-    sw: 16, sh: 12, snow: false,
-    draw: function (px, o) {
-      var egg = G.Px.rows(['.wE.', 'wEEe', 'wEce', 'EEee', '.ee.']), eggs = Math.round(o.full * 3);
-      if (look(o, 4) === 2) egg.swap({ E: 'O', e: 'o', c: 'm' });
-      px.stamp(0, 0, [
-        '................',
-        '.....cdbdcb.....',
-        '..cdbaaaaaabcb..',
-        '..daaaaaaaaaadc.',
-        '.cdaaaaaaaaaaab.',
-        '.dcaaaaaaaaaaac.',
-        '.cdaaaaaaaaaadb.',
-        '.dccaaaaaaaacdc.'
-      ]);
-      if (eggs > 1) lay(px, egg, 3, 6, 'a');
-      if (eggs > 2) lay(px, egg, 9, 6, 'a');
-      if (eggs > 0) lay(px, egg, 6, 8, 'a');
-      px.stamp(0, 6, [
-        '.c............b.',
-        '.dcd........dcb.',
-        '.cdcddcdcddcdcb.',
-        '..bcdcbdcbcdcb..',
-        '....bcbbcbcb....'
-      ]);
-      if (o.season === 3) px.snow(1);
+  /* Flint: knobs of dark glass in a white skin, lying in chalk. One has a sharp edge from the moment it breaks. */
+  const FLINT = [`..w23..
+      .w2345.
+      w2344I5
+      E2445II
+      .E455I.
+      ..E55..`, `....w2.
+      ..w2345
+      .w2345I
+      w2344I.
+      E345I..
+      .E5....`, `.w23.
+      w2445
+      E34II
+      .E55.`, `..w.
+      .w34
+      w345
+      E45.`, `w2.
+      E45`].map(rows);
+  const BED = [[[3, 3, 0], [14, 7, 1], [13, 2, 2], [7, 9, 3], [20, 4, 4]], [[13, 2, 1], [4, 6, 0], [13, 10, 2], [6, 1, 3], [20, 8, 4]], [[11, 5, 0], [3, 4, 2], [18, 2, 3], [5, 9, 1], [18, 10, 4]], [[4, 3, 1], [15, 3, 0], [10, 10, 3], [3, 10, 2], [12, 2, 4]]];
+  define('flintbed', 28, 17, (px, k, se, o, w) => {
+    const white = se === 3; for (let y = 1; y < 16; y++) for (let x = 1; x < 27; x++) { const a = (x - 13.6) / 13, b = (y - 8.4) / 7.4, d = a * a + b * b + (B.noise(x / 4, y / 3, k + 2) - 0.5) * 0.7; if (d > 1) continue; const n = B.noise(x / 3, y / 2, k + 9); px.set(x, y, white && n > 0.36 ? 'w' : d > 0.82 ? 'Z' : n > 0.66 ? 'U' : n < 0.3 ? 'Z' : 'Y'); }
+    const left = some(BED[k], o.full); left.slice().sort((a, b) => a[1] - b[1]).forEach(([x, y, q]) => { const p = FLINT[q]; put(px, c => c.stamp(x, y, p), white ? 1 : 0); }); BED[k].slice(left.length).forEach(([x, y], i) => px.stamp(x + 1, y + 1, i & 1 ? ['Z4.', '.ZZ'] : ['.ZZ', '4Z.']));
+    if (w && left.length) px.star(left[0][0] + 1, left[0][1] + 1, w > 1 ? 2 : 1); if (se < 3) turf(px, [[4, 15, 1], [24, 14, 1]], se);
+  }, { flat: true });
+
+  /* A bank the river has cut: turf on top, red clay in layers below, wet where somebody has just dug, and lumps with the marks of fingers in them. */
+  define('claybank', 34, 24, (px, k, se, o) => {
+    const flip = k & 1, f = 0.3 + 0.7 * o.full, base = 20, t = ['ghij', 'ghij', 'cdeE', '3Oww'][se], wide = Math.round(13 + 15 * f), top = []; put(px, q => {
+      for (let i = 0; i < wide; i++) {
+        const x = flip ? 31 - i : 2 + i, s = i / wide, h = Math.round((14.4 * f + 2.6) * Math.pow(Math.max(0, 1 - Math.pow(s, 3)), 0.7) * (0.86 + 0.2 * B.noise(i / 5, 1, k)) * Math.min(1, 0.72 + i * 0.09)) + 1; top.push([x, base - h]);
+        for (let y = base - h; y <= base; y++) {
+          const v = y - base + h, wave = y + (B.noise(x / 6, 3, k) - 0.5) * 4 + i * (flip ? 0.12 : 0.16), layer = wave > 15.4 ? 2 : wave > 9.6 ? 1 : 0, seam = Math.abs(wave - 15.4) < 0.6 || Math.abs(wave - 9.6) < 0.6, n = B.noise(x / 3.4, y / 2.6, k + layer * 9), dark = (flip ? 31 - x : i) > wide - 5 && !flip || flip && i < 3 || y > base - 2;
+          let c = seam ? 'V' : layer === 0 ? (n > 0.62 ? 'J' : n < 0.24 ? 'W' : 't') : layer === 1 ? (n > 0.55 ? 's' : n < 0.26 ? 't' : 'J') : n > 0.7 ? 'J' : n < 0.34 ? 'W' : 't'; if (dark) c = { s: 't', J: 't', t: 'W', W: 'V', V: 'a' }[c]; if (y === base) c = 'V'; if (v < 3 && h > 5) c = v === 0 ? (hash(x, 1, k) < 0.4 ? t[2] : t[1]) : v === 1 ? t[1] : hash(x, 2, k) < 0.5 ? t[0] : c; q.set(x, y, c);
+        }
+      }
+      if (o.full > 0.3) [[0, 6], [4, 5], [8, 6]].forEach(([a, h], i) => { const x = flip ? 22 - a : 9 + a, y = base - 9 + (i & 1); for (let j = 0; j < h; j++) if (q.get(x + 2, y + j) !== '.') q.set(x, y + j, 'J').set(x + 1, y + j, j < 1 ? 'V' : 'W').set(x + 2, y + j, 'V'); });      /* where the digging stick went in */
+    });
+    top.forEach(([x, y], i) => { if (i % 3 === 1 && base - y > 5 && se < 3) px.set(x, y - 1, t[1]).set(x + (i & 1 ? 1 : -1), y - 2, t[i % 2 ? 3 : 2]); });
+    const lump = q => (x, y) => put(px, c => c.stamp(x, y, q), 0), big = lump(['.Jss.', 'JstJst', 'sttttW', 'tWtttW', '.WWWV.']), small = lump(['.sJ.', 'JttW', 'tWWV', '.VV.']); if (o.full > 0.3) big(flip ? 4 : 24, 16); small(flip ? 11 : 19, 18); if (o.full > 0.6) small(flip ? 2 : 28, 18); if (se < 3) turf(px, [[flip ? 28 : 5, 22], [flip ? 15 : 14, 23, 1]], se);
+  }, { gusts: 1 });
+
+  /* Sand the wind has blown together, with ripples, and light on the side of the sun. [middle, base, half as wide, high, from how much on] */
+  const DUNES = [[[17, 11, 10, 7, 0.9], [9, 13, 8, 6, 0.3], [21, 14, 6, 4, 0]], [[10, 11, 9, 7, 0.9], [19, 13, 9, 6, 0.3], [6, 14, 5, 3.4, 0]], [[14, 12, 12, 8, 0.6], [6, 14, 5, 3.4, 0], [23, 14, 4.6, 3.4, 0.3]], [[20, 11, 8, 6, 0.6], [8, 11, 7, 6, 0.9], [14, 14, 10, 5, 0]]];
+  define('sandbar', 30, 17, (px, k, se, o) => {
+    for (let y = 9; y < 16; y++) for (let x = 1; x < 29; x++) { const a = (x - 14.6) / 13.8, b = (y - 12.4) / 3.6; if (a * a + b * b + (B.noise(x / 3, y, k) - 0.5) * 0.4 < 1) px.set(x, y, B.noise(x / 4, y / 1.4, k + 4) > 0.6 ? 'P' : 'Q'); }
+    DUNES[k].forEach(([cx, base, half, high, from], n) => { if (o.full < from) return; for (let x = Math.ceil(cx - half); x <= cx + half; x++) { const u = (x - cx) / half, h = high * Math.pow(Math.cos(u * Math.PI / 2), 1.25) + 0.4, crest = -0.12 + n * 0.1; for (let j = 0; j <= h; j++) { const y = Math.round(base - j), s = u + (j / high - 0.6) * 0.5 - crest, ripple = Math.floor(j + x * 0.45 + n) % 4 === 0; let c = s < -0.28 ? (ripple ? 'E' : 'X') : s < 0.02 ? 'E' : s < 0.4 ? (ripple ? 'Q' : 'e') : ripple ? 'd' : 'P'; if (j < 1) c = s < 0 ? 'e' : 'd'; if (se === 3 && j > h - 2.2 && s < 0.4) c = 'w'; px.set(x, y, c); } } });
+    [[4, 14], [25, 12], [12, 15], [22, 15]].forEach(([x, y], i) => { if (hash(i, k, 2) < 0.7) px.set(x, y, i & 1 ? '3' : 'R').set(x + 1, y, i & 1 ? '4' : 'T'); }); if (k === 2) px.stamp(24, 13, ['.wS', 'wSs', '.s.']); if (k === 1) for (let j = 0; j < 4; j++) px.set(25 + (j >> 1), 13 - j, 'M').set(24 - (j >> 1), 13 - j, 'h');
+  }, { flat: true, gusts: 1 });
+
+  /* Shells the tide has left: a scallop, a whelk, a mussel, a snail and a starfish. */
+  const SHELL = { fan: rows(`..wSwS..
+      .wSwSwS.
+      wSwSwSsw
+      SwSwSsSs
+      .SwSsSs.
+      ..wsSs..
+      ..sSSs..`), whelk: rows(`...wEEe..
+      ..wEdEEe.
+      .wEcddEEe
+      wEdcEdEed
+      EEdEcEedc
+      .eEEedcc.
+      ...edc...`), mussel: rows(`..onnm.
+      .onmmml
+      onmmll.
+      nmll...`), snail: rows(`..EEe.
+      .EdeEe
+      EdEedd
+      eEddcd
+      .ddcc.`), star: rows(`...s...
+      ..Ssr..
+      sSssrrq
+      .srsrq.
+      .srqrq.
+      sr...qq`), pink: rows(`..wB.
+      .wBCB
+      wBCCq
+      .BqA.`) };
+  const BEACH = [[['fan', 2, 2], ['whelk', 13, 6], ['star', 13, 0], ['mussel', 3, 10], ['pink', 21, 3]], [['whelk', 2, 2], ['fan', 13, 5], ['pink', 5, 10], ['snail', 13, 0], ['mussel', 20, 1]], [['star', 9, 5], ['fan', 1, 1], ['mussel', 17, 3], ['snail', 17, 9], ['pink', 3, 9]], [['fan', 14, 1], ['snail', 4, 1], ['whelk', 5, 7], ['pink', 17, 10], ['mussel', 1, 6]]];
+  define('shells', 28, 17, (px, k, se, o, w) => {
+    for (let i = 0; i < 26; i++) { const x = 2 + hash(i, k, 1) * 24, y = 3 + hash(i, k, 2) * 12; px.set(x, y, i % 3 ? 'e' : 'E'); if (i % 4 === 0) px.set(x + 1, y, 'd'); }
+    some(BEACH[k], o.full).sort((a, b) => a[2] - b[2]).forEach(([q, x, y], i) => { put(px, c => c.stamp(x, y, SHELL[q]), se === 3 ? 1 : 0); if (w && i === 0) px.star(x + 2, y + 1, w > 1 ? 2 : 1); });
+  }, { flat: true });
+
+  /* Crude oil that wells up in stained earth: black, a hard shine on one side, the colors of its film on the other. Now and then a bubble rises and bursts. */
+  define('oilseep', 30, 19, (px, k, se, o, w) => {
+    const f = 0.42 + 0.58 * o.full, cx = 14.4 + (k & 1 ? 1 : -1), cy = 10, R = 13 * f, S = 6.6 * f; for (let y = 1; y < 18; y++) for (let x = 1; x < 29; x++) {
+      const a = (x - 14.4) / 13.4, b = (y - 9.6) / 7.6, n = B.noise(x / 4, y / 3, k + 5), e = a * a + b * b + (n - 0.5) * 0.5, u = (x - cx) / R, v = (y - cy) / S, d = u * u + v * v + (B.noise(x / 4, y / 3, k + 8) - 0.5) * 0.8; if (e > 1 && d > 1) continue; if (d > 1.24) { px.set(x, y, se === 3 && n > 0.44 ? 'w' : e > 0.8 ? 'T' : n < 0.4 ? 'a' : '@'); continue; }
+      if (d > 0.98) { px.set(x, y, v < -0.2 ? 'k' : 'a'); continue; } const film = u * 0.8 + v * 1.1 + (n - 0.5) * 0.7; px.set(x, y, d > 0.8 && v > 0 ? 'K' : film > 0.28 && film < 0.4 ? 'F' : film >= 0.4 && film < 0.56 ? 'n' : film >= 0.56 && film < 0.72 ? 'z' : film >= 0.72 && film < 0.84 ? 'A' : v < -0.55 ? 'I' : 'k');
     }
+    const X = Math.round(cx - R * 0.42), Y = Math.round(cy - S * 0.3); px.rect(X, Y, Math.max(2, Math.round(4 * f)), 1, 'w').set(X - 1, Y + 1, 'w').set(X, Y + 1, '2').set(X + 1, Y + 1, '4').set(X - 1, Y + 2, '3'); if (o.full > 0.6) [[4, 14], [24, 5], [23, 15]].forEach(([x, y], i) => px.rect(x, y, 2 + (i & 1), 1, 'k').set(x, y, '4'));
+    const bx = Math.round(cx + 2), by = Math.round(cy - 1); if (w === 1) px.stamp(bx, by - 1, ['w3', '3I']); if (w === 2) px.stamp(bx - 1, by - 2, ['.w3.', 'wI54', '35I4', '.44.']); if (w === 3) px.stamp(bx - 2, by - 3, ['3..2.3', '..3...', '.3223.', '3....3', '.4334.']); if (se < 3) turf(px, [[3, 17, 1], [27, 16, 1]], se);
+  }, { flat: true });
+
+  /* A good place to fish: rings where one has just taken a fly, and the dark backs of the others below. When the wind ruffles the water, one of them jumps. */
+  const FISH = { back: rows(`...lll...l
+      .llmmmllll
+      llmmmmmml.
+      .llmmmllll
+      ...ll....l`), nose: rows(`..n4..
+      .n343.
+      n3I21.
+      n321w.`), jump: rows(`....oooo.....
+      ..oonnnnoo...
+      .onnnnnnnno..
+      .nIn1nnnnnno.
+      onn1wwwwnnnn.
+      .nn1w..ww1nnm
+      ..n......wnnm
+      .........mnnm
+      ........mm.mm`) };
+  define('fishing', 34, 27, (px, k, se, o, w) => {
+    const left = Math.round(o.full * 3), X = 13 + (k & 1) * 6, Y = 17, ring = (cx, cy, rx, ry, c, gap) => { for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; if (hash(i >> 2, gap, k) < 0.18) continue; px.set(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, Math.sin(a) < -0.1 && c === 'o' ? 'O' : c); } }, TAU = Math.PI * 2;
+    [[20, 20], [3, 9], [21, 8]].slice(0, left).forEach(([x, y], i) => { const q = (i + k) & 1 ? FISH.back.map(r => r.split('').reverse().join('')) : FISH.back; px.stamp(x + ((i + k) & 1 ? w : -w), y, q); });
+    ring(X, Y, 4 + w * 0.7, 1.8 + w * 0.3, 'o', 1); ring(X, Y, 8.4 + w, 3.8 + w * 0.5, 'o', 2); if (w) ring(X, Y, 12 + w, 5.6 + w * 0.4, 'n', 3); if (!w || !left) { px.set(X, Y, 'O').set(X + 1, Y, 'w'); return; }
+    if (w === 1) px.rect(X - 2, Y, 5, 1, 'O').set(X, Y - 1, 'w').set(X - 1, Y + 1, 'o'); if (w === 2) { px.stamp(X - 3, Y - 4, FISH.nose); px.rect(X - 4, Y, 8, 1, 'w').rect(X - 3, Y + 1, 6, 1, 'O').set(X - 5, Y - 2, 'w').set(X + 4, Y - 3, 'O').set(X + 5, Y - 1, 'w'); }
+    if (w === 3) { const q = new G.Px(34, 27).stamp(X - 6, Y - 13, FISH.jump).contour(); px.blit(q, 0, 0); [[-4, -3, 'w'], [-2, -5, 'O'], [1, -4, 'w'], [3, -6, 'O'], [4, -3, 'w'], [0, -2, 'O'], [5, -8, 'w']].forEach(([a, b, c]) => px.set(X + a, Y + b, c)); px.rect(X - 4, Y, 9, 1, 'w').rect(X - 3, Y - 1, 2, 1, 'O').rect(X + 2, Y - 1, 2, 1, 'O').rect(X - 3, Y + 1, 7, 1, 'O'); }
+  }, { flat: true });
+
+  /* A nest in the grass, woven of twigs, moss and a feather or two, with as many eggs in it as there are to take. Now and then a bird lays blue ones. */
+  const EGG = rows(`.wE.
+      wEEe
+      EEEe
+      EeEd
+      .ed.`);
+  define('nest', 28, 21, (px, k, se, o, w) => {
+    const eggs = Math.round(o.full * 3), cx = 13.5, cy = 11, by = [0, 0.7, 1.5, 2.3][w], q = new G.Px(28, 21), swap = k === 2 ? { E: 'O', e: 'o', d: 'n' } : k === 1 ? { E: 'U', e: 'Y', d: 'Z' } : null, egg = swap ? EGG.map(r => r.replace(/[Eed]/g, c => swap[c])) : EGG;
+    if (se < 3) [[-9, -4, 9], [-7, -1, 11], [8, 2, 10], [10, 4, 8]].forEach(([a, d, h], i) => blade(px, cx + a, 16, d, h, 2, [['gghh', 'ghMj'], ['gghh', 'ghMj'], ['bbcd', 'bcdE']][se][i & 1], { by }));
+    q.oval(cx, cy, 11, 6, 'b').oval(cx, cy - 0.6, 8.6, 4.2, 'a').oval(cx, cy, 7.4, 3.4, 'k'); const twig = (a0, a1, r, c) => { for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; q.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.54, c); } };
+    for (let i = 0; i < 30; i++) { const a = hash(i, 1, k) * 6.283, r = 9 + hash(i, 2, k) * 2.6; if (Math.sin(a) > 0) continue; twig(a, a + 0.5 + hash(i, 3, k) * 0.4, r, 'cdbed'[i % 5]); } [[8, 6], [15, 6], [11, 8]].slice(0, eggs).sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { q.oval(x + 1.6, y + 3, 2.6, 2.4, 'a').stamp(x, y, egg); if (k & 1) q.set(x + 1, y + 2, 'c').set(x + 2, y + 1, 'd'); });
+    for (let i = 0; i < 46; i++) { const a = 0.05 + hash(i, 4, k) * 3.04, r = 8.8 + hash(i, 5, k) * 2.4; twig(a, a + 0.36 + hash(i, 6, k) * 0.4, r, 'dcbecEb'[i % 7]); } q.set(3, 8, 'd').set(2, 7, 'e').set(25, 9, 'c').set(26, 8, 'd').set(6, 16, 'c').set(21, 16, 'b'); if (se < 3) q.set(6, 13, 'h').set(7, 14, 'i').set(18, 15, 'h').set(19, 14, 'g'); if (se === 3) whiten(q, 1, k); px.blit(q.contour(), 0, 0);
+    const f = w > 1 ? 1 : 0; px.stamp(20 + f, 4 - f, ['..w', '.w1', 'w2.', '3..']);      /* a feather that caught on it */ if (se < 3) turf(px, [[5, 19], [15, 20, 1], [23, 18, 1]], se); else heap(px, 5, 22, 19, 1.4);
   });
 
   /* ================================================================ animals, all facing left */
