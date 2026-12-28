@@ -114,12 +114,23 @@
   /* Any small canvas at 1x, 2x, 3x... as an element of its own. */
   function paint(c, src, scale) {
     if (c._src === src && c._scale === scale) return c;
-    c._src = src; c._scale = scale;
+    c._src = src; c._scale = scale; c._now = null;
     c.width = src.width; c.height = src.height;
     c.getContext('2d').drawImage(src, 0, 0);
     c.style.width = src.width * scale + 'px';
     c.style.height = src.height * scale + 'px';
+    if (src.film) watch(c);
     return c;
+  }
+  /* Items move in the panels as well (js/60-art.js). Only what can be seen right now is drawn again, a few times in a second, and nothing at all for whoever has asked their computer for less motion. */
+  const films = new Set(), eyes = 'IntersectionObserver' in window ? new IntersectionObserver(l => l.forEach(q => { q.target._seen = q.isIntersecting; }), { rootMargin: '30px' }) : null; let filmAt = 0;
+  function watch(c) { if (films.has(c)) return; films.add(c); c._seen = !eyes; c._since = performance.now(); if (eyes) eyes.observe(c); }
+  function playFilms(now) {
+    if (now - filmAt < 60 || calm.matches) return; filmAt = now;
+    films.forEach(c => {
+      const src = c._src; if (!src.film || !c._seen) { if (!src.film || (!c.isConnected && now - c._since > 5000)) { films.delete(c); if (eyes) eyes.unobserve(c); } return; }
+      const f = G._.nowOf(src, now); if (c._now === f) return; c._now = f; const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(f, 0, 0);
+    });
   }
   function pic(src, scale, cls) { return attr(paint(el('canvas', 'px' + (cls ? ' ' + cls : '')), src, scale), 'aria-hidden', 'true'); }
   function icon(id, scale, cls) { return pic(G.icon(id), scale || 2, cls); }
@@ -2153,7 +2164,7 @@
   let last = 0, beatAt = 0, drawAt = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    const ms = Math.min(100, now - last); last = now;
+    const ms = Math.min(100, now - last); last = now; playFilms(now);
     if (!playing()) { held.clear(); return; }
     pan(ms);
     if (now - drawAt >= 80) {

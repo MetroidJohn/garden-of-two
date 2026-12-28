@@ -33,6 +33,7 @@
 
   /* A picture with its top left corner at art pixel x, y, on whole device pixels. */
   function put(img, x, y) {
+    if (img.film) img = G._.nowOf(img, clock.life);                          // an item that moves: js/60-art.js
     cx.drawImage(img, Math.round(x * Z) - left, Math.round(y * Z) - top, Math.round(img.width * Z), Math.round(img.height * Z));
   }
   /* A block of art pixels in the current fill colour. */
@@ -618,9 +619,11 @@
     var key = id + (turned ? '>' : ''), p, q, x, y;
     if (held[key]) return held[key];
     return (held[key] = safely(id, 12, 12, function () {
-      p = shrink(G._.iconPx(id), 10);
-      if (turned) { q = new G.Px(p.h, p.w); for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) q.set(p.h - 1 - y, x, p.get(x, y)); p = q; }   // a clean quarter turn
-      return p.canvas();
+      function small(f) {
+        p = shrink(G._.iconPx(id, f), 10); if (!turned) return p.canvas();
+        q = new G.Px(p.h, p.w); for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) q.set(p.h - 1 - y, x, p.get(x, y)); return q.canvas();          // a clean quarter turn
+      }
+      var c = small(0), def = G.art.icons[id]; if (def && def.film && def.n > 1) c.film = { n: def.n, ms: def.ms, at: 0, all: [c], draw: small }; return c;          // a torch flickers in the hand as well
     }));
   }
   function shrink(src, n) {
@@ -699,7 +702,7 @@
       rx = Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
       pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.42 : 0.3))), img.height > 24 ? 2 : 1, -2);
     }
-    e.sway = n.cut ? 0 : SWAYS[n.k] || 0;
+    e.sway = n.cut ? 0 : SWAYS[n.k] || 0; e.gusts = n.cut || !G.art.nodes[look] ? 1 : G.art.nodes[look].gusts || 1; e.winds = null;
     settle(e, img, pic);
   }
   function settle(e, img, pic) {
@@ -720,10 +723,10 @@
     if (lateNow()) return;
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
     e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G._.liesFlat && G._.liesFlat(b)); e.home = HOME.test(k);
-    e.frames = (def && def.frames) || 1; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
+    e.frames = (def && def.frames) || 1; e.ms = (def && def.ms) || 0; e.parts = def && def.parts && !b.look && b.k !== 'site' && !b.wreck && !b.hurt ? def.parts : null; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
     e.pics = []; e.state = state; e.kind = k;
     if (b.look && G._.idolLights) e.lights = G._.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
-    e.look = dig ? dig.look : null; if (dig) { if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
+    e.look = dig ? dig.look : null; if (dig) { e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
@@ -809,8 +812,41 @@
   /* A gust crosses the land from the left every quarter minute; where it passes, crowns and grasses lean over by one pixel. */
   function gust(e) {
     if (calm) return 0;
-    var d = mod(sky.blow || 0, 80) - 6 - (e.mid / T - see.x0 / T) - e.base / T * 0.25 + see.y0 / T * 0.25 - e.turn * 2.5;
+    var d = mod(sky.blow || 0, 80) - 6 - (e.mid / T - see.x0 / T) - e.base / T * 0.25 + see.y0 / T * 0.25 - e.turn * 2.5; if (e.gusts > 1) return d > 0 && d < 2.4 ? Math.sin(d / 2.4 * Math.PI) : d > 3.2 && d < 4.8 ? Math.sin((d - 3.2) / 1.6 * Math.PI) * 0.6 : 0;
     return (d > 0 && d < 1.7) || (d > 3.4 && d < 4.4) ? 1 : 0;
+  }
+  /* The same plant, bent by the wind. */
+  function windy(e, g) {
+    var f = Math.min(e.gusts - 1, 1 + Math.floor(g * (e.gusts - 1))), l = e.winds || (e.winds = []), n = e.o, img, rx; if (l[f]) return l[f]; if (lateNow()) return e.img;
+    img = safely(n.k, 16, 16, function () { return G._.nodeArt(e.look, { season: e.season, v: n.v, full: fullness(n), cut: false, wind: f }); }); if (e.flat) return (l[f] = img); rx = Math.round(img.width * (img.height > 24 ? 0.42 : 0.4));
+    return (l[f] = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.42 : 0.3))), img.height > 24 ? 2 : 1, -2).img);
+  }
+  /* Who works in or beside which building: looked at a few times in a second. And whenever somebody goes in or comes out, a door opens and falls shut again. */
+  var usedAt = -1e9;
+  function whoWorks() {
+    var i, j, r, p, e; if (clock.now - usedAt < 380) return; usedAt = clock.now; for (i = 0; i < works.length; i++) works[i].use = 0;
+    for (i = 0; i < folk.length; i++) {
+      r = folk[i]; p = r.p; if (p.pose !== 'work' && !p.in) continue; if (p.in) { e = things.get(p.in); if (e && p.pose !== 'sleep') e.use = (e.use || 0) + 1; continue; }
+      for (j = 0; j < works.length; j++) { e = works[j]; if (r.x > e.o.x * T - 14 && r.x < (e.o.x + e.o.w) * T + 14 && r.y > e.o.y * T - 10 && r.y < (e.o.y + e.o.h) * T + 16) { e.use++; break; } }
+    }
+  }
+  function knock(id) { var e = things.get(id); if (e) e.openAt = clock.life; }
+  /* What moves by itself in front of a building: G.defBuild in js/60-art.js says how. */
+  var DOOR = { swing: 260, open: 900, shut: 340 }, asked = { use: 0, inside: 0, asleep: 0, night: false, season: 1, speed: 1 }, howNow = { season: 1, night: false, state: 0, v: 0 };
+  function drawParts(e) {
+    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0;
+    for (i = 0; i < l.length; i++) {
+      q = l[i]; w = q.when; n = q.n || 1; f = 0;
+      if (w === 'door') { t = e.openAt === undefined ? 1e9 : clock.life - e.openAt; if (t >= 0 && t < DOOR.swing + DOOR.open + DOOR.shut) f = Math.min(n - 1, Math.floor((t < DOOR.swing ? t / DOOR.swing : t < DOOR.swing + DOOR.open ? 1 : (DOOR.swing + DOOR.open + DOOR.shut - t) / DOOR.shut) * n)); }
+      else {
+        if (w) {
+          if (typeof w === 'function') { asked.use = e.use || 0; asked.inside = e.inside; asked.asleep = e.asleep; asked.night = sky.dark > 0.5; asked.season = e.season; asked.speed = speed(); if (!w(asked)) continue; }
+          else if (w === 'use' ? !e.use : w === 'home' ? !e.inside : w === 'night' ? sky.dark <= 0.5 : w === 'day' ? sky.dark > 0.5 : w === 'warm' ? e.season === 3 : false) continue;
+        }
+        if (!calm || q.fast) f = Math.floor((q.fast ? beat(q.ms || 150) : clock.life / (q.ms || 150)) + e.turn * 97) % n;          // fast: wheels and beams go as fast as time does, flags and curtains only as fast as an eye can follow
+      }
+      put(G._.partArt(e.kind, i, f, howNow), e.px + q.x, e.py + q.y);
+    }
   }
   function drawThing(e) {
     var img, f, cut, x, y, w, pic;
@@ -818,10 +854,10 @@
     img = e.img;
     if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
     if (e.frames > 1) {
-      f = BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
+      f = e.ms || BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
       pic = buildPic(e, f); img = pic.img;
     }
-    if (!e.sway || !gust(e)) { put(img, e.x, e.y); return; }
+    f = e.sway ? gust(e) : 0; if (!f || e.gusts > 1) { put(f ? windy(e, f) : img, e.x, e.y); if (e.parts) drawParts(e); return; }
     cut = Math.round(e.ph * e.sway); w = Math.round(e.w * Z); x = Math.round(e.x * Z) - left; y = Math.round(e.y * Z) - top;
     cx.drawImage(img, 0, cut, e.w, e.h - cut, x, y + Math.round(cut * Z), w, Math.round((e.h - cut) * Z));
     cx.drawImage(img, 0, 0, e.w, cut, x + Math.round(Z), y, w, Math.round(cut * Z));
@@ -928,6 +964,7 @@
     for (i = 0; i < works.length; i++) works[i].inside = works[i].asleep = 0;
     for (i = 0; i < folk.length; i++) {
       r = folk[i]; p = r.p; x0 = r.x; y0 = r.y; slide(r, alpha); if (p.pose === 'walk' || p.pose === 'carry') gait(r, x0, y0);
+      if (r.within !== p.in) { if (r.within) knock(r.within); if (p.in && r.within !== undefined) knock(p.in); r.within = p.in || null; }
       e = p.in ? things.get(p.in) : null; r.place = e; r.bed = !!e && !!OPEN_BEDS[e.k]; r.out = (!e || r.bed) && !(G.under && G.under(p.x, p.y, G.town(G.focus))) && !(p.beyond && p.act && p.act.type === 'dig');
       if (e) { n = e.inside++; if (p.pose === 'sleep') e.asleep++; if (r.bed) lieDown(r, e, n); }
       r.foot = r.bed ? e.foot + 0.5 + n * 0.1 : r.y;
@@ -1047,7 +1084,7 @@
   var mirrored = new Map();
   function mirror(img) {
     var c = mirrored.get(img), g;
-    if (!c) { c = paper(img.width, img.height); g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); mirrored.set(img, c); }
+    if (img.film) return mirror(G._.nowOf(img, clock.life)); if (!c) { c = paper(img.width, img.height); g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); mirrored.set(img, c); }
     return c;
   }
   function drawTool(id, down, toLeft, x, y) {
@@ -1836,7 +1873,7 @@
     if (G.sky && G.sky.on && (readSky(alpha), apart(function () { return G.sky.frame(W, H, dpr, dt, margin, sky, calm); }, false))) { V.stats.frames++; return; }      // looking up: js/73-sky-view.js
     if (G.far && G.far.on && (readSky(alpha), apart(function () { return G.far.frame(cx, W, H, dpr, dt, now, margin, sky.season, calm); }, true))) { V.stats.frames++; if (G.far.landing && G.far.landing()) landingWork(Math.max(performance.now() + 3, began + 10)); else if (performance.now() - began < 7) spare(began, true); return; }
     V.stats.drawn = moving = 0;
-    readSky(alpha); layer(tendThings); layer(moveFolk, alpha); moveCamera(dt); layer(moveBeasts, alpha); layer(moveVehicles, dt); sortMovers(); layer(moveBits, dt * Math.min(2.4, clock.pace)); layer(shedLeaf);
+    readSky(alpha); layer(tendThings); layer(moveFolk, alpha); layer(whoWorks); moveCamera(dt); layer(moveBeasts, alpha); layer(moveVehicles, dt); sortMovers(); layer(moveBits, dt * Math.min(2.4, clock.pace)); layer(shedLeaf);
     if (V.woe && (i = V.woe.shake())) { left += i[0]; top += i[1]; look(); }
     cx.imageSmoothingEnabled = false;
     if (left < 0 || top < 0 || left + W > M.w * T * Z || top + H > M.h * T * Z) { cx.fillStyle = VOID; cx.fillRect(0, 0, W, H); listAround(); } else around.length = 0;

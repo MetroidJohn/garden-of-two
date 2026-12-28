@@ -66,6 +66,9 @@ G.Px = class {
   }
   blit(px, x, y) { for (var j = 0; j < px.h; j++) for (var i = 0; i < px.w; i++) { var c = px.d[j * px.w + i]; if (c !== '.') this.set(x + i, y + j, c); } return this; }
   clone() { var p = new G.Px(this.w, this.h); p.d = this.d.slice(); return p; }
+  clear() { this.d.fill('.'); return this; }
+  /* Everything one to the side or down, what leaves the picture is gone: px.shift(1, 0). */
+  shift(x, y) { var o = this.d.slice(), i, j, u, v; this.d.fill('.'); for (j = 0; j < this.h; j++) for (i = 0; i < this.w; i++) { u = i - x; v = j - y; if (u >= 0 && v >= 0 && u < this.w && v < this.h) this.d[j * this.w + i] = o[v * this.w + u]; } return this; }
   flip() { var p = new G.Px(this.w, this.h); for (var y = 0; y < this.h; y++) for (var x = 0; x < this.w; x++) p.d[y * this.w + x] = this.d[y * this.w + this.w - 1 - x]; return p; }
   swap(map) { this.d = this.d.map(function (c) { return map[c] || c; }); return this; }   // {h:'u', i:'v'} recolours
   /* Sprinkle a colour over another: px.speckle('h', 'i', 0.2, 5) turns a fifth of the h pixels into i, always the same ones for seed 5. */
@@ -142,8 +145,11 @@ G.rgb = function (letter) {
 
 /* ---- item pictures: 16 x 16, art inside the middle 14 x 14, the ink outline is added for you ---- */
 G.art = { icons: {}, builds: {}, nodes: {}, animals: {}, _c: {} };
-G.defIcon = function (id, rows, opt) { G.art.icons[id] = { rows: rows, line: !(opt && opt.line === false) }; };
-G._.iconPx = function (id) {
+/* An item may move: opt.film(px, f) paints over the still picture, f from 1 to n - 1 (frame 0 is the still picture itself), n frames in a loop, ms for each. A film may also draw the whole thing anew: px.clear() first.
+     G.defIcon('bell', [...], {n: 8, ms: 150, film: function (px, f) { ... }})
+   Whoever shows a picture that G.icon gave them shows the film as well: js/70-view.js in the world, js/90-ui.js in the panels. */
+G.defIcon = function (id, rows, opt) { G.art.icons[id] = { rows: rows, line: !(opt && opt.line === false), n: (opt && opt.film && opt.n) || 1, ms: (opt && opt.ms) || 150, film: (opt && opt.film) || null }; };
+G._.iconPx = function (id, f) {
   var def = G.art.icons[id], it, p, form;
   if (!def) {
     it = G.item && G.item(id);
@@ -155,9 +161,14 @@ G._.iconPx = function (id) {
     return p.outline();
   }
   p = new G.Px(16, 16).stamp(0, 0, typeof def.rows === 'function' ? def.rows().d.join('').match(/.{16}/g) : def.rows);
+  if (f && def.film) def.film(p, f % def.n);
   return def.line ? p.outline() : p;
 };
-G.icon = function (id) { return G.art._c['i:' + id] || (G.art._c['i:' + id] = G._.iconPx(id).canvas()); };
+G.icon = function (id) {
+  var c = G.art._c['i:' + id], def; if (c) return c; c = G.art._c['i:' + id] = G._.iconPx(id).canvas(); def = G.art.icons[id]; if (def && def.film && def.n > 1) c.film = { id: id, n: def.n, ms: def.ms, at: G.hash(id.length, id.charCodeAt(0) + id.charCodeAt(id.length - 1), 9), all: [c] }; return c;
+};
+/* The picture a film shows at a time t (ms). Each is drawn when it is first needed. */
+G._.nowOf = function (c, t) { var m = c.film, f = Math.floor(t / m.ms + m.at * m.n) % m.n; return m.all[f] || (m.all[f] = m.draw ? m.draw(f) : G._.iconPx(m.id, f).canvas()); };
 /* Call after a custom item's picture changes. */
 G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
 
@@ -165,8 +176,15 @@ G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
    sw, sh  size of the picture in pixels; its bottom edge sits on the bottom edge of the footprint, centred
    draw    paints into px. o = {frame, season, night, state, v}: v is 0..1, fixed per building, for small variety
    lights  [[x, y, radius in tiles], ...] glowing at night, in picture pixels
-   smoke   [x, y] where smoke rises, or null ---- */
-G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, lights: [], smoke: null, line: true, snow: true }, def); };
+   smoke   [x, y] where smoke rises, or null
+   ms      how long each of the frames lasts
+   parts   what moves by itself in front of the still picture, each at its own pace, so that nobody has to draw the whole house again for a flag:
+           [{x, y, w, h, n: frames, ms, when, line: true for an ink line around it, draw(px, f, o)}, ...]   x, y in picture pixels, also outside of it; o as above
+           when    nothing: always. 'use': as long as somebody works here. 'home': somebody is in. 'night', 'day', 'wind' (more frames shown the harder it blows), 'warm' (not in winter), or a function (q) -> true,
+                   q = {use, inside, asleep, night, season, speed}. 'door': it opens and closes whenever somebody goes in or comes out, frame 0 is closed and the last one wide open ---- */
+G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, ms: 0, lights: [], smoke: null, line: true, snow: true, parts: null }, def); };
+G._.partPx = function (id, i, f, o) { var q = G.art.builds[id].parts[i], p = new G.Px(q.w, q.h); q.draw(p, f, Object.assign({ season: 1, night: false, state: 0, v: 0.5 }, o)); return q.line ? p.outline() : p; };
+G._.partArt = function (id, i, f, o) { var key = 'p:' + id + ':' + [i, f, o.season, o.night ? 1 : 0, o.state, Math.floor((o.v || 0) * 4)].join(); return G.art._c[key] || (G.art._c[key] = G._.partPx(id, i, f, o).canvas()); };
 G._.buildPx = function (id, o) {
   var def = G.art.builds[id], it, w, h, p;
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
@@ -211,11 +229,12 @@ G._.buildArt = function (id, o) {
   return G.art._c[key] || (G.art._c[key] = G._.buildPx(id, o).canvas());
 };
 
-/* ---- nature: G.defNode('oak', {sw, sh, draw(px, o)})  o = {season, v (0..1 variety), full (0..1 how much is left to take), cut (true: a stump)} ---- */
-G.defNode = function (id, def) { G.art.nodes[id] = Object.assign({ sw: 16, sh: 16, line: true, snow: true, flat: false }, def); };
+/* ---- nature: G.defNode('oak', {sw, sh, draw(px, o)})  o = {season, v (0..1 variety), full (0..1 how much is left to take), cut (true: a stump), wind}
+   gusts   how many pictures there are of it in the wind: o.wind goes from 0 (still) to gusts - 1 and back to 0 while a gust goes through. Without it js/70-view.js shifts the upper half by a pixel ---- */
+G.defNode = function (id, def) { G.art.nodes[id] = Object.assign({ sw: 16, sh: 16, line: true, snow: true, flat: false, gusts: 1 }, def); };
 G._.nodePx = function (id, o) {
   var def = G.art.nodes[id], p;
-  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false }, o);
+  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false, wind: 0 }, o);
   if (!def) { p = new G.Px(16, 16); p.disc(8, 9, 5, 'h').disc(6, 7, 2, 'i'); return p.outline(); }
   p = new G.Px(def.sw, def.sh);
   def.draw(p, o);
@@ -223,8 +242,8 @@ G._.nodePx = function (id, o) {
   return def.line ? p.outline() : p;
 };
 G._.nodeArt = function (id, o) {
-  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false }, o);
-  var key = 'n:' + id + ':' + [o.season, Math.floor(o.v * 4), Math.round(o.full * 3), o.cut ? 1 : 0].join();
+  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false, wind: 0 }, o);
+  var key = 'n:' + id + ':' + [o.season, Math.floor(o.v * 4), Math.round(o.full * 3), o.cut ? 1 : 0, o.wind].join();
   return G.art._c[key] || (G.art._c[key] = G._.nodePx(id, Object.assign({}, o, { v: Math.floor(o.v * 4) / 4 + 0.125, full: Math.round(o.full * 3) / 3 })).canvas());
 };
 
