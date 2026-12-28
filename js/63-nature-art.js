@@ -34,7 +34,7 @@
     round: { dx: 3.4, dy: 2.5, l: [rows('.hh.\nhmmd\n.md.'), rows('.h.\nhmm\nmmd'), rows('hh.\nmmd\n.d.'), rows('.hh\nhmd\n.d.')] },
     small: { dx: 3, dy: 2.2, l: [rows('hh.\nmmd'), rows('.h\nmm\nd.'), rows('.hh\nmd.'), rows('hm\nmd')] },
     broad: { dx: 5, dy: 3.4, l: [rows('.hhh.\nhmmmd\nmmmdd\n.mdd.'), rows('.hh..\nhmmm.\nmmmmd\n.mdd.\n..d..'), rows('..hh.\n.hmmd\nhmmmd\n.mmd.')] },
-    lobed: { dx: 5.6, dy: 3.8, l: [rows('..h.h.\n.hmhm.\nhmmmmd\n.mmmd.\n..md..'), rows('.h..h.\nhmhmm.\n.mmmmd\nhmmmd.\n..d...'), rows('.h.h..\n.mhmh.\nhmmmmd\n.mmmd.\n..md..')] },
+    lobed: { dx: 5.4, dy: 3.6, l: [rows('..hh..\n.hmmhh\nhmmmmd\n.mmmd.\n..dd..'), rows('.hh...\nhmmhh.\nhmmmmd\n.mmmmd\n..dd..'), rows('...hh.\n.hhmmd\nhmmmmd\n.mmmd.\n.dd...'), rows('..h...\n.hmhh.\nhmmmmd\n.dmmmd\n...d..')] },
     long: { dx: 5, dy: 3, side: true, l: [rows('...hh\n.hgmd\nhmmd.\ndd...'), rows('..hh.\nhgmmd\ndmdd.'), rows('hh...\nhgmh.\n.dmmh\n...dd'), rows('.hh..\nhgmmd\n.ddmd')] }
   };
   const DEEPER = { j: 'i', i: 'h', h: 'g', g: 'f' }, still = [0, 0, 0];
@@ -64,10 +64,11 @@
     for (let i = 0; i < n; i++) { const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], m = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) * 2)); for (let k = i ? 1 : 0; k <= m; k++) { const t = k / m, t2 = t * t, t3 = t2 * t, f = q => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3); l.push([f(0), f(1)]); } }
     l.forEach((p, i) => p.push(i / Math.max(1, l.length - 1))); return l;
   }
-  /* Limbs that taper, round, with bark, lit from the top left. list: [width at the start, at the end, [x, y], [x, y], ...]. t: five tones, dark to light. Returns the lines through their middles. */
-  function wood(px, list, t, seed) {
+  /* Limbs that taper, round, with bark, lit from the top left. list: [width at the start, at the end, [x, y], [x, y], ...]. t: five tones, dark to light. apart: a dark line where one lies in front of another, for stems that stand close together. Returns the lines through their middles. */
+  function wood(px, list, t, seed, apart) {
     return list.map(([w0, w1, ...pts], n) => {
-      const l = through(pts); l.forEach(([x, y, s], i) => {
+      const l = through(pts); if (apart && n) l.forEach(([x, y, s], i) => { const r = lerp(w0, w1, s) / 2 + 0.9; if (i % 2) for (let u = Math.round(x - r); u <= x + r; u++) if (px.get(u, Math.round(y)) !== '.') px.set(u, Math.round(y), t[0]); });
+      l.forEach(([x, y, s], i) => {
         const a = l[Math.max(0, i - 2)], b = l[Math.min(l.length - 1, i + 2)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, w = lerp(w0, w1, s), h = w / 2; if (w < 1.5) { px.set(x, y, t[nx * -0.44 + ny * -0.9 > 0.5 || w > 1.2 ? 2 : 1]); return; }
         for (let q = -h + 0.25; q <= h - 0.2; q += 0.5) { const u = q / h, L = (-0.44 * nx - 0.9 * ny) * u; let v = 0.34 * Math.sqrt(1 - u * u) + 0.9 * L; if (w > 3.4) v += (hash(Math.round(q + 9), Math.floor(i / 7 + hash(Math.round(q + 9), n, seed || 1) * 4), (seed || 1) + 5) - 0.5) * 0.36; px.set(x + nx * q, y + ny * q, t[v > 0.66 ? 4 : v > 0.38 ? 3 : v > 0.02 ? 2 : v > -0.22 ? 1 : 0]); }
       }); return l;
@@ -646,7 +647,7 @@ owl: [rows(`.Z...4.
       const [X, Y, R, S] = T.round, [mx, my] = at([X, Y]), got = bare(px, limbs(T.trunk.concat(T.boughs)), T.tones, T.twig, 20 + k * 5 + T.seed, Object.assign({ long: 8, each: 8, up: 0.02, waver: 0.34, snow: 0.55, floor: T.base - 5, deep: 2, forks: [0.4, 0.72], less: 0.66, within: (x, y) => Math.pow((x - mx) / R / T.flat[k], 2) + Math.pow((y - my) / S / T.tall[k], 2) < 1, lean }, T.bare));
       heap(px, T.mid - (T.heap || 10), T.mid + (T.heap || 10), T.base + 2, 2.2); return { lean, spots: (n, gap, edge, seed) => spread(got.filter(p => p[1] > 5 && p[0] > 4 && p[0] < px.w - 5), n, gap, seed || k) };
     }
-    wood(px, limbs(T.trunk), T.tones, 3 + k); if (T.nook) px.oval(at(T.nook)[0], at(T.nook)[1], T.nook[2] * T.flat[k], T.nook[3], se === 2 ? 'a' : 'f');
+    wood(px, limbs(T.trunk), T.tones, 3 + k, T.many); if (T.nook) px.oval(at(T.nook)[0], at(T.nook)[1], T.nook[2] * T.flat[k], T.nook[3], se === 2 ? 'a' : 'f');
     for (let y = T.eaves[0]; y < T.base; y++) for (let x = 1; x < px.w - 1; x++) if (px.get(x, y) === '.' && (px.get(x - 1, y) !== '.') + (px.get(x + 1, y) !== '.') + (px.get(x, y - 1) !== '.') + (px.get(x, y + 1) !== '.') > 2) px.set(x, y, 'k');      /* no single pixels of daylight between the stems */
     for (let y = T.eaves[0]; y < T.eaves[1] + 3; y++) for (let x = 0; x < px.w; x++) if (y < T.eaves[1] + x % 3) px.shadeAt(x, y); px.dim = null;
     foliage(px, swayed(crown, lean), T.seed + k * 7, Array.isArray(T.ramps[se]) ? T.ramps[se][k] : T.ramps[se], LEAF[T.leaf], B.wind(w, 61)); if (se === 3) whiten(px, 2, k); px.contour(); return { lean, spots: (n, gap, edge, seed) => places(crown.slice(1), n, gap, (seed || 30) + k * 3, edge || 0.72) };
@@ -677,7 +678,7 @@ owl: [rows(`.Z...4.
   }));
 
   /* A fig tree is low and broad, on several smooth pale stems, with leaves as large as a hand. */
-  const FIG = roomy({ base: 39, mid: 21, high: 34, seed: 11, leaf: 'lobed', tones: '54321', twig: ['4', '4', '3', '3'], round: [21, 16, 20, 14], eaves: [24, 29], flat: [1, 0.95, 1.03, 0.98], tall: [1, 1.05, 0.95, 1], nook: [21, 24, 11, 5], bare: { long: 6, each: 9, deep: 1, up: 0.06 },
+  const FIG = roomy({ many: true, base: 39, mid: 21, high: 34, seed: 11, leaf: 'lobed', tones: '54321', twig: ['4', '4', '3', '3'], round: [21, 16, 20, 14], eaves: [24, 29], flat: [1, 0.95, 1.03, 0.98], tall: [1, 1.05, 0.95, 1], nook: [21, 24, 11, 5], bare: { long: 6, each: 9, deep: 1, up: 0.06 },
     trunk: [[2, 1, [14, 38], [11, 40], [8, 40.4]], [2, 1, [28, 38], [31, 40], [34, 40.4]], [3, 1.8, [19, 38], [17.6, 31], [16, 22]], [3, 1.8, [15.4, 39.6], [11.6, 33], [8, 24]], [3, 1.8, [27, 39.4], [31, 32], [34.5, 23]], [3.4, 2.2, [22, 40.2], [23.4, 32], [25.5, 24]]],
     boughs: [[2, 1.2, [9, 25], [6, 19], [6, 12]], [2.4, 1.2, [16, 25], [14, 16], [15, 8]], [2.4, 1.2, [22, 27], [24, 17], [23, 7]], [2, 1.2, [32, 25], [35, 18], [34, 11]], [1.8, 1.2, [28, 30], [30, 21], [29, 13]]],
     crown: [[21, 15.5, 15.5, 10, -0.36], [15, 7.6, 8, 5, 0.06], [27, 7.2, 7.6, 5, 0.03], [35, 13, 5, 5, -0.05], [7, 13.5, 5.4, 5, 0.04], [21, 13, 7.6, 4.8, 0.04], [13, 19, 7, 4.8, 0.01], [30, 18.5, 7, 4.8, -0.04], [5.6, 21, 3.8, 3.8, 0], [36.5, 20.5, 3.6, 3.8, -0.1], [21.5, 21.5, 7, 4.2, 0], [13.5, 25.5, 5.4, 3.2, -0.06], [29.5, 25.5, 5.4, 3.2, -0.1]],
@@ -693,7 +694,7 @@ owl: [rows(`.Z...4.
   }));
 
   /* A hazel: many slender stems from one root, round light leaves, nuts in green ruffs. Its catkins are out long before the leaves. */
-  const HAZEL = roomy({ base: 38, mid: 19, high: 34, seed: 17, leaf: 'broad', tones: 'abcde', twig: ['b', 'T', 'Z', 'c'], round: [19, 15, 18, 14.5], eaves: [25, 29], flat: [1, 0.95, 1.04, 0.98], tall: [1, 1.04, 0.95, 1], nook: [19, 25, 9, 5], bare: { long: 7, each: 9, deep: 1, up: 0.03, line: false },
+  const HAZEL = roomy({ many: true, base: 38, mid: 19, high: 34, seed: 17, leaf: 'broad', tones: 'abcde', twig: ['b', 'T', 'Z', 'c'], round: [19, 15, 18, 14.5], eaves: [25, 29], flat: [1, 0.95, 1.04, 0.98], tall: [1, 1.04, 0.95, 1], nook: [19, 25, 9, 5], bare: { long: 7, each: 9, deep: 1, up: 0.03, line: false },
     trunk: [[1.8, 1.4, [16, 39], [11, 31], [7, 22]], [1.8, 1.4, [22, 39], [27, 31], [31, 21]], [2, 1.5, [17.5, 39.5], [15, 30], [13, 20]], [2, 1.5, [20.5, 39.5], [23, 30], [25, 20]], [2.2, 1.6, [19, 40], [19.5, 30], [19, 20]]],
     boughs: [[1.5, 1, [7.5, 23], [5, 16], [6, 10]], [1.6, 1, [13, 21], [11, 13], [12, 6]], [1.6, 1, [19, 21], [18, 12], [19, 5]], [1.6, 1, [25, 21], [27, 13], [26, 6]], [1.5, 1, [31, 22], [33, 16], [32, 10]]],
     crown: [[19, 16, 13.5, 10.5, -0.34], [13.5, 8, 7, 5, 0.06], [24.5, 7.5, 6.6, 4.8, 0.03], [31, 13, 4.6, 4.8, -0.05], [6.6, 14, 4.8, 4.8, 0.04], [19, 13, 6.6, 4.6, 0.04], [12, 19.5, 6, 4.6, 0.01], [26.5, 19, 6, 4.6, -0.04], [5.4, 21, 3.4, 3.6, 0], [32.6, 20.5, 3.4, 3.8, -0.1], [19, 21.5, 6.4, 4.2, 0], [12.5, 26, 4.8, 3, -0.06], [26, 26, 4.8, 3, -0.1]],

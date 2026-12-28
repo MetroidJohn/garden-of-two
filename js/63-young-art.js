@@ -35,7 +35,7 @@
   const twigs2 = [[1.2, 1, [11.4, 17], [7.6, 11], [7, 7]], [1.2, 1, [11.4, 15], [15.4, 10], [16, 6]]], twigs3 = [[1.6, 1, [16, 20], [15, 12], [16, 6]], [1.4, 1, [10, 17], [7, 12], [8, 8]], [1.4, 1, [22, 16], [25, 11], [23, 7]]];
   const LOOKS = { oak: { leaf: 'oak', of: { ramps: ['ghiij', 'fghij', K.OAK.autumn] } }, appletree: { leaf: 'round', of: K.APPLE }, figtree: { leaf: 'lobed', of: K.FIG, many: true, wide: 1.02 }, hazel: { leaf: 'broad', of: K.HAZEL, many: true }, rubbertree: { leaf: 'long', of: K.RUBBER, wide: 0.86, up: 4 } };
   Object.keys(LOOKS).forEach((id, n) => {
-    const q = LOOKS[id], T = q.of, up = q.up || 0, raised = (l, base) => l.map(p => p.map((v, i) => i < 2 ? v : [v[0], v[1] > base - 3 ? v[1] + up : v[1] + up * 0.4])), common = { seed: 40 + n * 6, leaf: q.leaf, tones: T.tones || 'abcde', twig: T.twig || ['b', 'T', 'Z', 'c'], evergreen: T.evergreen, ramps: T.ramps, flat: EVEN, tall: HIGH };
+    const q = LOOKS[id], T = q.of, up = q.up || 0, raised = (l, base) => l.map(p => p.map((v, i) => i < 2 ? v : [v[0], v[1] > base - 3 ? v[1] + up : v[1] + up * 0.4])), common = { seed: 40 + n * 6, leaf: q.leaf, tones: T.tones || 'abcde', twig: T.twig || ['b', 'T', 'Z', 'c'], evergreen: T.evergreen, ramps: T.ramps, flat: EVEN, tall: HIGH, many: q.many };
     const two = Object.assign({}, common, { base: 25 + up, heap: 6, mid: 11.5, high: 22, trunk: raised(q.many ? many2 : one2, 25), boughs: raised(twigs2, 25), crown: wider(CROWN2, 11.5, (q.wide || 1) * 0.97, 0.5), round: [11.5, 9, 10, 8], eaves: [13, 17], sway: 1.2, bare: { long: 5, each: 6, deep: 1, line: false } });
     const three = Object.assign({}, common, { base: 34 + up, heap: 8, mid: 16, high: 30, trunk: raised(q.many ? many3 : one3, 34), boughs: raised(twigs3, 34), crown: wider(CROWN3, 16, (q.wide || 1) * 0.97, 0.6), round: [16, 13, 14.5, 11.5], eaves: [20, 24], sway: 1.5, nook: q.many ? [16, 21, 7, 4] : null, bare: { long: 6, each: 7, deep: 1 } });
     [[2, two, 24, 28 + up], [3, three, 34, 37 + up]].forEach(([size, S, W, H]) => define('y' + size + '_' + id, W, H, (px, k, se, o, w) => {
@@ -90,7 +90,7 @@
     if (se < 3) { [[22, 14], [28, 17], [43, 15]].forEach(([x, y], i) => px.stamp(x, y, i + k & 1 ? ['.eEE', 'ddec', '.Vb.'] : ['.vx.', 'uvvt', '.tV.'])); if (k & 1) { let y = 3; while (px.get(26, y) === '.' && y < 20) y++; px.blit(new G.Px(px.w, px.h).stamp(24, y - 3, ['.rr.', 'rSrq', '.EZ.', '.EZ.']).contour(), 0, 0); } if (se === 2) K.litter(px, 30, 21, 26, 14, 'vuxtr', k, w); }
     const by = [0, 0.8, 1.7, 2.6][w]; if (se < 3) [[17, 21, 7], [35, 22, 6], [49, 21, 8], [4, 21, 5]].forEach(([x, y, high], i) => [[-1, -3], [1, 3], [0, 0]].forEach(([a, d], j) => blade(px, x + a, y, d, high - j, 2, [['ghMj', 'gghh'], ['ghMj', 'gghh'], ['bcdE', 'bbcd']][se][j === 1 ? 1 : 0], { by: by * (0.8 + 0.4 * hash(i, j, 5)), root: 'ggb'[se] }))); else [[2, 16, 22], [22, 40, 23], [44, 56, 21]].forEach(([a, b, y]) => heap(px, a, b, y, 2.2));
   }
-  define('down_oak', 62, 25, (px, k, se, o, w) => lying(px, k, se, w)); define('down_pine', 62, 25, (px, k, se, o, w) => lying(px, k, se, w, true));
+  define('down_oak', 62, 24, (px, k, se, o, w) => lying(px, k, se, w)); define('down_pine', 62, 24, (px, k, se, o, w) => lying(px, k, se, w, true));
 
   /* ================================================================ a hollow tree without its bees */
   G.defNode('hive_empty', Object.assign({}, G.art.nodes.hive, { draw: (px, o) => G.art.nodes.hive.draw(px, Object.assign({}, o, { full: 0, still: true })) }));

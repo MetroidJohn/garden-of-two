@@ -76,18 +76,18 @@
       wO2.
       w1O3
       .233`], spots: [[13, 5, 0], [6, 11, 1], [19, 11, 1], [12, 15, 1], [18, 17, 2], [6, 18, 2]], stain: '', lump: ['.w..', 'wO2w', 'O23O'] },
-    coalrock: { host: '123345', pieces: [`.kk3kkk.
-      kk34kkkk
-      k3kkkk3k
-      kkkk5k4k
-      .kkkkkkk
-      ...k5kk.`, `.kk3k.
-      k34kkk
-      kkkk3k
-      k5kkkk
-      .kkkk.`, `.k3k
-      k4kk
-      .kk5`], spots: [[7, 12, 0], [14, 10, 0], [19, 7, 1], [11, 16, 1], [18, 14, 2], [5, 17, 2], [13, 5, 2]], stain: 'I5k', lump: ['.3k.', 'k4kk', 'kk5k'] },
+    coalrock: { host: '123345', pieces: [`..kkkk..
+      .k43kkkk
+      kk3kkk4k
+      k5kkk43k
+      .k55kkkk
+      ..kkk5k.`, `.k43k.
+      kk3kkk
+      k5kk4k
+      kkk43k
+      .k5kk.`, `.k4k
+      k43k
+      .k5k`], spots: [[7, 12, 0], [14, 10, 0], [19, 7, 1], [11, 16, 1], [18, 14, 2], [5, 17, 2], [13, 5, 2]], stain: 'I5k', lump: ['.3k.', 'k4kk', 'kk5k'] },
     ironrock: { host: 'JtW5II', spent: '234455', pieces: [`..sJJt..
       .JJttWW.
       JtuttWWV
@@ -291,7 +291,7 @@
     const eggs = Math.round(o.full * 3), cx = 13.5, cy = 11, by = [0, 0.7, 1.5, 2.3][w], q = new G.Px(28, 21), swap = k === 2 ? { E: 'O', e: 'o', d: 'n' } : k === 1 ? { E: 'U', e: 'Y', d: 'Z' } : null, egg = swap ? EGG.map(r => r.replace(/[Eed]/g, c => swap[c])) : EGG;
     if (se < 3) [[-9, -4, 9], [-7, -1, 11], [8, 2, 10], [10, 4, 8]].forEach(([a, d, h], i) => blade(px, cx + a, 16, d, h, 2, [['gghh', 'ghMj'], ['gghh', 'ghMj'], ['bbcd', 'bcdE']][se][i & 1], { by }));
     q.oval(cx, cy, 11, 6, 'b').oval(cx, cy - 0.6, 8.6, 4.2, 'a').oval(cx, cy, 7.4, 3.4, 'k'); const twig = (a0, a1, r, c) => { for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10; q.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.54, c); } };
-    for (let i = 0; i < 30; i++) { const a = hash(i, 1, k) * 6.283, r = 9 + hash(i, 2, k) * 2.6; if (Math.sin(a) > 0) continue; twig(a, a + 0.5 + hash(i, 3, k) * 0.4, r, 'cdbed'[i % 5]); } [[8, 6], [15, 6], [11, 8]].slice(0, eggs).sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { q.oval(x + 1.6, y + 3, 2.6, 2.4, 'a').stamp(x, y, egg); if (k & 1) q.set(x + 1, y + 2, 'c').set(x + 2, y + 1, 'd'); });
+    for (let i = 0; i < 30; i++) { const a = hash(i, 1, k) * 6.283, r = 9 + hash(i, 2, k) * 2.6; if (Math.sin(a) > 0) continue; twig(a, a + 0.5 + hash(i, 3, k) * 0.4, r, 'cdbed'[i % 5]); } [[8, 7], [15, 7], [11, 9]].slice(0, eggs).sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { q.oval(x + 1.6, y + 3, 2.6, 2.4, 'a').stamp(x, y, egg); if (k & 1) q.set(x + 1, y + 2, 'c').set(x + 2, y + 1, 'd'); });
     for (let i = 0; i < 46; i++) { const a = 0.05 + hash(i, 4, k) * 3.04, r = 8.8 + hash(i, 5, k) * 2.4; twig(a, a + 0.36 + hash(i, 6, k) * 0.4, r, 'dcbecEb'[i % 7]); } q.set(3, 8, 'd').set(2, 7, 'e').set(25, 9, 'c').set(26, 8, 'd').set(6, 16, 'c').set(21, 16, 'b'); if (se < 3) q.set(6, 13, 'h').set(7, 14, 'i').set(18, 15, 'h').set(19, 14, 'g'); if (se === 3) whiten(q, 1, k); px.blit(q.contour(), 0, 0);
     const f = w > 1 ? 1 : 0; px.stamp(20 + f, 4 - f, ['..w', '.w1', 'w2.', '3..']);      /* a feather that caught on it */ if (se < 3) turf(px, [[5, 19], [15, 20, 1], [23, 18, 1]], se); else heap(px, 5, 22, 19, 1.4);
   });
