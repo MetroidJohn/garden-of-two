@@ -151,7 +151,9 @@
      v what is seen of them (G._.seen, with what B.about adds), view 0 toward us, 1 away, 2 left, 3 right, J the joints of this picture, o.p the person.
      J: hip [forward, side, up] as they stand, or seat: how high the hip is above the ground; lean: how far the neck is ahead of the hip, turn: how far the back bends, in degrees, if it is more than that; tilt to the side,
      twist and slant of the shoulders, rise 1 breathing in. N, F the near and the other arm: {h: hand, e: where the elbow points, on: what h is counted from: shoulder, knee, hip, mouth, head, ground, tool}. n, f the legs:
-     {a: ankle, knee: if it is not to be worked out, b: boot, k: how bent}. head [x, y], look -1 or 1, nod, eyes, mouth, swing. tool {id, deg, to: how far down the handle the other hand is}, load. under, before, after: functions (P, fig) for whatever else is there. */
+     {a: ankle, knee: if it is not to be worked out, b: boot, k: how bent}. head [x, y], look -1 or 1, nod, eyes, mouth, swing. tool {id, deg, to: how far along the handle the other hand is, slide: how much nearer to its end it is held}, load.
+     Functions (P, fig) for whatever else is there, from back to front: under the body, before the legs, over the clothes, after the body with a line of its own, last on top of everything; and beyond, seen from behind,
+     for what they hold away from us and what reaches out past them. */
   B.draw = function (v, view, J, o) {
     var z = B.sizeOf(v), wear = B.dress(v, z), tones = wear.tones, side = view > 1, back = view === 1, m = view === 2 ? -1 : 1, P = sheets[0].wipe(), N = sheets[1].wipe(), lean = J.lean || 0, tilt = J.tilt || 0, sits = J.seat !== undefined, rise = J.rise ? 1 : 0, long = z.neck - z.hip, top = z.sho - z.hip, bow = (J.turn || 0) * Math.PI / 180, hip, neck, q, p = o && o.p, fig, sn = Math.sin(bow), cs = Math.cos(bow), dp = bow ? 0.34 : DEEP;
     /* where a spot of theirs is on the sheet */
