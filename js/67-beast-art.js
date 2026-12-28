@@ -100,7 +100,8 @@
   const BLOBS = [[[0.86, 0.6, 0.17, 0.6], [0.42, 0.85, 0.2, 0.42], [0.08, 0.5, 0.15, 0.5], [0.6, 0, 0.12, 0.22]], [[0.95, 0.4, 0.16, 0.5], [0.6, 0.76, 0.2, 0.46], [0.2, 0.7, 0.18, 0.5]], [[0.72, 0.5, 0.24, 0.5], [0.3, 0.2, 0.14, 0.32], [0, 0.85, 0.2, 0.46]], [[0.9, 0.9, 0.16, 0.44], [0.46, 0.5, 0.18, 0.62], [0.1, 0.1, 0.14, 0.32]]];
   function spotted(s, n, F, U, x, y) {
     if (s === 'patches') { const wild = (noise(F * 9 + 3, U * 4, n + 5) - 0.5) * 0.7; return BLOBS[n].some(q => { const a = (F - q[0]) / q[2], b = (U - q[1]) / q[3]; return a * a + b * b + wild < 1; }); }
-    if (s === 'belt') return F > 0.5 + n * 0.02 && F < 0.76 + n * 0.02; return s === 'speckle' && hash(Math.round(F * 26), Math.round(U * 12), n + 5) < 0.13;
+    if (s === 'belt') { const bow = n * 0.02 + 0.07 * Math.sin(clamp(U, 0, 1) * Math.PI); return F > 0.44 + bow + (noise(U * 5, n + 2, 31) - 0.5) * 0.12 && F < 0.7 + bow + (noise(U * 5, n + 9, 37) - 0.5) * 0.12; }          /* around the barrel, so it bends, and its edges are hair */
+    return s === 'speckle' && hash(Math.round(F * 26), Math.round(U * 12), n + 5) < 0.13;
   }
 
   /* ================================================================ heads. ox, oy: where the neck ends in them
@@ -799,6 +800,7 @@
       const set = new Map(), qw = q.r[0].length; if (!away) q.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') (kind === 'side' ? [[0, 1]] : [[0, 1], [1, 0], [-1, 0], [0, -1]]).forEach(d => { const c = (q.r[j + d[1]] || '')[i + d[0]]; if (c !== undefined && c !== '.') return; const x = hx + (flip ? -(i + d[0] - q.ox) : i + d[0] - q.ox), y = hy + j + d[1] - q.oy, v = P.get(x, y); if (v !== '.') set.set(y * W + x, v); }); });
       if (o.jaw || J.jaw) { const row = q0.r.findIndex(l => /m/.test(l)); if (row > 0 && !tilt) { const l = q.r.slice(); l.splice(row, 0, l[row].replace(/[^.m]/g, 'm').replace(/^(\.*)m(m*)/, '$1$2.')); lay(P, Object.assign({}, q, { r: l }), hx, hy, { ramp: hr, flip, map }); } else lay(P, q, hx, hy, { ramp: hr, flip, map }); } else lay(P, q, hx, hy, { ramp: hr, flip, map });
       set.forEach((c, i) => { const x = i % W, y = (i / W) | 0; if (P.get(x, y) !== c) return; const d = 'wUY1E'.includes(c) ? (kind === 'side' ? 'Y' : 'Z') : 'S6C'.includes(c) ? 'C' : SHADE[c] || c; P.set(x, y, kind === 'side' || 'ZCqkKa'.includes(d) ? d : SHADE[d] || d); });
+      if (J.eyes && !away && wild === 'wolf') { out.eyes = []; q0.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] === 'e') out.eyes.push(spot(i, j)); }); }          /* they shine in the dark */
       if (!J.eyes && !away) q0.r.forEach((l, j) => { const lid = /[UYEwOS1X]/.test(map.y[1]) ? 'c' : S.dark ? '4' : hr[4]; for (let i = 0; i < l.length; i++) if (l[i] === 'E' || (l[i] === 'e' && !/E/.test(q0.r[j + 1] || ''))) { const d = kind === 'us' && i > q0.ox ? 1 : kind === 'us' ? -1 : 1, p1 = spot(i, j), p2 = spot(i + d, j); P.set(p1[0], p1[1], lid).set(p2[0], p2[1], lid); } });
       if (S.star && !away) { const j = q0.r.findIndex(l => /y/.test(l)); if (j >= 0) { const p = spot(q0.r[j].indexOf('y'), j); P.set(p[0], p[1], 'w').set(p[0], p[1] + 1, 'w'); } }
       if (S.fleece && wild === 'sheep') { const p = spot(kind === 'us' ? 4 : kind === 'down' ? 4.6 : 6, 0.4), t = S.fleece; [[-2, 0], [0, -1], [2, 0], [0, 0]].forEach((c, i) => { P.set(p[0] + c[0], p[1] + c[1], t[1]).set(p[0] + c[0] + 1, p[1] + c[1], t[2]).set(p[0] + c[0], p[1] + c[1] + 1, t[2]).set(p[0] + c[0] + 1, p[1] + c[1] + 1, t[3]); }); }
@@ -982,11 +984,11 @@
      sleep, only ('head', 'body'), season. */
   /* A single pixel of meadow in the middle of an ear or between two legs is no gap but a fault. */
   function plugged(P) { const d = P.d; for (let i = W + 1; i < N - W - 1; i++) if (d[i] === '.' && d[i - 1] !== '.' && d[i + 1] !== '.' && d[i - W] !== '.' && d[i + W] !== '.') d[i] = SHADE[d[i + 1]] || d[i + 1]; return P; }
-  /* What is there, cut to its size, and where the spots of q lie in it. ax, ay: the ground it stands on; tx, ty: where a rope is tied; sx, sy: where one sits. */
+  /* What is there, cut to its size, and where the spots of q lie in it. ax, ay: the ground it stands on; tx, ty: where a rope is tied; sx, sy: where one sits; eyes: those that shine at night. */
   function cutOut(p, q) {
     let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (p.d[y * W + x] !== '.') { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const c = new G.Px(Math.max(1, x1 - x0 + 1), Math.max(1, y1 - y0 + 1)); for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) c.d[y * c.w + x] = p.d[(y + y0) * W + x + x0]; const t = q.tie || [X0, Y0 - 6], s = q.seat || [X0, Y0];
-    return { px: c, ax: X0 - x0, ay: Y0 - y0, tx: t[0] - x0, ty: t[1] - y0, sx: Math.round(s[0]) - x0, sy: Math.round(s[1]) - y0 };
+    return { px: c, ax: X0 - x0, ay: Y0 - y0, tx: t[0] - x0, ty: t[1] - y0, sx: Math.round(s[0]) - x0, sy: Math.round(s[1]) - y0, eyes: q.eyes ? q.eyes.map(e => [Math.round(e[0]) - x0, Math.round(e[1]) - y0]) : null };
   }
   function antlers(P, l) { [1, 0].forEach(far => { const part = l.filter(q => !!q[1] === !!far); part.forEach(q => { for (let c = 0; c + 1 < q[0].length; c++) { const a = q[0][c], b = q[0][c + 1]; P.line(a[0] + 1, a[1], b[0] + 1, b[1], far ? 'a' : 'b'); if (!c && !q[2]) P.line(a[0] - 1, a[1], b[0], b[1], 'b'); } }); part.forEach(q => { for (let c = 0; c + 1 < q[0].length; c++) { const a = q[0][c], b = q[0][c + 1]; P.line(a[0], a[1], b[0], b[1], far ? (c ? 'c' : 'b') : q[2] || c > 1 ? 'E' : c ? 'e' : 'd'); } }); }); }
   G._.beastPic = function (k, o) {

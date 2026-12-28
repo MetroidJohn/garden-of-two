@@ -30,10 +30,10 @@
     return k === 'dog' ? (q < 0.45 ? 'lie' : q < 0.6 ? 'graze' : 'stand') : q < 0.56 ? 'graze' : q < 0.84 ? 'stand' : 'lie';
   }
   var PLAYS = { horse: 1, donkey: 1, cow: 1, sheep: 1, goat: 1, pig: 1, dog: 1 }, dogs = [];
-  /* And how exactly: the young ones jump about, a dog sits and wags its tail when somebody it knows is near, wolves howl at the night, a horse sleeps on its feet. */
+  /* And how exactly: the young ones jump about, a dog sits and wags its tail when somebody it knows is near, wolves howl at the night, a horse sleeps on its feet; dogs and wolves have an eye on everything. */
   function mood(r, pose) {
     var k = r.o.k, n = Math.floor((clock.life + r.off * 3) / 6500), q = hash(r.id, n, 79), late = sky.dark > 0.5;
-    if (pose === 'lie') return late || (q < 0.24 && !r.o.young) ? 'sleep' : 'lie'; if (late) return k === 'wolf' && q < 0.4 ? 'howl' : 'stand';
+    if (pose === 'lie') return late || (q < 0.24 && !r.o.young) ? 'sleep' : 'lie'; if (late) return k === 'wolf' && q < 0.4 ? 'howl' : k === 'dog' && q < 0.7 ? 'sit' : 'stand';
     if (r.o.young && PLAYS[k] && q < 0.4) return 'play'; if (k === 'dog' && pose === 'stand' && q < 0.6) return 'sit'; return pose;
   }
   function follow(r, alpha) {
@@ -55,7 +55,14 @@
   function step(r, d, run) { var g; if (clock.dt > 0 && d < 60) r.v = r.v ? r.v + (d / clock.dt * 1000 - r.v) * 0.12 : d / clock.dt * 1000; g = G._.beastGait(r.o.k, r.o.young, r.v / Math.max(1, clock.n > 1 ? Math.sqrt(clock.n) : 1), run); r.how = g[0]; r.leg = (r.leg + Math.min(d / g[1], clock.dt / 134)) % 1; }
   function frameOf(r, pose) { if (pose === 'walk' || pose === 'trot' || pose === 'canter' || pose === 'run') return Math.floor(r.leg * 8) & 7; return K.calm() ? 0 : G._.beastNow(r.o.k, pose, clock.life + r.off); }
   function put(a, x, y) { K.put(a.img, x - a.ax, y - a.ay); }
-  function mark(r, a, x, y) { r.bx = x - a.ax; r.by = y - a.ay; r.w = a.w; r.h = a.h; shown.push(r); }
+  function mark(r, a, x, y) { r.bx = x - a.ax; r.by = y - a.ay; r.w = a.w; r.h = a.h; shown.push(r); if (a.eyes && sky.dark > 0.55 && !behind(r, r.bx + a.eyes[0][0], r.by + a.eyes[0][1])) a.eyes.forEach(function (e) { eyes.push(r.bx + e[0], r.by + e[1]); }); }
+  /* The eyes of the wolves shine in the dark, painted after the night has been laid over everything. Not through a tree, though: asked four times a second. */
+  var eyes = [], shine = V.woe.shine;
+  function behind(r, x, y) {
+    if (clock.now - (r.dimAt || -1e9) < 250) return r.dim; r.dimAt = clock.now; r.dim = false;
+    K.things.forEach(function (e) { var i = e.img; if (!r.dim && i && e.foot > r.y && Math.abs(e.px + i.width / 2 - x) < i.width * 0.36 && y > e.py + i.height * 0.14 && y < e.py + i.height) r.dim = true; }); return r.dim;
+  }
+  V.woe.shine = function () { shine(); K.sheet().cx.fillStyle = G.PAL.X; for (var i = 0; i < eyes.length; i += 2) K.dot(eyes[i], eyes[i + 1], 1, 1); eyes.length = 0; };
   function shadow(r, x, y) { var w = Math.round((BULK[r.o.k] || 7) * (r.o.young ? 0.64 : 1) * (r.dir < 2 ? 0.6 : 1)); K.put(K.shade(w, w > 7 ? 3 : 2), x - w + 1, y - (w > 7 ? 4 : 3)); }
   /* In shallow water it has sunk in by n, as people do: nothing is seen below the surface, and a ring of light goes around what comes out of it. draw(n) paints it so much lower; half: how wide it is to each side. */
   function inWater(n, x, y, half, draw) { var s = K.sheet(), c = s.cx, f = Math.floor(clock.life / 260) & 1, i, a = x - half - f, b = x + half + f; c.save(); c.beginPath(); c.rect(0, 0, s.W, Math.round((y + 1) * s.Z) - s.top); c.clip(); draw(n); c.restore(); c.fillStyle = G.PAL.o; K.dot(a + 2, y, b - a - 3, 1); for (i = a; i <= b; i += 3) { c.fillStyle = G.PAL[(i + f) % 4 ? 'O' : 'w']; K.dot(i, y + (i < a + 2 || i > b - 3 ? 0 : 1), 2, 1); } }
@@ -65,9 +72,9 @@
 
   function drawBeast(r) {
     if (r.hid === stamp) return; if (r.b.k === 'hen') { drawFlock(r); return; }
-    var led = r.b.st === 'led' && r.b.with, moves = r.pose === 'walk' || r.pose === 'run', pose = r.still === stamp ? 'stand' : moves ? r.how : led ? 'stand' : mood(r, r.pose), dir = r.still === stamp ? r.side : r.dir, f = frameOf(r, pose), a, x = Math.round(r.x), y = Math.round(r.y), p, h, glad = 0, late = sky.dark > 0.5;
-    if (r.o.k === 'dog' && !moves && (pose === 'sit' || pose === 'stand') && !late && glads(r)) { glad = 4; f = K.calm() ? 0 : G._.beastNow('dog', 'wag', clock.life + r.off); } if (late && pose === 'stand' && r.still !== stamp && !led) f = f === 1 ? 1 : 0;
-    a = pic(r, pose, f, dir, led ? 1 : late && pose === 'stand' && r.still !== stamp ? 3 : glad);
+    var led = r.b.st === 'led' && r.b.with, moves = r.pose === 'walk' || r.pose === 'run', pose = r.still === stamp ? 'stand' : moves ? r.how : led ? 'stand' : mood(r, r.pose), dir = r.still === stamp ? r.side : r.dir, f = frameOf(r, pose), a, x = Math.round(r.x), y = Math.round(r.y), p, h, glad = 0, late = sky.dark > 0.5, doze;
+    if (r.o.k === 'dog' && !moves && (pose === 'sit' || pose === 'stand') && !late && glads(r)) { glad = 4; f = K.calm() ? 0 : G._.beastNow('dog', 'wag', clock.life + r.off); } doze = late && pose === 'stand' && r.still !== stamp && r.b.k !== 'dog'; if (doze && !led) f = f === 1 ? 1 : 0;
+    a = pic(r, pose, f, dir, led ? 1 : doze ? 3 : glad);
     place(r, a, x, y); mark(r, a, x, y);
     if (r.how !== 'walk' && moves && r.pose === 'run' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 72) < 0.09) K.burst('dust', x, y - 1, 1, 8);
     if (led && (p = K.folk.get(r.b.with)) && p.out && Math.abs(p.x - x) < 84 && Math.abs(p.y - y) < 60) { h = handOf(p); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(p.x) + h[0], Math.round(p.y) + h[1], 'e', Math.max(1, 5 - Math.abs(p.x - x) / 12)); }
