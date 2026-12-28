@@ -521,39 +521,40 @@
   } });
 
   /* Forge: a brick hearth under a slate roof, open at the front, tools on the wall, a tub to quench in, hot iron on the anvil outside. */
-  build('forge', { sw: 48, sh: 44, frames: 4, lights: [[13, 29, 2.8]], smoke: [13, 1], draw: function (px, o) {
-    var i, j;
-    part(px, o, 0, function (p) { bricks(p, 9, 3, 9, 8, 1); p.stamp(8, 1, ['eeaaaaaaabb', 'eeeedddcbbb']); });
-    part(px, o, 0, function (p) {                                               // the dark inside, with a hint of brickwork
-      p.rect(4, 18, 30, 24, 'a');
-      for (j = 19; j < 42; j++) for (i = 22; i < 33; i++) if (j % 3 === 2 || (i + (j % 6 < 3 ? 0 : 3)) % 6 === 0) p.set(i, j, 'K');
-    });
-    part(px, o, 0, function (p) {                                               // the smoke hood, its lip lit from below
-      p.stamp(6, 19, ['...dddccccbbb..', '...dddccccbbb..', '..dddcbbbccbbb.', '..dccccccccbbb.', '.dddccccccccbbb', o.night ? 'vvvxxxxxxxxxvvv' : 'uuuvvvvvvvvvuuu']);
-    });
-    part(px, o, 0, function (p) { fire(p, 7, 24, 13, 8, 4.4, o.frame, 4); });
-    part(px, o, 0, function (p) { bricks(p, 5, 32, 17, 10, 2); p.rect(5, 32, 11, 1, o.night ? 'x' : 'e').rect(16, 32, 6, 1, o.night ? 'v' : 'd'); });
-    part(px, o, 0, function (p) {                                               // tongs and hammer
-      p.stamp(23, 20, ['3.3.', '3.3.', '.3..', '3.3.', '3.3.', '3.3.', '3.3.']).stamp(28, 20, ['2234', '2334', '.dc.', '.dc.', '.dc.', '.dc.', '.dc.']);
-    });
-    part(px, o, 0, function (p) {
-      p.rect(23, 32, 9, 10, 'c').rect(23, 32, 2, 10, 'd').rect(30, 34, 2, 8, 'b').rect(27, 35, 1, 7, 'b');
-      p.stamp(23, 32, ['dnOOnnnnd', 'dmmmmmmmd']).stamp(23, 36, ['222444444']).stamp(23, 40, ['222444444']);
-    });
-    part(px, o, 0, function (p) {
-      [2, 33].forEach(function (x) { post(p, x, 17, 3, 26); p.rect(x, 41, 3, 2, '4').rect(x, 41, 2, 1, '3'); });
-      p.rect(3, 26, 1, 2, 'b').rect(34, 33, 1, 2, 'b');
-    });
-    part(px, o, 0, function (p) { slates(p, 4, 32, 8, 1, 36, 19, 6); if (o.season === 3) drift(p, 6, 2); });
-    part(px, o, 1, function (p) {
-      p.rect(37, 37, 9, 6, 'c').rect(37, 37, 2, 6, 'd').rect(44, 37, 2, 6, 'b').rect(37, 37, 9, 1, 'e').rect(41, 39, 1, 3, 'b').rect(39, 40, 1, 3, 'b');
-    });
-    part(px, o, 1, function (p) {
-      p.stamp(35, 30, ['..w111111112', '122333333344', '.34444444455', '...445555...', '....4455....', '...3444555..', '..344445555.']);
-    });
-    px.stamp(40, 29, [o.frame % 2 ? 'uxXv' : 'vXxu']);
-  } });
-
+  /* The model for all workshops (design/ART.md): open in front, so that one sees who works there and at what. Coals always glow; the fire only blazes, the bellows only breathe and sparks only fly while somebody is at work. */
+  var ANVIL = ['..111111112..', '2211222222233', '.443333333334', '...44333345..', '.....23345...', '.....23345...', '...22333445..', '..2233334445.', '..edddddddc..', '..bcdccbcba..', '..55455555I..', '..bcdccbcba..', '..bcdcbbcba..', '...bcccbba...'];
+  var ON_THE_WALL = [[14, 41, ['3.3', '4.4', '.3.', '3.4', '3.4', '4.5', '4.5']], [19, 41, ['3334', '4445', '.cb.', '.cb.', '.cb.', '.b..']], [25, 41, ['.3.', '3.4', '3.4', '4.5']]];
+  G.defBuild('forge', { sw: 60, sh: 76, line: false, snow: false, lights: [[42, 50, 2.8]], smoke: [42, 3], draw: function (px, o) {
+    var B = G._.brush, n = kind(o), winter = o.season === 3, ramp = B.RAMP[['slate', 'tile', 'slate', 'shingle'][n]], q = new G.Px(60, 76), x, y, i;
+    /* inside: a wall of dark stone, a floor of beaten earth, tools on the wall */
+    px.stones(6, 34, 52, 55, 4, 71, '5IIkk').rect(6, 34, 47, 5, 'k').rect(5, 56, 48, 16, '@'); for (y = 60; y < 72; y++) for (x = 5; x < 53; x++) if (B.noise(x / 7, y / 2, 72) > 1.05 - y / 100) px.set(x, y, 'T');
+    px.rect(13, 40, 17, 1, 'b'); ON_THE_WALL.forEach(function (t) { px.stamp(t[0], t[1], t[2]); });
+    /* the hearth, its hood, the arch with the firewood */
+    for (y = 32; y < 42; y++) { var l = 40 - Math.round((y - 32) * 0.7), r = 45 + Math.round((y - 32) * 0.7); px.rect(l, y, r - l + 1, 1, '5').set(l, y, '3').set(l + 1, y, '4').set(r, y, 'I').set(r - 1, y, 'I'); } px.rect(32, 42, 21, 2, '5').rect(32, 42, 14, 1, '3').rect(32, 43, 21, 1, 'I');
+    px.rect(34, 44, 17, 9, 'k').stones(32, 54, 52, 67, 4, 73, '345Ik').rect(31, 53, 22, 1, '2').rect(31, 54, 22, 1, '4');
+    for (y = 59; y < 68; y++) { i = y === 59 ? 2 : y === 60 ? 3 : 4; px.rect(42 - i, y, 2 * i + 1, 1, 'k'); } px.rect(39, 64, 7, 2, 'b').rect(39, 64, 7, 1, 'c').rect(40, 62, 5, 2, 'a').rect(40, 62, 5, 1, 'b').rect(38, 66, 9, 2, 'a').rect(38, 66, 9, 1, 'b');
+    px.glow(42, 50, 7).coals(35, 51, 15, 0);
+    px.shadeOval(16, 71, 9, 1.6).blit(new G.Px(15, 16).stamp(1, 1, ANVIL).contour(), 9, 56);
+    /* posts on stone feet, the beam, braces */
+    [4, 51].forEach(function (u) { for (y = 33; y <= 71; y++) q.set(u, y, 'd').set(u + 1, y, 'c').set(u + 2, y, 'b'); q.rect(u - 1, 69, 5, 4, '3').rect(u - 1, 69, 5, 1, '1').rect(u + 3, 70, 1, 3, '4').rect(u - 1, 72, 5, 1, '4'); });
+    for (i = 0; i < 9; i++) q.set(7 + i, 43 - i, 'd').set(7 + i, 44 - i, 'c').set(7 + i, 45 - i, 'a').set(50 - i, 43 - i, 'c').set(50 - i, 44 - i, 'b').set(50 - i, 45 - i, 'a');
+    q.rect(3, 32, 52, 1, 'a').rect(3, 33, 52, 1, 'd').rect(3, 34, 52, 1, 'c').rect(3, 35, 52, 1, 'a');
+    /* the roof, a chimney with its shadow, moss */
+    function L(y) { return 5 - Math.round((y - 9) * 4 / 21); } function R(y) { return 53 + Math.round((y - 9) * 4 / 21); } function roof(x, y) { return x >= L(y) && x <= R(y); }
+    q.tiles(1, 9, 57, 29, roof, ramp, 74); for (x = 5; x <= 53; x++) q.set(x, 9, ramp[x % 6 ? 4 : 2]).set(x, 10, ramp[x % 6 ? 3 : 1]); for (y = 11; y <= 29; y++) q.set(L(y), y, ramp[5]).set(R(y), y, ramp[1]);
+    if (winter) q.snowed(1, 9, 57, 29, roof, 5 + n); else [[3, 28], [4, 28], [5, 28], [6, 28], [3, 27], [4, 27], [9, 24], [10, 24], [11, 24], [10, 23], [14, 28], [15, 28], [16, 28], [17, 28], [15, 27], [30, 28], [31, 28], [32, 28], [7, 20], [8, 20]].forEach(function (a, k) { q.set(a[0], a[1], k % 4 ? 'h' : 'i').set(a[0], a[1] + 1, 'g'); });
+    q.rect(1, 30, 57, 1, winter ? '1' : 'c').rect(1, 31, 57, 1, 'a'); for (y = 11; y <= 19; y++) for (x = 47; x < 47 + (19 - y) / 2; x++) q.shadeAt(x, y);
+    q.stones(38, 5, 46, 16, 3, 75); for (y = 5; y <= 16; y++) q.set(45, y, '4').set(46, y, '5'); q.rect(37, 3, 11, 2, '2').rect(37, 3, 11, 1, winter ? 'w' : '1').rect(46, 3, 2, 2, '4').rect(39, 3, 7, 1, 'I');
+    px.blit(q.contour(), 0, 0);
+  }, parts: [
+    { x: 35, y: 41, w: 15, h: 13, n: 8, ms: 110, draw: function (px, f) { px.fire(3, 11, 9, 4, f, 8, 2).coals(0, 11, 15, f); } },
+    { x: 34, y: 38, w: 17, h: 16, n: 8, ms: 80, when: 'use', draw: function (px, f) { px.fire(1, 13, 15, 11, f, 8, 1).coals(1, 14, 15, f); } },
+    /* the bellows beside the hearth */
+    { x: 24, y: 54, w: 11, h: 12, n: 10, ms: 100, when: 'use', draw: function (px, f) { var h = [0, 0, 1, 2, 3, 4, 4, 3, 2, 1][f]; px.rect(1, 9, 8, 1, 'c').rect(1, 10, 8, 1, 'b'); for (var y = 8; y > 4 - h + 2; y--) px.rect(2, y, 6, 1, y % 2 ? 'W' : 'V'); px.rect(1, 6 - h, 8, 1, 'e').rect(1, 7 - h, 8, 1, 'c').rect(9, 8, 2, 1, '4').contour(); } },
+    { x: 8, y: 44, w: 18, h: 20, n: 14, ms: 75, when: 'use', draw: function (px, f) { px.sparks(7, 13, f, { many: 12, wide: 5, high: 3, fall: 6 }); } },
+    /* a horseshoe on the beam that swings in the draft */
+    { x: 26, y: 33, w: 5, h: 6, n: 8, ms: 230, draw: function (px, f) { px.set(2, 0, 'I').stamp([1, 1, 1, 2, 2, 2, 1, 1][f] - 1, 1, ['3.4', '3.4', '4.5', '.4.']); } }
+  ] });
   /* ==== places that mark the time ==== */
 
   /* Standing stones: a gateway of three great slabs, others in a ring round it, flowers left on the flat one. */

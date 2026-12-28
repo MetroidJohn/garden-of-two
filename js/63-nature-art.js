@@ -327,20 +327,19 @@
       'dccbccbcbbbaa.',
       'cb..dcb..bbba.']
   };
-  G.defNode('oak', plant(34, 40, function (px, k, se, o) {
-    var l = OAK.looks[k], ramps = [l.leaves[se]], trunk = OAK.trunks[l.trunk];
-    if (o.cut) { px.stamp(10, 29, OAK.stump); if (se === 3) drift(px, k, 36); px.outline(); return; }
-    px.stamp(trunk[0], 26, trunk[1]);
-    if (se === 3) {
-      bare(px, moved(vary(OAK.limbs, 17, l.seed & 1, l.seed, 2.4), function (x, y) { return [17 + (x - 17) * l.wide, 28 + (y - 28) * l.high]; }), { wood: 'abcd' }, l.seed);
-      return;
-    }
-    if (l.side) { limb(px, l.bough, 'abcd'); crown(px, l.side, { ramps: ramps, seed: 3 }); }
-    crown(px, l.clumps, { ramps: ramps, seed: 11 + k * 5 });
-    px.outline();
-    if (se === 2) litter(px, OAK.litter, ['uvt', 'rqu', 'vxu', 'tuc'][k], k);
-    sticks(px, some(l.sticks, o.full));
-  }));
+  /* The model for all trees (design/ART.md): a trunk set by hand, a crown of round clumps, four pictures of the wind. */
+  var OAK_TRUNK = ['..bcd....bcb....acb.', '..bccd...bcb...acb..', '...bccd..bcba..acb..', '....bccd.bcbabacb...', '.....bccdbccbabb....', '......bccdcccbba....', '......bcddccbbba....', '......bcedccbaba....', '......bcedcbkaba....', '......bccdccbaba....', '......bccddccbba....', '.....bbccdeccbbba...', '....bccbcdedcbcbba..', '...bccbbcdcbcbbcbba.', '.bbccb.bccb.bcb.bcba', '.bb....bb...bb....aa'];
+  var OAK_CROWN = [[21, 15.5, 13.5, 11, -0.4], [24.5, 6.5, 9, 5.5, 0.06], [13, 8.5, 8, 5.5, 0.06], [33.5, 11, 6.5, 5.5, -0.02], [22, 13, 6.5, 4.5, 0.02], [6, 15.5, 4.5, 4.5, 0.02], [36, 17.5, 4, 4.5, -0.1], [13, 16.5, 6.5, 4.5, 0.03], [29, 17.5, 6.5, 4.5, -0.03], [21, 20, 6.5, 4.5, 0], [35, 23, 4, 3.5, -0.12], [10.5, 23, 6.5, 3.8, -0.04], [30, 24, 5.5, 3.8, -0.08], [22, 26.5, 6.5, 3, -0.1]];
+  G.defNode('oak', { sw: 44, sh: 48, gusts: 4, line: false, snow: false, draw: function (px, o) {
+    var k = Math.min(3, Math.floor(o.v * 4)), se = o.season, x, y, flat = [1, 0.92, 1.04, 0.96][k], tall = [1, 1.06, 0.94, 1][k], turn = k % 2 ? -1 : 1;
+    if (o.cut) { px.stamp(13, 34, ['..eEEEed..', '.eEddddEd.', '.eEdeeEdc.', '.cedddecb.', '.bccccccb.', '.bcdcbcba.', '.bcdcbcba.', 'bbcdccbbba', 'bcc.bcb.ba']); if (se === 3) px.rect(14, 35, 8, 2, 'w').rect(15, 37, 6, 1, '1'); px.contour(); return; }
+    px.stamp(11, 30, turn < 0 ? OAK_TRUNK.map(function (r) { return r.split('').reverse().join(''); }) : OAK_TRUNK);
+    if (se === 3) { var q = new G.Px(34, 40), l = OAK.looks[k]; bare(q, moved(vary(OAK.limbs, 17, l.seed & 1, l.seed, 2.4), function (x, y) { return [17 + (x - 17) * l.wide, 28 + (y - 28) * l.high]; }), { wood: 'abcd' }, l.seed); px.blit(q, 5, 4); return; }
+    for (y = 30; y < 35; y++) for (x = 0; x < 44; x++) if (px.get(x, y) !== '.' && y < 33 + (x % 3)) px.shadeAt(x, y);
+    px.leaves(OAK_CROWN.map(function (c) { return [21 + (c[0] - 21) * flat * turn, 27 + (c[1] - 27) * tall, c[2] * flat, c[3] * tall, c[4]]; }), 60 + k * 7, se === 2 ? ['VWtuv', 'pqtuv', 'bctvx', 'VWtJx'][k] : se === 0 ? 'ghiij' : 'fghij', G._.brush.wind(o.wind, 61));
+    for (y = 27; y < 34; y++) for (x = 14; x < 30; x++) if (px.get(x, y) === '.' && 'abcd'.indexOf(px.get(x, y + 1)) >= 0) px.set(x, y, se === 2 ? 'V' : 'f');     // no daylight between the boughs
+    px.contour(); sticks(px, some([[8, 44], [33, 45], [29, 46], [12, 46]], o.full));
+  } });
 
   /* ================================================================== pine */
   var PINE = {

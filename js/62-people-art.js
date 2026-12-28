@@ -5,13 +5,13 @@
 (function () {
   /* ---- tones the palette does not have: six skins (light side, shadow side) and a few hair colours ---- */
   Object.assign(G.PAL, {
-    G: '#ffdfc8', I: '#ebae8e', J: '#f7c999', L: '#d5966c', M: '#dea271', N: '#b3734c',
-    P: '#ba7d4e', Q: '#885436', R: '#94603f', T: '#673d2d', U: '#714536', V: '#4a2a28',
-    W: '#2a2136', Y: '#4b4766', Z: '#7c3225', 0: '#c4601f', 6: '#efc05c'
+    α: '#ffdfc8', β: '#ebae8e', γ: '#f7c999', δ: '#d5966c', ε: '#dea271', ζ: '#b3734c',
+    η: '#ba7d4e', θ: '#885436', ι: '#94603f', κ: '#673d2d', λ: '#714536', μ: '#4a2a28',
+    ν: '#2a2136', ξ: '#4b4766', ο: '#7c3225', π: '#c4601f', ρ: '#efc05c'
   });
   G._.rgb = {};
-  var SKIN = ['GIN', 'JLN', 'MNQ', 'PQb', 'RTV', 'UVa'];                       // base, shade, deep line
-  var HAIR = ['WkY', 'akb', 'bac', 'Zat', '0tu', '6dx', '342', '12w'];         // base, shade, light
+  var SKIN = ['αβζ', 'γδζ', 'εζθ', 'ηθb', 'ικμ', 'λμa'];                       // base, shade, deep line
+  var HAIR = ['νkξ', 'akb', 'bac', 'οat', 'πtu', 'ρdx', '342', '12w'];         // base, shade, light
   var DYE = ['srqp', 'onml', 'xvut', 'BAzy', 'BCqp', 'HFDf', 'vutb', 'OHFD'];  // light, base, shade, deep
   var EYE = ['b', 'c', 'g', 'm'];
 
@@ -1816,7 +1816,7 @@
     .122222223222223333.
     .122222222322233334.`);
 
-  var FAIR = ['w', 'G', 'J', 'M', 'P', 'R'], ROSY = ['s', 's', 't', 't', 't', 't'];      // a lit forehead, a warm cheek
+  var FAIR = ['w', 'α', 'γ', 'ε', 'η', 'ι'], ROSY = ['s', 's', 't', 't', 't', 't'];      // a lit forehead, a warm cheek
   /* Brows and mouth show what they are like: the strongest of their traits. Brows from column 4 and mirrored from column 12
      (l and r where the two differ), the mouth from column 7. */
   var MOOD = {

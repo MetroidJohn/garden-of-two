@@ -1,17 +1,22 @@
 /* Garden of Two — the paint box: one palette, a tiny pixel canvas, and the registries every picture goes into.
    Pictures are drawn as code or as rows of palette letters, never loaded from files. */
 
-/* One letter per colour. '.' is see-through. */
+/* One letter per color, in ramps from dark (cool) to light (warm). '.' is see-through. What each is for: design/ART.md */
 G.PAL = {
-  k: '#1c1326', K: '#35264a',                                                          // ink, soft ink
-  w: '#fdf8e8', 1: '#e4e2dc', 2: '#b5b8c2', 3: '#848a9c', 4: '#5a5f75', 5: '#3d3f56',  // white to dark stone
-  a: '#3e2430', b: '#6a3f35', c: '#99643f', d: '#c98f52', e: '#eac486', E: '#f8e3b4',  // dark bark to straw
-  f: '#163f3a', g: '#27694a', h: '#4c9a4b', i: '#8cc653', j: '#d3ea85',                // greens
-  l: '#1f2f66', m: '#2a5da8', n: '#3f97d4', o: '#86d0ec', O: '#d3f3f7',                // blues
-  D: '#14606a', F: '#25998f', H: '#6fd3b4',                                            // teals
-  p: '#6e1a3b', q: '#b52f48', r: '#e5544e', s: '#f58e74', S: '#fcc4a5',                // reds to peach
-  t: '#a84a1c', u: '#e27a26', v: '#f7b538', x: '#fde37a', X: '#fff6c0',                // copper, orange, gold
-  y: '#472560', z: '#7d469a', A: '#b877c4', B: '#edb4dc', C: '#f47fa6'                 // purples and pinks
+  k: '#1b1328', K: '#34264a',                                                                        // ink, soft ink
+  I: '#28294a', 5: '#3d3d60', 4: '#5b6084', 3: '#858ca8', 2: '#b3b9cd', 1: '#dfe1ea', w: '#fffbef',  // iron, stone, white cloth
+  a: '#3b2233', b: '#633a34', c: '#915a3a', d: '#bf874d', e: '#e3b673', E: '#f9e3ab',                // wood, leather, straw
+  f: '#14353f', g: '#1f5f4a', h: '#3a8f4b', i: '#76bb4b', j: '#c6e36c',                              // leaves
+  N: '#3b7a50', M: '#5a9b4b', G: '#73b150', L: '#88c257',                                            // the meadow: in the shade, dark, plain, light
+  '@': '#5f3d48', T: '#85594e', R: '#b08052', P: '#cf9f66', Q: '#e3bd80',                            // earth: two in the shade, dark, plain, light
+  Z: '#a9959f', Y: '#dfc9a8', U: '#f8ecd0',                                                          // plaster: in the shade, half lit, lit
+  0: '#693a35', 9: '#9d5f43', 8: '#d18c60', 7: '#f4bc8e', 6: '#ffe2c0',                              // skin
+  p: '#5b1836', q: '#a02b3f', r: '#d8473f', s: '#f4845d', S: '#ffc49c',                              // red to peach
+  V: '#6d2e3c', W: '#9c473d', t: '#c26a43', J: '#e69c5e',                                            // roof tiles, brick, copper
+  u: '#ee7d28', v: '#fdb53b', x: '#ffe27c', X: '#fff7cc',                                            // fire, gold
+  l: '#212f66', m: '#2f5ba3', n: '#4b96d4', o: '#92d0ec', O: '#d9f3f6',                              // blue, glass, water
+  D: '#155a64', F: '#2b978a', H: '#7bd5b5',                                                          // teal
+  y: '#45285f', z: '#7a4b9d', A: '#b57fc7', B: '#eebade', C: '#f07ea2'                               // purple, pink
 };
 
 /* A small picture made of palette letters. All drawing is whole pixels; nothing is ever blurred. */
@@ -73,8 +78,9 @@ G.Px = class {
   swap(map) { this.d = this.d.map(function (c) { return map[c] || c; }); return this; }   // {h:'u', i:'v'} recolours
   /* Sprinkle a colour over another: px.speckle('h', 'i', 0.2, 5) turns a fifth of the h pixels into i, always the same ones for seed 5. */
   speckle(on, c, amount, seed) { for (var i = 0; i < this.d.length; i++) if (this.d[i] === on && G.hash(i % this.w, (i / this.w) | 0, seed) < amount) this.d[i] = c; return this; }
-  /* A one-pixel dark line around the whole shape, drawn on the outside. Leave a free pixel at every edge for it. */
+  /* A one-pixel line around the whole shape, drawn on the outside. Leave a free pixel at every edge for it. */
   outline(c) {
+    if (!c && this.contour) return this.contour();       // the colored line of js/60-brush.js; with a letter, a plain line of that color
     c = c || 'k';
     var add = [], x, y;
     for (y = 0; y < this.h; y++) for (x = 0; x < this.w; x++) if (this.get(x, y) === '.') {
