@@ -34,7 +34,7 @@
     var p = r.p, c = side(p), top = y - (pose === 4 ? 6 : 8), g, img; x = Math.round(x); if (pose === 5) return;
     if (dir < 2) { knot(x - 8, top, 3, c, -1); knot(x + 5, top, 3, c, 1); } else knot(dir === 2 ? x - 3 : x - 1, top, 4, c, dir === 2 ? 1 : -1);
     if (dir === 1 && (load || p.tool === p.armed.w || p.armed.w === 'stick')) { K.put(K.mirror(K.held(p.armed.w)), x - 12, y - 21); return; }          // from behind one sees it over the shoulder
-    if (p.armed.w === 'stick' && !p.tool && !load) { g = G.handSpot && G.handSpot(p, { dir: dir, pose: pose === 1 ? 'walk' : 'stand', frame: frame, stage: r.stage }) || { x: 17, y: 15 }; img = K.held('stick'); K.put(dir === 2 ? K.mirror(img) : img, x - 12 + g.x + (dir === 2 ? -10 : -1), y - 22 + g.y - 9); }
+    if (p.armed.w === 'stick' && !p.tool && !load) { g = G._.handSpot && G._.handSpot(p, { dir: dir, pose: pose === 1 ? 'walk' : 'stand', frame: frame, stage: r.stage }) || { x: 17, y: 15 }; img = K.held('stick'); K.put(dir === 2 ? K.mirror(img) : img, x - 12 + g.x + (dir === 2 ? -10 : -1), y - 22 + g.y - 9); }
   };
   G.on('loaded', function () { inks = {}; mine.clear(); });
 })();

@@ -4,7 +4,7 @@
    js/49-meeting.js knows all of it. Nothing in here changes the world, and nothing in here uses its chance. js/72-far.js and js/70-view.js ask. */
 (function () {
   'use strict';
-  var F = G.far, V = G.view, K = V && V.kit, P = G.P, Art = G.societyArt; if (!F || !K || !Art || !G.battlesNow) return;
+  var F = G.far, V = G.view, K = V && V.kit, P = G.P, Art = G._.societyArt; if (!F || !K || !Art || !G.battlesNow) return;
   var T = K.T, kept = {}, NONE = [];
   function town(id) { return id ? G.byId(G.S.towns, id) : null; }
   function trip(id) { return id ? G.byId(G.S.trips || NONE, id) : null; }
@@ -112,5 +112,5 @@
     G.emit('clash', { town: S && G.focus, x: x / T, y: y / T, far: w === 'bow', shot: w === 'musket' });          // js/76-life-sounds.js
   }
   G.on('loaded', function () { next = {}; });
-  G.meetingArt = { sign: signOf };
+  G._.meetingArt = { sign: signOf };
 })();

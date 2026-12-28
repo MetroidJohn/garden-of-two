@@ -4,7 +4,7 @@
    The first half draws and needs no browser. G._.mineScene(m, b) keeps one picture of the whole slice, one byte for each pixel (the number of an ink), and
    paints it again only when somebody has dug. A frame is a copy of what is in view, with the people, the cart and the drops on top, and then the light: a
    small grid in which lamps shine along the tunnels and a little way into the rock, and a table that says what each ink looks like in how much light.
-   The second half is the card: G.openMine(b), called by js/90-ui.js when somebody clicks on such a place. */
+   The second half is the card: G._.openMine(b), called by js/90-ui.js when somebody clicks on such a place. */
 (function () {
   'use strict';
   var C = 16, SKY = 80, hash = G.hash, clamp = G.clamp;
@@ -188,7 +188,7 @@
     if (l && l.key === key) return l;
     function most(x0, y0, x1, y1, not) { var n = {}, list; for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { var c = px.get(x, y); if (c !== '.' && c !== 'k' && not.indexOf(c) < 0) n[c] = (n[c] || 0) + 1; } list = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); return list; }
     function bright(a, b) { var p = G.rgb(a), q = G.rgb(b); return q[0] * 3 + q[1] * 6 + q[2] - p[0] * 3 - p[1] * 6 - p[2]; }
-    try { px = G.personPx(p, { dir: 0, pose: 'stand', stage: p.stage }); } catch (e) { px = new G.Px(24, 24).rect(4, 2, 16, 8, 'b').rect(8, 10, 8, 4, 'S').rect(7, 15, 10, 6, 'm'); }
+    try { px = G._.personPx(p, { dir: 0, pose: 'stand', stage: p.stage }); } catch (e) { px = new G.Px(24, 24).rect(4, 2, 16, 8, 'b').rect(8, 10, 8, 4, 'S').rect(7, 15, 10, 6, 'm'); }
     for (y = 0; y < 20 && px.d.slice(y * 24, y * 24 + 24).every(function (c) { return c === '.' || c === 'k'; });) y++;
     var top = most(6, y, 17, y + 2, ''), hair, cloth; skin = most(10, 13, 13, 14, 'w').slice(0, 2); hair = most(4, 9, 6, 13, skin.join('')); if (!hair.length) hair = top;
     cloth = most(8, 15, 15, 18, skin.join('')).slice(0, 3).sort(bright); while (cloth.length < 3) cloth.push(cloth[cloth.length - 1] || 'b');
@@ -597,7 +597,7 @@
     var d = o.dark, dusk = d > 0.02 && d < 0.98, wet = /rain|snow|storm/.test(o.kind || ''), bands = wet ? (d > 0.6 ? 'KKlly' : '3322') : d >= 0.98 ? 'KlllmD' : dusk ? (d > 0.6 ? 'llyzAs' : d > 0.3 ? 'mzAsSv' : 'onSSSx') : 'nooooO', x, y, i, c, a, v = this.view, fb = this.fb, top = Math.max(0, v.y), end = Math.min(SKY, v.y + v.h), w = this.w, base = this.base, q;
     for (y = top; y < end; y++) { i = y / (SKY - 14) * bands.length; for (x = 0; x < v.w; x++) if (!fb[(y - v.y) * v.w + x]) { a = i + ((x + v.x + y & 1) - 0.5) * 0.24; c = bands[clamp(Math.floor(a), 0, bands.length - 1)]; fb[(y - v.y) * v.w + x] = NO[c] + SELF; } }
     if (d > 0.55 && !wet) for (i = 0; i < 46; i++) { x = Math.floor(hash(i, 1, 21) * w); y = Math.floor(hash(i, 2, 21) * (SKY - 26)); if (!base[y * w + x] && hash(i, Math.floor(now / 700), 22) > 0.1) this.light(x, y, i % 4 ? 'n' : 'w'); }
-    if (!wet && o.sun !== undefined) { a = o.sun; q = Math.sin(a) >= -0.1; if (!q) a += Math.PI; x = w / 2 + Math.cos(a) * w * 0.42; y = SKY - 22 - Math.sin(a) * (SKY - 34); this.behind(thing(q ? 'sun' : 'moon', function () { return fromPx(G.iconPx(q ? 'ui_sun' : 'ui_moon')); }), Math.round(x - 8), Math.round(y - 8), true); }
+    if (!wet && o.sun !== undefined) { a = o.sun; q = Math.sin(a) >= -0.1; if (!q) a += Math.PI; x = w / 2 + Math.cos(a) * w * 0.42; y = SKY - 22 - Math.sin(a) * (SKY - 34); this.behind(thing(q ? 'sun' : 'moon', function () { return fromPx(G._.iconPx(q ? 'ui_sun' : 'ui_moon')); }), Math.round(x - 8), Math.round(y - 8), true); }
     if (d < 0.98 || wet) for (i = 0; i < (wet ? 9 : o.kind === 'cloudy' ? 6 : 3); i++) { x = ((hash(i, 4, 23) * (w + 60) + now / (240 + i * 60)) % (w + 60)) - 30; this.behind(thing('cloud' + (i & 1) + wet + (d > 0.4), function () { var m = wet || d > 0.4 ? { w: d > 0.4 ? 'z' : '2', 1: d > 0.4 ? 'y' : '3' } : null; return sprite(i & 1 ? CLOUD : CLOUD2, m, false); }), Math.round(x), 4 + Math.floor(hash(i, 5, 23) * 24), true); }
   };
 
@@ -662,7 +662,7 @@
     if (this.well) this.oil(now);
     if (this.cart) { e = this.cart; y = SKY + e.cy * C + 13 - CART.length + 1; for (k = inkOf(e.item || this.ware()), j = 0; j < 3; j++) for (i = 0; i < 9 - j * 2; i++) if (j < e.load * 3) { b = k[clamp(Math.floor(hash(i, j, 411) * 3) + (j ? 0 : 1), 0, 2)]; this.px(e.x - 4 + j + i, y + 0 - j, b); if (j === Math.ceil(e.load * 3) - 1) this.px(e.x - 4 + j + i, y - 1 - j, 'k'); } this.lay(thing('cart', function () { return sprite(CART); }), Math.round(e.x) - 7, y - 1); }
 
-    if (G.drawWays) G.drawWays(this, now);                                     // galleries to other mines: js/77-under-view.js
+    if (G._.drawWays) G._.drawWays(this, now);                                     // galleries to other mines: js/77-under-view.js
     /* people */
     for (i = 0; i < this.miners.length; i++) this.person(this.miners[i], now, lights, flick, i);
     for (i = 0; i < this.bits.length; i++) { e = this.bits[i]; this.px(e.x, SKY + e.y, e.c); }
@@ -744,12 +744,12 @@
   S.col = function (x) { return x < 0 ? Math.min(this.w - 1, -x - 1) : x >= this.w ? Math.max(0, 2 * this.w - 1 - x) : x; };
   /* What stands on the grass above. The picture of the place itself; for a pit, which is seen from above on the map, a hoist at its edge and the heap. */
   S.house = function (o, now, busy) {
-    var b = this.b, key, s, d = G.art && b && G.art.builds[G.buildKind ? G.buildKind(b.k) : b.k], f, look, self = this, lit = o.dark > 0.3, x;
-    if (this.pit) { if (G.mineTop) { look = G.mineLook ? G.mineLook(b, this.m) : null; s = thing(['top', this.season, look && look.stage, look && look.heap].join(), function () { return fromPx(G.mineTop('quarry', look, self.season)); }); for (x = 0; x < this.m.w && !this.dug[this.i(x, 0)]; x++); this.lay(s, x * C - s.w + 14, SKY - s.h + 2); } return; }
-    if (!d) return; look = b.look || (G.mineLook && G.mineLook(b, this.m)); f = d.frames > 1 && !o.calm && (busy || this.well) ? Math.floor(now / (this.well ? 420 : 190)) % d.frames : 0; key = ['house', b.k, f, this.season, lit && busy, JSON.stringify(look), b.v].join();
-    s = thing(key, function () { return fromPx(G.placePx(Object.assign({}, b, { look: look }), { frame: f, season: self.season, night: lit && busy, look: look })); });
+    var b = this.b, key, s, d = G.art && b && G.art.builds[G._.buildKind ? G._.buildKind(b.k) : b.k], f, look, self = this, lit = o.dark > 0.3, x;
+    if (this.pit) { if (G._.mineTop) { look = G._.mineLook ? G._.mineLook(b, this.m) : null; s = thing(['top', this.season, look && look.stage, look && look.heap].join(), function () { return fromPx(G._.mineTop('quarry', look, self.season)); }); for (x = 0; x < this.m.w && !this.dug[this.i(x, 0)]; x++); this.lay(s, x * C - s.w + 14, SKY - s.h + 2); } return; }
+    if (!d) return; look = b.look || (G._.mineLook && G._.mineLook(b, this.m)); f = d.frames > 1 && !o.calm && (busy || this.well) ? Math.floor(now / (this.well ? 420 : 190)) % d.frames : 0; key = ['house', b.k, f, this.season, lit && busy, JSON.stringify(look), b.v].join();
+    s = thing(key, function () { return fromPx(G._.placePx(Object.assign({}, b, { look: look }), { frame: f, season: self.season, night: lit && busy, look: look })); });
     x = this.at * C + 8 - (d.shaftOf ? d.shaftOf(look) : d.shaft === undefined ? s.w >> 1 : d.shaft); this.lay(s, x, SKY - s.h + 2);
-    if (lit && busy) ((G.mineLights && G.mineLights(b.k, look)) || d.lights || []).forEach(function (l, i) { self.lights.push(x + l[0], SKY - s.h + 2 + l[1], 60 + l[2] * 64 + (hash(Math.floor(now / 130), i, 5) - 0.5) * 14); });
+    if (lit && busy) ((G._.mineLights && G._.mineLights(b.k, look)) || d.lights || []).forEach(function (l, i) { self.lights.push(x + l[0], SKY - s.h + 2 + l[1], 60 + l[2] * 64 + (hash(Math.floor(now / 130), i, 5) - 0.5) * 14); });
   };
 
   /* ================================================================ what one sees there, in words */
@@ -801,26 +801,26 @@
     if (c && Math.abs(x - c.x) < 8 && gy > c.cy * C + 2 && gy < c.cy * C + C) return { words: c.load > 0.2 ? 'The cart, with ' + plain(c.item || this.ware()) + ' in it.' : 'The cart. Empty, for once.' };
     if (this.cage && x >= this.cage.x - 1 && x < this.cage.x + 8 && gy >= this.cage.y - 1 && gy < this.cage.y + 10) return { words: 'A small bird. As long as it sings, the air is good.' };
     for (i = 0; i < this.lamps.length; i++) if (Math.abs(x - this.lamps[i].x) < 4 && Math.abs(gy - this.lamps[i].y - 3) < 5) return { words: this.miners.length ? 'A lamp on a nail.' : 'A lamp on a nail. Out, because nobody is here.' };
-    if (G.galleryAt && (e = G.galleryAt(this, x, y))) return e;
+    if (G._.galleryAt && (e = G._.galleryAt(this, x, y))) return e;
     if (gy < -3) return { words: this.ants(x, y) || (Math.abs(x - this.at * C - 8) < 24 && gy > -64 ? this.pit ? 'The edge of the pit, and what they have carried up.' : 'The way in.' : gy > -24 ? 'Up here it is ' + ['spring', 'summer', 'autumn', 'winter'][this.season] + '.' : 'The sky. It is still there.') };
     if (cy < 0) return { words: 'Grass. Most people never look below it.' };
     return { words: this.ants(x, y) || this.words(cx, cy), cell: cx >= 0 && cx < this.m.w ? { cx: cx, cy: cy } : null };
   };
 
 
-  /* ================================================================ the card. js/90-ui.js calls G.openMine(b) when somebody clicks on such a place */
+  /* ================================================================ the card. js/90-ui.js calls G._.openMine(b) when somebody clicks on such a place */
 
   /* For js/70-view.js: how such a place looks on the map just now, as {look, code, lights, still}, or null for every other building. */
-  var lookWas = G.lookCode, known = {}, warm = false;
+  var lookWas = G._.lookCode, known = {}, warm = false;
   /* As soon as there is a mine in view the stuff of the ground is made ready, a piece at a time, so that nobody has to wait for it later. */
   function warmUp(list) { if (typeof window === 'undefined' || !list.length) return; (window.requestIdleCallback || function (f) { setTimeout(f, 120); })(function () { ready(); var k = list.pop(); tile(k); ore(k); if (!list.length) Object.keys(ORE).forEach(ore); warmUp(list); }); }
   function gearBits(g) { return g ? (g.lamp ? 1 : 0) + (g.cart ? 2 : 0) + (g.pump ? 4 : 0) + (g.windlass ? 8 : 0) : 0; }
-  G.lookCode = function (l) { return l.theme === undefined && (l.heap !== undefined || l.gear) ? (l.stage | 0) + 4 * (l.heap | 0) + 32 * gearBits(l.gear) : lookWas ? lookWas(l) : 0; };
-  G.mineCode = function (b) {
+  G._.lookCode = function (l) { return l.theme === undefined && (l.heap !== undefined || l.gear) ? (l.stage | 0) + 4 * (l.heap | 0) + 32 * gearBits(l.gear) : lookWas ? lookWas(l) : 0; };
+  G._.mineCode = function (b) {
     var q, m, now; if (b.k !== 'mine' && b.k !== 'quarry' && b.k !== 'oil_well') return null; q = known[b.id] || (known[b.id] = { look: null, code: 0, lights: null, still: true, at: -1e9, b: null });
     if (!warm) { warm = true; warmUp(Object.keys(MAKE)); }
     now = typeof performance === 'undefined' ? 0 : performance.now(); if (q.b === b && now - q.at < 400) return q; q.at = now; q.b = b; m = G.mineAt ? G.mineAt(b.id) : null;
-    q.look = b.look || (G.mineLook ? G.mineLook(b, m) : null); q.lights = G.mineLights ? G.mineLights(b.k, q.look) : null; q.still = !!m && b.k === 'mine' && !(m.inside && m.inside.length); q.code = (q.look ? G.lookCode(q.look) : 0) * 2 + (q.still ? 1 : 0); return q;
+    q.look = b.look || (G._.mineLook ? G._.mineLook(b, m) : null); q.lights = G._.mineLights ? G._.mineLights(b.k, q.look) : null; q.still = !!m && b.k === 'mine' && !(m.inside && m.inside.length); q.code = (q.look ? G._.lookCode(q.look) : 0) * 2 + (q.still ? 1 : 0); return q;
   };
 
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -871,7 +871,7 @@
       if (glide) { k = clamp((now - glide.t) / glide.ms, 0, 1); k = k * k * (3 - 2 * k); x = glide.x0 + (glide.x - glide.x0) * k; y = glide.y0 + (glide.y - glide.y0) * k; if (k >= 1) glide = null; }
       keepIn(); tell(now);
       scene.frame(out, { x: Math.round(x), y: Math.round(y), w: w, h: h }, now, { season: d.season, dark: G.darkness ? G.darkness(S0.tick) : 0, sun: sunAt(S0.tick), kind: sky.kind, pace: G.game && G.game.speed !== undefined ? G.game.speed : 1, calm: calm.matches, cool: !!(m.gear && (m.gear.drill || m.gear.lamp === 'electric')), point: g.hit && g.hit.cell || null, candle: mouse && !(drag && drag.moved) ? spot() : null });
-      ctx.putImageData(image, 0, 0); if (G.waySigns) G.waySigns(K, g, m, { x: x, y: y, scale: scale });
+      ctx.putImageData(image, 0, 0); if (G._.waySigns) G._.waySigns(K, g, m, { x: x, y: y, scale: scale });
       k = maxY(); K.show(rail, k > 4); if (k > 4) { thumb.style.height = Math.max(12, h / (h + k) * 100) + '%'; thumb.style.top = y / (h + k) * 100 + '%'; }
       if (!born) born = now; else if (born > 0 && now - born > 900) { born = -1; goDown(now); }
     }
@@ -890,7 +890,7 @@
       var dx, dy, over; mouse = at(e); if (!drag) return; dx = e.clientX - drag.x; dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true; if (!drag.moved) return;
       x = drag.x0 - dx / scale; y = drag.y0 - dy / scale; over = y - clamp(y, 0, maxY()); keepIn(); if (over && !big && e.pointerType !== 'mouse') { over = over * scale; if (g.card) g.card.scrollTop += over - drag.top; drag.top = over; }      // at the end of the picture a finger goes on with the card
     });
-    function let_go(e) { var was = drag; drag = null; if (was && !was.moved && e.type === 'pointerup') { tell(1e12); if (g.hit && g.hit.mine && G.goThrough) { if (g.leave) g.leave(); G.goThrough(g.hit.mine); } else if (g.hit && g.hit.id !== undefined) { if (g.leave) g.leave(); K.openPerson(g.hit.id); } } if (e.pointerType !== 'mouse' && was && was.moved) mouse = null; }      // after a touch the candle stays where the finger was
+    function let_go(e) { var was = drag; drag = null; if (was && !was.moved && e.type === 'pointerup') { tell(1e12); if (g.hit && g.hit.mine && G._.goThrough) { if (g.leave) g.leave(); G._.goThrough(g.hit.mine); } else if (g.hit && g.hit.id !== undefined) { if (g.leave) g.leave(); K.openPerson(g.hit.id); } } if (e.pointerType !== 'mouse' && was && was.moved) mouse = null; }      // after a touch the candle stays where the finger was
     cv.addEventListener('pointerup', let_go); cv.addEventListener('pointercancel', let_go);
     cv.addEventListener('pointerleave', function () { if (!drag) mouse = null; });
     cv.addEventListener('wheel', function (e) {
@@ -958,7 +958,7 @@
 
   function mineOf(b) { var l = (G.S && G.S.mines) || [], i, m = b.mine !== undefined ? G.byId(l, b.mine) : null; if (!m && G.mineAt && b.id !== undefined) m = G.mineAt(b.id); for (i = 0; !m && i < l.length; i++) if (l[i].build === b.id || (b.build !== undefined && l[i].build === b.build) || (l[i].x === b.x && l[i].y === b.y && (b.town === undefined || l[i].town === b.town))) m = l[i]; return m; }
   /* b: the building, or the place in front of it where the baskets stand. True when there is something to see. */
-  G.openMine = function (b) {
+  G._.openMine = function (b) {
     var K = G.ui && G.ui.kit, m = K && b ? mineOf(b) : null, build, f, g, v, slow; if (!m || !G.cellAt || !G.isDug) return false; build = G.byId(G.S.builds, m.build) || null;
     f = facts(K, m, build); g = glass(K, m, build, false, closer); function closer() { closerLook(K, m, build, g); }
     v = { id: 'mine:' + m.id, name: titleOf(K, m, build), title: f.title, mark: build ? { type: 'build', id: build.id } : null }; slow = K.every(500, f.tell);

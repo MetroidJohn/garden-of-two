@@ -144,7 +144,7 @@
   function ring(x, y, r) { var h = Math.max(4, size * 4), j, w; for (j = -r * 0.62; j < r * 0.62; j += h) { w = Math.sqrt(Math.max(0, 1 - Math.pow(j / (r * 0.62), 2))) * r; P.cx.fillRect(Math.round(x - w), Math.round(y + j), Math.round(w * 2), h); } }
 
   /* ================================================================ the clock's little picture (js/90-ui.js): what its sky needs beyond clouds, rain and snow */
-  G.skyDial = function (px, W, H, kind, step, dark) {
+  G._.skyDial = function (px, W, H, kind, step, dark) {
     var zone = G.climateOf ? G.climateOf(G.hereTown()).zone : '', i, x, y, c = kind === 'storm' ? '4' : kind === 'blizzard' ? '1' : '2', lit = kind === 'storm' ? '3' : 'w', right = Math.round(W * 0.74);
     if (kind === 'storm' || kind === 'blizzard') {
       px.oval(9, 6, 7, 3, c).oval(15, 5, 6, 3, c).oval(8, 5, 4, 2, lit).oval(14, 4, 3, 1, lit); if (W > 40) px.oval(right, 10, 8, 3, c).oval(right - 5, 8, 5, 3, c).oval(right - 1, 9, 4, 2, lit);
@@ -158,9 +158,9 @@
     }
     return false;
   };
-  G.skyDial.rough = /^(storm|blizzard|fog|heat|wind)$/;
+  G._.skyDial.rough = /^(storm|blizzard|fog|heat|wind)$/;
   var beat = -1;
-  G.skyDial.moves = function (now) { var n = Math.floor(now / 140); if (n === beat || !G.S.sky || !G.skyDial.rough.test(G.S.sky.kind)) return false; beat = n; return true; };
+  G._.skyDial.moves = function (now) { var n = Math.floor(now / 140); if (n === beat || !G.S.sky || !G._.skyDial.rough.test(G.S.sky.kind)) return false; beat = n; return true; };
 
   /* ================================================================ one line on the card of a town: what the year is like there, and how far it is to the equator
      The card belongs to the panels. This puts the line under the one that says who founded the town, unless the card has one of its own (a .climate) already. */

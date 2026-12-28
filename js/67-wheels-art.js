@@ -1,16 +1,16 @@
 /* Garden of Two — what animals pull, as it stands in the world: chariot, carriage, sleigh, stagecoach, omnibus and a wagon full of hay, from the side, from the front and from behind, with wheels that
    turn and with people in it whose heads one can see through the windows. js/29-wheels.js says who drives where (design/WHEELS.md), js/79-wheels-view.js puts it into the picture.
 
-   G.carPx(kind, o)      one layer of a vehicle, made of letters. o: dir 0 down 1 up 2 left 3 right, frame 0 to 3 (the wheels), layer 'back' (behind those who sit in it) or 'front', paint (three letters: light, plain,
+   G._.carPx(kind, o)      one layer of a vehicle, made of letters. o: dir 0 down 1 up 2 left 3 right, frame 0 to 3 (the wheels), layer 'back' (behind those who sit in it) or 'front', paint (three letters: light, plain,
                          deep), down (nothing is in front of it: the pole lies on the ground), trunk (somebody travels far), night (its lamps are lit), snow (it stands in snow)
-   G.teamLayers(kind, o) everything that belongs to one picture, from the back to the front: [{t: 'beast' | 'car' | 'person', x, y, ...}], places counted from the spot on the ground under the driver.
-   G.teamPx(kind, o)     all of it in one picture {px, ax, ay}, for the map, for cards and for looking at it. o: beasts [{k, o: as in G.beastPic}], people [the driver first], and everything above */
+   G._.teamLayers(kind, o) everything that belongs to one picture, from the back to the front: [{t: 'beast' | 'car' | 'person', x, y, ...}], places counted from the spot on the ground under the driver.
+   G._.teamPx(kind, o)     all of it in one picture {px, ax, ay}, for the map, for cards and for looking at it. o: beasts [{k, o: as in G._.beastPic}], people [the driver first], and everything above */
 (function () {
   'use strict';
   var UP = { q: 'r', r: 's', s: 'S', p: 'q', l: 'm', m: 'n', n: 'o', D: 'F', F: 'H', H: 'O', f: 'g', g: 'h', h: 'i', y: 'z', z: 'A', A: 'B', t: 'u', u: 'v', v: 'x', b: 'c', c: 'd', d: 'e', e: 'E', 5: '4', 4: '3', 3: '2', K: '5' };
   /* Where everything is, seen from the left side. w, h: the picture; x, y: the spot in it that lies under the driver on the ground; team: how far in front the animals stand; sits: the driver, then the others, as
      [x, y, how, which way they look]: how 'stand' (feet there), 'bench' (hips there), 'head' (in a window, its upper left corner there, and how wide and high it is) */
-  var CAR = G.CARS = {
+  var CAR = G._.CARS = {
     chariot: { w: 48, h: 40, x: 20, y: 38, team: [-33, 0, -29, -5], paint: 'srq', sits: [[22, 25, 'stand', 2], [33, 25, 'stand', 2]], front: { w: 36, h: 34, y: 32 }, runs: 1 },
     carriage: { w: 62, h: 52, x: 16, y: 50, team: [-34, 0, -30, -5], paint: 'srq', sits: [[11, 21, 'bench', 2], [40, 14, 'head', 2, 13, 11], [23, 14, 'head', 3, 13, 11]], front: { w: 42, h: 50, y: 48 } },
     sleigh: { w: 62, h: 42, x: 20, y: 40, team: [-38, 0, -34, -5], paint: 'HFD', sits: [[25, 25, 'bench', 2], [40, 24, 'bench', 2], [47, 23, 'bench', 2], [33, 23, 'bench', 2]], front: { w: 34, h: 38, y: 36 }, runners: 1 },
@@ -145,15 +145,15 @@
     L = sheet(P); L.rect(x0 + 2, g - 24, x1 - x0 - 4, 11, t[2]).rect(x0 + 2, g - 24, x1 - x0 - 4, 1, 'x').rect(x0 + 2, g - 23, 1, 10, t[1]).rect(x0 + 1, g - 13, x1 - x0 - 2, 2, 'c').rect(x0 + 1, g - 13, x1 - x0 - 2, 1, 'd'); lamp(L, x0 - 1, g - 31, o.night); lamp(L, x1 - 2, g - 31, o.night); return add(P, L);          // the footboard hides the driver's feet
   }
 
-  /* o: see above. The picture is as large for every frame, so that nothing jumps: G.CARS has its size and the spot under the driver. */
-  G.carPx = function (k, o) {
+  /* o: see above. The picture is as large for every frame, so that nothing jumps: G._.CARS has its size and the spot under the driver. */
+  G._.carPx = function (k, o) {
     o = o || {}; var c = CAR[k], d = o.dir === undefined ? 2 : o.dir, f = (o.frame | 0) & 3, t = tones(o.paint, k), back = o.layer === 'back', P; if (!c) return new G.Px(1, 1);
     if (d < 2) return ends(k, new G.Px(c.front.w, c.front.h), f, o, t, back, d === 1);
     P = SIDE[k](new G.Px(c.w, c.h), d === 3 ? 3 - f : f, o, t, back); return d === 3 ? P.flip() : P;
   };
   /* A head in a window: what one sees of somebody who sits inside. o: dir (which way they look), w, h, stage, night */
   G._.windowPx = function (p, o) {
-    var q = Object.create(p), S, P = new G.Px(o.w, o.h), x, y, c, top = 99, a = 99, b = 0; /* nobody keeps a hat on in there */ q.umbrella = null; q.tool = null; q.carry = null; q.head = null; S = G.personPx(q, { dir: 2, pose: 'stand', frame: 0, stage: o.stage || (G.stage ? G.stage(p) : 'adult'), ribbon: o.ribbon });
+    var q = Object.create(p), S, P = new G.Px(o.w, o.h), x, y, c, top = 99, a = 99, b = 0; /* nobody keeps a hat on in there */ q.umbrella = null; q.tool = null; q.carry = null; q.head = null; S = G._.personPx(q, { dir: 2, pose: 'stand', frame: 0, stage: o.stage || (G.stage ? G.stage(p) : 'adult'), ribbon: o.ribbon });
     for (y = 0; y < S.h; y++) for (x = 0; x < S.w; x++) if (S.get(x, y) !== '.') { if (y < top) top = y; if (y < top + 9) { if (x < a) a = x; if (x > b) b = x; } }
     for (y = 0; y < o.h; y++) for (x = 0; x < o.w; x++) { c = S.get(Math.round((a + b) / 2 - o.w / 2) + x + (a + b & 1 ? 1 : 0), top + 3 + y); if (c !== '.') P.set(x, y, c); }
     return o.dir === 3 ? P.flip() : P;
@@ -161,7 +161,7 @@
 
   /* ================================================================ all of it together */
   /* o: dir, wheel (0 to 3), beasts: how many (0: it stands there unhitched), people: how many, driver: is somebody on the seat, paint, trunk, night. Everything from the back to the front, counted from the spot under the driver. */
-  G.teamLayers = function (k, o) {
+  G._.teamLayers = function (k, o) {
     var c = CAR[k], d = o.dir === undefined ? 2 : o.dir, n = o.beasts | 0, m = o.people | 0, s = d === 3 ? -1 : 1, l = [], i, q, F = c.front, first = o.driver === false ? 1 : 0;
     function car(layer) { l.push({ t: 'car', layer: layer, x: d < 2 ? -F.w / 2 : d === 3 ? c.x - c.w : -c.x, y: d < 2 ? -F.y + (d ? 0 : -17) : -c.y }); }
     function sit(i, x, y, how, dir, w, h) { l.push({ t: 'person', i: i, x: x, y: y, how: how, dir: dir, w: w, h: h }); }
@@ -176,16 +176,16 @@
     car('back'); if (open) for (i = m - 1; i >= first; i--) if (i < 3) sit(i, m > 1 ? [-5, 6, 0][i] + (m > 2 && i < 2 ? (i ? 2 : -2) : 0) : 0, base + seat - (k === 'hay' && i ? 7 : i === 2 ? 2 : 0), stand ? 'stand' : 'bench', d); if (!open && !first) sit(0, 0, base + seat - (d ? 8 : 0), 'bench', d);
     car('front'); if (d === 0) for (i = n - 1; i >= 0; i--) l.push({ t: 'beast', i: i, x: n > 1 ? (i ? 7 : -7) : 0, y: 5 }); return l;
   };
-  /* Where a picture of somebody goes who stands or sits at a spot: G.personPx has the feet at (12, 22), G.sitterPx the hips at (12, 18). */
-  G.teamSpot = function (q) { return q.how === 'stand' ? [q.x - 12, q.y - 22] : q.how === 'head' ? [q.x, q.y] : [q.x - (q.dir === 3 ? 11 : 12), q.y - 18]; };
-  G.teamPerson = function (p, q, o) {
-    var S; if (q.how === 'head') return G._.windowPx(p, { dir: q.dir, w: q.w, h: q.h, stage: o && o.stage }); if (q.how === 'stand') return G.personPx(p, { dir: q.dir, pose: (o && o.pose) || (q.i ? 'stand' : 'talk'), frame: (o && o.frame) || 0, stage: o && o.stage }); S = G.sitterPx(p, { how: 'bench', dir: q.dir, stage: o && o.stage }); if (q.dir < 2) S.rect(0, 20, 24, 16, '.'); return S;
+  /* Where a picture of somebody goes who stands or sits at a spot: G._.personPx has the feet at (12, 22), G._.sitterPx the hips at (12, 18). */
+  G._.teamSpot = function (q) { return q.how === 'stand' ? [q.x - 12, q.y - 22] : q.how === 'head' ? [q.x, q.y] : [q.x - (q.dir === 3 ? 11 : 12), q.y - 18]; };
+  G._.teamPerson = function (p, q, o) {
+    var S; if (q.how === 'head') return G._.windowPx(p, { dir: q.dir, w: q.w, h: q.h, stage: o && o.stage }); if (q.how === 'stand') return G._.personPx(p, { dir: q.dir, pose: (o && o.pose) || (q.i ? 'stand' : 'talk'), frame: (o && o.frame) || 0, stage: o && o.stage }); S = G._.sitterPx(p, { how: 'bench', dir: q.dir, stage: o && o.stage }); if (q.dir < 2) S.rect(0, 20, 24, 16, '.'); return S;
   };
-  G.teamPx = function (k, o) {
+  G._.teamPx = function (k, o) {
     var W = 184, H = 96, X = o.dir > 1 || o.dir === undefined ? (o.dir === 3 ? 100 : 84) : 92, Y = 84, P = new G.Px(W, H), d = o.dir === undefined ? 2 : o.dir, x0 = W, y0 = H, x1 = 0, y1 = 0, x, y, q;
-    G.teamLayers(k, Object.assign({}, o, { beasts: (o.beasts || []).length, people: (o.people || []).length })).forEach(function (l) {
-      var b, a, s; if (l.t === 'car') P.blit(G.carPx(k, Object.assign({}, o, { frame: o.wheel, layer: l.layer, down: !(o.beasts || []).length })), X + l.x, Y + l.y);
-      else if (l.t === 'beast') { b = o.beasts[l.i]; a = G.beastPic(b.k || 'horse', Object.assign({}, b.o || b, { dir: d, pose: o.pose || 'stand', frame: (o.gait | 0) + l.i * 2 & 3, halter: 1, tack: d > 1 ? 'collar' + (k === 'sleigh' ? ' bell' : '') : '' })); P.blit(a.px, X + l.x - a.ax, Y + l.y - a.ay); } else if (o.people[l.i]) { s = G.teamSpot(l); P.blit(G.teamPerson(o.people[l.i], l, { stage: o.stages && o.stages[l.i] }), X + s[0], Y + s[1]); }
+    G._.teamLayers(k, Object.assign({}, o, { beasts: (o.beasts || []).length, people: (o.people || []).length })).forEach(function (l) {
+      var b, a, s; if (l.t === 'car') P.blit(G._.carPx(k, Object.assign({}, o, { frame: o.wheel, layer: l.layer, down: !(o.beasts || []).length })), X + l.x, Y + l.y);
+      else if (l.t === 'beast') { b = o.beasts[l.i]; a = G._.beastPic(b.k || 'horse', Object.assign({}, b.o || b, { dir: d, pose: o.pose || 'stand', frame: (o.gait | 0) + l.i * 2 & 3, halter: 1, tack: d > 1 ? 'collar' + (k === 'sleigh' ? ' bell' : '') : '' })); P.blit(a.px, X + l.x - a.ax, Y + l.y - a.ay); } else if (o.people[l.i]) { s = G._.teamSpot(l); P.blit(G._.teamPerson(o.people[l.i], l, { stage: o.stages && o.stages[l.i] }), X + s[0], Y + s[1]); }
     });
     for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (P.d[y * W + x] !== '.') { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     q = new G.Px(Math.max(1, x1 - x0 + 1), Math.max(1, y1 - y0 + 1)); q.blit(P, -x0, -y0); return { px: q, ax: X - x0, ay: Y - y0 };

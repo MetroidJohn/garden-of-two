@@ -176,7 +176,7 @@
       var own1 = wide(row) * u, gap = row.length > 1 ? Math.max(0, Math.min(r.room - own1, own1 * (r.rows.length > 1 ? 0.35 : 0.75)) / (row.length - 1)) : 0, x, j, m, y, w; gap = Math.floor(gap / u) * u; x = -(own1 + gap * (row.length - 1)) / 2 + 5 * u;
       for (j = 0; j < row.length; j++) { if (row[j] === ' ') { x += 3 * u + gap; continue; } m = glyph(row[j]); w = m.w * u; y = run.y(run.x0 + run.len / 2 + (x + w / 2) * s / L.CELL) * L.CELL / s; put.push([Math.round(x / d) * d, Math.round((y + (k - (r.rows.length - 1) / 2) * 11 * u - 3.5 * u) / d) * d, m]); x += w + u + gap; }
     });
-    flag = G.flagPicOf ? G.flagPicOf(l.town, -1) : null; if (flag) put.unshift([put[0][0] - 12 * u, put[0][1] - 2 * u, null]);
+    flag = G._.flagPicOf ? G._.flagPicOf(l.town, -1) : null; if (flag) put.unshift([put[0][0] - 12 * u, put[0][1] - 2 * u, null]);
     put.forEach(function (p) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0] + 10 * u); y1 = Math.max(y1, p[1] + 12 * u); }); x0 -= u; y0 -= u;
     c = paper(Math.ceil((x1 - x0 + u) * dpr), Math.ceil((y1 - y0 + u) * dpr)); g = c.getContext('2d'); g.imageSmoothingEnabled = false; total = Math.max(1, Math.round(u * dpr));
     [1, 0].forEach(function (out) {                                          // first what is dark around the letters, then the letters
@@ -227,7 +227,7 @@
   function copy(c, k) { var o = paper(c.width, c.height); o.className = 'px'; o.getContext('2d').drawImage(c, 0, 0); o.style.width = c.width * k + 'px'; o.style.height = c.height * k + 'px'; return o; }
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function heads(l) { var n = 0, k = G.ui && G.ui.kit; if (k && k.folkOf) return l.towns.reduce(function (n, i) { return n + k.folkOf(map.towns[i].t).length; }, 0); G.S.people.forEach(function (p) { if (!p.guest && l.towns.some(function (i) { return map.towns[i].id === p.town; })) n++; }); return n; }
-  function flagOf(l) { var t = l.town || (l.towns && l.towns.length && map.towns[l.towns[0]] || {}).t; return t && G.flagPicOf ? G.flagPicOf(t, -1) : null; }          // a country whose seat has just moved or gone still has a flag
+  function flagOf(l) { var t = l.town || (l.towns && l.towns.length && map.towns[l.towns[0]] || {}).t; return t && G._.flagPicOf ? G._.flagPicOf(t, -1) : null; }          // a country whose seat has just moved or gone still has a flag
   function year(tick) { return G.date(Math.max(0, tick || 0)).year; }
   function yearsOf(l) { return l.realm ? 'A country since year ' + year(l.since) : (l.town === G.S.towns[0] ? 'Lived in since the first day' : 'Here since year ' + year(l.since)); }
   /* What there is to say about a place: whose it is, how many live there, since when, who else says so, and who stands with them. */

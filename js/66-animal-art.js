@@ -1,5 +1,5 @@
 /* Rocks, ores, the things of shore and water, and every animal, drawn as rows of palette letters.
-   Light comes from the top left; the ink line round each shape is added by G.nodePx and G.animalPx. */
+   Light comes from the top left; the ink line round each shape is added by G._.nodePx and G._.animalPx. */
 (function () {
   'use strict';
 

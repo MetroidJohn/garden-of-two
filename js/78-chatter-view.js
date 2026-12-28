@@ -5,7 +5,7 @@
    A picture over a head that stands for a mood and nothing else (a star, a heart) becomes a fitting line three times out of four.
 
    V.aside(r)     asked by js/70-view.js for everybody it draws: {text, icon, kind} while they mutter, {text: ''} if only the picture is to go, or null
-   G.chatty       {LEVELS, get(), set(v)} for the menu: 'little', 'normal' or 'lots' */
+   G._.chatty       {LEVELS, get(), set(v)} for the menu: 'little', 'normal' or 'lots' */
 (function () {
   'use strict';
   var V = G.view, K = V && V.kit, B = G.chatter; if (!K || !K.room || !B) return;           // no display here
@@ -20,7 +20,7 @@
   function keep(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no storage: fine */ } }
   function pick(v) { return LEVELS.filter(function (l) { return l.v === v; })[0]; }
   level = pick(load(KEY)) || level;
-  G.chatty = { LEVELS: LEVELS, get: function () { return level.v; }, set: function (v) { var l = pick(v); if (!l || l === level) return; level = l; keep(KEY, v); next = time + 600; } };
+  G._.chatty = { LEVELS: LEVELS, get: function () { return level.v; }, set: function (v) { var l = pick(v); if (!l || l === level) return; level = l; keep(KEY, v); next = time + 600; } };
 
   /* What one has read lately is not said again tomorrow either. */
   try { B.recall(JSON.parse(load(SAID) || '[]')); } catch (e) { B.recall([]); }

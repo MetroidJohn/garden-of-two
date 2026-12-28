@@ -4,12 +4,12 @@ J=(sys.argv[1] if len(sys.argv)>1 else os.path.join(os.path.dirname(os.path.absp
 defs={}; uses={}
 for f,s in src.items():
     c=re.sub(r"/\*.*?\*/",lambda m:'\n'*m.group(0).count('\n'),s,flags=re.S); c=re.sub(r"(?<![:'\"\\])//[^\n]*",'',c)
-    for m in re.finditer(r"\bG\.(\w+)\s*=(?!=)",c): defs.setdefault(m.group(1),set()).add(f)
-    for m in re.finditer(r"\bG\.(\w+)\b(?!\s*=(?!=))",c): uses.setdefault(m.group(1),[]).append((f,c.count('\n',0,m.start())+1,c[max(0,m.start()-60):m.end()+30]))
+    for m in re.finditer(r"\bG\.((?:_\.)?\w+)\s*=(?!=)",c): defs.setdefault(m.group(1),set()).add(f)
+    for m in re.finditer(r"\bG\.((?:_\.)?\w+)\b(?!\s*=(?!=))",c): uses.setdefault(m.group(1),[]).append((f,c.count('\n',0,m.start())+1,c[max(0,m.start()-60):m.end()+30]))
 core=set(re.findall(r"\b(\w+):\s*function",src['00-core.js']))
 print('called, never defined:')
 for k in sorted(uses):
-    if k not in defs and k not in core:
+    if k not in defs and k not in core and k != '_':
         l=uses[k]; un=[u for u in l if not re.search(r"(G\."+k+r"\s*(\?|&&|\|\|)|&&\s*G\."+k+r"\b|if \(!?G\."+k+r"\b|typeof G\."+k+")",u[2])]
         print(' ',k,len(l),'uses,',len(un),'without a guard', un[0][:2] if un else '')
 print('defined, never used:',', '.join(sorted(k+' ('+'/'.join(x.replace('.js','') for x in defs[k])+')' for k in defs if k not in uses and not k.startswith('_'))))

@@ -93,5 +93,6 @@ sense|node tests/sense-test.js
 catalog|node tools/check-catalog.js
 tree|node tools/tree-check.js
 brain|node tests/brain-test.js
+room|node tests/room-test.js
 LIST
 wait; n=$(wc -l < "$E/done"); bad=$(grep -vc "exit 0 " "$E/done"); grep -v "exit 0 " "$E/done"; echo "$((n - bad)) of $n passed. The logs are in $E"; [ "$bad" = 0 ]

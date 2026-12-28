@@ -148,7 +148,7 @@
       if (q.x < -40 || q.y < -40 || q.x > W + 40 || q.y > H + 40) continue;
       home = G.item(b.k); home = home && home.beds;
       if (b.k === 'field') { box(q.x, q.y, w, h, G.PAL[b.state > 1 ? 'v' : 'd']); continue; }
-      if (G.PART && G.PART[b.k]) { box(q.x, q.y - (G.PART[b.k].wall ? u * 0.4 : 0), w, h + (G.PART[b.k].wall ? u * 0.4 : 0), G.PAL[G.liesFlat && G.liesFlat(b) ? '2' : /_w\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
+      if (G.PART && G.PART[b.k]) { box(q.x, q.y - (G.PART[b.k].wall ? u * 0.4 : 0), w, h + (G.PART[b.k].wall ? u * 0.4 : 0), G.PAL[G._.liesFlat && G._.liesFlat(b) ? '2' : /_w\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
       if (b.k === 'campfire') { box(q.x + u * 0.2, q.y + u * 0.2, u * 0.6, u * 0.6, G.PAL.u); continue; }
       box(q.x - 1, q.y - u * 0.5 - 1, w + 2, h + u * 0.5 + 2, G.PAL.k); box(q.x, q.y - u * 0.5, w, h * 0.55 + u * 0.5, G.PAL[home ? (b.k === 'brick_house' || b.k === 'timber_house' ? 'q' : b.k === 'modern_house' ? '3' : 'e') : 'c']); box(q.x, q.y + h * 0.55, w, h * 0.45, G.PAL[home ? 'E' : 'd']);
     }
@@ -408,9 +408,9 @@
       if (p.paint) { p.paint(cx, q, hot, dpr); if ((F.names !== false && (p.tells || eye.s < 1.5) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p); continue; }
       box(q.x - 4, q.y - 1, 8, 2, 'rgba(12,8,30,0.45)');
       cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr));
-      if (p.trip && G.riderPic && (c = G.riderPic(p.trip, clock))) { w = c.width * (c.far || 1.5); h = c.height * (c.far || 1.5); cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - 2) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // they ride: js/79-herds-view.js
-      if (p.town !== undefined && G.flagPicOf && (c = G.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
-      if (p.band && G.flagPicOf && (c = G.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x + (p.side > 0 ? 3 : -19)) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
+      if (p.trip && G._.riderPic && (c = G._.riderPic(p.trip, clock))) { w = c.width * (c.far || 1.5); h = c.height * (c.far || 1.5); cx.drawImage(c, Math.round((q.x - w / 2) * dpr), Math.round((q.y - h - 2) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // they ride: js/79-herds-view.js
+      if (p.town !== undefined && G._.flagPicOf && (c = G._.flagPicOf(G.town(p.town), -1))) { w = c.width * u; h = c.height * u; cx.drawImage(c, Math.round((q.x + (p.war ? -9 : 4) * u) * dpr), Math.round((q.y - 15.5 * u - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }       // the flag of the town, once it has one
+      if (p.band && G._.flagPicOf && (c = G._.flagPicOf(G.town(p.band.home), -1))) { w = c.width * 2; h = c.height * 2; cx.drawImage(c, Math.round((q.x + (p.side > 0 ? 3 : -19)) * dpr), Math.round((q.y - 31 - bob) * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
       if (p.war && !p.push) { c = G.icon('ui_war'); w = p.small ? 22 : 26; cx.drawImage(c, Math.round((q.x + (p.small ? 5 : 7)) * dpr), Math.round((q.y - (p.small ? 32 : 34) - bob) * dpr), Math.round(w * dpr), Math.round(w * dpr)); }       // crossed spears: this is about a war
       if (((F.names !== false && !p.quiet && (!p.small || p.band || eye.s < 1.5)) || hot) && q.x > 4 && q.y > 4 && q.x < W - 4 && q.y < H - 4) named.push(p);
     }

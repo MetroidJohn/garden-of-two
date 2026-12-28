@@ -1,13 +1,13 @@
 /* Garden of Two — large sheets in small pieces.
    The ground of a land is 2304 x 1280 art pixels. As one single canvas it is a burden: whenever a tile on it changes after it has been shown, the browser copies all of it,
-   twelve megabytes, before it writes the first pixel. G.quilt(w, h) looks like such a canvas to whoever paints on it (js/64-ground.js), but is made of patches of 256 x 256,
+   twelve megabytes, before it writes the first pixel. G._.quilt(w, h) looks like such a canvas to whoever paints on it (js/64-ground.js), but is made of patches of 256 x 256,
    and only those exist that something was ever painted on. js/70-view.js keeps its ground and its mist on these. */
 (function () {
   'use strict';
   var S = 256;
   function Quilt(w, h) { this.width = w; this.height = h; this.cols = Math.ceil(w / S); this.rows = Math.ceil(h / S); this.parts = new Array(this.cols * this.rows).fill(null); this.count = 0; this.fillStyle = '#000'; }
-  G.quilt = function (w, h) { return new Quilt(w, h); };
-  G.quilt.SIZE = S;
+  G._.quilt = function (w, h) { return new Quilt(w, h); };
+  G._.quilt.SIZE = S;
 
   Quilt.prototype.part = function (i) {
     var c = this.parts[i]; if (c) return c;

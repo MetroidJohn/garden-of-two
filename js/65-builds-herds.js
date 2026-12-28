@@ -1,5 +1,5 @@
 /* Garden of Two — buildings for animals: a stable with two half doors for looking out of, a hay barn that is fuller in autumn than in spring, a trough, and the fence of a pasture, which can be
-   of any size because it grows with the herd. A pen that has real animals in it is drawn as such a pasture, in two pictures: what is behind them (G.paddock.back) and the fence in front.
+   of any size because it grows with the herd. A pen that has real animals in it is drawn as such a pasture, in two pictures: what is behind them (G._.paddock.back) and the fence in front.
    js/79-herds-view.js puts the animals in between. Without them a pen looks as it always did (js/65-builds-2.js). */
 (function () {
   'use strict';
@@ -27,8 +27,8 @@
   var TUFTS = ['hgih', 'hgih', 'dcde', 'wOwO'];
   function tuft(px, o, x, y) { var t = TUFTS[o.season]; [[0, 0, 0], [1, -1, 2], [1, 0, 1], [2, 0, 0], [3, -1, 3], [3, 0, 1], [4, 0, 0]].forEach(function (q) { if (px.get(x + q[0], y + q[1]) === '.') px.set(x + q[0], y + q[1], t[q[2]]); }); }
 
-  /* ================================================================ stable: a long room, a floor that slopes, two doors that open in halves. Where somebody looks out: G.stableDoors, in pixels of the picture */
-  G.stableDoors = [[13, 50], [51, 50]];
+  /* ================================================================ stable: a long room, a floor that slopes, two doors that open in halves. Where somebody looks out: G._.stableDoors, in pixels of the picture */
+  G._.stableDoors = [[13, 50], [51, 50]];
   build('stable', 66, 66, { lights: [[32, 44, 1.8]] }, function (px, o) {
     var n = kind(o), night = o.night, wall = boards(['edcba', 'dcbaK', 'edcba', 'dcbaK'][n], 4), roof = n & 1 ? shingle : thatch, x;
     layer(px, o, 0, function (p) {
@@ -36,7 +36,7 @@
       area(p, 3, 58, 60, 5, function (x, y) { var r = y > 60 ? 1 : 0, sx = x + r * 3, h = hash(Math.floor(sx / 6), r, 4); return y === 60 || sx % 6 === 5 ? '5' : tone('1234', (y === 58 || y === 61 ? 0 : 1) + (h > 0.7 ? 1 : 0) + (x > 57 ? 1 : 0)); });          // a low wall of field stones
       [3, 22, 41, 60].forEach(function (i) { post(p, i, 34, 3, 28); });
     });
-    G.stableDoors.forEach(function (d, i) {                                   // the upper half stands open, and it is dark and warm in there
+    G._.stableDoors.forEach(function (d, i) {                                   // the upper half stands open, and it is dark and warm in there
       layer(px, o, 0, function (p) {
         p.rect(d[0] - 7, 38, 14, 25, 'c').rect(d[0] - 7, 38, 1, 25, 'e').rect(d[0] - 7, 38, 14, 1, 'e').rect(d[0] + 6, 39, 1, 24, 'b'); p.rect(d[0] - 6, 39, 12, 12, night ? 't' : 'a').rect(d[0] - 6, 39, 12, 3, night ? 'b' : 'K'); if (night) p.rect(d[0] - 4, 43, 8, 6, 'u').rect(d[0] - 2, 44, 4, 4, 'v'); else straw(p, d[0] - 6, 50, 12, 5 + i);
         area(p, d[0] - 6, 51, 12, 12, function (x, y) { return planks('edcb', 4)(x, y - 51, x > d[0] + 3 ? 1 : 0); }); for (x = 0; x < 10; x++) p.set(d[0] - 5 + x, 61 - x, 'b').set(d[0] - 5 + x, 60 - x, 'e'); p.rect(d[0] - 6, 51, 12, 1, 'E').set(d[0] + 4, 56, '1').set(d[0] + 4, 57, '4');
@@ -97,10 +97,10 @@
   var RACK = ['..x.Ex.xv.x...', '.xExvxExdvxEx.', 'xvExvxdvxExvde', 'd.d.d.d.d.d.dc', 'dxdvdxdedvdxdc', 'd.d.d.d.d.d.dc', '.dddddddddddc.', '..b........b..', '..b........b..'], TROUGH = ['.eeeeeeeeeeeee.', 'eonnnonnnnnonmd', 'edmnnnnonnnmmcb', '.dddccccccccbb.', '..cbbbbbbbbbb..'];
   function styleOf(b, o) { return b && b.fence !== undefined ? b.fence : o.v > 0.62 ? 1 : 0; }
   /* The picture is b.w tiles wide and b.h tiles high and a little more: 2 pixels at each side. */
-  G.paddock = {
+  G._.paddock = {
     size: function (w, h) { return { w: w * 16 + 4, h: h * 16 + 4 }; },
     back: function (w, h, o) {
-      var q = G.paddock.size(w, h), px = new G.Px(q.w, q.h), s = styleOf(o.b, o), seed = Math.floor(o.v * 90) + 3, y, i, n;
+      var q = G._.paddock.size(w, h), px = new G.Px(q.w, q.h), s = styleOf(o.b, o), seed = Math.floor(o.v * 90) + 3, y, i, n;
       layer(px, o, 1, function (p) { run(p, q.w, 14, s, seed); });
       [1, q.w - 5].forEach(function (x) { layer(px, o, 1, function (p) { n = Math.max(1, Math.round((q.h - 34) / 21)); for (y = 14; y < q.h - 13; y++) { if (s === 1) p.set(x + 1, y, y % 4 < 2 ? 'e' : 'c').set(x + 2, y, y % 4 < 2 ? 'c' : 'b'); else p.set(x + 1, y, s ? 'w' : 'd').set(x + 2, y, s ? '2' : 'b'); } for (i = 1; i <= n; i++) fencePost(p, x, Math.round(14 + (q.h - 28) * i / (n + 1)) - 6, 11, s); }); });
       if (o.empty) return px;
@@ -108,7 +108,7 @@
       return px;
     },
     front: function (w, h, o) {
-      var q = G.paddock.size(w, h), px = new G.Px(q.w, q.h), s = styleOf(o.b, o), seed = Math.floor(o.v * 90) + 5, g, i;
+      var q = G._.paddock.size(w, h), px = new G.Px(q.w, q.h), s = styleOf(o.b, o), seed = Math.floor(o.v * 90) + 5, g, i;
       layer(px, o, 1, function (p) { g = run(p, q.w, q.h - 2, s, seed, true); });
       if (g && o.b && !o.night) layer(px, o, 1, function (p) { var y = q.h - 17, c = s === 2 ? 'w12' : 'edb'; for (i = 0; i < 3; i++) p.rect(g[0] + 5, y + i * 4, 5, 1, c[0]).rect(g[0] + 5, y + 1 + i * 4, 5, 1, c[1]); p.rect(g[0] + 9, y - 1, 2, 12, c[1]).rect(g[0] + 9, y - 1, 1, 12, c[0]); });          // by day the gate stands open
       else if (g) layer(px, o, 1, function (p) { var y = q.h - 13, c = s === 2 ? 'w12' : 'edb'; [0, 4, 8].forEach(function (j) { p.rect(g[0] + 5, y + j, g[1] - g[0] - 6, 1, c[0]).rect(g[0] + 5, y + j + 1, g[1] - g[0] - 6, 1, c[1]); }); p.line(g[0] + 5, y + 9, g[1] - 2, y, c[0]).line(g[0] + 5, y + 10, g[1] - 2, y + 1, c[2]); });
@@ -128,8 +128,8 @@
   function wave2(x, y, s, seed) { var i = Math.floor(x / s), j = Math.floor(y / s), f = x / s - i, g = y / s - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return (hash(i, j, seed) * (1 - f) + hash(i + 1, j, seed) * f) * (1 - g) + (hash(i, j + 1, seed) * (1 - f) + hash(i + 1, j + 1, seed) * f) * g; }
   function sized(px, q) { px.w = q.w; px.h = q.h; px.d = new Array(q.w * q.h).fill('.'); return px; }
   /* A pasture on a card or in a catalog shows all of it; in the world only the fence in front, because the rest lies behind the animals. */
-  build('pasture', 100, 68, {}, function (px, o) { var w = o.w || 6, h = o.h || 4; sized(px, G.paddock.size(w, h)); if (!(o.b && G.paddock.live)) px.blit(G.paddock.back(w, h, o), 0, 0); px.blit(G.paddock.front(w, h, o), 0, 0); });
+  build('pasture', 100, 68, {}, function (px, o) { var w = o.w || 6, h = o.h || 4; sized(px, G._.paddock.size(w, h)); if (!(o.b && G._.paddock.live)) px.blit(G._.paddock.back(w, h, o), 0, 0); px.blit(G._.paddock.front(w, h, o), 0, 0); });
   G.art.builds.paddock = G.art.builds.pasture;
   /* With real animals in the world, no pen shows painted ones. */
-  var look = G.buildLook; G.buildLook = function (b) { return b.k === 'pen' && G.paddock.live && G.S && G.S.beasts ? 'paddock' : look(b); };
+  var look = G._.buildLook; G._.buildLook = function (b) { return b.k === 'pen' && G._.paddock.live && G.S && G.S.beasts ? 'paddock' : look(b); };
 })();

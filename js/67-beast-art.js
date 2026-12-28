@@ -1916,26 +1916,26 @@
     return { px: P, mid: d.mid, foot: d.foot, tie: o.pose === 'graze' && d.low ? d.low.tie : o.pose === 'run' && d.fore ? d.fore.tie : d.tie, seat: d.seat, up: o.pose === 'lie' ? d.torso.y + d.torso.rows.length - 1 - d.foot : big + (o.young ? 0 : o.big | 0) };
   }
   /* An animal as a picture cut to its size. ax, ay: the spot on the ground it stands on; tx, ty: where a rope is tied; sx, sy: where one sits. */
-  G.beastPic = function (k, o) {
+  G._.beastPic = function (k, o) {
     o = o || {}; var s = sheetOf(k, o), p = s.px.outline(), x0 = p.w, y0 = p.h, x1 = 0, y1 = 0, x, y, q, flip = o.dir === 3, low = s.pose === 'graze' ? 0 : s.up;
     for (y = 0; y < p.h; y++) for (x = 0; x < p.w; x++) if (p.d[y * p.w + x] !== '.') { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     q = new G.Px(Math.max(1, x1 - x0 + 1), Math.max(1, y1 - y0 + 1)); q.blit(p, -x0, -y0); if (flip) q = q.flip();
     function fx(v) { v -= x0; return flip ? q.w - 1 - v : v; }
     return { px: q, ax: fx(s.mid), ay: s.foot - y0, tx: fx(s.tie[0]), ty: s.tie[1] - y0 - low, sx: s.seat ? fx(s.seat[0]) : 0, sy: s.seat ? s.seat[1] - y0 - s.up : 0 };
   };
-  G._.beastPx = function (k, o) { return G.beastPic(k, o).px; };
+  G._.beastPx = function (k, o) { return G._.beastPic(k, o).px; };
   var kept = new Map();
   function keyOf(k, o) { var c = o.coat || {}; return k + (o.young ? 'y' : '') + (o.sex || 'f') + (o.pose || 'stand') + (o.frame | 0) + (o.dir === undefined ? 2 : o.dir) + '|' + c.base + ',' + c.spots + ',' + c.mane + '|' + (o.bred | 0) + (o.v | 0) + (o.big | 0) + (o.wool | 0) + (o.shorn ? 's' : '') + (o.milk === 0 ? 'm' : '') + (o.halter ? 'h' : '') + (o.sleep ? 'z' : '') + (o.tack || '') + (o.only || '') + (o.ridden ? 'r' : ''); }
   /* The same with a canvas (img) in place of the picture made of letters. Made once and kept. */
-  G.beastArt = function (k, o) {
+  G._.beastArt = function (k, o) {
     o = o || {}; var key = keyOf(k, o), a = kept.get(key), c; if (a) return a;
-    a = G.beastPic(k, o); c = a.px.canvas(); a.img = c; a.w = c.width; a.h = c.height; a.px = null; if (kept.size > 1600) kept.clear(); kept.set(key, a); return a;
+    a = G._.beastPic(k, o); c = a.px.canvas(); a.img = c; a.w = c.width; a.h = c.height; a.px = null; if (kept.size > 1600) kept.clear(); kept.set(key, a); return a;
   };
   /* Everything one can see of an animal of the world, apart from what it is doing. */
   var GROWN = { horse: 3, donkey: 2.6, cow: 2, sheep: 0.9, goat: 0.9, pig: 0.8, dog: 0.8, wolf: 1.1, hen: 0.4 };
-  G.beastAge = G.beastAge || function (b) { return G.since && G.S ? G.since(b.born) : 5; };
-  G.beastLook = function (b) {
-    var g = b.g || {}, wild = b.st === 'wild' && !b.town, k = b.k === 'dog' && wild ? 'wolf' : b.k, c = G.coatOf ? G.coatOf(b) : null, l = COATS[k] || COATS.cow, n = Math.floor(hash(b.id, 3, 61) * 97), calm = g.calm === undefined ? 0.4 : g.calm, last = b.last || {}, age = G.beastAge(b), bred;
+  G._.beastAge = G._.beastAge || function (b) { return G.since && G.S ? G.since(b.born) : 5; };
+  G._.beastLook = function (b) {
+    var g = b.g || {}, wild = b.st === 'wild' && !b.town, k = b.k === 'dog' && wild ? 'wolf' : b.k, c = G.coatOf ? G.coatOf(b) : null, l = COATS[k] || COATS.cow, n = Math.floor(hash(b.id, 3, 61) * 97), calm = g.calm === undefined ? 0.4 : g.calm, last = b.last || {}, age = G._.beastAge(b), bred;
     if (!c) { c = wild ? l[0] : l[n % l.length]; c = { base: c[0], spots: c[1], mane: c[2] }; }
     bred = c.bred !== undefined ? c.bred : b.bred !== undefined ? b.bred : wild ? 0 : calm > 0.66 ? 2 : calm > 0.44 ? 1 : 0;
     if (wild && k === 'cow') k = 'aurochs';
@@ -1956,10 +1956,10 @@
     if (!l.length) l = ['c']; if (l.length < 2) l.push(DOWN[l[0]] || l[0]); return bright(l[0]) < bright(l[1]) ? [l[1], l[0]] : l;
   }
   /* p on a horse (how: 'ride'), on a stool, on the bench of a wagon. o: dir, frame, stage, fast. 24 wide, the hips at (12, 18). */
-  G.sitterPx = function (p, o) {
+  G._.sitterPx = function (p, o) {
     var q = Object.create(p), dir = o.dir === undefined ? 2 : o.dir, side = dir > 1, stage = o.stage || (G.stage ? G.stage(p) : 'adult'), kid = stage === 'child' || stage === 'baby', R, S, L, l, t, a, x, y, P = new G.Px(24, 36), how = o.how || 'ride'; if (stage === 'baby') stage = 'child';
     q.umbrella = null; q.tool = null; q.carry = null;
-    S = G.personPx(q, { dir: side ? 2 : 0, pose: 'stand', frame: 0, stage: stage }); R = G.personPx(q, { dir: side ? 2 : dir, pose: how === 'stool' || o.fast ? 'work' : side ? 'talk' : 'stand', frame: how === 'stool' || o.fast ? 1 : 0, stage: stage, ribbon: o.ribbon });
+    S = G._.personPx(q, { dir: side ? 2 : 0, pose: 'stand', frame: 0, stage: stage }); R = G._.personPx(q, { dir: side ? 2 : dir, pose: how === 'stool' || o.fast ? 'work' : side ? 'talk' : 'stand', frame: how === 'stool' || o.fast ? 1 : 0, stage: stage, ribbon: o.ribbon });
     for (y = 0; y < (kid ? 20 : 19); y++) for (x = 0; x < 24; x++) if (R.get(x, y) !== '.') P.set(x, y - (kid ? 1 : 0), R.get(x, y));
     a = twoTones(S, 8, 15, 18, 20); l = twoTones(S, 8, 15, 20, 20); t = twoTones(S, 6, 14, 21, 21); L = new G.Px(24, 36); how = side ? how : 'astride';
     L.stamp(LEGS[how][0], LEGS[how][1] + (dir === 0 && how === 'astride' ? 8 : 0), LEGS[how][2]).swap({ A: a[0], a: a[1], B: l[0], b: l[1], C: t[0], c: t[1] }); P.blit(L.outline(), 0, 0);
@@ -1967,8 +1967,8 @@
   };
 
   /* ---- milking: on a stool, a pot between the feet, and thin white lines, left, right, left ---- */
-  G.milkerPx = function (p, o) {
-    var P = G.sitterPx(p, { dir: 2, how: 'stool', stage: o.stage, ribbon: o.ribbon }), f = o.frame & 1;
+  G._.milkerPx = function (p, o) {
+    var P = G._.sitterPx(p, { dir: 2, how: 'stool', stage: o.stage, ribbon: o.ribbon }), f = o.frame & 1;
     P.blit(new G.Px(24, 30).stamp(1, 17, ['dwwwwwc', 'eEEEEdb', '.edddb.', '.edddb.', '..ccb..']).outline(), 0, 0); P.set(f ? 3 : 5, 15, 'w').set(f ? 3 : 5, 16, 'w'); if (f) P.set(5, 16, 'w');
     return o.dir === 3 ? P.flip() : P;
   };
@@ -1990,9 +1990,9 @@
       .3222222222.3
       33...333...33
       H.....H.....H`), SHORN = { w: '2', W: '3' };
-  G.shearingPx = function (p, o) {
+  G._.shearingPx = function (p, o) {
     var P = new G.Px(36, 38), t = tonesOf('sheep', o), q = Object.create(p), f = o.frame & 1, done = o.part === undefined ? 0.5 : o.part, L, x, y, c, n = Math.round(done * 4); q.umbrella = null; q.tool = null; q.carry = null;
-    P.blit(G.personPx(q, { dir: 0, pose: 'work', frame: 1, stage: o.stage, ribbon: o.ribbon }), 2 + (f ? 1 : 0), 5);
+    P.blit(G._.personPx(q, { dir: 0, pose: 'work', frame: 1, stage: o.stage, ribbon: o.ribbon }), 2 + (f ? 1 : 0), 5);
     L = new G.Px(36, 38).stamp(SAT.x, SAT.y, SAT.rows); for (y = 19; y < 36; y++) for (x = 0; x < 36; x++) { c = L.get(x, y); if (c === 'w' || c === 'W') { if (y > 25 && (x - 6) / 13 < done) L.set(x, y, SHORN[c]); } }
     shade(L); L.d.forEach(function (c, i) { if (c !== '.') L.d[i] = t[c] === undefined ? c : t[c]; }); P.blit(L.outline(), 0, 0);
     P.blit(new G.Px(36, 38).stamp(f ? 9 : 7, 27, ['.12', '12.', '4.4', '.4.']).outline(), 0, 0);                    // the shears
@@ -2000,7 +2000,7 @@
     return P;
   };
   /* ---- the plow: a beam, a sole, a point of bronze or iron, and two handles worn smooth. It lies between the animal and the one who holds it. ---- */
-  G.plowPx = function (iron) {
+  G._.plowPx = function (iron) {
     var L = new G.Px(38, 24), a = iron ? '1' : 'v', b = iron ? '3' : 'u';
     L.line(35, 3, 25, 15, 'e').line(36, 3, 26, 15, 'c').line(33, 6, 23, 16, 'd').rect(34, 2, 4, 2, 'e').rect(35, 3, 3, 1, 'c');
     L.line(1, 9, 24, 12, 'e').line(1, 10, 24, 13, 'd').line(1, 11, 24, 14, 'b'); L.line(19, 13, 16, 18, 'd').line(20, 13, 17, 18, 'b'); L.stamp(10, 16, ['......dddddd..', '..aaaaeddddc..'.replace(/a/g, a), 'aaaabbbcccc...'.replace(/a/g, a).replace(/b/g, b), '.bbbb.........'.replace(/b/g, b)]);
@@ -2011,7 +2011,7 @@
     var i, a, c = far ? ['b', 'a', 'a'] : ['e', 'c', 'b'], x, y, d; for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) { d = Math.sqrt(x * x + y * y); if (d < r + 0.4 && d > r - 1.5) L.set(cx + x, cy + y, d > r - 0.6 ? c[2] : x + y < 0 ? c[0] : c[1]); }
     for (i = 0; i < 4; i++) { a = i * Math.PI / 4 + (f || 0) * Math.PI / 16; for (d = 1 - r; d < r; d++) L.set(cx + Math.round(Math.cos(a) * d), cy + Math.round(Math.sin(a) * d), d < 0 ? c[0] : c[1]); } L.rect(cx - 1, cy - 1, 2, 2, far ? 'a' : 'E').set(cx, cy, 'b');
   }
-  G.wagonPx = function (o) {
+  G._.wagonPx = function (o) {
     var P, L, x, y, t = o.load, f = o.frame | 0; o = o || {};
     if (o.dir === 0 || o.dir === 1) {                                         // from the front and from behind: a box between two wheels
       P = new G.Px(30, 32); L = new G.Px(30, 32); L.rect(3, 15, 3, 13, 'c').rect(3, 15, 1, 13, 'e').rect(5, 15, 1, 13, 'b').rect(24, 15, 3, 13, 'c').rect(24, 15, 1, 13, 'd').rect(26, 15, 1, 13, 'b'); for (y = 15; y < 28; y++) if ((y + f) % 4 === 0) L.rect(3, y, 3, 1, 'a').rect(24, y, 3, 1, 'a'); P.blit(L.outline(), 0, 0);
@@ -2030,6 +2030,6 @@
     return o.dir === 3 ? P.flip() : P;
   };
 
-  G.BEASTCOATS = COATS; G._.beastKinds = KIND; G._.beastRamp = function (k, c) { return ramp(k, c); };
+  G._.BEASTCOATS = COATS; G._.beastKinds = KIND; G._.beastRamp = function (k, c) { return ramp(k, c); };
   if (G.on) G.on('loaded', function () { kept.clear(); });
 })();

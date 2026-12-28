@@ -28,7 +28,7 @@ if (does('true')) for (const w of WORLDS) {                                    /
   load(w); const days = w === 'new' ? 6 : o.days, day = {}, lines = {}, pairs = {}; let n = 0, i, part = [0, 0]; const first = {}, parts = []; G.tick(); for (i = 0; i < 40; i++) G.S.people.forEach(p => G._.moments(p)); /* the engine gets warm */
   for (i = 0; i < days * DAY; i++) {
     G.tick(); G.S.people.forEach(q => { if (q.at) out[q.id] = 1; else if (out[q.id]) { delete out[q.id]; back[q.id] = G.S.tick; } }); if (i % 6) continue; const P = G.S.people, t0 = cpu(), l = P.map(p => G._.moments(p)); part[0] += cpu() - t0; part[1] += l.length; if (i % 120 === 114) { parts.push(part[0] / part[1]); part = [0, 0]; } P.forEach((p, j) => whole(p, l[j]));
-    P.forEach((p, j) => { if (!l[j].length) return; const m = G._.mutter(p, i); if (m) { words(m.text); if (i < DAY) { first[m.context] = 1; day[m.text] = 1; } lines[m.text] = 1; n++; } if (j % 3 === 0) P.forEach(q => { if (q !== p && q.town === p.town) { const g = B.pairs(p, q); g.forEach(x => { reached[x[1]] = (reached[x[1]] || 0) + 1; pairs[x[1]] = 1; }); if (g.length && i % 24 === 0) { const r = G.passing(p, q, i); if (r) { words(r[0]); words(r[1]); assert.strictEqual(r.length, 2); } } } }); });
+    P.forEach((p, j) => { if (!l[j].length) return; const m = G._.mutter(p, i); if (m) { words(m.text); if (i < DAY) { first[m.context] = 1; day[m.text] = 1; } lines[m.text] = 1; n++; } if (j % 3 === 0) P.forEach(q => { if (q !== p && q.town === p.town) { const g = B.pairs(p, q); g.forEach(x => { reached[x[1]] = (reached[x[1]] || 0) + 1; pairs[x[1]] = 1; }); if (g.length && i % 24 === 0) { const r = G._.passing(p, q, i); if (r) { words(r[0]); words(r[1]); assert.strictEqual(r.length, 2); } } } }); });
   }
   say(`${w}: ${G.S.people.length} people, ${days} days; in the first day ${Object.keys(first).length} contexts and ${Object.keys(day).length} different texts, ${Object.keys(lines).length} in all of ${n}; ${Object.keys(pairs).length} kinds of pairs; ${half(parts).toFixed(4)} ms a person`); assert(half(parts) < 0.05 * require('./slow.js')() || G.S.people.length < 9, 'fast enough');          // with two people the engine never gets warm
 }
@@ -81,7 +81,7 @@ if (does('force')) {
 }
 /* The world lives the same life, whether anybody listens or not. Each of the two in a program of its own, because some parts remember their last words as long as the program runs. */
 if (does('live')) {
-  load(o.world); for (let i = 0; i < 3 * DAY; i++) { G.tick(); if (o.listen && i % 5 === 0) { const P = G.S.people; P.forEach((p, j) => { G._.moments(p); G._.mutter(p, i); if (P[j + 1]) G.passing(p, P[j + 1], i); }); } } const x = G.pack(); process.stdout.write(require('crypto').createHash('sha256').update(x).digest('hex') + ' ' + x.length); process.exit(0);
+  load(o.world); for (let i = 0; i < 3 * DAY; i++) { G.tick(); if (o.listen && i % 5 === 0) { const P = G.S.people; P.forEach((p, j) => { G._.moments(p); G._.mutter(p, i); if (P[j + 1]) G._.passing(p, P[j + 1], i); }); } } const x = G.pack(); process.stdout.write(require('crypto').createHash('sha256').update(x).digest('hex') + ' ' + x.length); process.exit(0);
 }
 if (does('same')) for (const w of ['y91b', 'new']) {
   const [a, b] = [0, 1].map(listen => String(require('child_process').execFileSync(process.execPath, [__filename, 'part=live', 'world=' + w, 'listen=' + listen]))); assert.strictEqual(a, b, w + ' went another way'); say(`${w}: three days with and without anybody muttering end in the same world, ${a.split(' ')[1]} letters`);

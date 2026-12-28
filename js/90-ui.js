@@ -133,15 +133,15 @@
     return cached('plainface:' + p.id, () => new G.Px(20, 20).disc(10, 9, 6, 'd').rect(5, 3, 10, 4, 'b').rect(7, 9, 1, 2, 'k').rect(12, 9, 1, 2, 'k').rect(4, 16, 12, 4, 'e').outline().canvas());
   }
   function faceArt(p) {
-    if (!G.faceArt) return plainFace(p);
-    try { return G.faceArt(p.wear ? p : Object.assign({ wear: { id: 'woven_clothes', since: 0 }, pose: 'stand', dir: 0, sick: 0 }, p)); } catch (e) { return plainFace(p); }
+    if (!G._.faceArt) return plainFace(p);
+    try { return G._.faceArt(p.wear ? p : Object.assign({ wear: { id: 'woven_clothes', since: 0 }, pose: 'stand', dir: 0, sick: 0 }, p)); } catch (e) { return plainFace(p); }
   }
   function face(p, scale, cls) { return pic(faceArt(p), scale || 2, 'face' + (cls ? ' ' + cls : '')); }
 
   /* The picture in outline, filling with colour from the bottom as the parts come together. rows: 0 to 16 filled. */
   function ghostArt(id, rows) {
     return cached('ghost:' + id + ':' + rows, () => {
-      const p = G.iconPx(id), g = new G.Px(16, 16);
+      const p = G._.iconPx(id), g = new G.Px(16, 16);
       for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
         const c = p.get(x, y), edge = p.get(x - 1, y) === '.' || p.get(x + 1, y) === '.' || p.get(x, y - 1) === '.' || p.get(x, y + 1) === '.';
         if (c !== '.') g.set(x, y, y >= 16 - rows ? c : edge ? 'A' : 'K');
@@ -151,12 +151,12 @@
   }
   /* Something nobody has thought of yet: only its shadow. */
   function shadowArt(id) {
-    return cached('shadow:' + id, () => { const p = G.iconPx(id); p.d = p.d.map(c => c === '.' ? '.' : 'k'); return p.canvas(); });
+    return cached('shadow:' + id, () => { const p = G._.iconPx(id); p.d = p.d.map(c => c === '.' ? '.' : 'k'); return p.canvas(); });
   }
   /* How many empty rows lie under a picture, so that things can stand on a shelf. */
   function footroom(id) {
     return cached('foot:' + id, () => {
-      const p = G.iconPx(id);
+      const p = G._.iconPx(id);
       let y = 15;
       while (y > 0 && p.d.slice(y * 16, y * 16 + 16).every(c => c === '.')) y--;
       return { rows: 15 - y };
@@ -435,9 +435,9 @@
       px.set(cx + k * wide * Math.cos(q), cy - k * Math.sin(q), i % 3 ? 'n' : 'w');
     }
     if (gone) for (let i = 0; i < W * H; i++) px.d[i] = { o: 'y', S: 's', s: 'z' }[px.d[i]] || px.d[i];
-    let p = at(sun); px.blit(cached('sunpx', () => G.iconPx('ui_sun')), Math.round(p[0] - 7.5), Math.round(p[1] - 7.5)); if (gone) px.disc(p[0], p[1], 4.4, 'k');
-    p = at(sun + Math.PI); px.blit(cached('moonpx', () => G.iconPx('ui_moon')), Math.round(p[0] - 7.5), Math.round(p[1] - 7.5));
-    if (sky.kind !== 'clear' && !(G.skyDial && G.skyDial.rough.test(sky.kind))) {
+    let p = at(sun); px.blit(cached('sunpx', () => G._.iconPx('ui_sun')), Math.round(p[0] - 7.5), Math.round(p[1] - 7.5)); if (gone) px.disc(p[0], p[1], 4.4, 'k');
+    p = at(sun + Math.PI); px.blit(cached('moonpx', () => G._.iconPx('ui_moon')), Math.round(p[0] - 7.5), Math.round(p[1] - 7.5));
+    if (sky.kind !== 'clear' && !(G._.skyDial && G._.skyDial.rough.test(sky.kind))) {
       const c = wet ? '2' : '1', lit = wet ? '1' : 'w', right = Math.round(W * 0.74);
       px.oval(9, 6, 6, 3, c).oval(14, 5, 5, 3, c).oval(8, 5, 4, 2, lit).oval(14, 4, 3, 1, lit);
       if (W > 40) px.oval(right, 10, 7, 3, c).oval(right - 4, 9, 4, 3, c).oval(right - 1, 9, 4, 2, lit);
@@ -448,7 +448,7 @@
     }
     const hill = dark && d.season !== 3 ? ['g', 'h', 'f'] : [['i', 'j', 'h'], ['h', 'i', 'g'], ['d', 'e', 'c'], ['1', 'w', '2']][d.season];
     for (let x = 0; x < W; x++) { const y = H - 5 - Math.round(1.6 * Math.sin((x + 6) / 8)); px.rect(x, y, 1, H - y, hill[0]).set(x, y, hill[1]); if ((x * 5) % 7 === 0) px.set(x, y + 3, hill[2]); }
-    if (G.skyDial && G.skyDial(px, W, H, sky.kind, step, dark)) { dial.node.getContext('2d').drawImage(px.canvas(), 0, 0); return; }      // js/73-weather-view.js: a palm stands there, and no old tree
+    if (G._.skyDial && G._.skyDial(px, W, H, sky.kind, step, dark)) { dial.node.getContext('2d').drawImage(px.canvas(), 0, 0); return; }      // js/73-weather-view.js: a palm stands there, and no old tree
     const leaf = [['i', 'j', 'C'], ['h', 'i', 'g'], ['u', 'v', 't'], null][d.season], tx = Math.round(W * 0.7), ty = H - 10;
     px.rect(tx - 1, ty, 2, 6, 'b').set(tx + 1, ty + 1, 'b').set(tx - 2, ty + 2, 'b');      // the old tree
     if (leaf) px.oval(tx - 0.5, ty - 3, 4.6, 3.6, dark ? 'g' : leaf[0]).rect(tx - 3, ty - 5, 3, 1, dark ? 'h' : leaf[1]).set(tx + 1, ty - 2, leaf[2]).set(tx - 2, ty - 1, leaf[2]).set(tx + 2, ty - 4, leaf[2]);
@@ -1373,7 +1373,7 @@
     const v = { id: 'item:' + id, name: it.name, title };
     const from = [];
     Object.keys(G.NODE).forEach(k => { const g = G.NODE[k].gives[id]; if (g) from.push([nodePicture(k), G.NODE[k].name, g.role]); });
-    Object.keys(G.GAME).forEach(a => { if (G.GAME[a][id]) from.push([G.animalArt(a), BEAST[a], 'hunt']); });
+    Object.keys(G.GAME).forEach(a => { if (G.GAME[a][id]) from.push([G._.animalArt(a), BEAST[a], 'hunt']); });
     if (id === 'wool' || id === 'milk') from.push([G.icon('pen'), 'Animal pen', null]);
     if (id === 'ash') from.push([G.icon('campfire'), 'Campfire', null]);
     const role = from.length && from.every(f => f[2] === from[0][2]) ? from[0][2] : null;
@@ -1392,7 +1392,7 @@
     };
     return v;
   }
-  function nodePicture(k) { return G.nodeArt(k, { season: k === 'pine' ? 0 : 1, v: 0.4, full: 1 }); }
+  function nodePicture(k) { return G._.nodeArt(k, { season: k === 'pine' ? 0 : 1, v: 0.4, full: 1 }); }
 
   /* ================================================================ Claude's help for somebody who is stuck, and notes that become dreams */
 
@@ -1730,7 +1730,7 @@
 
   function buildPicture(b) {
     const season = G.date().season, done = Math.round((b.done || 0) * 6) / 6, gone = Math.round((b.wreck || 0) * 6) / 6;
-    return cached(['place', b.k, b.what, b.w, b.h, done, gone, b.hurt || 0, season, b.state, b.k === 'car' || gone || b.hurt ? b.id : 0, Math.floor((b.v || 0) * 4), b.look ? JSON.stringify(b.look) : 0], () => G.placePx(Object.assign({}, b, { done, wreck: gone }), { season, paint: b.k === 'car' ? G.carPaint(b) : undefined }).canvas());
+    return cached(['place', b.k, b.what, b.w, b.h, done, gone, b.hurt || 0, season, b.state, b.k === 'car' || gone || b.hurt ? b.id : 0, Math.floor((b.v || 0) * 4), b.look ? JSON.stringify(b.look) : 0], () => G._.placePx(Object.assign({}, b, { done, wreck: gone }), { season, paint: b.k === 'car' ? G._.carPaint(b) : undefined }).canvas());
   }
   function stateText(b) {
     if (b.hurt && G.hurtWords && G.hurtWords(b)) return G.hurtWords(b);
@@ -1749,7 +1749,7 @@
   function placeName(b) { return b.k === 'stock' ? 'The shared pile' : b.k === 'lamp' ? (b.state ? 'Street lamp' : 'Lantern post') : b.k === 'pole' ? 'Wire pole' : b.k === 'site' ? 'Building site' : b.k === 'idol' ? 'An old figure' : name(b.k); }
   function openPlace(id) {
     const b = G.byId(G.S.builds, id);
-    if (b && G.openMine && G.openMine(b)) return;                                          // a look into the ground: js/76-mine-view.js
+    if (b && G._.openMine && G._.openMine(b)) return;                                          // a look into the ground: js/76-mine-view.js
     if (b && b.idol && UI.idol && G.byId(G.S.idols || [], b.idol)) UI.idol(b.idol); else if (b) openCard(placeCard(b));
   }
   function placeCard(b) {
@@ -1784,10 +1784,10 @@
   }
   function openNature(id) {
     const n = G.nodeById ? G.nodeById(id) : G.byId(G.S.nodes || [], id);
-    if (!n || (n.k === 'digging' && G.openMine && G.openMine(n))) return;
+    if (!n || (n.k === 'digging' && G._.openMine && G._.openMine(n))) return;
     const def = G.NODE[n.k], list = el('ul', 'gives'), v = { id: 'nature:' + id, name: def.name, title: cardTitle(def.name), mark: { type: 'node', id } }, word = el('p', 'dim');
     const full = () => { let h = 0, m = 0; Object.keys(def.gives).forEach(k => { h += n.have[k] || 0; m += G.held(n, k); }); return m ? h / m : 1; };
-    const art = () => G.nodeArt(G.nodeLook ? G.nodeLook(n) : n.k, { season: G.date().season, v: n.v, full: full(), cut: !!n.cut }), first = art(), c = pic(first, fit(first, 300, 130, 5), 'thing');
+    const art = () => G._.nodeArt(G._.nodeLook ? G._.nodeLook(n) : n.k, { season: G.date().season, v: n.v, full: full(), cut: !!n.cut }), first = art(), c = pic(first, fit(first, 300, 130, 5), 'thing');
     const lives = G.plantWords && (G.livingKind(n.k) || n.k === 'hive' || n.k === 'oldtree') ? el('div', 'lives') : null, called = () => n.down ? 'Fallen ' + def.name.toLowerCase() : n.young ? 'Young ' + def.name.toLowerCase() : def.name;          // js/26-nature.js
     if (lives) { v.name = called(); v.title = cardTitle(v.name); }
     v.node = scroller('card place', stage([c]), v.title, lives || word, part('What it gives', list));
@@ -1802,7 +1802,7 @@
   }
   function shipName(q) { return G.tripName ? G.tripName(q) : 'Travelers'; }
   function shipDoing(q) { return G.tripDoing ? G.tripDoing(q) : ''; }
-  function shipPicture(q) { const car = G.wheelPic && G.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G.animalArt(q.k) : G.art.builds[q.k] ? G.buildArt(q.k) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
+  function shipPicture(q) { const car = G._.wheelPic && G._.wheelPic(q, 0, true); return car ? car : q.why === 'war' ? G.icon('ui_war') : q.k === 'walk' ? G.icon('ui_traveler') : G.art.animals[q.k] ? G._.animalArt(q.k) : G.art.builds[q.k] ? G._.buildArt(q.k) : G.icon(G.item(q.k) ? q.k : 'sailboat'); }
   function openShip(id) {
     const q = G.byId(ships(), id);
     if (!q) return;
@@ -1818,7 +1818,7 @@
   function openAnimal(id) {
     const a = G.byId(G.S.animals, id);
     if (!a) return;
-    const src = G.animalArt(a.k), game = G.GAME[a.k], v = { id: 'animal:' + id, name: BEAST[a.k] || G.cap(a.k), mark: { type: 'animal', id } };
+    const src = G._.animalArt(a.k), game = G.GAME[a.k], v = { id: 'animal:' + id, name: BEAST[a.k] || G.cap(a.k), mark: { type: 'animal', id } };
     v.title = cardTitle(v.name);
     v.node = scroller('card place', stage([pic(src, fit(src, 300, 120, 6), 'thing')]), v.title,
       el('p', '', game ? 'Wild. They hunt it for food, and more of its kind always wander in within a few days.' : a.k === 'hen' ? 'Scratches about near the houses.' : 'It lives here too, and nobody hunts it.'),
@@ -1942,9 +1942,9 @@
           button('plain', () => startOver(d), icon('ui_people', 1), 'Start a new world'), install), installLine(), out),
         el('section', 'part', G.sound ? soundPart() : null, G.allowWars ? toggle('Wars', 'Towns that cannot settle a quarrel may fight over it.', G.warsAllowed, G.allowWars).node : null, hasClaude() ? [claudeSwitch().node, said] : null),
         G.allowWoes ? el('section', 'part', toggle('Natural disasters', 'The ground may shake, rivers may rise, and mountains may smoke.', G.woesAllowed, G.allowWoes).node) : null,
-        G.dayLength ? dayPart() : null,
+        G._.dayLength ? dayPart() : null,
         G.PACES && G.S ? pacePart() : null,
-        G.chatty ? chatPart() : null,
+        G._.chatty ? chatPart() : null,
         G.cores ? coresPart() : null,
         part('Keys', el('dl', 'keys', KEYS.map(k => el('div', '', el('dt', '', k[0]), el('dd', '', k[1]))))),
         el('section', 'part', el('p', 'dim', 'Lettering: Pixelify Sans by the Pixelify Sans Project Authors, under the SIL Open Font License.'), G.BUILD ? el('p', 'dim', 'This is ' + (G.UPDATE ? 'update ' + G.UPDATE + ', from ' : 'the version of ') + G.BUILD + '. Close the game and open it again for the newest one.') : null))]);
@@ -1966,8 +1966,8 @@
   /* How long a day is while every day is lived: js/00-core.js, kept for this computer by js/99-main.js. */
   const DAYS = [['short', 'Short', '48 seconds, as it used to be. The night is over in 14.'], ['long', 'Three minutes', 'A bit more than three minutes, almost one of them night.'], ['full', 'Six minutes', 'Six and a half minutes, almost two of them night.'], ['slow', 'Thirteen', 'Thirteen minutes, almost four of them night.']];
   function dayPart() {
-    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => DAYS.forEach((q, i) => { const on = G.dayLength() === q[0]; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, 'At normal speed: ' + q[2].charAt(0).toLowerCase() + q[2].slice(1) + ' Everybody walks and works at the same speed either way, so the longer the day, the more they get done in it.'); });
-    DAYS.forEach(q => row.append(button('plain', () => { G.dayLength(q[0]); tell(); }, q[1]))); tell(); return part('How long a day is', row, say);
+    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => DAYS.forEach((q, i) => { const on = G._.dayLength() === q[0]; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, 'At normal speed: ' + q[2].charAt(0).toLowerCase() + q[2].slice(1) + ' Everybody walks and works at the same speed either way, so the longer the day, the more they get done in it.'); });
+    DAYS.forEach(q => row.append(button('plain', () => { G._.dayLength(q[0]); tell(); }, q[1]))); tell(); return part('How long a day is', row, say);
   }
   /* How fast history goes: js/28-history.js. */
   function pacePart() {
@@ -1977,8 +1977,8 @@
   }
   /* How much they mutter while one looks at them: js/78-chatter-view.js. Kept on this computer. */
   function chatPart() {
-    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => G.chatty.LEVELS.forEach((q, i) => { const on = G.chatty.get() === q.v; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); });
-    G.chatty.LEVELS.forEach(q => row.append(button('plain', () => { G.chatty.set(q.v); tell(); }, q.word))); tell(); return part('How much they talk', row, say);
+    const say = el('p', 'dim'), row = el('div', 'choices-row'), tell = () => G._.chatty.LEVELS.forEach((q, i) => { const on = G._.chatty.get() === q.v; mark(row.children[i], 'chosen', on); attr(row.children[i], 'aria-pressed', on); if (on) put(say, q.say); });
+    G._.chatty.LEVELS.forEach(q => row.append(button('plain', () => { G._.chatty.set(q.v); tell(); }, q.word))); tell(); return part('How much they talk', row, say);
   }
   KEYS.splice(5, 0, ['N', 'names and the equator on the map, on or off']);       // js/72-far.js
 
@@ -2157,7 +2157,7 @@
     pan(ms);
     if (now - drawAt >= 80) {
       drawAt = now;
-      if (G.skyDial && G.skyDial.moves(now)) dial.key = '';                                  // storms, fog and wind do not stand still
+      if (G._.skyDial && G._.skyDial.moves(now)) dial.key = '';                                  // storms, fog and wind do not stand still
       drawDial(G.S.tick, now);
       if (panel.view && panel.view.draw && G.game.speed) panel.view.draw(Math.floor(now / 110));
     }
@@ -2247,7 +2247,7 @@
      small notice; celebrate(id) the big moment; picture(kind, what, scale) any icon, face or building as a canvas. */
   UI.open = openTab; UI.close = closePanel; UI.item = openItem; UI.person = openPerson; UI.place = openPlace; UI.ship = openShip; UI.faith = openFaith; UI.menu = openMenu;
   UI.note = note; UI.celebrate = celebrate; UI.ask = ask;
-  UI.picture = (kind, what, scale) => pic(kind === 'face' ? faceArt(what) : kind === 'build' ? G.buildArt(what) : G.icon(what), scale || 1);
+  UI.picture = (kind, what, scale) => pic(kind === 'face' ? faceArt(what) : kind === 'build' ? G._.buildArt(what) : G.icon(what), scale || 1);
   /* The tools js/91-society-ui.js builds its cards with. It gives back UI.town(id, page), UI.side, UI.feud, UI.idol, UI.realm, UI.bloc, the parts for the cards of a person, a faith and an
      invention, UI.lists for the people tab, and the pictures and ways to go for its kinds of entries in the chronicle. Whatever is missing there is simply not shown here. */
   UI.kit = { townInView, fold, choiceRow,

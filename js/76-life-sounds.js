@@ -2,15 +2,15 @@
    Close your eyes and you still know what is going on in the village: the axe when it lands, the foot when it touches the ground, a voice of their own for everybody, horns when there is war.
 
    1. The synth: plain JavaScript that fills a Float32Array, in the page and in Node. No sound files.
-   2. The bank: every sound is baked once, a little at a time, and played from its buffer. A recording in G.RECORDED takes the place of a calculated one (js/76-recorded.js).
+   2. The bank: every sound is baked once, a little at a time, and played from its buffer. A recording in G._.RECORDED takes the place of a calculated one (js/76-recorded.js).
    3. Playing: left and right, near and far, never a wall of noise.
-   4. What a person sounds like just now: G.soundOf(p). It only looks. Nothing here ever changes the world or touches G.rnd.
+   4. What a person sounds like just now: G._.soundOf(p). It only looks. Nothing here ever changes the world or touches G.rnd.
    5. What is around them, and what happens.
    The sounds themselves are in js/76-life-sounds-2.js. */
 (function () {
   'use strict';
   var SR = 22050, TAU = Math.PI * 2, BLOCK = 32, tmp = new Float32Array(BLOCK);
-  var SOUNDS = G.SOUNDS = G.SOUNDS || {};
+  var SOUNDS = G._.SOUNDS = G._.SOUNDS || {};
   /* How loud a group is: RMS of its loudest fifth of a second, in dB, before the slider. */
   var LEVEL = G._.SOUND_LEVELS = { big: -16, act: -26, say: -27, step: -34, air: -38 };
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -162,7 +162,7 @@
   /* A few notes one after the other: play(pitch, when, how long, which). */
   P.tune = function (list, step, play) { var s = this; list.forEach(function (n, i) { if (n) play.call(s, typeof n === 'number' ? n : n[0], (typeof n === 'number' ? i : n[1]) * step, (typeof n === 'number' ? 1 : n[2]) * step, i); }); return this; };
   function hz(n) { return 440 * Math.pow(2, (n - 69) / 12); }                    // 60 is the middle C
-  P.hz = G.noteHz = hz;
+  P.hz = G._.noteHz = hz;
 
   /* ---- how loud it is: RMS of the loudest 200 ms, and the same as an ear hears it from small loudspeakers (a whistle counts for more, a deep hum for less) ---- */
   function shelf(rate) {                                 // the two filters of ITU-R BS.1770 for any rate, the lower one at 150 Hz
@@ -210,7 +210,7 @@
   /* ---- the bank: what has been baked or decoded, and nothing that has not been asked for. When it grows too large, what has not been heard for the longest time goes first. ---- */
   var ROOM = 15e6, bank = {}, jobs = [], work = null, resting = false, io = null, now = 0, S0 = null;
   var stats = G._.soundStats = { turns: 0, over: 0, baked: 0, decoded: 0, worst: 0, spent: 0, bytes: 0, played: {}, dropped: {}, ms: 0, slow: 0, pictures: 0, last: new Float32Array(600), lastTurns: new Float32Array(300) };
-  function defOf(id) { return SOUNDS[id] || (G.RECORDED && G.RECORDED[id] ? (SOUNDS[id] = { group: 'act', len: 5, db: 3, foreign: true, say: 'a sound of another file', make: function (s) { s.add(0, 0.01, function () {}); } }) : null); }
+  function defOf(id) { return SOUNDS[id] || (G._.RECORDED && G._.RECORDED[id] ? (SOUNDS[id] = { group: 'act', len: 5, db: 3, foreign: true, say: 'a sound of another file', make: function (s) { s.add(0, 0.01, function () {}); } }) : null); }
   function entry(id, how) { var k = id + (how && how.seed ? ':' + how.seed : '') + (how && how.w ? '~' : ''); return bank[k] || (bank[k] = { k: k, id: id, how: how, takes: [], files: [], used: 0, bytes: 0, next: 0, asked: false, hunt: 0 }); }
   function ask(e, soon) {                                // one more take of it, or its recordings
     var d = defOf(e.id), r = recorded(e.id, e.how); if (r && e.hunt < r.length && !e.loading) { e.loading = true; jobs.unshift({ e: e, url: r[e.hunt++] }); rest(); }
@@ -236,11 +236,11 @@
   }
   G._.soundPump = pump;
 
-  /* ---- recordings. G.RECORDED[id]: a data URI, or the path of a file next to the page, or a list of either. They are not in the repository: whoever opens the game from a folder, and every test, simply hears the calculated
+  /* ---- recordings. G._.RECORDED[id]: a data URI, or the path of a file next to the page, or a list of either. They are not in the repository: whoever opens the game from a folder, and every test, simply hears the calculated
      sound and no error. On a computer of its own (localhost) they are only looked for when the address ends in ?sounds ---- */
   var gaveUp = 0, found = 0, real = store('garden-of-two-real') !== 'off';
   /* {w: [...], m: [...]} for what sounds different from a woman (or a child) and a man */
-  function recorded(id, how) { var r = G.RECORDED && G.RECORDED[id], l; if (!r || !real || !io || !io.decode) return null; if (!Array.isArray(r) && typeof r === 'object') r = (how && how.w ? r.w : r.m) || []; l = Array.isArray(r) ? r : [r]; return l[0] && (l[0].slice(0, 5) === 'data:' || reachable()) ? l : null; }
+  function recorded(id, how) { var r = G._.RECORDED && G._.RECORDED[id], l; if (!r || !real || !io || !io.decode) return null; if (!Array.isArray(r) && typeof r === 'object') r = (how && how.w ? r.w : r.m) || []; l = Array.isArray(r) ? r : [r]; return l[0] && (l[0].slice(0, 5) === 'data:' || reachable()) ? l : null; }
   function reachable() { var l = typeof location !== 'undefined' && location; return !!l && typeof fetch === 'function' && gaveUp < 3 && l.protocol !== 'file:' && (!/^(localhost|127\.|\[?::1)/.test(l.hostname) || /[?&]sounds/.test(l.search)); }
   function fetchOne(j) {
     function no() { j.e.loading = false; if (j.url.slice(0, 5) !== 'data:' && !found) gaveUp++; if (j.e.hunt < (recorded(j.e.id, j.e.how) || []).length) { ask(j.e); rest(); } }
@@ -286,7 +286,7 @@
   function start(id, o) {
     var d = defOf(id), e, l, n = 0, i, v, b, len, far = null, k, rate; o = o || {}; if (!d || !may(d, o.news)) return null; e = entry(id, o.how); e.used = now; k = e.k + (o.who && !d.max ? '/' + o.who : '');
     if (!o.more && (now - (last[k] === undefined ? -1e9 : last[k]) < (d.gap || (o.who ? 0 : 60)) || now - (last['*' + id] === undefined ? -1e9 : last['*' + id]) < 28)) return null;
-    l = e.files.length ? e.files : e.takes; if (l.length < (d.many || 1) || (!e.files.length && !e.loading && G.RECORDED && G.RECORDED[id] && !e.hunt)) ask(e, !l.length); if (!l.length) { if (o.wait) pending.push({ id: id, o: o, until: now + 2500 }); else count('dropped', id); return null; }
+    l = e.files.length ? e.files : e.takes; if (l.length < (d.many || 1) || (!e.files.length && !e.loading && G._.RECORDED && G._.RECORDED[id] && !e.hunt)) ask(e, !l.length); if (!l.length) { if (o.wait) pending.push({ id: id, o: o, until: now + 2500 }); else count('dropped', id); return null; }
     if (DAILY[d.group] && !o.more) {                      // twelve at once, three of a kind, the closest first
       for (i = live.length - 1; i >= 0; i--) { v = live[i]; if (v.until <= now) { live.splice(i, 1); continue; } if (o.who && v.who === o.who && v.id !== id) { v.h.stop(0.05); live.splice(i, 1); } }
       for (i = 0; i < live.length; i++) if (live[i].id === id) { n++; if (!far || live[i].r > far.r) far = live[i]; }
@@ -393,8 +393,8 @@
   function pitchOf(p) { var a = G.age ? G.age(p) : 30, h = G.hash(p.id, 8, 62); return (0.86 + h * 0.28) * (a < 13 ? 1.18 - a * 0.022 : a < 18 && p.sex !== 'f' ? 1.22 - (a - 13) * 0.03 : a > 62 ? 0.95 : 1); }
   /* Hooves, and in between the wheels under it. A sleigh has bells instead. */
   function onWheels(c, beat) { return c.k === 'sleigh' ? 'sleighbells' : beat % 3 === 1 ? 'cart' : c.k === 'chariot' && (c.why === 'race' || c.st !== 'roll') ? 'gallop' : 'horse_trot'; }
-  /* The sound of p at this moment, as a name in G.SOUNDS, or null: then they are quiet, and G._.QUIET says why. beat: how many strokes since the beginning, so that a long work does not sound the same all the time. */
-  G.soundOf = function (p, beat) {
+  /* The sound of p at this moment, as a name in G._.SOUNDS, or null: then they are quiet, and G._.QUIET says why. beat: how many strokes since the beginning, so that a long work does not sound the same all the time. */
+  G._.soundOf = function (p, beat) {
     var a = p.act, s = a && a.steps && a.steps[a.i], k = s && s[0], type = a ? a.type : '', pose = p.pose || 'stand', l = (a && a.label) || '', g = p.gear || {}, f, age, h, t; beat = beat || 0;
     if (type === 'fight' && pose !== 'walk' && pose !== 'carry') return null;
     if (pose === 'walk' || pose === 'carry') {
@@ -459,7 +459,7 @@
     if (l.length) live.push({ id: 'say', who: p.id, r: z.r, until: now + at + 300, h: { stop: function (x) { l.forEach(function (h) { h.stop(x); }); } } }); return at || 0;
   }
   function speak(p, q, t) {
-    var a = p.act, s = p.say, text = s && s.text, id = G.soundOf(p, Math.floor(t / 2600)), o, w, key, mood; if (!id) return; if (id.slice(0, 4) !== 'say_' && id !== 'whisper') { slow(p, q, t, id, 1900); return; }
+    var a = p.act, s = p.say, text = s && s.text, id = G._.soundOf(p, Math.floor(t / 2600)), o, w, key, mood; if (!id) return; if (id.slice(0, 4) !== 'say_' && id !== 'whisper') { slow(p, q, t, id, 1900); return; }
     if (/words with|not letting go|at once|give it back|shout|never/i.test((a && a.label) || '') || (a && a.type === 'tug') || (s && s.icon === 'ui_fist')) mood = 'angry'; if (a && a.talk && /whisper|gossip|guilt/.test(a.talk.topic || '')) id = 'whisper';
     if (text) { key = text + s.until; if (q.said === key) return; q.said = key; phrase(p, t, clamp(Math.round(text.length / 8), 3, 9), id, /!\W*$/.test(text) ? 'angry' : /\?\W*$/.test(text) ? 'ask' : mood); return; }
     o = a && a.with && G.byId(G.S.people, a.with); if (o && o.say && o.say.text) return; w = Math.floor((t + p.id * 613) / 2900); if (q.win === w) return; q.win = w; if (o && ((w & 1) === (p.id > o.id ? 1 : 0))) return; if (G.hash(w, p.id, 9) < (o ? 0.85 : 0.6)) phrase(p, t, 3 + Math.floor(G.hash(w, p.id, 10) * 5), id, G.hash(w, p.id, 15) < 0.25 ? 'ask' : mood);
@@ -479,15 +479,15 @@
   function choose(all) {
     var l = [], n = {}, i, r, q, id, k; rankedAt = now; for (i = 0; i < all.length; i++) { r = all[i]; q = r.ear || (r.ear = { a: r.p.act, i: r.p.act ? r.p.act.i : 0, pose: '', n: 0, said: '', win: 0, heard: false }); q.z = place(r.p.x, r.p.y); q.was = q.heard; q.heard = false; if (q.z) l.push(r); }
     l.sort(function (a, b) { return (a.ear.z.r - (a.ear.was ? 0.08 : 0)) - (b.ear.z.r - (b.ear.was ? 0.08 : 0)); });
-    for (i = 0, k = 0; i < l.length && k < 8; i++) { r = l[i]; id = G.soundOf(r.p, 0) || 'quiet'; if (r.out === false && !INSIDE[id] && id !== 'step_cave') continue; id = id.replace(/_.*/, ''); if ((n[id] = (n[id] || 0) + 1) > (id === 'quiet' ? 9 : id === 'step' || id === 'say' ? 2 : 3)) continue; r.ear.heard = true; r.ear.half = id === 'step' ? n.step > 1 : k > 3; if (id !== 'quiet') k++; }
+    for (i = 0, k = 0; i < l.length && k < 8; i++) { r = l[i]; id = G._.soundOf(r.p, 0) || 'quiet'; if (r.out === false && !INSIDE[id] && id !== 'step_cave') continue; id = id.replace(/_.*/, ''); if ((n[id] = (n[id] || 0) + 1) > (id === 'quiet' ? 9 : id === 'step' || id === 'say' ? 2 : 3)) continue; r.ear.heard = true; r.ear.half = id === 'step' ? n.step > 1 : k > 3; if (id !== 'quiet') k++; }
   }
   function people(K) {
     var all = K.all || [], life = K.clock.life, i, r, p, a, q, t, b, id, z; if (now - rankedAt > 230 || rankedAt > now) choose(all);
     for (i = 0; i < all.length; i++) {
       r = all[i]; q = r.ear; if (!q) continue; p = r.p; a = p.act; if (q.a !== a || (a && q.i !== a.i)) { if (q.heard && r.out !== false) passed(p, q, a); q.a = a; q.i = a ? a.i : 0; } if (!q.heard) continue;
       t = life + r.off; if (q.pose !== p.pose) { q.pose = p.pose; q.n = moment(p, p.pose, t, r); q.win = 0; continue; } if (p.pose === 'talk') { speak(p, q, t); continue; }
-      if (!AT_ONCE[p.pose]) { b = Math.floor((t + p.id * 977) / 2600); if (b !== q.n && (id = G.soundOf(p, b)) && (r.out !== false || INSIDE[id])) slow(p, q, t, id, 2600); q.n = b; continue; }
-      b = moment(p, p.pose, t, r); if (b === q.n) continue; q.n = b; id = G.soundOf(p, b); if (!id || !(z = place(p.x, p.y))) continue;
+      if (!AT_ONCE[p.pose]) { b = Math.floor((t + p.id * 977) / 2600); if (b !== q.n && (id = G._.soundOf(p, b)) && (r.out !== false || INSIDE[id])) slow(p, q, t, id, 2600); q.n = b; continue; }
+      b = moment(p, p.pose, t, r); if (b === q.n) continue; q.n = b; id = G._.soundOf(p, b); if (!id || !(z = place(p.x, p.y))) continue;
       if (q.half && b & 1 && (p.pose === 'walk' || p.pose === 'carry' || p.pose === 'work')) continue;
       start(id, { g: z.g * (a && a.type === 'sneak' ? 0.35 : a && (a.type === 'Running' || a.type === 'war') ? 1.35 : r.stage === 'baby' ? 0.4 : r.stage === 'child' ? 0.75 : 1) * (r.out === false ? 0.5 : 1) * (AT_ONCE[p.pose] && b & 1 && (p.pose === 'walk' || p.pose === 'carry') ? 0.8 : 1), pan: z.pan, r: z.r, who: p.id, how: ownOf(id, p), rate: voiced(id) ? 0.5 + pitchOf(p) * 0.5 : p.pose === 'walk' || p.pose === 'carry' ? (b & 1 ? 0.96 : 1.03) * (r.stage === 'child' ? 1.15 : 1) : 1 });
     }
@@ -574,7 +574,7 @@
   }
   /* What is heard of a meeting on the road (js/49-meeting.js): where it is, and less of it in the towns whose people stand there. */
   function afield(id, e, least, o) { var b = e.battle, q = b && G.battleAt(b), z = b && outside(q.x, q.y), l = b ? [b.a, b.b].concat(b.towns) : [], i = l.indexOf(G.focus); if (!z || !id) return; if (z.g > 0.08) tell(id, Object.assign({ g: z.g, pan: z.pan }, o)); else if (least && i >= 0) tell(id, Object.assign({ g: least, pan: clamp(z.pan, -0.85, 0.85) }, o)); }
-  var NEWS = G.EVENT_SOUNDS = {
+  var NEWS = G._.EVENT_SOUNDS = {
     'field:news': function (e) { all('alarmbell', e.town, { g: 0.7 }); }, 'field:wall': function (e) { all('door', e.town, { g: 0.8 }); }, 'field:out': function (e) { all(call(townBy(e.town)), e.town, { g: 0.8 }); }, 'field:left': function (e) { all('march', e.town, { g: 0.8 }); }, 'field:talk': function (e) { all('envoy', e.town); }, 'field:scout': function (e) { all('gallop', e.town); },
     'field:met': function (e) { afield(call(townBy(e.battle && e.battle.by)), e, 0.4); }, 'field:blows': function (e) { afield('shout', e); }, 'field:round': function (e) { afield(e.battle && e.battle.round & 1 ? 'shout' : 'clash', e); },
     'field:over': function (e) { var b = e.battle, w = b && (b.won === 'a' ? b.a : b.won === 'd' ? b.by : null); if (b && b.how !== 'peace') afield(!b.round ? 'settled' : w && here(w) ? 'cheer' : 'lowdrum', e, 0.6); }, 'field:home': function (e) { if (e.joins) all('cheer', e.town, { g: 0.7 }); },
@@ -625,7 +625,7 @@
   /* The voice of a thing: its own, that of its form, or that of what it is made of. */
   var KIND = { wood: /^(log|stick|plank|bark|wheel|charcoal)$/, stone: /^(stone|flint|limestone|gem|salt|coal|concrete|shell|bone)$/, clay: /^(clay|brick|sand)$/, metal: /^(copper|bronze|iron|steel|gold|nails|wire|gears|tin_ore|copper_ore|iron_ore|silver_ore|engine|battery|transistor|microchip)$/, glass: /^(glass|lens)$/, paper: /^(paper|ink|writing)$/, cloth: /^(cloth|yarn|wool|leather|hide|fiber|cotton|feather|cord|flax)$/, plant: /^(leaf|reed|herb|flower|resin|wax)$/ };
   function matterOf(it) { var l = it.mat ? [it.mat] : Object.keys(it.uses || {}).map(function (k) { return k.split('|')[0]; }), best = null, k, i, order = ['metal', 'glass', 'stone', 'clay', 'paper', 'wood', 'cloth', 'plant']; if (it.kind === 'food') return 'food'; for (k = 0; k < order.length && !best; k++) for (i = 0; i < l.length; i++) if (KIND[order[k]].test(l[i])) { best = order[k]; break; } return best || 'wood'; }
-  function voiceOfThing(id) { var it = item(id); return (G.SOUNDOF && G.SOUNDOF[id]) || (it && it.form && G.FORM_SOUNDS && G.FORM_SOUNDS[it.form]) || (it && G.MATTER_SOUNDS ? G.MATTER_SOUNDS[matterOf(it)] : null); }
+  function voiceOfThing(id) { var it = item(id); return (G._.SOUNDOF && G._.SOUNDOF[id]) || (it && it.form && G._.FORM_SOUNDS && G._.FORM_SOUNDS[it.form]) || (it && G._.MATTER_SOUNDS ? G._.MATTER_SOUNDS[matterOf(it)] : null); }
   G._.soundOfThing = voiceOfThing;
   /* After the little fanfare: this is what it sounds like. Something quiet is brought up, so that one can hear it. */
   function thingHeard(e) {
@@ -665,7 +665,7 @@
   G.sound.setEveryday = function (v) { daily = !!v; store('garden-of-two-everyday', daily ? 'on' : 'off'); if (!daily) { live.forEach(function (l) { l.h.stop(0.2); }); live = []; hushLoops(); } };
   /* Real recordings where there are any, or everything calculated, as on an old machine: whoever plays decides. */
   G.sound.real = function () { return real; };
-  G.sound.hasReal = function () { return !!G.RECORDED && reachable(); };
+  G.sound.hasReal = function () { return !!G._.RECORDED && reachable(); };
   G.sound.setReal = function (v) { var k; real = !!v; store('garden-of-two-real', real ? 'on' : 'off'); for (k in loops) { loops[k].h.stop(0.4); delete loops[k]; } bank = {}; jobs = []; work = null; stats.bytes = 0; gaveUp = 0; };
   /* Whether a recording lies ready; if not, it is sent for. */
   G.sound.ready = function (id) { var e; if (!io || !recorded(id)) return false; e = entry(id); if (e.files.length) return true; if (!e.loading) ask(e, true); return false; };

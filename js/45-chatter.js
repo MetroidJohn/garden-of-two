@@ -3,7 +3,7 @@
    G._.moments(p)           [[weight, context, slots], ...]: everything that is true for somebody just now: what they do, need, feel and see, whom they are with, and what has happened lately to them,
                           to their family and to their town. What is special today weighs more than the weather
    G._.mutter(p, seed)      {text, context, again} or null: one line for it. again: how many lines ago somebody said it last, 0 if that is too long ago to remember
-   G.passing(p, q, seed)  [what p says, what q answers] for two who are close to each other, or null
+   G._.passing(p, q, seed)  [what p says, what q answers] for two who are close to each other, or null
    G.chatter              the same in two steps for js/78-chatter-view.js: find(p, seed, like) and meet(p, q, seed) look for a line, say(c) remembers that it has been said
 
    Nothing in here is saved, and nothing in here throws the dice of the world: a world lives the same life with and without anybody muttering. So it never enters a town
@@ -419,7 +419,7 @@
   function say(c) { var h = read(c.raw).h; heard.delete(h); heard.set(h, ++count); used[c.context] = count; lastOf[c.who] = c.context; return c; }
 
   G._.mutter = function (p, seed) { var c = find(p, seed); return c ? { text: say(c).text, context: c.context, again: c.again } : null; };
-  G.passing = function (p, q, seed) { var c = meet(p, q, seed), r; if (!c) return null; say(c); r = [c.text[0], c.text[1]]; r.context = c.context; r.again = c.again; return r; };
+  G._.passing = function (p, q, seed) { var c = meet(p, q, seed), r; if (!c) return null; say(c); r = [c.text[0], c.text[1]]; r.context = c.context; r.again = c.again; return r; };
   G.chatter = {
     find: find, meet: meet, say: say, pairs: pairs, facts: facts, thing: thing, just: now, forget: forget, MEMORY: MEMORY,
     /* What was said lately, as numbers, the oldest first, and the same back again: whoever closes the game does not hear yesterday's lines today. */

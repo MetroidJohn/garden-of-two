@@ -47,7 +47,7 @@
     const at = () => G.battleAt(G.battleOf(id) || b0);
     v.node = K.scroller('card field-card', K.stage([art], 'night'), v.title, how, where, el('p', 'keys', button('key', () => goTo(at().x, at().y), icon('ui_war', 1), 'Go there'), button('quiet-key', () => onMap(at().x, at().y), 'Show it on the map')), a.node, d.node, gave, leftPart, part('How it went', told));
     v.tell = every(600, () => {
-      const b = G.battleOf(id) || b0, near = town(b.place.near), w = G.meetingArt && b.st === 'over' ? G.meetingArt.sign(b, 0) : null; if (w && art._w !== w) { art._w = w; paint(art, w, 4); } put(v.title, titleOf(b)); v.name = titleOf(b); put(how, G.battleLine(b));
+      const b = G.battleOf(id) || b0, near = town(b.place.near), w = G._.meetingArt && b.st === 'over' ? G._.meetingArt.sign(b, 0) : null; if (w && art._w !== w) { art._w = w; paint(art, w, 4); } put(v.title, titleOf(b)); v.name = titleOf(b); put(how, G.battleLine(b));
       put(where, G.battlePlace(b).on + (near ? ' Near ' + low(near) + '.' : '') + ' ' + K.when(b.since) + ', in ' + b.what + '.'); a.tell(); d.tell(); keep(told, b.story || [], (q, i) => i + ':' + q.t, q => el('li', '', el('span', 'when', K.when(q.t)), q.text));
       const g = goods(b.gave), l = Object.keys(b.left || {}).filter(k => G.item(k)); put(gave, g.length ? (b.how === 'ransom' ? 'Given: ' : 'Taken back: ') + G.list(g) + '.' : ''); show(gave, !!g.length); keep(left, l, k => k + b.left[k], k => K.tile(k, { n: b.left[k], scale: 2 })); show(leftPart, l.length > 0);
     });

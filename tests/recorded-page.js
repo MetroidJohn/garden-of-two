@@ -11,7 +11,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
   await p.evaluate(s => { const o = JSON.parse(s); G.game.importText(typeof o === 'string' ? o : s); G.sound.setOn(true); G.game.setSpeed(1); }, w); await p.mouse.click(550, 420); await p.waitForTimeout(600);
   /* 1. every file */
   const files = await p.evaluate(async () => {
-    const ctx = new OfflineAudioContext(1, 1000, 22050), out = [], all = []; for (const id in G.RECORDED) { const r = G.RECORDED[id]; (Array.isArray(r) ? r : (r.w || []).concat(r.m || [])).forEach(u => all.push([id, u])); }
+    const ctx = new OfflineAudioContext(1, 1000, 22050), out = [], all = []; for (const id in G._.RECORDED) { const r = G._.RECORDED[id]; (Array.isArray(r) ? r : (r.w || []).concat(r.m || [])).forEach(u => all.push([id, u])); }
     await Promise.all(all.map(async ([id, u]) => { try { const a = await ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()), d = a.getChannelData(0); let i = 0, top = 0; while (i < d.length && Math.abs(d[i]) < 0.006) i++; for (const v of d) top = Math.max(top, Math.abs(v)); out.push([id, u, a.duration, i / a.sampleRate, top]); } catch (e) { out.push([id, u, 0, 0, 0]); } })); return out;
   });
   const broken = files.filter(f => !(f[2] > 0.08) || f[4] < 0.4), late = files.filter(f => f[3] > 0.075); assert.strictEqual(broken.length, 0, 'broken: ' + broken.map(f => f[1]).join(', '));

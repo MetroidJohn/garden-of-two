@@ -9,7 +9,7 @@
     P: '#ba7d4e', Q: '#885436', R: '#94603f', T: '#673d2d', U: '#714536', V: '#4a2a28',
     W: '#2a2136', Y: '#4b4766', Z: '#7c3225', 0: '#c4601f', 6: '#efc05c'
   });
-  G._rgb = {};
+  G._.rgb = {};
   var SKIN = ['GIN', 'JLN', 'MNQ', 'PQb', 'RTV', 'UVa'];                       // base, shade, deep line
   var HAIR = ['WkY', 'akb', 'bac', 'Zat', '0tu', '6dx', '342', '12w'];         // base, shade, light
   var DYE = ['srqp', 'onml', 'xvut', 'BAzy', 'BCqp', 'HFDf', 'vutb', 'OHFD'];  // light, base, shade, deep
@@ -1155,7 +1155,7 @@
       put(P, i.x, i.y, i.rows, LAP[S.hat][seat] ? walk : { 1: pick(seat[0]), 2: pick(seat[1]), 3: pick(seat[2]), C: walk.C });
     }
     if (stick && view !== 1) drawStick(P, view, frame);
-    if (v.ribbon && G.ribbonOn) G.ribbonOn(P, v, view, up, sits);                            // the colors of their group, under arms, beard and hair: js/71-society-view.js
+    if (v.ribbon && G._.ribbonOn) G._.ribbonOn(P, v, view, up, sits);                            // the colors of their group, under arms, beard and hair: js/71-society-view.js
     arms(1);
     // head, face, beard, hair, hat
     put(P, 2 + hx, S.head.y + hy, S.head.v[view], { s: sk[0], S: sk[1] });
@@ -1195,7 +1195,7 @@
     T.set(mid, tip - 1, '3'); return Q.blit(T.outline(), 0, 0);
   }
   /* Is it open? Not while both hands are busy. js/70-view.js asks before it draws what they hold. */
-  G.umbrellaOpen = function (p, pose) { return !!p.umbrella && !p.carry && !/^(sleep|work|dance|carry)$/.test(pose || p.pose) && G.stage(p) !== 'baby'; };
+  G._.umbrellaOpen = function (p, pose) { return !!p.umbrella && !p.carry && !/^(sleep|work|dance|carry)$/.test(pose || p.pose) && G.stage(p) !== 'baby'; };
   /* The walking stick: its foot stays on the ground while the body moves past it, then swings forward. */
   function drawStick(P, view, frame) {
     var x = view === 1 ? 19 : 4, foot = view === 2 ? [2, 3, 5, 3][frame] : x, end = frame === 3 ? 20 : 21;
@@ -1267,7 +1267,7 @@
 
   /* ---- a person as a 24 x 24 picture, feet at (12, 22) ----
      o: dir 0 down 1 up 2 left 3 right, pose, frame, stage; blink: true closes the eyes for a moment. */
-  G.personPx = function (p, o) {
+  G._.personPx = function (p, o) {
     o = o || {};
     var v = see(p, o.stage), dir = o.dir === undefined ? p.dir || 0 : o.dir, pose = POSE[o.pose] || o.pose === 'sleep' ? o.pose : 'stand', view = dir === 1 ? 1 : dir > 1 ? 2 : 0, P;
     if (o.frame === undefined || !(o.frame >= 0)) o = Object.assign({}, o, { frame: 0 });
@@ -1875,7 +1875,7 @@
      In every other pose it is the end of the handle. The tool points up and away from the body, to the left when left is true;
      when down is true it has swung a quarter turn towards the ground.
      front false: draw it before the person, because they stand between it and us. Null when there is no free hand to see. */
-  G.handSpot = function (p, o) {
+  G._.handSpot = function (p, o) {
     o = o || {};
     var v = see(p, o.stage), pose = POSE[o.pose] ? o.pose : 'stand', dir = o.dir === undefined ? p.dir || 0 : o.dir, view = dir === 1 ? 1 : dir > 1 ? 2 : 0, side = view === 2;
     if (v.stage === 'baby' || o.pose === 'sleep' || pose === 'sit') return null;
@@ -1918,16 +1918,16 @@
     fresh.set(key, c);
     return c;
   }
-  G.personArt = function (p, o) {
+  G._.personArt = function (p, o) {
     o = o || {};
     var stage = o.stage || G.stage(p), no = POSE_NO[o.pose] || 0, pose = POSES[no], frame = (o.frame | 0) % G._.poseFrames[pose], dir = (o.dir === undefined ? p.dir : o.dir) & 3;
     var more = (o.blink ? 1 : 0) + (p.tool && HOLDS[pose] ? 2 : 0);
-    if (o.ribbon || p.umbrella && !p.carry) return remembered((o.ribbon || '') + (p.umbrella && !p.carry ? 'u' : '') + ((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more), function () { return G.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink, ribbon: o.ribbon }).canvas(); });
+    if (o.ribbon || p.umbrella && !p.carry) return remembered((o.ribbon || '') + (p.umbrella && !p.carry ? 'u' : '') + ((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more), function () { return G._.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink, ribbon: o.ribbon }).canvas(); });
     return remembered((((lookNumber(p, stage) * 11 + no) * 4 + dir) * 4 + frame) * 4 + more, function () {
-      return G.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink }).canvas();
+      return G._.personPx(p, { stage: stage, pose: pose, frame: frame, dir: dir, blink: o.blink }).canvas();
     });
   };
-  G.faceArt = function (p) {
+  G._.faceArt = function (p) {
     return remembered(((lookNumber(p, G.stage(p)) * 11 + 10) * 4) * 16 + MOODS.indexOf(moodOf(p)), function () { return G._.facePx(p).canvas(); });
   };
   if (G.on) G.on('loaded', function () { fresh.clear(); stale.clear(); });
@@ -1937,7 +1937,7 @@
     var cells = [], GARMENTS = ['leaf', 'reed_cape', 'hide_coat', 'woven_clothes', 'dyed_clothes', 'wool_cloak', 'modern_clothes', 'tunic one', 'tunic two', 'tunic three', 'tunic four'];
     var ten = [0, 1, 2, 3, 4, 5, 6, 7], six = [0, 1, 2, 3, 4, 5], VIEWS = [0, 2, 1];
     var her = { skin: 2, hair: 1, style: 1, eyes: 0, beard: 0, dye: 0 }, him = { skin: 3, hair: 0, style: 2, eyes: 1, beard: 1, dye: 1 };
-    function one(sex, look, wear, o, more) { return G.personPx(Object.assign({ sex: sex, look: Object.assign({}, sex === 'f' ? her : him, look), wear: { id: wear || 'woven_clothes' }, dir: 0 }, more), Object.assign({ stage: 'adult' }, o)); }
+    function one(sex, look, wear, o, more) { return G._.personPx(Object.assign({ sex: sex, look: Object.assign({}, sex === 'f' ? her : him, look), wear: { id: wear || 'woven_clothes' }, dir: 0 }, more), Object.assign({ stage: 'adult' }, o)); }
     function cell(label, px) { cells.push({ label: label, px: px }); }
     function views(list, make) { return list.reduce(function (a, x) { return a.concat(VIEWS.map(function (d) { return make(x, d); })); }, []); }
     function bald(st) { return { style: st, beard: 0, hair: [1, 5, 3, 0, 4, 0][st], skin: [2, 1, 0, 4, 3, 5][st] }; }

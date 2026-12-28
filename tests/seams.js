@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), path = require('path'), [out, ...res
   const t = await p.evaluate(o => {
     G.newWorld({ seed: o.seed * 7919 }); G.P.home(G.S.map, G.S.seed); const P = G.P, times = [];
     document.body.innerHTML = ''; document.body.style.cssText = 'margin:0;background:#fff;overflow:auto;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start';
-    const wild = G.makeGround();
+    const wild = G._.makeGround();
     /* a window of w x h tiles whose corner is at x, y on the planet, put together from up to four lands */
     function show(x, y, w, h) {
       const cv = document.createElement('canvas'), cx = cv.getContext('2d'); cv.width = w * 16; cv.height = h * 16; cv.style.cssText = 'width:' + w * 16 + 'px'; document.body.appendChild(cv);

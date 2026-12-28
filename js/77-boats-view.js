@@ -18,7 +18,7 @@
   }
   function hull(b, f, bare) {
     return kept('h' + b.k + (b.k === 'sailboat' ? Math.floor((b.v || 0) * 4) : '') + f + (K.sky.dark > 0.5 ? 'n' : '') + (bare ? 'b' : ''), function () {
-      if (b.k === 'raft') return raftPx(f).canvas(); var img = G.buildArt(b.k, { frame: f, season: 1, night: K.sky.dark > 0.5, state: 0, v: b.v || 0 }), c; if (!bare || b.k !== 'canoe') return img;
+      if (b.k === 'raft') return raftPx(f).canvas(); var img = G._.buildArt(b.k, { frame: f, season: 1, night: K.sky.dark > 0.5, state: 0, v: b.v || 0 }), c; if (!bare || b.k !== 'canoe') return img;
       c = cut(img, 0, 0, img.width, img.height); c.getContext('2d').clearRect(15, 0, 14, 7); return c;          // the paddle is in somebody's hands
     });
   }
@@ -29,7 +29,7 @@
   function peg() { return kept('peg', function () { return new G.Px(5, 7).rect(1, 1, 2, 5, 'd').set(1, 1, 'E').outline().canvas(); }); }
   /* Somebody in a boat, down to the belt. */
   function bust(r, pose, dir, frame, rows) {
-    return kept(r.id + '|' + r.look + '|' + pose + dir + frame + '|' + rows, function () { var p = Object.create(r.p), img; p.pose = pose; p.tool = p.carry = p.umbrella = null; img = G.personArt(p, { pose: pose, dir: dir, frame: frame, stage: r.stage, ribbon: r.ribbon }); return rows ? cut(img, 0, 0, img.width, Math.min(img.height, rows)) : img; });
+    return kept(r.id + '|' + r.look + '|' + pose + dir + frame + '|' + rows, function () { var p = Object.create(r.p), img; p.pose = pose; p.tool = p.carry = p.umbrella = null; img = G._.personArt(p, { pose: pose, dir: dir, frame: frame, stage: r.stage, ribbon: r.ribbon }); return rows ? cut(img, 0, 0, img.width, Math.min(img.height, rows)) : img; });
   }
 
   function rec(b) { var r = recs.get(b.id); if (!r) { r = { id: b.id, b: b, x: 0, y: 0, left: true, off: G.hash(b.id, 4, 91) * 5000, fresh: true, crew: [], prop: { type: 'prop', foot: 0, draw: show }, trip: { on: false, x: 0, y: 0, up: 0, right: false, ride: null } }; r.prop.r = r; r.trip.ride = r.prop; recs.set(b.id, r); } r.b = b; return r; }
@@ -88,7 +88,7 @@
       r = recs.get('t' + t.id); if (!r) { r = { b: { k: t.k, v: 0.5 }, off: G.hash(t.id, 4, 91) * 5000, crew: [], left: true, tie: null, moves: false, prop: { type: 'prop', foot: 0, draw: LOOK[t.k] ? show : great } }; r.prop.r = r; recs.set('t' + t.id, r); } r.mark = stamp; r.x = x; r.y = y + 8; r.prop.foot = r.y; K.add(r.prop);
     }
   }
-  function great(q) { var r = q.r, img = kept('ship' + (K.sky.dark > 0.5 ? 'n' : ''), function () { return G.buildArt(r.b.k, { frame: 0, season: 1, night: K.sky.dark > 0.5, state: 0, v: 0.5 }); }); if (img) K.put(img, Math.round(r.x - img.width / 2), Math.round(r.y - img.height) + (K.calm() ? 0 : Math.round(Math.sin((clock.life + r.off) / 900)))); }
+  function great(q) { var r = q.r, img = kept('ship' + (K.sky.dark > 0.5 ? 'n' : ''), function () { return G._.buildArt(r.b.k, { frame: 0, season: 1, night: K.sky.dark > 0.5, state: 0, v: 0.5 }); }); if (img) K.put(img, Math.round(r.x - img.width / 2), Math.round(r.y - img.height) + (K.calm() ? 0 : Math.round(Math.sin((clock.life + r.off) / 900)))); }
   function inView(x, y) { var s = K.see; return x > s.x0 - 40 && x < s.x1 + 40 && y > s.y0 - 10 && y < s.y1 + 66; }
   /* Where it belongs there are two posts, and nothing between them. */
   function posts(r, e) { var q = r.posts || (r.posts = { type: 'prop', foot: 0, draw: drawPosts }); q.e = e; q.foot = e.base - 3; K.add(q); }
@@ -98,5 +98,5 @@
   V.boats = { person: function (r) { return rowing.has(r.id) && !r.p.at; }, voyage: voyage, recs: recs };
 
   /* An oar: wood creaks, the blade goes in. The others in the boat are quiet, and a sail does it by itself. */
-  var soundOf = G.soundOf; if (soundOf) G.soundOf = function (p, beat) { var k, b; if (!p.boat) return soundOf(p, beat); k = rowing.get(p.id); b = k === 1 ? B.boat(p.boat) : null; return b && b.k !== 'sailboat' ? 'row' : null; };
+  var soundOf = G._.soundOf; if (soundOf) G._.soundOf = function (p, beat) { var k, b; if (!p.boat) return soundOf(p, beat); k = rowing.get(p.id); b = k === 1 ? B.boat(p.boat) : null; return b && b.k !== 'sailboat' ? 'row' : null; };
 })();

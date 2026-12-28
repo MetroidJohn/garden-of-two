@@ -28,7 +28,7 @@
   function colors(id) { var it = G.item(id) || {}, m = it.mat && G.MATS[it.mat]; return m ? [m[1], m[2], m[3]] : MADE[shape(id)] || (it.paint ? [it.paint[0], it.paint[0], it.paint[1] || it.paint[0]] : WOOD); }
   /* The two colors one sees most of in something, for a heap of it. */
   function tint(id) {
-    var n, k, l; if (tints[id]) return tints[id]; n = {}; try { G.iconPx(id).d.forEach(function (c) { if (c !== '.' && c !== 'k' && c !== 'K') n[c] = (n[c] || 0) + 1; }); } catch (e) { n = { d: 1 }; } l = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); k = l[0] || 'd'; return (tints[id] = [k, l[1] || k]);
+    var n, k, l; if (tints[id]) return tints[id]; n = {}; try { G._.iconPx(id).d.forEach(function (c) { if (c !== '.' && c !== 'k' && c !== 'K') n[c] = (n[c] || 0) + 1; }); } catch (e) { n = { d: 1 }; } l = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }); k = l[0] || 'd'; return (tints[id] = [k, l[1] || k]);
   }
   /* One of the pictures above, in its material and with what lies in it, as a canvas. */
   function pic(name, id, load, flip) {
@@ -38,7 +38,7 @@
   }
   function dot(x, y, c) { K.ctx().fillStyle = G.PAL[c]; K.dot(x, y, 1, 1); }
   function rope(x0, y0, x1, y1) { var i, n = Math.max(Math.abs(x1 - x0), 1); for (i = 0; i <= n; i++) dot(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n + Math.sin(i / n * 3.14) * 1.2), 'd'); }
-  function grip(r, pose, dir, frame) { var s = G.handSpot && G.handSpot(r.p, { dir: dir, pose: pose === 3 ? 'work' : pose === 1 ? 'walk' : 'stand', frame: frame, stage: r.stage }); GRIP.x = s ? s.x : dir === 2 ? 5 : dir === 3 ? 19 : 17; GRIP.y = s ? s.y : 15; return GRIP; }
+  function grip(r, pose, dir, frame) { var s = G._.handSpot && G._.handSpot(r.p, { dir: dir, pose: pose === 3 ? 'work' : pose === 1 ? 'walk' : 'stand', frame: frame, stage: r.stage }); GRIP.x = s ? s.x : dir === 2 ? 5 : dir === 3 ? 19 : 17; GRIP.y = s ? s.y : 15; return GRIP; }
   function use(id) { return G.useOfGear(id); }
   function wide(id) { var k = shape(id); return k === 'cart' || k === 'wheelbarrow'; }
   /* What they gathered lies in the basket or on the cart, and not on their head. js/70-view.js asks before it draws a load. */

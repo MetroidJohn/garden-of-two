@@ -248,8 +248,8 @@
   var RAMP = { s: 'k5433221ww', w: 'kabbccddeE' };
   function carved(px, ramp) { px.d = px.d.map(function (c) { var q; if (c === '.' || c === 'k') return c; q = G.rgb(c); return ramp[Math.min(9, 1 + Math.floor((q[0] * 0.32 + q[1] * 0.52 + q[2] * 0.16) / 255 * 8.6))]; }); return px; }
   function likeness(f, m) {
-    var p; if (f && f.beast && G.art.animals[f.beast]) p = G.animalPx(f.beast, { frame: 0, season: 1 });
-    else p = G.personPx ? G.personPx({ id: 0, sex: (f && f.sex) || 'f', look: (f && f.look) || { skin: 1, hair: 6, style: 0, eyes: 0, beard: 0, dye: 7 }, wear: { id: (f && f.wear) || 'woven_clothes', since: 0 }, head: (f && f.head) || null, feet: 'sandals', trait: {}, need: {} }, { dir: 0, pose: 'stand', stage: f && f.old === 2 ? 'elder' : 'adult', frame: 0 }) : new G.Px(24, 24).rect(8, 4, 8, 18, '2');
+    var p; if (f && f.beast && G.art.animals[f.beast]) p = G._.animalPx(f.beast, { frame: 0, season: 1 });
+    else p = G._.personPx ? G._.personPx({ id: 0, sex: (f && f.sex) || 'f', look: (f && f.look) || { skin: 1, hair: 6, style: 0, eyes: 0, beard: 0, dye: 7 }, wear: { id: (f && f.wear) || 'woven_clothes', since: 0 }, head: (f && f.head) || null, feet: 'sandals', trait: {}, need: {} }, { dir: 0, pose: 'stand', stage: f && f.old === 2 ? 'elder' : 'adult', frame: 0 }) : new G.Px(24, 24).rect(8, 4, 8, 18, '2');
     return carved(p, RAMP[m]);
   }
   function figure(m) {
@@ -350,12 +350,12 @@
     if (/^gate_/.test(k)) return b.s === 'e' || b.s === 'w' || up ? 'w_way' : k === 'gate_w' ? 'w_woodgate' : 'w_stonegate'; if (/^pave_/.test(k)) return 'w_paving';
     return { post_w: 'w_woodpost', post_s: b.state === 1 ? 'w_gatepost' : 'w_stonepost', sapling: 'w_sapling', flowerbed: 'w_flowerbed', garden_seat: 'w_seat', torch_post: 'w_torch', tower_w: 'w_towerw', tower_s: 'w_towers', monument: 'w_monument', marker: 'w_marker', figure_w: 'w_figurew', figure_s: 'w_figures', hall_w: 'w_hallw', hall_s: 'w_halls', steps: 'w_steps', basin: 'w_basin', fountain: 'w_fountain', milestone: 'w_milestone' }[k] || null;
   }
-  var look = G.buildLook, site = G.art.builds.site, plain = site.draw;
-  G.buildLook = function (b) { return (G.PART && G.PART[b.k] && artOf(b.k, b)) || look(b); };
+  var look = G._.buildLook, site = G.art.builds.site, plain = site.draw;
+  G._.buildLook = function (b) { return (G.PART && G.PART[b.k] && artOf(b.k, b)) || look(b); };
   /* A piece that is being built looks like itself, only less of it. */
   site.draw = function (px, o) { var k = G.PART && G.PART[o.what] && artOf(o.what, o.b || { w: o.w, h: o.h }), d = k && (ART[k] || stonePost); if (!d) { plain(px, o); return; } d(px, Object.assign({}, o, { raw: 1, m: /_w$/.test(o.what) ? 'w' : 's', wood: /_w\d?$/.test(o.what) })); };
   /* People walk over these, so they are drawn before everything that stands. js/70-view.js asks. */
-  G.liesFlat = function (b) { var k = b.k === 'site' ? b.what : b.k, q = G.PART && G.PART[k]; return !!q && (/^pave_|^steps$|^flowerbed$/.test(k) || (!!q.gate && artOf(k, b) === 'w_way')); };
+  G._.liesFlat = function (b) { var k = b.k === 'site' ? b.what : b.k, q = G.PART && G.PART[k]; return !!q && (/^pave_|^steps$|^flowerbed$/.test(k) || (!!q.gate && artOf(k, b) === 'w_way')); };
 
   /* ================================================================ the same things small, for lists and cards: 14 x 14 inside 16 x 16 */
   function small(id, draw) { G.defIcon(id, function () { var p = new G.Px(16, 16); draw(p); return p; }); }

@@ -233,7 +233,7 @@
       if (p.carry && p.carry.n >= want && push >= 0) return done(p, a, m, item, want);
       if (push >= 0) { pay(m); if (bare(m)) { settle(m); if (!p.carry && G.chance(0.25)) G.noteFeeling(p, 'wood', 'log', fill(G.pick(POSTS), words(m, p))); } }
       if (push >= 0 ? closed(m) || bare(m) || t > C.DUSK || t < 8 : !m.stuck) return p.carry ? done(p, a, m, item, want) : -1;
-      p.in = m.build; m.inside.push(e = { id: p.id, cx: MID, cy: 0, item: item || null, st: 'walk' }); if (m.inside.length === 1 && !G.fxQuiet) G.fx('puff', m.x + 0.5, m.y + 0.3);
+      p.in = m.build; m.inside.push(e = { id: p.id, cx: MID, cy: 0, item: item || null, st: 'walk' }); if (m.inside.length === 1) G.fx('puff', m.x + 0.5, m.y + 0.3);
       a.label = push < 0 ? 'Digging in ' + m.name + ', as fast as they can' : (m.k === 'quarry' ? 'Down in ' : 'Deep in ') + m.name + (item ? ', after ' + G.oreWord(item) : '');
       return next(p, a, m, e, item, push);
     }

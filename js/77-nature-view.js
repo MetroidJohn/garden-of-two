@@ -1,6 +1,6 @@
 /* Garden of Two — what one sees and hears of living nature: bees on their way between their tree and the flowers, a swarm in a bough, fluff in the wind in late summer, a bird that drops
    something, a birch that has moved into an empty house. js/26-nature.js knows how things are, js/63-young-art.js has the pictures. Seedlings and young trees need nothing from here: they are
-   plants like all the others (G.nodeLook). Nothing in this file changes the world, and nothing is counted that is not in view. */
+   plants like all the others (G._.nodeLook). Nothing in this file changes the world, and nothing is counted that is not in view. */
 (function () {
   'use strict';
   var V = G.view, K = V && V.kit, T = 16, TAU = Math.PI * 2, hash = G.hash; if (!K || !K.ctx) return;
@@ -50,7 +50,7 @@
   /* The drop itself hangs among everything else, in front of its tree. */
   function hangs() { var s = G.swarmIn && G.swarmIn(town); if (!s || s.held || !inView(s.x * T, s.y * T, 30)) return; cloud.x = (s.x + 0.5) * T + 5; cloud.y = (s.y + 1) * T - 24; cloud.foot = (s.y + 1) * T + 3; cloud.draw = hang; K.add(cloud); }
   var drops = null;
-  function hang(r) { if (!drops) drops = [0, 1, 2].map(function (f) { return G.swarmPic(f).canvas(); }); K.put(drops[Math.floor(clock.life / 170) % 3], r.x - 6, r.y); }
+  function hang(r) { if (!drops) drops = [0, 1, 2].map(function (f) { return G._.swarmPic(f).canvas(); }); K.put(drops[Math.floor(clock.life / 170) % 3], r.x - 6, r.y); }
 
   /* ================================================================ seeds on the wind, in the last weeks of summer */
   var next = 0, PALE = hex('wXw');
@@ -76,7 +76,7 @@
 
   /* ================================================================ a tree in an empty house: only what is above the roof */
   var tops = {};
-  function topOf(n, season, v) { var key = n + ',' + season + ',' + v, id = 'y' + Math.min(3, n) + '_oak', px, out, x, y, h; if (tops[key]) return tops[key]; px = G.nodePx(id, { season: season, v: v / 4 + 0.1 }); h = Math.round(px.h * (n > 1 ? 0.62 : 0.8)); out = new G.Px(px.w, h); for (y = 0; y < h; y++) for (x = 0; x < px.w; x++) out.set(x, y, px.get(x, y)); return (tops[key] = out.canvas()); }
+  function topOf(n, season, v) { var key = n + ',' + season + ',' + v, id = 'y' + Math.min(3, n) + '_oak', px, out, x, y, h; if (tops[key]) return tops[key]; px = G._.nodePx(id, { season: season, v: v / 4 + 0.1 }); h = Math.round(px.h * (n > 1 ? 0.62 : 0.8)); out = new G.Px(px.w, h); for (y = 0; y < h; y++) for (x = 0; x < px.w; x++) out.set(x, y, px.get(x, y)); return (tops[key] = out.canvas()); }
   var props = [], used = 0;
   function lodger(e, n) { var r = props[used] || (props[used] = { type: 'prop' }); used++; r.x = e.mid + Math.round((hash(e.id, 1, 93) - 0.5) * e.pw * 0.3); r.y = e.base - e.ph * 0.74; r.foot = e.foot + 1; r.img = topOf(n, K.season(), e.id % 4); r.draw = tree; K.add(r); }
   function tree(r) { K.put(r.img, r.x - (r.img.width >> 1), r.y - r.img.height + 4); }

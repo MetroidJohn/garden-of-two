@@ -40,7 +40,7 @@
   function color(letter) { return G.PAL[letter] || '#cdbcd2'; }
   /* The inks of a group, the same as on the ribbons of its members: [light, base, dark]. */
   const INKS = { own: ['x', 'v', 't'], open: ['H', 'F', 'D'], new: ['x', 'u', 't'], peace: ['O', 'n', 'm'], free: ['B', 'C', 'q'], earth: ['i', 'h', 'g'], sky: ['B', 'A', 'z'] };
-  function inks(s) { return (G.SIDE_INK && G.SIDE_INK[s.symbol]) || INKS[s.key] || ['1', '2', '3']; }
+  function inks(s) { return (G._.SIDE_INK && G._.SIDE_INK[s.symbol]) || INKS[s.key] || ['1', '2', '3']; }
   function barInk(s) { const c = inks(s), b = G.rgb(c[1]); return b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11 < 88 ? c[0] : c[1]; }                                     // some are too dark to be seen on a bar
   function emblemArt(s) {                                                                  // until somebody has drawn them: a plain badge in its inks
     if (G.art.icons[s.symbol]) return G.icon(s.symbol);
@@ -52,11 +52,11 @@
   /* An hourglass, for what has been. */
   function sandArt() { return cached('sand', () => new G.Px(16, 16).rect(3, 1, 10, 2, 'c').rect(3, 13, 10, 2, 'b').poly([[4, 3], [11, 3], [8, 7], [7, 7]], 'O').poly([[7, 8], [8, 8], [11, 12], [4, 12]], 'O').rect(6, 5, 4, 1, 'v').rect(7, 6, 2, 2, 'v').rect(6, 10, 4, 1, 'x').rect(5, 11, 6, 2, 'v').set(5, 4, 'w').outline().canvas()); }
 
-  /* A flag: two or three inks, cut in one of eight ways, and a sign in the middle. Whoever draws the flags in the world may have a better one (G.flagArt). */
+  /* A flag: two or three inks, cut in one of eight ways, and a sign in the middle. Whoever draws the flags in the world may have a better one (G._.flagArt). */
   function flagArt(f) {
     if (!f || !(f.inks || []).length) return null;
     return cached('flag:' + JSON.stringify(f), () => {
-      const own = G.flagArt ? ask(() => G.flagArt(f, 0)) : null;
+      const own = G._.flagArt ? ask(() => G._.flagArt(f, 0)) : null;
       if (own && own.canvas && own.h < 31) return own.canvas(); if (own && !own.canvas) return own;
       if (own) {                                                                             // out in the world it hangs on a long pole; here the upper end is enough, and in a small frame the cloth alone
         const c = new G.Px(own.w, 20).blit(own, 0, 0).canvas(), q = new G.Px(own.w - 5, 20).blit(own, -5, 0); for (let y = 0; y < q.h; y++) q.d[y * q.w] = q.d[y * q.w + 1] === '.' ? '.' : 'k';
@@ -66,7 +66,7 @@
       p.rect(x, y, w, h, a);
       [() => p.rect(x, y + h - 5, w, 5, b), () => p.rect(x + w / 2, y, w / 2, h, b), () => p.rect(x, y + h / 2, w, h / 2, b), () => p.rect(x, y, 6, h, b).rect(x + w - 6, y, 6, h, c), () => p.rect(x, y, w, 5, b).rect(x, y + h - 5, w, 5, c),
         () => p.poly([[x, y + h - 1], [x + w - 1, y], [x + w - 1, y + h - 1]], b), () => p.rect(x + 7, y, 4, h, b).rect(x, y + 7, w, 4, b), () => p.rect(x + w / 2, y, w / 2, h / 2, b).rect(x, y + h / 2, w / 2, h / 2, c)][(f.cut || 0) % 8]();
-      if (f.sign && G.art.icons[f.sign]) p.blit(G.iconPx(f.sign), 6, 2);
+      if (f.sign && G.art.icons[f.sign]) p.blit(G._.iconPx(f.sign), 6, 2);
       return p.outline().canvas();
     });
   }
@@ -614,7 +614,7 @@
   function madeOf(i) { const m = STUFF[i.mat], s = SIZE[i.stage]; return m && s ? 'It is made of ' + m + ', and ' + s + '.' : m ? 'It is made of ' + m + '.' : s ? 'It is ' + s + '.' : ''; }
   const THEME = { tree: 'It is made in the shape of the old tree.', star: 'It holds up a star.', moon: 'It has the face of the moon.', sun: 'It has the face of the sun.', river: 'It has something of water about it, although it is dry.', flame: 'It is made around a flame.', hand: 'It is an open hand.', dream: 'Its eyes are closed. It is dreaming, or listening.', grain: 'It carries a sheaf of grain.', bird: 'It has wings.' };
   function idolArt(i) {
-    const own = G.idolPic && i.look ? cached('idolpic:' + JSON.stringify(i.look), () => { const p = ask(() => G.idolPic(i.look)); return p && p.canvas ? p.canvas() : p; }) : null, f = one('faiths', i.faith);
+    const own = G._.idolPic && i.look ? cached('idolpic:' + JSON.stringify(i.look), () => { const p = ask(() => G._.idolPic(i.look)); return p && p.canvas ? p.canvas() : p; }) : null, f = one('faiths', i.faith);
     return own || G.icon(G.art.icons.ui_idol ? 'ui_idol' : f ? f.symbol : 'ui_star');
   }
   function idolTile(i) { return button('tile', () => openIdol(i.id), el('span', 'plinth', fitted(idolArt(i), 40, 40, 2)), el('span', 'name', G.cap(i.name))); }

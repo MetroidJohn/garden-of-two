@@ -137,7 +137,7 @@
   function left(k) { return k === 'herds' ? HERDS : null; }
   function long(v) { return Array.isArray(v) && v.length > 7 && thing(v[0]); }
   /* From now on: this is how it is, and everybody knows. Piece by piece, for the page. */
-  G.remember = function* () {
+  G._.remember = function* () {
     var S = G.S, W = memory = new Was(S, [], []), k, v, x, y, i, last; touched.length = 0;
     for (k in S) {
       if (TURN[k] || (v = S[k]) === undefined) continue; W.k.push(k); if (!long(v)) { W.v.push(thing(v) ? was(v, left(k)) : v); continue; } x = new Was(v, null, []); W.v.push(x);
@@ -267,7 +267,7 @@
 
   /* ================================================================ the whole world as text, exactly as it is, for a helper that begins */
   G._.written = function* () {
-    var S = G.S, out = { parts: [], rows: [], focus: G.focus, idle: G.turnless }, k, i; function text(v) { return JSON.stringify(v, function (k, v) { return ArrayBuffer.isView(v) ? { row: out.rows.push(v.slice()) - 1 } : v; }); }
+    var S = G.S, out = { parts: [], rows: [], focus: G.focus }, k, i; function text(v) { return JSON.stringify(v, function (k, v) { return ArrayBuffer.isView(v) ? { row: out.rows.push(v.slice()) - 1 } : v; }); }
     for (k in S) { if (S[k] === undefined || (TURN[k] && !/^(tick|rng|next|woeRng)$/.test(k))) continue; if (k !== 'towns') { out.parts.push(k, JSON.stringify(S[k])); yield; continue; } out.parts.push('towns', '[]'); for (i = 0; i < S.towns.length; i++) { out.parts.push('+', text(S.towns[i])); yield; } }
     return out;
   };
@@ -305,7 +305,7 @@
       send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, which: which, ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;
     }
     return function (m) {
-      var q; if (m.do === 'world') { parts = next = null; got = {}; G._.readWritten(m); G.emit('loaded'); G.enterTown(G.town(G.focus)); G._.atOnce(G.remember()); send({ is: 'ready', same: m.check ? G.sameness() : 0 }); return; }
+      var q; if (m.do === 'world') { parts = next = null; got = {}; G._.readWritten(m); G.emit('loaded'); G.enterTown(G.town(G.focus)); G._.atOnce(G._.remember()); send({ is: 'ready', same: m.check ? G.sameness() : 0 }); return; }
       if (m.do === 'part') got[m.copy] = m.text; else if (m.do === 'span') next = m; if (parts && !put()) return; if (next && !parts) { q = next; next = null; live(q); }
     };
   };
@@ -325,7 +325,7 @@
     crew.lived = function (ms) { took += ms || 0; };
     crew.step = function (until, now) { var r; do { r = work.next(); if (r.done) return (crew.state = 'end'); if (r.value) return (crew.state = r.value); } while (!until || now() < until); return (crew.state = 'work'); };
     function* life() {
-      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G.remember(); w = yield* G._.written(); w.do = 'world'; crew.same = o.check ? o.check() : 0; w.check = crew.same ? 1 : 0; all(w); w = null;
+      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G._.remember(); w = yield* G._.written(); w.do = 'world'; crew.same = o.check ? o.check() : 0; w.check = crew.same ? 1 : 0; all(w); w = null;
       while (ready < ports.length && !crew.broken) yield 'alone';
       while (!crew.broken) {
         /* the world is whole, and only the page touches it */
