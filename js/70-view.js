@@ -1410,18 +1410,45 @@
     if (s === 0 && sky.dark < 0.6) { tumbling = [tiny.petal, tiny.petalWhite, tiny.petal]; fall(Math.round(20 * room * few), 13, 15, 7, tumble); }
     if (s === 2) { tumbling = [tiny.leafGold, tiny.leafRed, tiny.leafGold]; fall(Math.round(17 * room * few), 17, 19, 9, tumble); }
   }
+  /* Everything that shines by itself, after the night has been laid over the world: signs of sleep, the moon on the water, fireflies. */
   function drawFireflies() {
-    sleepSigns(); if (V.woe) V.woe.shine();                                                 // and what glows, after the night has been laid over everything
+    sleepSigns(); if (V.woe) V.woe.shine(); if (moonlight > 0.12 && sky.wet < 0.4) moonOnWater();
     if (sky.season !== 1 || sky.dark < 0.7 || sky.wet > 0.3) return;
     var i, x, y, wx, wy, k, b, z = Math.max(1, Math.round(Z)), pw = W + 40 * Z, ph = H + 40 * Z, n = calm ? 14 : 44;
     for (i = 0; i < n; i++) {
-      b = Math.sin(clock.life / (900 + R[i] * 700) + R[i + 90] * 20); if (b < 0.1) continue;
-      wx = R[i + 200] * pw / Z + Math.sin(clock.life / 2600 + R[i + 300] * 9) * 13; wy = R[i + 400] * ph / Z + Math.sin(clock.life / 1900 + R[i + 500] * 9) * 7;
+      b = Math.sin(clock.life / (900 + R[i] * 700) + R[i + 90] * 20); if (b < 0) continue;
+      wx = R[i + 200] * pw / Z + Math.sin(clock.life / 2600 + R[i + 300] * 9) * 13 + Math.sin(clock.life / 830 + R[i + 310] * 9) * 3; wy = R[i + 400] * ph / Z + Math.sin(clock.life / 1900 + R[i + 500] * 9) * 7 + Math.sin(clock.life / 710 + R[i + 510] * 9) * 2;
       x = Math.round(mod(wx * Z - left, pw) - 20 * Z); y = Math.round(mod(wy * Z - top, ph) - 20 * Z);
       k = M.t[Math.floor((y + top) / Z / T) * M.w + Math.floor((x + left) / Z / T)]; if (k === undefined || k > 9 || (k > 2 && k < 9)) continue;
-      cx.fillStyle = 'rgba(211,234,133,0.28)'; cx.fillRect(x - z, y, z * 3, z); cx.fillRect(x, y - z, z, z * 3);
-      cx.fillStyle = b > 0.5 ? G.PAL.X : G.PAL.j; cx.fillRect(x, y, z, z);
+      if (b > 0.66) { cx.fillStyle = 'rgba(198,227,108,0.17)'; cx.fillRect(x - z, y - z * 2, z * 3, z * 5); cx.fillRect(x - z * 2, y - z, z, z * 3); cx.fillRect(x + z * 2, y - z, z, z * 3); }
+      if (b > 0.3) { cx.fillStyle = 'rgba(226,240,130,0.4)'; cx.fillRect(x - z, y, z * 3, z); cx.fillRect(x, y - z, z, z * 3); }
+      cx.fillStyle = b > 0.66 ? G.PAL.X : b > 0.3 ? G.PAL.x : G.PAL.i; cx.fillRect(x, y, z, z);
     }
+  }
+  /* The moon lies on the water in short strokes that come and go: a few everywhere, and many along one way that leads towards whoever is looking. */
+  var roofed = { of: null, at: -99, on: null };          // squares of water with something over them: a bridge, reeds, a boat at its mooring
+  function openWater() {
+    var r = roofed, n = M.w * M.h; if (r.of === M && clock.frame - r.at < 90 && clock.frame >= r.at) return r.on; r.at = clock.frame; if (r.of !== M) { r.of = M; r.on = new Uint8Array(n); } r.on.fill(0);
+    [stand, lie].forEach(function (l) { l.forEach(function (e) { if (e.hid) return; for (var y = Math.max(0, Math.floor((e.py + 3) / T)), y1 = Math.min(M.h - 1, Math.floor((e.base - 1) / T)); y <= y1; y++) for (var x = Math.max(0, Math.floor((e.px + 4) / T)); x <= Math.min(M.w - 1, Math.floor((e.px + e.pw - 4) / T)); x++) r.on[y * M.w + x] = 1; }); }); return r.on;
+  }
+  function moonOnWater() {
+    var over = openWater(), x0 = Math.max(0, Math.floor(see.x0 / T)), y0 = Math.max(0, Math.floor(see.y0 / T)), x1 = Math.min(M.w, Math.ceil(see.x1 / T)), y1 = Math.min(M.h, Math.ceil(see.y1 / T)), mid = (see.x0 * 0.42 + see.x1 * 0.58) / T, x, y, k, i, h, d, a, t = calm ? 0 : clock.life / 1000;
+    cx.globalAlpha = 0.3 + 0.55 * moonlight;
+    x = Math.round(mid * T); y = Math.round(see.y0 + (see.y1 - see.y0) * 0.36);
+    function open(px, py) { var i = Math.floor(px / T), j = Math.floor(py / T), q; if (i < 0 || j < 0 || i >= M.w || j >= M.h) return false; q = M.t[j * M.w + i]; return (q === 5 || q === 6) && !over[j * M.w + i]; }
+    if (moonlight > 0.5 && open(x, y) && open(x - 11, y - 8) && open(x + 11, y - 8) && open(x - 11, y + 9) && open(x + 11, y + 9)) for (i = -7; i <= 7; i++) {          // the moon itself, in slices that the water moves about
+      if (((i + Math.floor(t * 1.7)) % 6 + 6) % 6 === 4) continue; k = Math.floor(Math.sqrt(Math.max(0, 60 - i * i * 1.15))) - (i % 3 === 0 ? 1 : 0); a = Math.round(1.4 * Math.sin(t * 1.8 + i * 0.85) * (0.6 + Math.abs(i) / 9)); if (k < 1) continue;
+      cx.fillStyle = G.PAL.O; dot(x - k + a, y + i, k * 2, 1); cx.fillStyle = G.PAL.w; dot(x - k + a + 1, y + i, Math.max(1, Math.round(k * 1.3)), 1);
+    }
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      k = M.t[y * M.w + x]; if ((k !== 5 && k !== 6) || over[y * M.w + x]) continue;
+      d = 1 - Math.abs(x + 0.5 - mid) / (5 + (y - y0) * 0.18); if (d < 0) d = 0;
+      for (i = 0; i < 3; i++) {
+        h = G.hash(x, y, 40 + i); if (h > 0.11 + 0.74 * d) continue; a = Math.sin(t * (1.1 + h * 1.7) + h * 90 + x); if (a < 0.2) continue;
+        cx.fillStyle = a > 0.7 && d > 0.3 ? G.PAL.O : G.PAL.o; k = 1 + Math.round(a * (1.5 + 4 * d)); dot(x * T + Math.floor(G.hash(x, y, 50 + i) * 15) - (k >> 1), y * T + 1 + i * 5 + Math.floor(G.hash(x, y, 60 + i) * 4), k, 1);
+      }
+    }
+    cx.globalAlpha = 1;
   }
 
   function makeClouds() {
@@ -1487,51 +1514,51 @@
   }
 
   /* ================================================ light ================================================
-     Two small sheets, one cell for two art pixels, are laid over the world: the first multiplies (sinks reds and greens, spares blue), the
-     second adds a little colour back, so that night is a deep violet and not a black hole. Both are painted cell by cell, in flat steps. */
+     Two small sheets, one cell for one art pixel, are laid over the world: the first multiplies (sinks reds and greens, spares blue), the
+     second adds a little colour back, so that night is a deep violet and not a black hole. Both are painted cell by cell, in flat steps, and only when something about them has changed. */
 
-  var CELL = 2, lamp = { cv: null, cx: null, im: null, mul: null, add: null, mulIm: null, addIm: null, cv2: null, cx2: null, w: 0, h: 0, x: 0, y: 0 };
-  /* Each colour: what red, green and blue are multiplied by, then what is added to them (of 255). From the first step to the last. */
-  var EVENING = [[1, 0.92, 0.78, 10, 4, 0], [0.98, 0.84, 0.8, 14, 4, 8], [0.84, 0.74, 0.84, 16, 4, 18], [0.66, 0.62, 0.82, 16, 5, 30], [0.49, 0.47, 0.7, 16, 6, 42], [0.38, 0.35, 0.56, 17, 8, 52]];
-  var NIGHT = [0.3, 0.26, 0.44, 18, 8, 58];
-  var MORNING = [[1, 0.97, 0.9, 6, 3, 0], [1, 0.92, 0.84, 12, 4, 3], [0.96, 0.84, 0.82, 16, 4, 10], [0.8, 0.7, 0.78, 18, 5, 22], [0.6, 0.53, 0.7, 18, 7, 36], [0.42, 0.38, 0.57, 18, 8, 50]];
+  var lamp = { cv: null, cx: null, im: null, mul: null, add: null, mulIm: null, addIm: null, cv2: null, cx2: null, w: 0, h: 0, x: 0, y: 0, cell: 1, sign: 0 };
+  /* Each colour: what red, green and blue are multiplied by, then what is added to them (of 255). From the brightest moment to the darkest: one passes softly into the next.
+     Evenings are gold, then rose, then violet. Mornings are cool: lilac, pale blue, and a breath of lemon when the sun is there. */
+  var GOLD = [1, 0.94, 0.8, 10, 4, 0], DEW = [0.98, 1, 0.97, 2, 5, 9], NOON = [1, 1, 1, 0, 0, 0], NIGHT = [0.29, 0.25, 0.44, 17, 8, 57], MOONLIT = [0.36, 0.35, 0.55, 15, 13, 62];
+  var EVENING = [GOLD, [1, 0.87, 0.7, 16, 4, 2], [0.97, 0.76, 0.7, 20, 3, 8], [0.83, 0.65, 0.76, 20, 3, 18], [0.64, 0.55, 0.76, 18, 4, 31], [0.48, 0.44, 0.69, 17, 6, 43], [0.38, 0.34, 0.56, 17, 8, 52]];
+  var MORNING = [DEW, [0.97, 0.95, 0.97, 6, 5, 13], [0.92, 0.87, 0.95, 12, 5, 18], [0.8, 0.75, 0.91, 15, 6, 27], [0.62, 0.58, 0.81, 16, 7, 38], [0.46, 0.42, 0.65, 17, 8, 49]];
   var DIMMED = [[0.93, 0.94, 0.95, 0, 0, 2], [0.8, 0.82, 0.88, 2, 2, 6], [0.64, 0.66, 0.76, 6, 4, 14], [0.5, 0.5, 0.64, 13, 7, 24], [0.38, 0.37, 0.54, 20, 10, 38], [0.3, 0.27, 0.45, 26, 12, 50]];       // while the sun goes out: gray and silver, not gold
-  var GOLD = [1, 0.96, 0.86, 6, 3, 0], NOON = [1, 1, 1, 0, 0, 0], RAIN = [0.8, 0.85, 0.98, 2, 4, 12], GRAY = [0.94, 0.95, 0.98, 0, 0, 2], SNOWY = [0.95, 0.97, 1, 4, 6, 10];
+  var RAIN = [0.8, 0.85, 0.98, 2, 4, 12], GRAY = [0.94, 0.95, 0.98, 0, 0, 2], SNOWY = [0.95, 0.97, 1, 4, 6, 10];
   /* The rings of a pool of light, outermost first: how far each reaches, and its colour at full night for flames and for electric light. */
-  var RING = [1, 0.76, 0.52, 0.28];
-  var WARM = [[0.52, 0.38, 0.42, 24, 9, 32], [0.78, 0.56, 0.45, 28, 10, 14], [1, 0.78, 0.55, 28, 11, 0], [1, 0.93, 0.74, 26, 12, 0]];
-  var COOL = [[0.5, 0.42, 0.5, 20, 11, 36], [0.72, 0.63, 0.62, 22, 14, 22], [0.93, 0.86, 0.76, 22, 16, 8], [1, 0.97, 0.9, 18, 14, 4]];
+  var RING = [1, 0.74, 0.48, 0.24];
+  var WARM = [[0.46, 0.35, 0.44, 25, 9, 38], [0.7, 0.52, 0.45, 32, 11, 20], [0.94, 0.74, 0.52, 34, 12, 4], [1, 0.9, 0.68, 40, 17, 0]];
+  var COOL = [[0.44, 0.39, 0.51, 21, 12, 42], [0.68, 0.61, 0.62, 24, 15, 26], [0.92, 0.85, 0.77, 24, 17, 10], [1, 0.97, 0.9, 24, 19, 6]];
   var ELECTRIC = /^(modern_house|cinema|hospital|solar_panel|wind_turbine|generator|car|airplane|any_machine)$/;
-  var tint = NOON.slice(), ringMul = [0, 0, 0, 0, 0, 0, 0, 0], ringAdd = [0, 0, 0, 0, 0, 0, 0, 0];
+  var tint = NOON.slice(), ringMul = [0, 0, 0, 0, 0, 0, 0, 0], ringAdd = [0, 0, 0, 0, 0, 0, 0, 0], moonlight = 0;
   var glows = [], glowing = 0;
 
   function packMul(c) { return (255 << 24 | Math.round(c[2] * 255) << 16 | Math.round(c[1] * 255) << 8 | Math.round(c[0] * 255)) >>> 0; }
   function packAdd(c) { return (255 << 24 | Math.round(c[5]) << 16 | Math.round(c[4]) << 8 | Math.round(c[3])) >>> 0; }
   function mix(out, a, b, k) { for (var i = 0; i < 6; i++) out[i] = a[i] + (b[i] - a[i]) * k; return out; }
 
-  /* The colour of the hour, in flat steps. Evening and morning each have their own. */
+  /* The colour of the hour. Evening and morning each have their own; under a full moon the night is brighter and more silver. */
   function hour() {
-    var C = G.C, d = sky.dark, list = sky.t < C.DUSK ? MORNING : EVENING, c = NOON;
+    var C = G.C, d = sky.dark, list = sky.t < C.DUSK ? MORNING : EVENING, i;
     if (d > 0.01 && sky.t > 60 && sky.t < C.DUSK - 20) list = DIMMED;
-    if (d >= 0.99) c = NIGHT;
-    else if (d > 0.01) c = list[Math.min(list.length - 1, Math.floor(d * list.length))];
-    else if (speed() < 30 && (sky.t > C.DUSK - 26 || sky.t < C.DAWN + 16)) c = GOLD;
-    mix(tint, c, c, 0);
+    moonlight = d < 0.6 || !G.skyNow ? 0 : clock.frame % 40 === 0 || !moonlight ? (0.5 - 0.5 * Math.cos(G.skyNow().moon * Math.PI * 2)) * (1 - 0.8 * sky.gray) : moonlight;
+    if (d > 0.01) { i = Math.min(list.length, d * list.length); mix(tint, list[Math.floor(i)] || NIGHT, list[Math.floor(i) + 1] || NIGHT, i % 1); if (d > 0.6 && list !== DIMMED) mix(tint, tint, MOONLIT, moonlight * 0.8 * (d - 0.6) / 0.4); }
+    else { mix(tint, NOON, NOON, 0); if (speed() < 30) if (sky.t > C.DUSK - 60) mix(tint, NOON, GOLD, smooth((sky.t - C.DUSK + 60) / 60)); else if (sky.t < C.DAWN + 40) mix(tint, NOON, DEW, 1 - smooth((sky.t - C.DAWN) / 40)); }
     dull(GRAY, sky.gray); dull(RAIN, sky.wet); dull(SNOWY, sky.snow);
     if (V.air) { V.air.tints(dull); if (V.air.state.now > 0.02) mix(tint, tint, V.air.FLASH, Math.min(1, V.air.state.now)); }      // lightning: for a moment the night is not there
   }
   function dull(c, k) {
-    if (k < 0.05) return;
-    k = Math.ceil(k * 4) / 4;
+    if (k < 0.02) return;
     for (var i = 0; i < 3; i++) { tint[i] *= 1 + (c[i] - 1) * k; tint[i + 3] += c[i + 3] * k; }
   }
 
-  function glow(x, y, r, cool, flicker, id) {        // in art pixels
+  /* A light at x, y, in art pixels. Flames flicker: how far they reach goes up and down, and the edge of their light is never still. */
+  function glow(x, y, r, cool, flicker, id) {
     if (x + r < see.x0 || x - r > see.x1 || y + r < see.y0 || y - r > see.y1) return;
-    var g = glows[glowing] || (glows[glowing] = { x: 0, y: 0, r: 0, cool: 0 });
+    var g = glows[glowing] || (glows[glowing] = { x: 0, y: 0, r: 0, cool: 0, beat: 0, id: 0 }), n = flicker && !calm ? Math.floor(clock.now / 110) + (id || 0) % 53 : 0;
     glowing++;
-    if (flicker && !calm) r *= 1 + (G.hash(Math.floor(clock.now / 130), id, 8) - 0.5) * 0.13;
-    g.x = x; g.y = y; g.r = r; g.cool = cool ? 4 : 0;
+    if (n) r *= 1 + 0.035 * Math.sin(n * 0.7 + id) + (G.hash(n, id, 8) - 0.5) * 0.09;
+    g.x = Math.round(x); g.y = Math.round(y); g.r = Math.round(r * 2) / 2; g.cool = cool ? 4 : 0; g.beat = n; g.id = (id || 0) % 97;
   }
   function lampsOut() { var t = G.hereTown && G.hereTown(); return !!t && t.dark !== undefined && t.dark === Math.floor(G.S.tick / G.C.DAY); }      // a night for the stars
   function gatherLights() {
@@ -1555,13 +1582,13 @@
     else for (var j = 0; j < e.lights.length; j++) glow(e.px + e.lights[j][0] + t.x, e.py + e.lights[j][1] + t.y - t.up, e.lights[j][2] * T, e.k !== 'balloon', e.k === 'balloon', e.id);
   }
 
-  /* One ring of one pool: a flattened disc, row by row. */
+  /* One ring of one pool: a flattened disc, row by row, with an edge drawn by hand and not with a compass. */
   function pool(level, g) {
-    var rx = g.r / CELL * RING[level], ry = rx * 0.8, x = g.x / CELL - lamp.x, y = g.y / CELL - lamp.y, m = ringMul[level + g.cool], d = ringAdd[level + g.cool], j, row, half, a, b;
+    var c = lamp.cell, rx = g.r / c * RING[level], ry = rx * 0.78, x = g.x / c - lamp.x, y = g.y / c - lamp.y, m = ringMul[level + g.cool], d = ringAdd[level + g.cool], w = (g.beat ? 1.25 : 0.8) / c, p = g.beat * 1.9 + g.id * 2.4 + level * 2, j, row, half, a, b;
     for (j = Math.ceil(y - ry); j <= y + ry; j++) {
       if (j < 0 || j >= lamp.h) continue;
       half = Math.sqrt(Math.max(0, 1 - (j - y) * (j - y) / (ry * ry))) * rx; row = j * lamp.w;
-      a = Math.max(0, Math.round(x - half)); b = Math.min(lamp.w, Math.round(x + half));
+      a = Math.max(0, Math.round(x - half + w * Math.sin((j - y) * 0.52 * c + p))); b = Math.min(lamp.w, Math.round(x + half + w * Math.sin((j - y) * 0.43 * c - p * 1.3)));
       if (b > a) { lamp.mul.fill(m, row + a, row + b); lamp.add.fill(d, row + a, row + b); }
     }
   }
@@ -1569,7 +1596,7 @@
     if (!lamp.cv) { lamp.cv = paper(w, h); lamp.cx = lamp.cv.getContext('2d', { willReadFrequently: true }); lamp.cv2 = paper(w, h); lamp.cx2 = lamp.cv2.getContext('2d', { willReadFrequently: true }); }
     lamp.cv.width = lamp.cv2.width = lamp.w = w; lamp.cv.height = lamp.cv2.height = lamp.h = h;
     lamp.mulIm = lamp.cx.createImageData(w, h); lamp.addIm = lamp.cx2.createImageData(w, h);
-    lamp.mul = new Uint32Array(lamp.mulIm.data.buffer); lamp.add = new Uint32Array(lamp.addIm.data.buffer);
+    lamp.mul = new Uint32Array(lamp.mulIm.data.buffer); lamp.add = new Uint32Array(lamp.addIm.data.buffer); lamp.sign = -1;
   }
   function wash(op, r, g, b) {                       // the whole view in one flat colour
     if (op === 'multiply' ? r + g + b > 764 : r + g + b < 1) return;
@@ -1577,26 +1604,38 @@
     cx.globalCompositeOperation = 'source-over';
   }
   function drawLight() {
-    var i, j, k, w, h, c = [0, 0, 0, 0, 0, 0], x, y;
+    var i, j, k, w, h, c, s, x, y, ink = [0, 0, 0, 0, 0, 0];
     if (V.woe) V.woe.air();                                                   // what falls, blows and smokes
-    hour(); gatherLights();
+    hour(); if (V.air && V.air.beams && atHome()) V.air.beams(V.kit.sheet(), sky.t < G.C.DUSK - 90 ? smooth(1 - Math.abs(sky.t - G.C.DAWN - 12) / 34) : smooth(1 - Math.abs(sky.t - G.C.DUSK + 14) / 44), sky.t > G.C.DUSK - 90);
+    gatherLights();
     if (!glowing) { wash('multiply', tint[0] * 255, tint[1] * 255, tint[2] * 255); wash('lighter', tint[3], tint[4], tint[5]); return; }
-    w = Math.ceil((see.x1 - see.x0) / CELL) + 2; h = Math.ceil((see.y1 - see.y0) / CELL) + 2;
+    c = lamp.cell = W * H / (Z * Z) < 620000 ? 1 : 2; w = Math.ceil((see.x1 - see.x0) / c) + 2; h = Math.ceil((see.y1 - see.y0) / c) + 2;
     if (lamp.w !== w || lamp.h !== h) lampSize(w, h);
-    lamp.x = Math.floor(see.x0 / CELL); lamp.y = Math.floor(see.y0 / CELL);      // on the land's own grid, so light does not swim when the view moves
-    lamp.mul.fill(packMul(tint)); lamp.add.fill(packAdd(tint));
+    lamp.x = Math.floor(see.x0 / c); lamp.y = Math.floor(see.y0 / c);      // on the land's own grid, so light does not swim when the view moves
     k = G.clamp((sky.dark - 0.12) * 1.6, 0, 1) * (1 - 0.95 * (V.air ? V.air.state.now || 0 : 0));           // next to lightning a lamp is nothing
     for (i = 0; i < 4; i++) {
-      mix(c, tint, WARM[i], k * (0.7 + 0.1 * i)); ringMul[i] = packMul(c); ringAdd[i] = packAdd(c);
-      mix(c, tint, COOL[i], k * (0.7 + 0.1 * i)); ringMul[i + 4] = packMul(c); ringAdd[i + 4] = packAdd(c);
+      mix(ink, tint, WARM[i], k * (0.76 + 0.08 * i)); ringMul[i] = packMul(ink); ringAdd[i] = packAdd(ink);
+      mix(ink, tint, COOL[i], k * (0.76 + 0.08 * i)); ringMul[i + 4] = packMul(ink); ringAdd[i + 4] = packAdd(ink);
     }
-    for (i = 0; i < 4; i++) for (j = 0; j < glowing; j++) pool(i, glows[j]);     // ring by ring over all lights, so that pools melt together
-    lamp.cx.putImageData(lamp.mulIm, 0, 0); lamp.cx2.putImageData(lamp.addIm, 0, 0);
-    x = Math.round(lamp.x * CELL * Z) - left; y = Math.round(lamp.y * CELL * Z) - top; w = Math.round(w * CELL * Z); h = Math.round(h * CELL * Z);
+    s = [packMul(tint), packAdd(tint), ringMul[3], ringMul[0], lamp.x, lamp.y, c].reduce(more, glowing); for (j = 0; j < glowing; j++) s = more(more(more(more(s, glows[j].x), glows[j].y), glows[j].r * 2), glows[j].beat);
+    if (s !== lamp.sign) {                             // most pictures are lit like the one before
+      lamp.sign = s; lamp.mul.fill(packMul(tint)); lamp.add.fill(packAdd(tint));
+      for (i = 0; i < 4; i++) for (j = 0; j < glowing; j++) pool(i, glows[j]);     // ring by ring over all lights, so that pools melt together
+      lamp.cx.putImageData(lamp.mulIm, 0, 0); lamp.cx2.putImageData(lamp.addIm, 0, 0);
+    }
+    x = Math.round(lamp.x * c * Z) - left; y = Math.round(lamp.y * c * Z) - top; w = Math.round(w * c * Z); h = Math.round(h * c * Z);
     cx.globalCompositeOperation = 'multiply'; cx.drawImage(lamp.cv, x, y, w, h);
     cx.globalCompositeOperation = 'lighter'; cx.drawImage(lamp.cv2, x, y, w, h);
+    if (k > 0.3) { cx.globalAlpha = k; for (j = 0; j < glowing; j++) if (glows[j].r > 18) put(halo(glows[j].cool), glows[j].x - 9, glows[j].y - 8); cx.globalAlpha = 1; }
     cx.globalCompositeOperation = 'source-over';
   }
+  /* The air right around a lamp shines a little, too. */
+  var halos = [];
+  function halo(cool) {
+    var c = halos[cool], g; if (c) return c; c = halos[cool] = paper(19, 17); g = c.getContext('2d');
+    [[9, 8, cool ? '#0c0d0e' : '#150b02'], [6, 5.4, cool ? '#1c1d1c' : '#2a1804'], [3, 2.8, cool ? '#34342e' : '#4a2f0c']].forEach(function (q) { g.fillStyle = q[2]; for (var y = -8; y <= 8; y++) { var w = Math.floor(Math.sqrt(Math.max(0, 1 - y * y / q[1] / q[1])) * q[0]); if (Math.abs(y) <= q[1]) g.fillRect(9 - w, 8 + y, w * 2 + 1, 1); } }); return c;
+  }
+  function more(s, v) { return Math.imul(s ^ v, 16777619) + 2654435 | 0; }
 
   /* ================================================ bubbles, markers, names ================================================ */
 

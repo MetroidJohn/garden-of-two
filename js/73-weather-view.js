@@ -83,6 +83,21 @@
     P.cx.globalAlpha = 1;
   }
 
+  /* ================================================================ long light
+     Early and late the sun comes in low, and one sees it: broad slanted bands, paler where trees and clouds are in the way, that wander over the land. The picture repeats, its edges are clean stairs of two to one. */
+  var ray = [null, null];
+  function rays(late) {
+    if (ray[late]) return ray[late]; var w = 256, h = 512, c = paper(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), d = new Uint32Array(im.data.buffer), i = 0, x, y, u, v, k, B = [[8, 20], [38, 9], [70, 34], [122, 6], [140, 17], [186, 26], [226, 11]], ink = late ? [0, 0xff000812, 0xff020e1e, 0xff041428] : [0, 0xff0c0a06, 0xff16130c, 0xff201c12];
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++, i++) {
+      u = mod(x - (y >> 1), w); k = 0; B.forEach(function (b, n) { v = (u - b[0]) / b[1]; if (v < 0 || v >= 1) return; v = Math.sin((y / h + n * 0.37) * Math.PI * 2) * 0.5 + Math.sin((y / h * 2 + n * 0.71) * Math.PI * 2) * 0.5 + (Math.min(v, 1 - v) * b[1] > 2 ? 0.45 : -0.1); k = Math.max(k, v > 0.75 ? 3 : v > 0.25 ? 2 : v > -0.25 ? 1 : 0); }); d[i] = k ? ink[k] : 0;
+    }
+    g.putImageData(im, 0, 0); return (ray[late] = c);
+  }
+  V.air.beams = function (paperNow, k, late) {
+    k *= (1 - Math.min(1, K.sky.gray * 1.3)) * (1 - K.sky.dark * 1.2); if (!(k > 0.04) || K.calm() && k < 0.5) return; P = paperNow; var c = P.cx, img = rays(late ? 1 : 0), w = Math.round(256 * P.Z), h = Math.round(512 * P.Z), x, y, x0 = mod(Math.round((K.clock.life / 1000 * 1.6) % 256 * P.Z) - P.left, w) - w, y0 = mod(-P.top, h) - h;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, k); for (y = y0; y < P.H; y += h) for (x = x0; x < P.W; x += w) c.drawImage(img, x, y, w, h); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  };
+
   /* ================================================================ lightning
      A bolt is a crooked line from above to a place in view. It is seen for a tenth of a second and lights the ground twice, never more often than an eye can stand. */
   function strike() {
