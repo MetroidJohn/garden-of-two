@@ -24,6 +24,8 @@
       for (n = 0; n < at.length; n++) mark[at[n]] = 0;
       if (at.length) { this.x0 = Math.max(0, x0); this.y0 = Math.max(0, y0); this.x1 = Math.min(w - 1, x1); this.y1 = Math.min(this.h - 1, y1); } return this;
     }
+    /* A single pixel of meadow between an arm and the body is no gap but a fault: it becomes shade. Two of them, one above the other, as well. */
+    plug() { var w = this.w, d = this.d, x, y, i; for (y = this.y0 + 1; y < this.y1; y++) for (x = this.x0 + 1; x < this.x1; x++) { i = y * w + x; if (d[i] !== '.' || d[i - 1] === '.' || d[i + 1] === '.' || d[i - w] === '.') continue; if (d[i + w] === '.' && (d[i + w - 1] === '.' || d[i + w + 1] === '.' || d[i + w * 2] === '.')) continue; d[i] = (LINE[d[i - 1]] || 'kk')[1]; if (d[i] === '.') d[i] = 'a'; } return this; }
     over(q) { for (var y = Math.max(0, q.y0); y <= q.y1; y++) for (var x = Math.max(0, q.x0); x <= q.x1; x++) { var c = q.d[y * q.w + x]; if (c !== '.') this.d[y * this.w + x] = c; } if (q.x1 >= 0) { this.x0 = Math.min(this.x0, Math.max(0, q.x0)); this.y0 = Math.min(this.y0, Math.max(0, q.y0)); this.x1 = Math.max(this.x1, q.x1); this.y1 = Math.max(this.y1, q.y1); } return this; }
     /* What is there, as a picture of its own without empty edges; fx, fy: the spot on the ground. */
     cut(fx, fy) { var w = Math.max(1, this.x1 - this.x0 + 1), h = Math.max(1, this.y1 - this.y0 + 1), p = new G.Px(w, h), x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) p.d[y * w + x] = this.d[(y + this.y0) * this.w + x + this.x0] || '.'; p.fx = fx - this.x0; p.fy = fy - this.y0; return p; }
@@ -158,7 +160,7 @@
     function leg(a, s) {
       var h = [hip[0], hip[1] + z.hips * s, hip[2] - 0.6], q = [a.a[0] * (sits ? z.l : z.step), a.a[1] === undefined ? z.hips * s : a.a[1] * (sits ? z.w : 1) * s, z.ankle + (a.a[2] || 0) * (sits ? z.l : z.k)], d, long, r; if (sits) q[2] = Math.max(1, a.a[2] * z.l);
       if (a.knee) r = [[a.knee[0] * z.l, a.knee[1] === undefined ? z.hips * s : a.knee[1] * z.w * s, a.knee[2] * z.l]];
-      else { d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])); long = Math.max(z.leg + z.shin, d + 0.06) * (a.k || 1) / (z.leg + z.shin); r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); }
+      else { d = Math.sqrt((q[0] - h[0]) * (q[0] - h[0]) + (q[1] - h[1]) * (q[1] - h[1]) + (q[2] - h[2]) * (q[2] - h[2])); long = Math.max(z.leg + z.shin, d + 0.06) * (side ? a.k || 1 : 1) / (z.leg + z.shin); r = bend(h, q, z.leg * long, z.shin * long, a.e || [1, 0.15 * s, 0.1]); }
       return { hip: h, knee: r[0], ankle: q, boot: a.b || 'flat', up: sits ? q[2] - 1 : (a.a[2] || 0) * z.k, f: q[0], s: q[1], sign: s };
     }
     var lN = fig.lN = leg(J.n, 1), lF = fig.lF = leg(J.f, -1), twist = J.twist || 0, slant = J.slant || 0, part = top / long, shoN, shoF, aN, aF;
@@ -204,7 +206,7 @@
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
     if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
     N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
-    return P.cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
+    return P.plug().cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
   /* Something with a line of its own on top of a finished picture. */
   B.lined = function (P, fn) { var N = sheets[3].wipe(); if (fn(N) !== true) N.contour(); P.over(N); };
@@ -245,7 +247,11 @@
   /* An arm in its sleeve, with a hand. */
   B.arm = function (P, g, a, sho, far, only) {
     var w = g.wear.arm, z = g.z, t = g.tones, S = g.at(sho), E = g.at(a[0]), F = g.at(a[1]), dim = far && g.side ? 1 : 0, sk = deeper(t.S, dim), up = deeper(t[w.up || 'N'], dim), low = w.low ? deeper(t[w.low], dim) : sk, mid, d, q;
-    if (only !== 'up') { B.limb(P, [E, F], w.low ? z.wrist + 0.4 : z.wrist, low); if (w.cuff && w.low && z.trunk !== 'k') { d = [F[0] - E[0], F[1] - E[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; B.limb(P, [[F[0] - d[0] / q * 1.8, F[1] - d[1] / q * 1.8]], z.wrist + 0.6, deeper(t[w.cuff], dim)); } } if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
+    if (only !== 'up') {          /* the sleeve ends before the hand, and the hand is slimmer than the arm */
+      d = [F[0] - E[0], F[1] - E[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; mid = [F[0] - d[0] / q * Math.min(q, 1.7), F[1] - d[1] / q * Math.min(q, 1.7)]; B.limb(P, [E, mid], w.low ? z.wrist + 0.4 : z.wrist, low); B.limb(P, [mid, F], 2, sk);
+      if (w.cuff && w.low && z.trunk !== 'k') B.limb(P, [mid], z.wrist + 0.6, deeper(t[w.cuff], dim));
+    }
+    if (only === 'low') { B.hand(P, g, F, E, sk, a.palm); return; } mid = w.short ? [Math.round((S[0] + E[0]) / 2), Math.round((S[1] + E[1]) / 2)] : E;
     if (w.up === 'S') B.limb(P, [S, E], z.wrist + 0.4, sk); else { if (w.short) B.limb(P, [S, E], z.wrist, sk); B.limb(P, [S, mid], z.sleeve + (w.wide || 0), up); }
     if (g.J.band && !w.short || g.J.band && only !== 'low') { t = g.J.band; d = [E[0] - S[0], E[1] - S[1]]; q = Math.sqrt(d[0] * d[0] + d[1] * d[1]) || 1; mid = [S[0] + d[0] * 0.62, S[1] + d[1] * 0.62]; B.limb(P, [[mid[0] - d[0] / q * 0.6, mid[1] - d[1] / q * 0.6], [mid[0] + d[0] / q * 0.6, mid[1] + d[1] / q * 0.6]], z.sleeve + 0.4, [t[0], t[0], t[1], t[2], t[2]]); }
     if (!only) B.hand(P, g, F, E, sk, a.palm);
@@ -260,7 +266,9 @@
   /* A leg, bare or in trousers, with the boot for this moment of the step. */
   B.leg = function (P, g, l, far, only) {
     var w = g.wear.leg, z = g.z, t = g.tones, dim = far ? 1 : 0, A = g.at(l.hip), K = g.at(l.knee), F = g.at(l.ankle), up = deeper(t[w.up || 'S'], dim), low = deeper(t[w.low || w.up || 'S'], dim), th = w.up === 'S' || !w.up ? z.calf : z.calf + 0.2;
-    if (only !== 'thigh') B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); if (only !== 'shin') B.limb(P, [A, K], th, up); if (only !== 'thigh') B.boot(P, g, l, F, dim);
+var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          /* trousers are one piece of cloth */ var d, G0 = F;
+    d = Math.sqrt((K[0] - F[0]) * (K[0] - F[0]) + (K[1] - F[1]) * (K[1] - F[1])) || 1; if (l.up > 0.5 && d > 2) F = [F[0] + (K[0] - F[0]) / d * 1.3, F[1] + (K[1] - F[1]) / d * 1.3];
+    if (one) B.limb(P, [A, K, F], z.calf + 0.1, up); else { if (only !== 'thigh') B.limb(P, [K, F], w.low === 'S' || !w.low && (w.up === 'S' || !w.up) ? z.calf - 0.8 : z.calf, low); if (only !== 'shin') B.limb(P, [A, K], th, up); } if (only !== 'thigh') B.boot(P, g, l, G0, dim);
   };
   /* Boots, one for each moment of a step. Joint: the ankle. From the side they point to the right. */
   var BOOTS = {
