@@ -731,17 +731,19 @@
     e.look = dig ? dig.look : null; if (dig) { if (!(def && def.keep)) e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
+  var AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };          // what lies on the water throws no shadow like a wall
+  function paintOf(e) { var b = e.o; return b.k === 'car' ? G._.carPaint(b) : e.kind !== b.k && G.item ? (G.item(b.k) || {}).paint : undefined; }          // the two colors of a place somebody has thought up, for its moving parts as well
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
   function buildPic(e, frame) {
     var b = e.o, img, pic;
     if (e.pics[frame]) return e.pics[frame];
     img = safely(b.k, b.w * T, b.h * T, function () { return drawBuild(e, frame); });
-    pic = e.flat || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
+    pic = e.flat || AFLOAT[e.kind] || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
     return (e.pics[frame] = { img: pic.img, ox: pic.ox, oy: pic.oy, art: img });
   }
 
   function drawBuild(e, frame) {
-    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0 };
+    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0, live: !!e.parts };          // live: its parts are drawn in front of it, so sails and wheels are not in the still picture
     if (e.look && !b.look) o.look = e.look;
     if (b.look || e.look) return G._.placePx(b, o).canvas();
     if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G._.buildArt(e.kind, o);
@@ -836,7 +838,7 @@
   /* What moves by itself in front of a building: G.defBuild in js/60-art.js says how. */
   var DOOR = { swing: 260, open: 900, shut: 340 }, asked = { use: 0, inside: 0, asleep: 0, night: false, season: 1, speed: 1 }, howNow = { season: 1, night: false, state: 0, v: 0 };
   function drawParts(e) {
-    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0;
+    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0; howNow.paint = paintOf(e);
     for (i = 0; i < l.length; i++) {
       q = l[i]; w = q.when; n = q.n || 1; f = 0;
       if (w === 'door') { t = e.openAt === undefined ? 1e9 : clock.life - e.openAt; if (t >= 0 && t < DOOR.swing + DOOR.open + DOOR.shut) f = Math.min(n - 1, Math.floor((t < DOOR.swing ? t / DOOR.swing : t < DOOR.swing + DOOR.open ? 1 : (DOOR.swing + DOOR.open + DOOR.shut - t) / DOOR.shut) * n)); }
@@ -854,7 +856,7 @@
     var img, f, cut, x, y, w, pic;
     if (!e.img) { f = artUntil; artUntil = 0; if (e.type === 'build') lookBuild(e); else lookNode(e); artUntil = f; if (e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1) return; }
     img = e.img;
-    if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
+    if (V.woe && V.woe.thing && V.woe.thing(e)) { if (e.parts && e.type === 'build') { f = e.o.up && !e.flat ? 7 : 0; e.py -= f; drawParts(e); e.py += f; } return; }                       // under ash, burning, burnt, on posts: js/74-disaster-view.js. Its sails, hands and doors belong to it as well
     if (e.frames > 1) {
       f = e.ms || BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
       pic = buildPic(e, f); img = pic.img;
@@ -952,7 +954,7 @@
   var fires = [];                                   // travelers' fires this frame, for the night light
   function drawBoat(r) {
     if (V.boats && V.boats.voyage(r)) return;                                // with everybody in it: js/77-boats-view.js
-    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
+    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(210)) % 4 : 0, season: 1, night: sky.dark > 0.5, state: 2, v: G.hash(t.home || 0, 3, 5) }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
     cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
     for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
     cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
@@ -1033,15 +1035,26 @@
   }
   /* What lies in their hands, on their back and on their arm: when any of it changes, new pictures are needed. */
   function holds(p) { var g = p.gear, c = p.carry, a = p.armed; return (p.tool || '') + '|' + (c && c.id || '') + (c && c.parts ? '+' + Object.keys(c.parts).length : '') + (g ? '|' + g.hand + g.back + g.belt + g.feet + g.wrap + g.face : '') + (p.umbrella ? 'u' : '') + (a ? '|' + a.w + (a.s ? 's' : '') + (a.h ? 'h' : '') : ''); }
+  /* How deep the water is at a place in the picture, in dots: planks and ice carry people. */
+  function deep(x, y) {
+    var t; x = Math.floor(x / T); y = Math.floor(y / T);
+    if (x >= 0 && y >= 0 && x < M.w && y < M.h) t = G.paceAt(x, y) > 1 ? 0 : G.tileAt(x, y); else t = G.P.tile(G.P.wrap(originX() + x), originY() + y);
+    return t === G.T.SHALLOW ? 5 : t === G.T.DEEP ? 10 : 0;
+  }
+  /* How deep somebody has sunk in. Asked once for every tile they step on, and in the water a little to all sides as well, because the shore is drawn with bends. */
+  function wading(r) {
+    var k = Math.floor(r.y / T + 4096) * 65536 + Math.floor(r.x / T); if (r.tile !== k) { r.tile = k; r.wade = deep(r.x, r.y); }
+    return r.wade && deep(r.x - 6, r.y) && deep(r.x + 6, r.y) && deep(r.x, r.y - 6) && deep(r.x, r.y + 5) ? r.wade : 0;
+  }
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
-    var M = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = M[name] || M.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null;
-    if (looks) now += '?'; if (band) now += band.join(''); if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = M[name]; } }          // before the jar, or on a stump with something to say
-    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(M).indexOf(name);
-    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0);
-    if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks }); });
-    if (!r.bed && !m.wet) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
+    var l = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = l[name] || l.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null, wade = r.bed || m.wet || m.lies || r.part || name === 'skate' ? 0 : wading(r);
+    if (looks) now += '?'; if (band) now += band.join(''); if (wade) now += 'w' + wade; if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = l[name]; } }          // before the jar, or on a stump with something to say
+    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(l).indexOf(name);
+    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0) + wade;
+    if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks, wade: wade }); });
+    if (!r.bed && !m.wet && !wade) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
     put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
   }
   /* How high their head is right now: whoever sits or lies has it lower, and what stands on it or is held above it counts as well. */
@@ -1788,8 +1801,9 @@
     for (; i < stand.length; i++) {
       e = stand[i];
       if (e.foot > see.y1 + TALL) break;
-      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || away(e)) continue;
+      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || (away(e) && e.k !== 'rocket')) continue;
       while (j < moving && movers[j].foot <= e.foot) oneMover(movers[j++]);
+      if (away(e)) put(G._.buildArt('rocket', { frame: Math.floor(clock.life / 500) % 4, season: e.season, night: e.lit, state: 2, v: e.o.v || 0 }), e.px, e.py); else          // it is gone, but its tower and the pad are not
       oneThing(e);
     }
     while (j < moving) oneMover(movers[j++]);

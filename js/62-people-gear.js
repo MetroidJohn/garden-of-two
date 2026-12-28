@@ -39,11 +39,11 @@
   /* Too big or too round to be held by a handle. */
   G._.bulky = function (id) { var g = gripOf(id); return g[0] - g[1] > -4; };
   /* Which way the picture of a thing points, where it is not up to the right. */
-  B.POINTS = { saw: 90 };
+  B.POINTS = { saw: 90, candle: 0, mine_lamp: 0, oil_lamp: 0, lantern: 0 };
 
   /* The picture of a thing, turned: deg 0 points straight up, 90 forward, 180 down; the pictures themselves lie at 45. Turning is slow, so whatever has been turned is kept, in steps of 15 degrees. */
   function pictured(id, deg, flip, f) {
-    var def = G.art.icons[id], n = def && def.film ? f % def.n : 0, d = Math.round((deg - (B.POINTS[id] || 45)) / 15) * 15, key = id + '|' + d + '|' + (flip ? 1 : 0) + '|' + n, p = turned[key], base; if (p) return p;
+    var def = G.art.icons[id], n = def && def.film ? f % def.n : 0, d = Math.round((deg - (B.POINTS[id] === undefined ? 45 : B.POINTS[id])) / 15) * 15, key = id + '|' + d + '|' + (flip ? 1 : 0) + '|' + n, p = turned[key], base; if (p) return p;
     base = turned[id + '|' + n] || (turned[id + '|' + n] = iconOf(id, n)); p = d ? roomy(base).turned(d / 360) : roomy(base); if (flip) p = p.flip(); p.plain = base.plain; return (turned[key] = p);
   }
   /* A turned square needs more room than a straight one. */
@@ -61,7 +61,7 @@
     var k = id[0] === '_' && id.slice(1).split(' ')[0], g, d, p, u, v, n, ox, oy, i, j, c, s, t, px, py, w, met;
     if (k === 'spear' || k === 'pole' || k === 'twig') { met = METAL[id.split(' ')[1]] || METAL.wood; s = SHAFT[k]; t = Math.round(deg / 5) * 5 * Math.PI / 180; u = Math.sin(t) * m; v = -Math.cos(t); stroke(P, x - u * s[1], y - v * s[1], x + u * s[0], y + v * s[0]); if (k === 'spear') for (i = -1; i < 6; i++) { w = i < 0 ? 0 : i < 2 ? 1 : i < 4 ? 0.6 : 0; px = x + u * (s[0] + i); py = y + v * (s[0] + i); P.set(px, py, met[2]); if (w) P.set(px - v * w, py + u * w, met[u > 0 || v < 0 ? 1 : 3]).set(px + v * w, py - u * w, met[u > 0 || v < 0 ? 3 : 1]); } return false; }
     if (id === 'flower') { P.line(x, y + 2, x + m, y - 3, 'h').set(x + m * 2, y - 1, 'i'); P.stamp(x + m - 2, y - 8, ['.BC..', 'BCxCq', 'CxvxC', '.CxCq', '..Cq.']); return false; }
-    g = gripOf(id); d = Math.round((deg - (B.POINTS[id] || 45)) / 15) * 15 * Math.PI / 180; p = pictured(id, deg, m < 0, f || 0); u = g[0] * Math.cos(d) - g[1] * Math.sin(d); v = g[0] * Math.sin(d) + g[1] * Math.cos(d); n = p.w; ox = Math.round(x - (n - 1) / 2 - u * m); oy = Math.round(y - (n - 1) / 2 - v);
+    g = gripOf(id); d = Math.round((deg - (B.POINTS[id] === undefined ? 45 : B.POINTS[id])) / 15) * 15 * Math.PI / 180; p = pictured(id, deg, m < 0, f || 0); u = g[0] * Math.cos(d) - g[1] * Math.sin(d); v = g[0] * Math.sin(d) + g[1] * Math.cos(d); n = p.w; ox = Math.round(x - (n - 1) / 2 - u * m); oy = Math.round(y - (n - 1) / 2 - v);
     for (j = 0; j < n; j++) for (i = 0; i < n; i++) if ((c = p.d[j * n + i]) !== '.') P.set(ox + i, oy + j, c);
     if (k && SHAFT[k] && SHAFT[k][0] > 2) { s = SHAFT[k]; t = Math.round(deg / 15) * 15 * Math.PI / 180; u = Math.sin(t) * m; v = -Math.cos(t); stroke(P, x - u * s[1], y - v * s[1], x + u * (s[0] - 1), y + v * (s[0] - 1)); } return !p.plain;
   };
@@ -69,7 +69,7 @@
   function stroke(P, x0, y0, x1, y1) { var flat = Math.abs(x1 - x0) > Math.abs(y1 - y0); P.line(x0 + (flat ? 0 : 1), y0 + (flat ? 1 : 0), x1 + (flat ? 0 : 1), y1 + (flat ? 1 : 0), 'c').line(x0, y0, x1, y1, 'e'); }
   /* The same thing half as large, for what one turns over in both hands. */
   function tiny(id) {
-    var p = pictured(id, B.POINTS[id] || 45, false, 0), key = id + '|small', q = turned[key], x, y, i, j, n, c, best, k; if (q) return q; q = new G.Px(10, 10); q.plain = true;
+    var p = pictured(id, B.POINTS[id] === undefined ? 45 : B.POINTS[id], false, 0), key = id + '|small', q = turned[key], x, y, i, j, n, c, best, k; if (q) return q; q = new G.Px(10, 10); q.plain = true;
     for (y = 0; y < 10; y++) for (x = 0; x < 10; x++) { n = {}; best = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { c = p.get(4 + Math.floor((x + i * 0.5 + 0.2) * 1.6), 4 + Math.floor((y + j * 0.5 + 0.2) * 1.6)); if (c === 'k' || c === 'K') c = '.'; n[c] = (n[c] || 0) + (c === '.' ? 0.9 : 1); if (best === null || n[c] > n[best]) best = c; } q.d[y * 10 + x] = best; }
     return (turned[key] = q);
   }
@@ -161,6 +161,7 @@
       else if (k === 'medicine_chest' || k === 'bucket' || k === 'basket' || (carries(id) && !tool(id))) { basket(J, id, k, has === 'hand' ? load : null, s, back); }
       else if (use(id) === 'stick') stick(J, f, s, back, walks, id);
       else if (use(id) === 'light' && k !== 'torch') { J.N = { h: s ? [4.4, 0, -5] : [2.4, 1.2, -6.4] }; if (!back) add(J, 'after', function (P, q) { var h = q.at(q.aN[1]); hangs(P, h[0], h[1] + 1, 'lantern', id, null); }); }
+      else if (id === 'bow') lowBow(J, s, back);
       else if (long(id) || use(id) === 'build') shoulder(J, slim(id), s, back);
       else if (tool(id) && !G._.bulky(id)) { J.tool = { id: slim(id), deg: s ? 60 : 30 }; J.N = { h: s ? [3.4, 0, -6.4] : [2, 1, -7] }; }
     }
@@ -198,10 +199,12 @@
     var a = p.armed, w = p.tool === a.w || !p.tool ? a.w : null; if (a.s) shield(J, s, back, o, free, name); if (!w || !free || J.load || p.carry) return; J.tool = null;
     if (/spear|lever|digging|hoe|stick/.test(w)) { J.N = { h: s ? [4.4, 0, -4.4 + (walks ? f & 1 : 0) * 0.4] : [3, 1.4, -4.6], e: [-0.7, 0.9, -0.2] }; J.tool = { id: slim(w), deg: s ? 5 : 0 }; }
     else if (w === 'musket') { J.N = { h: s ? [3.4, 0, -5.4] : [3.4, -0.6, -5.4] }; J.tool = { id: w, deg: s ? -20 : 0 }; }
-    else if (w === 'bow') { J.N = { h: s ? [3, 0, -6] : [1.4, 1.4, -7] }; add(J, back ? 'under' : 'after', function (P, q) { B.bow(P, q.at(q.aN[1]), s ? q.m : -1, 3); }); }
+    else if (w === 'bow') lowBow(J, s, back);
     else { J.N = { h: s ? [2.6 + (walks ? [-2, -1, 0, 1, 1.6, 1, 0, -1][f] : 0), 0, -7.4] : [1.4, 1.4, -7.4] }; J.tool = { id: slim(w), deg: s ? 65 : 40 }; }
     if (back && J.tool) J.tool.deg = 20;
   }
+  /* A bow in the hand of somebody who does not shoot right now. */
+  function lowBow(J, s, back) { J.N = { h: s ? [3, 0, -6] : [1.4, 1.4, -7] }; add(J, back ? 'under' : 'after', function (P, q) { B.bow(P, q.at(q.aN[1]), s ? q.m : back ? 1 : -1, 3); }); }
   /* A round shield in the colors of the side they are on. */
   var ROUND = ['...1111...', '.11222211.', '.12222223.', '1222442223', '1224114223', '1224145223', '1222442233', '.12222233.', '.12222333.', '...3333...'];
   function shield(J, s, back, o, free, name) {

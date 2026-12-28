@@ -27,6 +27,8 @@
     /* A single pixel of meadow between an arm and the body is no gap but a fault: it becomes shade. Two of them, one above the other, as well. */
     plug() { var w = this.w, d = this.d, x, y, i; for (y = this.y0 + 1; y < this.y1; y++) for (x = this.x0 + 1; x < this.x1; x++) { i = y * w + x; if (d[i] !== '.' || d[i - 1] === '.' || d[i + 1] === '.' || d[i - w] === '.') continue; if (d[i + w] === '.' && (d[i + w - 1] === '.' || d[i + w + 1] === '.' || d[i + w * 2] === '.')) continue; d[i] = (LINE[d[i - 1]] || 'kk')[1]; if (d[i] === '.') d[i] = 'a'; } return this; }
     over(q) { for (var y = Math.max(0, q.y0); y <= q.y1; y++) for (var x = Math.max(0, q.x0); x <= q.x1; x++) { var c = q.d[y * q.w + x]; if (c !== '.') this.d[y * this.w + x] = c; } if (q.x1 >= 0) { this.x0 = Math.min(this.x0, Math.max(0, q.x0)); this.y0 = Math.min(this.y0, Math.max(0, q.y0)); this.x1 = Math.max(this.x1, q.x1); this.y1 = Math.max(this.y1, q.y1); } return this; }
+    /* The other way around: what q shows only where nothing is yet. */
+    under(q) { var x, y, i; for (y = q.y0; y <= q.y1; y++) for (x = q.x0; x <= q.x1; x++) if (q.d[i = y * q.w + x] !== '.' && this.d[i] === '.') this.set(x, y, q.d[i]); return this; }
     /* What is there, as a picture of its own without empty edges; fx, fy: the spot on the ground. */
     cut(fx, fy) { var w = Math.max(1, this.x1 - this.x0 + 1), h = Math.max(1, this.y1 - this.y0 + 1), p = new G.Px(w, h), x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) p.d[y * w + x] = this.d[(y + this.y0) * this.w + x + this.x0] || '.'; p.fx = fx - this.x0; p.fy = fy - this.y0; return p; }
   }
@@ -149,7 +151,9 @@
      v what is seen of them (G._.seen, with what B.about adds), view 0 toward us, 1 away, 2 left, 3 right, J the joints of this picture, o.p the person.
      J: hip [forward, side, up] as they stand, or seat: how high the hip is above the ground; lean: how far the neck is ahead of the hip, turn: how far the back bends, in degrees, if it is more than that; tilt to the side,
      twist and slant of the shoulders, rise 1 breathing in. N, F the near and the other arm: {h: hand, e: where the elbow points, on: what h is counted from: shoulder, knee, hip, mouth, head, ground, tool}. n, f the legs:
-     {a: ankle, knee: if it is not to be worked out, b: boot, k: how bent}. head [x, y], look -1 or 1, nod, eyes, mouth, swing. tool {id, deg, to: how far down the handle the other hand is}, load. under, before, after: functions (P, fig) for whatever else is there. */
+     {a: ankle, knee: if it is not to be worked out, b: boot, k: how bent}. head [x, y], look -1 or 1, nod, eyes, mouth, swing. tool {id, deg, to: how far along the handle the other hand is, slide: how much nearer to its end it is held}, load.
+     Functions (P, fig) for whatever else is there, from back to front: under the body, before the legs, over the clothes, after the body with a line of its own, last on top of everything; and beyond, seen from behind,
+     for what they hold away from us and what reaches out past them. */
   B.draw = function (v, view, J, o) {
     var z = B.sizeOf(v), wear = B.dress(v, z), tones = wear.tones, side = view > 1, back = view === 1, m = view === 2 ? -1 : 1, P = sheets[0].wipe(), N = sheets[1].wipe(), lean = J.lean || 0, tilt = J.tilt || 0, sits = J.seat !== undefined, rise = J.rise ? 1 : 0, long = z.neck - z.hip, top = z.sho - z.hip, bow = (J.turn || 0) * Math.PI / 180, hip, neck, q, p = o && o.p, fig, sn = Math.sin(bow), cs = Math.cos(bow), dp = bow ? 0.34 : DEEP;
     /* where a spot of theirs is on the sheet */
@@ -172,11 +176,13 @@
     }
     aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
     var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool && B.slim(p.tool))), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
+    /* where the grip of the tool goes; slide: how much nearer to its end the hand holds it */
+    function gripped() { var a = at(aN[1]), d = deg * Math.PI / 180, k = J.tool.slide || 0; return [a[0] + Math.round(Math.sin(d) * toolX * k), a[1] - Math.round(Math.cos(d) * k)]; }
     /* is a hand before the body, as we see it */
     function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
     /* ---- what is farthest away first ---- */
     if (J.under) J.under(P, fig);
-    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); heap(P, q, p, J, fig); } if (tool) { q = at(aN[1]); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); heap(P, q, p, J, fig); } if (tool) { q = gripped(); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
     q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
     if (wear.before && !sits && !J.lies) wear.before(P, fig);
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
@@ -202,17 +208,24 @@
     if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
     if (load && J.load === 'arms' && view === 0) { arms('up'); N.contour(); P.over(N); N.wipe(); }
     if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); heap(P, q, p, J, fig); }
-    if (tool && !back) { q = at(aN[1]); if (J.tool.slide) { bow = deg * Math.PI / 180; q = [q[0] + Math.round(Math.sin(bow) * toolX * J.tool.slide), q[1] - Math.round(Math.cos(bow) * J.tool.slide)]; } B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
+    if (tool && !back) { q = gripped(); B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
     if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
     N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
-    return P.plug().cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
+    P.plug(); if (J.beyond) { N.wipe(); J.beyond(N, fig); P.under(N); }          /* what they hold away from us, seen past them */
+    if (o.wade && !J.wet && !sits) return waded(P, fig, z.trunk === 'k' ? Math.ceil(o.wade * 0.7) : o.wade);
+    return P.cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
   /* Something with a line of its own on top of a finished picture. */
   B.lined = function (P, fn) { var N = sheets[3].wipe(); if (fn(N) !== true) N.contour(); P.over(N); };
   var NIL = [0, 0, 0];
   /* Whoever stands in the water ends at the waterline, with a ring of light around them. */
   function water(P, g) { var y0 = Y0 - 3, x, y, f = g.o.frame & 3, a = X0 - 7 - (f >> 1), b = X0 + 7 + (f >> 1); for (y = y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) P.d[y * W + x] = '.'; for (x = a; x <= b; x++) { P.set(x, y0 + (x < a + 3 || x > b - 3 ? 0 : 1), (x + f) % 5 ? 'O' : 'w'); if (x > a + 3 && x < b - 3 && (x + f) % 3) P.set(x, y0, 'o'); } }
+  /* Whoever wades has sunk in by n: nothing is seen of them below the water, and a ring of light goes around what comes out of it. */
+  function waded(P, g, n) {
+    var y0 = Y0 - n, f = (g.o.frame >> 1) & 1, x, y, a = W, b = 0; for (x = P.x0; x <= P.x1; x++) if (P.d[(y0 - 1) * W + x] !== '.' && Math.abs(x - X0) < 16) { a = Math.min(a, x); b = Math.max(b, x); } for (y = y0; y <= P.y1; y++) for (x = P.x0; x <= P.x1; x++) P.d[y * W + x] = '.'; P.y1 = y0; if (b < a) { a = X0 - 3; b = X0 + 3; }
+    a -= 2 + f; b += 2 + f; for (x = a; x <= b; x++) { P.set(x, y0 + (x < a + 2 || x > b - 2 ? 0 : 1), (x + f) % 4 ? 'O' : 'w'); if (x > a + 1 && x < b - 1) P.set(x, y0, 'o'); } return P.cut(X0, y0);
+  }
   /* Somebody who lies on the ground is the same figure, laid on its back: up becomes left, the side the light falls on becomes the upper one. right: with the head to the right. */
   function laid(P, N, g, arm, right) {
     var A = sheets[2].wipe(), C = sheets[3].wipe(), x, y, c, low = -99, tall = g.z.neck + 8; if (g.J.puff) for (y = Y0 - g.z.sho + 1; y < Y0 - g.z.hip + 1; y++) { for (x = P.x0; x < X0 && (c = P.d[y * W + x]) === '.'; x++); if (x < X0) P.set(x - 1, y, c); }
@@ -234,14 +247,14 @@
     return P.contour().cut(X0, Y0);
   };
   /* What they carry; for a building site that is several things at once, the others peep out from behind the first. */
-  function heap(P, q, p, J, g) { var l = B.loads(p), i, m = g.m; for (i = Math.min(2, l.length - 1); i > 0; i--) B.lined(P, function (N) { B.little(N, l[i], q[0] + (g.side ? (i === 1 ? 5 : 0) * m : i === 1 ? 6 : -6), q[1] - (g.side ? (i === 1 ? 7 : 9) : i === 1 ? 5 : 4)); }); B.thing(P, l[0], q[0], q[1], J.f2 || 0); }
+  function heap(P, q, p, J, g) { var l = B.loads(p), i, m = g.m; for (i = Math.min(2, l.length - 1); i > 0; i--) B.lined(P, function (N) { B.little(N, l[i], q[0] + (g.side ? (i === 1 ? 5 : 0) * m : i === 1 ? 9 : -8), q[1] - (g.side ? (i === 1 ? 7 : 9) : 2)); });          /* beside it, where no face is */ B.thing(P, l[0], q[0], q[1], J.f2 || 0); }
   B.loads = function (p) { var c = p.carry, l; if (!c || !c.id) return []; if (!c.parts) return [c.id]; l = Object.keys(c.parts).filter(function (k) { return c.parts[k] > 0 && k !== c.id; }); return [c.id].concat(l); };
   /* Where a load is: before the belly, or standing on the head. */
   function spotOf(how, id, g) { var z = g.z, a = g.at(g.hip), n = g.at(g.neck); if (how === 'head') return [n[0] + (g.side ? g.m : 0), n[1] - 8 - B.floorOf(id) + 11]; return g.side ? [a[0] + g.m * (z.waist + 5.6), a[1] - 2 - (z.trunk === 'k' ? 1 : 2)] : [a[0], a[1] - (g.back ? 4 : 2)]; }
   /* They look to one side while the body stays as it is. */
   function faces(view, look) { return !look ? view : view > 1 ? (look > 0 ? 0 : view) : look < 0 ? 2 : 3; }
   function headOf(J, g) { return { swing: (J.swing || 0) * (g && g.side ? g.m : 1), eyes: J.eyes || 'open', mouth: J.mouth || 0, nod: J.nod || 0, ribbon: J.ribbon }; }
-  function headFor(v, view, J, g) { return G._.head ? G._.head(v, view, headOf(J, g)) : plainHead(v, view, J); }
+  function headFor(v, view, J, g) { return G._.head(v, view, headOf(J, g)); }
   function hangHead(P, q, g) { var a = g.at(g.neck), J = g.J; a = [a[0] + (J.head ? J.head[0] * (g.side ? g.m : 1) : 0), a[1] + (J.head ? J.head[1] : 0)]; q.r.forEach(function (l, j) { for (var i = 0; i < l.length; i++) if (l[i] !== '.') P.set(a[0] - q.ox + i, a[1] - q.oy + j, l[i]); }); }
 
   /* An arm in its sleeve, with a hand. */
@@ -290,6 +303,7 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
   /* ---- the smallest ones ----
      They sit in a little gown, wave and put everything into their mouth, crawl on hands and knees, and sleep wrapped up. J.mode: sit, crawl, lie; J.N and J.F: where the hands are, from the shoulder. */
   var GOWN = { front: B.part(4, 4, '..22222..\n.2222222.\n.2222222.\n222232222\n.xyyyyyz.'), side: B.part(3, 4, '.2222...\n.22222..\n222222..\n2222222.\n.xyyyyy.') }, WRAP = B.part(9, 6, '.....222222....\n...2222222222..\n..222232222322.\n.2222322223222.\n.2223222232222.\n..33222322222..\n....33333333...');
+  GOWN.front.mid = GOWN.side.mid = WRAP.mid = 2;          /* the row that is there twice when they breathe in: these have only five */
   B.baby = function (v, view, J, o) {
     var P = sheets[0].wipe(), N = sheets[1].wipe(), side = view > 1, m = view === 2 ? -1 : 1, c = B.dress(Object.assign({}, v, { stage: 'child' }), SIZE.k).tones, t = { M: c.K || (v.wear === 'reed_cape' ? c.R : c.M), T: c.T, S: c.S, L: c.L }, X = X0, Y = Y0 - 1, h, a, b, r = J.rise ? 1 : 0, up = J.up || 0;
     function limb(pts, tones) { B.limb(P, pts.map(function (p) { return [X + m * p[0], Y - p[1]]; }), 2, tones); }
@@ -309,17 +323,6 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
   };
   function shadeOn(P, cx, cy, rx, ry, t, flat) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 + (flat || 0) * 0.5 ? 1 : l < -0.4 - (flat || 0) * 0.6 ? 3 : 2]); } }
 
-  /* ---- heads as simple as can be, only for as long as js/62-heads.js is not there ---- */
-  var PLAIN = {
-    b: [BR.part(3, 6, '..iHi..\n.isssi.\nissssst\nskssskt\nskssskt\nSsssssS\n.tssst.'), BR.part(3, 6, '..iHi..\n.ihhhi.\nihhhhii\nihhhhii\nthhhiit\nttssstt\n.tttst.'), BR.part(3, 6, '..iHi..\n.ihhss.\nihhssss\nihsksks\nttsksks\n.tSssss\n..tsst.')],
-    f: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhihhihi\nihsssssii\niskssskti\nisksssktt\n.oSsssSo.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\nihhhhhhii\n.ihhhhii.\n..iihii..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhihsss\nihiosksks\noiitskskt\n.oitSsss.\n..ootss..\n....tt...')],
-    m: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHhhhhhi\nihhhhihhi\nisssssst.\niskssskt.\n.skssskt.\n.SsssssS.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\n.ihhhhii.\n.tihhiit.\n..tttst..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhhhhih\n.iihsssss\n.oistksks\n..tstksks\n..ttSsss.\n....tt...')]
-  };
-  function plainHead(v, view, J) {
-    var q = (v.stage === 'baby' ? PLAIN.b : PLAIN[v.sex])[view > 1 ? 2 : view], h = G._.HAIRS[v.hair], s = G._.SKINS[v.skin], map = { H: h[0], h: h[1], i: h[2], o: 'k', S: 's', s: s[1], t: s[2], k: 'k' };
-    var eyes = 0; return { ox: view === 2 ? q.r[0].length - 1 - q.ox : q.ox, oy: q.oy, r: q.r.map(function (l) { if (l.indexOf('k') >= 0 && J && J.eyes && J.eyes !== 'open') { eyes++; if (eyes === (J.eyes === 'shut' ? 1 : 2)) l = l.replace(/k/g, 's'); } l = l.split('').map(function (c) { return map[c] || c; }); if (view === 2) l.reverse(); return l.join(''); }) };
-  }
-
   /* ---- what others call ---- */
   G._.personPx = function (p, o) {
     o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); if (J.view !== undefined) view = J.view; if (B.equip) B.equip(J, name, f, v, view, p, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
@@ -327,7 +330,7 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
   /* The same as a canvas, from the shelf of js/62-figure.js if anybody has looked like this before. */
   G._.personArt = function (p, o) {
     o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p), g = p.gear, c = p.carry, a = p.armed;
-    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? B.loads(p).slice(0, 3).join('+') + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0].join();
+    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? B.loads(p).slice(0, 3).join('+') + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0, o.wade || 0].join();
     return G._.remembered(key, function () { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; });
   };
   /* How high the head of somebody is who stands, how much lower it is in a movement (sitting, kneeling), and whether they carry something on it. */

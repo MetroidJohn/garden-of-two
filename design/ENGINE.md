@@ -254,7 +254,7 @@ What the display asks for (`G._.MOVES`, `G._.moveOf`, `G._.personArt`, `G._.STRI
     62-people-play.js     dancing, playing, music, praying, speaking, being ill; riding, driving, rowing, benches, milking, leading for whoever draws animals, wagons and boats
     62-people-work.js     every kind of work, and which one it is (B.workOf asks G._.soundOf, so that one sees what one hears)
 
-    G._.personPx(p, o)    a G.Px of any size with fx, fy: the spot between the feet (for bench, drive, ride and row the seat). o {move or pose, dir, frame, stage, ribbon, band, looks}
+    G._.personPx(p, o)    a G.Px of any size with fx, fy: the spot between the feet (for bench, drive, ride and row the seat). o {move or pose, dir, frame, stage, ribbon, band, looks, wade: how many dots deep they stand in water}
     G._.personArt(p, o)   the same as a canvas from the shelf, with fx and fy on it: put(c, x - c.fx, y - c.fy)
     G._.handSpot(p, o)    where the hand with the tool or the rope is, fx, fy counted from the same spot
     G._.tallOf(p, stage)  how high the head of somebody is who stands; G._.lowOf(move, stage) how much lower it is in a movement

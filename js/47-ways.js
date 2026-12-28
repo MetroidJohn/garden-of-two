@@ -393,7 +393,7 @@
     if (p.seek && a && a.type === 'seek') { q = person(p.seek.who); return !q ? '' : p.seek.on ? 'Carrying ' + q.name + ' home' : p.seek.home ? a.label : 'Looking for ' + q.name + (a.light ? ' with a light' : ''); }
     if (!a) return ''; if (a.halt) return a.halt.w || ''; if (a.turn && (s = a.steps[a.i])) { if (s[0] === 'way' || (a.steps[a.i + 1] && a.steps[a.i + 1][0] === 'way')) return a.turn; } return '';
   };
-  /* Does somebody hold a hand above the eyes just now? js/78-ways-view.js */
+  /* Does somebody hold a hand above the eyes just now? js/62-people-art.js */
   G.looksOut = function (p) { var a = p.act, s; if (!a) return false; if (a.halt) return a.halt.k === 'look' || a.halt.k === 'beast' || a.halt.k === 'water'; s = a.steps && a.steps[a.i]; return !!s && s[0] === 'way' && s[1] === 'look'; };
 
   /* ================================================================ across the planet

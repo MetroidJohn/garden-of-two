@@ -202,6 +202,7 @@ G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
 /* ---- buildings: G.defBuild('hut', {sw, sh, frames, lights, smoke, draw(px, o)})
    sw, sh  size of the picture in pixels; its bottom edge sits on the bottom edge of the footprint, centred
    draw    paints into px. o = {frame, season, night, state, v}: v is 0..1, fixed per building, for small variety
+           o.live: whoever asks draws the moving parts in front of it. Without it (in lists, on cards, on the horizon) the picture has to be whole, with sails, wheels and hands of clocks in it
    lights  [[x, y, radius in tiles], ...] glowing at night, in picture pixels
    smoke   [x, y] where smoke rises, or null
    ms      how long each of the frames lasts
@@ -211,7 +212,7 @@ G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
                    q = {use, inside, asleep, night, season, speed}. 'door': it opens and closes whenever somebody goes in or comes out, frame 0 is closed and the last one wide open ---- */
 G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, ms: 0, lights: [], smoke: null, line: true, snow: true, parts: null }, def); };
 G._.partPx = function (id, i, f, o) { var q = G.art.builds[id].parts[i], p = new G.Px(q.w, q.h); q.draw(p, f, Object.assign({ season: 1, night: false, state: 0, v: 0.5 }, o)); return q.line ? p.outline() : p; };
-G._.partArt = function (id, i, f, o) { var key = 'p:' + id + ':' + [i, f, o.season, o.night ? 1 : 0, o.state, Math.floor((o.v || 0) * 4)].join(); return G.art._c[key] || (G.art._c[key] = G._.partPx(id, i, f, o).canvas()); };
+G._.partArt = function (id, i, f, o) { var key = 'p:' + id + ':' + [i, f, o.season, o.night ? 1 : 0, o.state, Math.floor((o.v || 0) * 4), o.paint || ''].join(); return G.art._c[key] || (G.art._c[key] = G._.partPx(id, i, f, o).canvas()); };
 G._.buildPx = function (id, o) {
   var def = G.art.builds[id], it, w, h, p;
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
@@ -252,7 +253,7 @@ G._.placePx = function (b, o) {
 };
 G._.buildArt = function (id, o) {
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
-  var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4)].join();
+  var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4), o.live ? 1 : 0].join();
   return G.art._c[key] || (G.art._c[key] = G._.buildPx(id, o).canvas());
 };
 

@@ -28,16 +28,22 @@ js/65-builds-2.js, food and craft
 - standing_stones 4x2 (64x46) · lamp 1x1 (16x30), state 0 a lantern on a wooden post, state 1 an electric street lamp
 
 js/65-builds-3.js, the later ages
-- school 3x2 (48x46) · library 3x2 (48x52) · bridge 4x2 (64x32): a wooden bridge seen from above and in front, running left to right, people walk over it
-- canoe 2x1 on water (32x16, 2 frames) · sailboat 3x2 on water (48x56, 2 frames) · windmill 2x2 (48x74, 4 frames, turning sails)
-- clock_tower 2x2 (34x84) · star_tower 2x2 (40x72) · printing_press 3x2 (48x44): a workshop with sheets hanging to dry · steam_engine 3x2 (56x52, 4 frames)
+- school 3x2 (48x46) · library 3x2 (48x52) · bridge 4x2 (64x32): a wooden bridge seen from above and in front, running left to right, people walk over it, so nothing in front stands higher than an ankle
+- canoe 2x1 on water (32x16, 4 frames) · sailboat 3x2 on water (48x56, 4 frames), both: state 0 at rest (paddle inside, sail furled), 2 under way with people in it, placed by LOOK in js/77-boats-view.js · windmill 2x2 (48x74), turning sails
+- clock_tower 2x2 (34x84): it shows the true time, six in the morning at tick 60, noon at 190, six in the evening at 320 · star_tower 2x2 (40x72): the dome turns at night · printing_press 3x2 (48x44): a workshop with sheets hanging to dry · steam_engine 3x2 (56x52, 4 frames)
 - balloon 2x2 (48x78, 2 frames), state 0 resting at its ropes, 1 flying
 
+js/65-builds-6.js, at the sea
+- ship 4x2 on water, 4 frames: state 0 at its posts with furled sails, 1 away (only the posts are left), 2 at sea under full sail with its crew
+- harbor 3x2 on the coast: a hut, a crane whose load goes down and up while somebody works here · lighthouse 2x2 on the coast: two beams that turn at night
+
+What is drawn as a moving part is not in the still picture when the display asks for it (`o.live`, js/60-art.js); lists, cards and the horizon get the whole thing.
+
 js/65-builds-4.js, the electric and modern ages, and buildings Claude dreams up
-- steam_train 4x2 (64x34, 2 frames) on a short piece of track · generator 3x2 (48x56, 2 frames): the power house, brick, a tall chimney, a glowing coil
+- steam_train 4x2 (64x34) on a short piece of track, state 1 rolls to its end and back · generator 3x2 (48x56, 2 frames): the power house, brick, a tall chimney, a glowing coil
 - car 2x1 (28x18, 2 frames, facing left, body in the two letters of o.paint, default 'rs') · airplane 4x2 (64x34, 2 frames, facing left; state 1 flying)
 - cinema 3x2 (48x48, 2 frames of marquee lights, no letters) · hospital 4x2 (64x52), a red heart on the front · solar_panel 2x1 (32x20)
-- wind_turbine 1x1 (44x82, 4 frames) · rocket 2x2 (32x92, 2 frames, state 0 standing, 1 lifting off on flame) · pole 1x1 (16x40): a telegraph and power pole
+- wind_turbine 1x1 (44x82, 4 frames) · rocket 2x2 (32x92, 4 frames, state 0 standing, 1 lifting off on flame, 2 the empty pad with its tower) · pole 1x1 (16x40): a telegraph and power pole
 - Ten all-purpose designs for buildings Claude invents, ids any_hut, any_house, any_tower, any_dome, any_shed, any_stall, any_monument,
   any_garden, any_machine, any_pool, each 2x2 (32x40): main surfaces in the first letter of o.paint, details in the second, so that every
   pair of palette letters gives a new look. Add their light and shadow with a small table of lighter and darker neighbours for each letter.
