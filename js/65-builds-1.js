@@ -98,7 +98,7 @@
     var s = o.season, st = o.state, n = kind(o), winter = s === 3, i, x, y;
     function put(rows, x, foot) { lay(px, function (p) { p.stamp(x, foot - rows.length, rows); if (winter) p.snow(1); }); }
     if (st < 2) {                                                      // two great round leaves keep things off the ground
-      [[29, 38.4, 13, 5.4, s === 2 ? 'Xxvut' : 'jihgf'], [14.5, 38, 13.4, 6, s === 2 ? 'jihgf' : 'jihgf']].forEach(function (q, k) { lay(px, function (p) {
+      [[29, 38.4, 13, 5.4, s === 2 ? 'Xxvut' : 'jhhgf'], [14.5, 38, 13.4, 6, 'ihgff']].forEach(function (q, k) { lay(px, function (p) {
         var c = s === 3 ? 'edcba' : q[4]; for (y = 30; y < 46; y++) for (x = 1; x < 44; x++) { var u = (x - q[0]) / q[2], v = (y - q[1]) / q[3], d = Math.hypot(u, v), a = Math.atan2(v, u) / 6.2832 * 9 + 0.3 + k * 0.4, w = Math.abs(a - Math.round(a)); if (d > 1 - 0.09 * Math.pow(1 - 2 * w, 2) || (k && Math.abs(v) < 0.09 && u < -0.2) || (!k && Math.abs(v) < 0.09 && u > 0.3)) continue; p.set(x, y, w * d < 0.09 && d > 0.12 ? c[1] : d > 0.84 ? (u * 0.6 + v < -0.2 ? c[1] : c[3]) : u * 0.5 + v > 0.42 ? c[3] : c[2]); } if (winter) p.snow(1);
       }); });
       px.shadeOval(21, 38, st ? 16 : 10, 2.4);
@@ -575,7 +575,7 @@
     lay(px, function (p) { p.bricks(48, 7, 53, 24, 5).rect(47, 5, 8, 2, '2').rect(47, 5, 8, 1, winter ? 'w' : '1').rect(49, 5, 4, 1, 'I'); for (y = 7; y < 25; y++) p.shadeAt(53, y); });
     /* the dome with its little round lights, behind the edge of the roof */
     lay(px, function (p) {
-      for (y = 3; y < 24; y++) for (x = 10; x < 50; x++) { var u = (x - 29.5) / 16, v = (y - 22) / 18.5, d = u * u + v * v; if (d > 1 || y > 22) continue; var l = -u * 0.7 - v * 0.8, g = B.noise(x / 4, y / 3, 6); p.set(x, y, winter && v < -0.4 + g * 0.2 ? (u > 0.35 ? '1' : 'w') : l > 0.85 ? '1' : l > 0.36 ? (g > 0.75 ? '2' : 'Y') : l > -0.1 ? 'Z' : '4'); }
+      for (y = 3; y < 24; y++) for (x = 10; x < 50; x++) { var u = (x - 29.5) / 16, v = (y - 22) / 18.5, d = u * u + v * v; if (d > 1 || y > 22) continue; var l = -u * 0.62 - v * 0.62 + Math.sqrt(1 - d) * 0.62, rib = Math.abs(Math.sin(Math.asin(G.clamp(u / Math.sqrt(1.02 - v * v), -1, 1)) * 5)) < 0.16; p.set(x, y, winter && v < -0.36 - Math.abs(u) * 0.2 + B.noise(x / 4, 1, 6) * 0.24 ? (u > 0.3 ? '1' : 'w') : l > 0.98 ? 'U' : l > 0.62 ? (rib ? 'Z' : 'Y') : l > 0.2 ? (rib ? '4' : 'Z') : rib ? 'I' : '4'); }
       [[23, 11], [29, 8], [35, 11], [20, 16], [27, 15], [33, 16], [39, 17]].forEach(function (q) { p.rect(q[0], q[1], 2, 2, night ? 'x' : 'l').set(q[0], q[1], night ? 'w' : 'n'); }); p.rect(28, 1, 3, 3, 'v').set(28, 1, 'X').set(30, 3, 't');
     });
     lay(px, function (p) {                                             // the hall
@@ -627,7 +627,7 @@
     var key = [o.what, o.w, o.h, Math.floor((o.v || 0) * 4), o.season].join(), q = o.b || {}; if (ready.key === key) return ready.px;
     ready.px = G._.placePx({ id: q.id || 1, k: o.what, w: o.w, h: o.h, v: o.v, state: o.what === 'campfire' ? 1 : 0, look: q.look }, { season: o.season, night: false }); ready.key = key; return ready.px;
   }
-  G.defBuild('site', { sw: 32, sh: 40, frames: 4, ms: 260, line: false, snow: false, draw: function (px, o) {
+  G.defBuild('site', { sw: 60, sh: 82, frames: 4, ms: 260, line: false, snow: false, draw: function (px, o) {
     if (!o.what) o = Object.assign({}, o, { what: 'hut', w: o.w || 3, h: o.h || 2, done: o.done || 0.6 });
     var it = G.item && G.item(o.what), winter = o.season === 3, done = o.done || 0, tw = (o.w || 1) * 16, th = (o.h || 1) * 16, home = finished(o), W = Math.max(tw + 12, home.w), H = Math.max(th + 10, home.h + 4), B = G._.brush, wet = !!it && /^(water|river|sea)$/.test(it.on || ''), era = (it && it.era) || 3;
     var low = !wet && (home.h < th + 8 || LOW.test(o.what) || !!(G._.liesFlat && G._.liesFlat({ k: o.what, w: o.w, h: o.h }))), ox = Math.round((W - home.w) / 2), oy = H - home.h, x0 = Math.round((W - tw) / 2), f = o.frame, x, y, i, top = [], left = [], right = [], first = H, c;
