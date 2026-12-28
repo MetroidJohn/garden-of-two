@@ -22,8 +22,10 @@
     for (let x = x0; x <= x1; x++) { const h = Math.round((high || 2) * Math.sin((x - x0 + 0.5) / (x1 - x0 + 1) * Math.PI) + (hash(x >> 1, y, 3) - 0.4) * 1.2); for (let i = 0; i <= h; i++) px.set(x, y - i, i === 0 || (i < h && x > (x0 + x1) / 2 + 1) ? 'O' : 'w'); }
   }
   /* A crown of round clumps as px.leaves() paints it, but every kind of plant has leaves of its own. blobs: [x, y, rx, ry, light], those at the back first. ramp: five tones, dark to light.
-     kind: {l: the leaves, rows of h (lit), m (plain), d (in the shade) and g (a glint), dx, dy: how far apart they sit, side: true if the first half of them points to the left and the rest to the right}. sway: G._.brush.wind(...) */
+     A list of ramps instead of one: every clump says which is its own, as its sixth number.
+     kind: {l: the leaves, rows of h (lit), m (plain), d (in the shade) and g (a glint), dx, dy: how far apart they sit, side: true if the first half of them points to the left and the rest to the right}. sway: G._.brush.wind(...). crease: how much farther the shade under a clump reaches than usual */
   const LEAF = {
+    oak: { dx: 4, dy: 2.8, l: [rows('.hh.\nmmmm\n.mmd\n..d.'), rows('.hm.\nhmmd\nmmmd\n.dd.'), rows('hhm.\nmmmd\n.mdd'), rows('.mhh.\nmmmmd\n.mmd.')] },
     round: { dx: 3.4, dy: 2.5, l: [rows('.hh.\nhmmd\n.md.'), rows('.h.\nhmm\nmmd'), rows('hh.\nmmd\n.d.'), rows('.hh\nhmd\n.d.')] },
     small: { dx: 3, dy: 2.2, l: [rows('hh.\nmmd'), rows('.h\nmm\nd.'), rows('.hh\nmd.'), rows('hm\nmd')] },
     broad: { dx: 5, dy: 3.4, l: [rows('.hhh.\nhmmmd\nmmmdd\n.mdd.'), rows('.hh..\nhmmm.\nmmmmd\n.mdd.\n..d..'), rows('..hh.\n.hmmd\nhmmmd\n.mmd.')] },
@@ -31,20 +33,21 @@
     long: { dx: 5, dy: 3, side: true, l: [rows('...hh\n.hgmd\nhmmd.\ndd...'), rows('..hh.\nhgmmd\ndmdd.'), rows('hh...\nhgmh.\n.dmmh\n...dd'), rows('.hh..\nhgmmd\n.ddmd')] }
   };
   const DEEPER = { j: 'i', i: 'h', h: 'g', g: 'f' }, still = [0, 0, 0];
-  function foliage(px, blobs, seed, ramp, kind, sway) {
-    const deeper = {}, L = kind.l, half = L.length >> 1; for (let i = 1; i < 5; i++) if (ramp[i] !== ramp[i - 1]) deeper[ramp[i]] = ramp[i - 1]; if (ramp === 'fghij') Object.assign(deeper, DEEPER);
-    blobs.forEach(([cx, cy, rx, ry, li], b) => {
-      const X = rx * rx, Y = ry * ry, inside = (x, y) => x * x / X + y * y / Y <= 1, light = (x, y) => { const a = x / rx, c = y / ry; return (0.5 * Math.sqrt(Math.max(0, 1 - a * a - c * c)) - 0.45 * a - 0.78 * c + 0.4) / 1.42 + (li || 0); }, deep = new Set(), t = Math.ceil(ry), l = Math.ceil(rx);
-      for (let n = 0; n < 2; n++) for (let y = -t; y <= t; y++) for (let x = -l; x <= l; x++) if (inside(x, y)) { const u = Math.round(cx + x) + n, v = Math.round(cy + y) + n + 1, k = (u * 512 + v) * 2 + n, c = px.get(u, v); if (!deep.has(k) && deeper[c]) { px.set(u, v, deeper[c]); deep.add(k); } }
-      for (let y = -t; y <= t; y++) for (let x = -l; x <= l; x++) if (inside(x, y)) px.set(cx + x, cy + y, ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]);
+  function foliage(px, blobs, seed, ramp, kind, sway, crease) {
+    const deeper = {}, L = kind.l, half = L.length >> 1, W = px.w, H = px.h, d = px.d, deep = new Uint8Array(W * H * 2), many = typeof ramp !== 'string' && ramp; (many || [ramp]).forEach(r => { for (let i = 1; i < 5; i++) if (r[i] !== r[i - 1]) deeper[r[i]] = r[i - 1]; if (r === 'fghij') Object.assign(deeper, DEEPER); });
+    blobs.forEach(([cx, cy, rx, ry, li, own], b) => {
+      if (many) ramp = many[own || 0];
+      const X = rx * rx, Y = ry * ry, inside = (x, y) => x * x / X + y * y / Y <= 1, light = (x, y) => { const a = x / rx, c = y / ry; return (0.5 * Math.sqrt(Math.max(0, 1 - a * a - c * c)) - 0.45 * a - 0.78 * c + 0.4) / 1.42 + (li || 0); }, t = Math.ceil(ry), x0 = Math.round(cx), y0 = Math.round(cy);
+      for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y; if (r < 0) continue; const l = Math.floor(rx * Math.sqrt(r)); for (let n = 0; n < 2; n++) { const v = y0 + y + n + 1 + (crease || 0); if (v < 0 || v >= H) continue; for (let x = -l; x <= l; x++) { const u = x0 + x + n; if (u < 0 || u >= W) continue; const i = v * W + u, c = deeper[d[i]]; if (c && deep[i * 2 + n] !== b + 1) { d[i] = c; deep[i * 2 + n] = b + 1; } } } }
+      for (let y = -t; y <= t; y++) { const r = 1 - y * y / Y, v = y0 + y; if (r < 0 || v < 0 || v >= H) continue; const l = Math.floor(rx * Math.sqrt(r)); for (let x = -l; x <= l; x++) if (x0 + x >= 0 && x0 + x < W) d[v * W + x0 + x] = ramp[clamp(Math.floor(light(x, y) * 4.4) - 1, 0, 3)]; }
       const list = [];
       for (let v = -ry + 0.5, n = 0; v <= ry; v += kind.dy, n++) for (let u = -rx + 0.5 + (n % 2) * kind.dx / 2; u <= rx; u += kind.dx) {
         const x = u + (hash(u * 9, v * 7, seed + b) - 0.5) * 1.5, y = v + (hash(u * 5, v * 11, seed + b + 20) - 0.5) * 1.2; if (!inside(x * 0.96, y * 0.96)) continue; const w = hash(u * 7, v * 3, seed + b + 60);
         list.push([x + cx, y + cy, light(x, y) + (hash(u * 3, v * 13, seed + b + 40) - 0.5) * 0.12, L[kind.side ? (x < 0 ? 0 : half) + ((w * half) | 0) : (w * L.length) | 0], hash(u * 11, v * 5, seed + b + 80)]);
       }
       list.sort((m, n) => m[2] - n[2]).forEach(([x, y, l, q, luck]) => {
-        const w = sway ? sway(x, y) : still, i = clamp(Math.floor((l + w[1]) * 4.4), 0, 3), h = ramp[l > 0.25 && (i < 3 || luck < 0.7 || w[1]) ? i + 1 : i], m = ramp[i], d = ramp[i === 3 && luck > 0.6 ? 3 : Math.max(0, i - 1)]; x = Math.round(x + w[0]) - (q[0].length >> 1); y = Math.round(y + w[2]) - (q.length >> 1);
-        for (let j = 0; j < q.length; j++) for (let k = 0; k < q[j].length; k++) { const c = q[j][k]; if (c !== '.') px.set(x + k, y + j, c === 'h' ? h : c === 'm' ? m : c === 'g' ? (i > 1 && luck < 0.6 ? 'H' : h) : d); }
+        const w = sway ? sway(x, y) : still, i = clamp(Math.floor((l + w[1]) * 4.4), 0, 3), t = { h: ramp[l > 0.25 && (i < 3 || luck < 0.7 || w[1]) ? i + 1 : i], m: ramp[i], d: ramp[i === 3 && luck > 0.6 ? 3 : Math.max(0, i - 1)] }; t.g = i > 1 && luck < 0.6 ? 'H' : t.h; x = Math.round(x + w[0]) - (q[0].length >> 1); y = Math.round(y + w[2]) - (q.length >> 1);
+        for (let j = 0; j < q.length; j++) { const v = y + j, r = q[j]; if (v < 0 || v >= H) continue; for (let k = 0; k < r.length; k++) if (r[k] !== '.' && x + k >= 0 && x + k < W) d[v * W + x + k] = t[r[k]]; }
       });
     });
     return px;
@@ -101,9 +104,9 @@
   /* How far the wind pushes what stands high above the ground at row base: nothing at the foot, by at the height high. */
   const leaning = (w, base, high, by) => { const b = [0, 0.4, 0.75, 1][w] * by; return y => b * Math.pow(clamp((base - y) / high, 0, 1.2), 1.3); };
   /* A crown in the wind: its clumps lean, and every leaf shows its light side for a moment. */
-  const swayed = (blobs, lean) => blobs.map(b => [b[0] + lean(b[1]), b[1], b[2], b[3], b[4]]);
+  const swayed = (blobs, lean) => blobs.map(b => [b[0] + lean(b[1]), ...b.slice(1)]);
   /* The same clumps for another tree of the kind: mirrored around mid, wider or higher. */
-  const shaped = (blobs, mid, base, flip, wide, tall) => blobs.map(b => [mid + (b[0] - mid) * (flip ? -1 : 1) * (wide || 1), base + (b[1] - base) * (tall || 1), b[2] * (wide || 1), b[3] * (tall || 1), b[4]]);
+  const shaped = (blobs, mid, base, flip, wide, tall) => blobs.map(b => [mid + (b[0] - mid) * (flip ? -1 : 1) * (wide || 1), base + (b[1] - base) * (tall || 1), b[2] * (wide || 1), b[3] * (tall || 1), b[4], b[5]]);
   /* n places in a crown where fruit hangs, none too close to another, the same ones every time. */
   function places(blobs, n, gap, seed, edge) {
     const l = []; for (let i = 0; i < 400 && l.length < n; i++) { const b = blobs[(hash(i, 1, seed) * blobs.length) | 0], a = hash(i, 2, seed) * TAU, r = Math.sqrt(hash(i, 3, seed)) * (edge || 0.8), x = Math.round(b[0] + Math.cos(a) * r * b[2]), y = Math.round(b[1] + Math.sin(a) * r * b[3] + 1); if (l.every(p => Math.hypot(p[0] - x, (p[1] - y) * 1.15) >= gap)) l.push([x, y]); }
@@ -490,6 +493,57 @@
     for (let i = 0; i < 16; i++) { const u = 3 + Math.round(hash(i, k, 1) * 21), v = 19 + Math.round(hash(i, k, 2) * 2), c = dry ? 'w1O' : se === 2 ? 'uvtWh' : 'hMgLh'; px.set(u, v, c[i % c.length]); if (i % 3 && !dry) px.set(u, v - 1, se === 2 && i % 2 ? 'x' : 'hML'[i % 3]); else px.set(u + 1, v, c[i % c.length]); }
     if (w && !dry) px.set(4 + w * 2, 17 - w, se === 2 ? 'v' : 'j').set(5 + w * 2, 17 - w, se === 2 ? 'u' : 'L');
   }, { flat: true }));
+
+  /* ================================================================== the old tree */
+  /* The landmark of the garden, and older than everybody: a trunk that has turned around itself like a rope, roots that snake over the ground, a hollow somebody lives in, boughs as thick as other trees, and vines that hang to the ground. */
+  const OLD = { x: 49, base: 96,
+    crown: [[49, 27, 27, 19, -0.44], [23, 34, 17, 12, -0.4], [76, 35, 16, 12, -0.44], [49, 10.5, 14, 7.6, 0.07, 1], [33, 13.5, 12, 7.6, 0.07], [65, 14, 12, 7.6, 0.03, 1], [21.5, 21.5, 11, 7.8, 0.05, 2], [77.5, 23, 11, 7.8, -0.03, 1], [49.5, 21, 13, 7.8, 0.04, 2], [35, 25.5, 11, 7.4, 0.03], [63, 26.5, 11, 7.4, -0.02, 2], [11.5, 31, 8.5, 7, 0.04], [87.5, 33, 8, 7, -0.07, 2], [24, 33.5, 10, 7, 0.02, 1], [74.5, 35, 10, 7, -0.05], [49, 33, 12, 7, 0.01, 1], [8.5, 40.5, 6.4, 6, 0, 2], [91, 43, 5.8, 6, -0.1, 1], [19, 43.5, 9, 6, -0.02], [36.5, 38, 9, 6, -0.02, 2], [61.5, 39, 9, 6, -0.05, 1], [80, 45, 9, 6, -0.1, 2], [28.5, 47, 7, 4.4, -0.05, 1], [70, 48, 7, 4.4, -0.1], [47, 41, 8, 4.6, -0.06]],
+    ramps: [['fghij', 'ghiij', 'fghij'], ['fghij', 'fghij', 'fghMj'], ['VWtuv', 'btuvx', 'pqtuv']],
+    boughs: [[8, 3.2, [46, 66], [38, 57], [27, 51], [14, 47]], [8, 3.2, [52, 66], [60, 57], [71, 52], [85, 48]], [7, 3, [47, 62], [41, 50], [34, 38]], [7, 3, [51, 62], [58, 50], [65, 38]], [6, 3, [49, 60], [50, 48], [49, 34]]],
+    bare: [[3, 1.1, [27, 51], [19, 41], [10, 34]], [3, 1.1, [34, 40], [28, 28], [20, 18]], [3, 1.1, [35, 37], [38, 24], [35, 11]], [3, 1.1, [49, 37], [46, 23], [48, 9]], [2.6, 1.1, [50, 32], [56, 22], [60, 11]], [3, 1.1, [65, 40], [70, 28], [77, 19]], [3, 1.1, [72, 51], [81, 41], [89, 34]], [2.4, 1.1, [58, 50], [63, 42], [72, 36]]],
+    roots: [[6, 1.2, [40, 86], [29, 89], [19, 93], [7, 93.5]], [6, 1.2, [59, 86], [70, 89], [80, 93], [92, 93]], [5, 1.4, [40, 88], [33, 94], [22, 97.4]], [5, 1.4, [59, 88], [66, 94], [77, 97.4]], [5, 1.6, [45, 90], [42, 95], [34, 99]], [5, 1.6, [54, 90], [57, 95], [65, 99]], [4.4, 2, [49.5, 90], [50, 95], [48, 99.4]]],
+    vines: [[8, 45, 15], [16, 48, 27], [25, 50, 13], [33, 49, 19], [66, 51, 17], [77, 50, 29], [86, 48, 19], [93, 47, 11]],
+owl: [rows(`.Z...4.
+      ZUZ2Z34
+      Z44244Z
+      Z2UvU2Z
+      .U1Z1Z.
+      .ZU1Z4.
+      .4Z2Z4.`), rows(`.Z...4.
+      ZUZ2Z34
+      ZxkZxkZ
+      ZvkUvkZ
+      .UZvZZ.
+      .ZU1Z4.
+      .4Z2Z4.`)] };
+  /* The strands of the trunk wind around it; each is a small round thing of its own on the large one. */
+  function rope(px, x, y0, y1, seed) {
+    for (let y = y0; y <= y1; y++) {
+      const t = (y - y0) / (y1 - y0), mid = x + Math.sin(y * 0.11) * 1.1, half = 9.4 + 4.4 * Math.pow(1 - t, 2.6) + 9.5 * Math.pow(t, 3.4);
+      for (let u = Math.ceil(mid - half); u <= mid + half; u++) {
+        const a = clamp((u - mid) / half, -1, 1), q = Math.asin(a) * 1.75 + (y1 - y) * 0.055 + 0.25 * Math.sin(y * 0.13), f = q - Math.floor(q), s = f * 2 - 1, k = Math.floor(q);
+        let v = 0.5 - 0.56 * a - 0.34 * s + (hash(k + 9, Math.floor(y / 5 + hash(k + 9, 1, seed) * 4 + f), seed) - 0.5) * 0.22; if (s > 0.72) v -= 0.55; else if (s < -0.86) v -= 0.1;
+        px.set(u, y, 'abcde'[v > 1.02 ? 4 : v > 0.66 ? 3 : v > 0.24 ? 2 : v > -0.16 ? 1 : 0]);
+      }
+    }
+  }
+  G.defNode('oldtree', plant(100, 102, (px, k, se, o, w) => {
+    const X = OLD.x, flip = k & 1, m = l => l.map(q => q.map((p, i) => i < 2 ? p : [flip ? 2 * X - p[0] : p[0], p[1]])), lean = leaning(w, OLD.base, 92, 2), dark = se === 2 ? 'a' : 'f', at = u => flip ? 2 * X - u : u;
+    const foot = () => {
+      px.oval(X, 92, 16, 5, 'a'); wood(px, m(OLD.roots.slice(0, 2)), 'abcde', 3); rope(px, X + 0.5, 60, 91, 5); wood(px, m(OLD.roots.slice(2)), 'abcde', 4);
+      const h = at(53) - 3; px.oval(h + 3, 75.5, 5.6, 7.4, 'b').oval(h + 3, 76, 4.6, 6.4, 'k'); [[-3, 74], [-3, 73], [-2, 71], [-1, 70], [0, 69], [1, 68], [2, 68], [3, 68]].forEach(([u, v], i) => px.set(h + u, v, i % 3 ? 'e' : 'd')); px.stamp(h, 75, OLD.owl[w > 1 ? 1 : 0]);      /* it opens its eyes when the wind blows */
+      if (se < 3) for (let i = 0; i < 30; i++) { const u = Math.round(26 + hash(i, k, 1) * 48), v = Math.round(78 + hash(i, k, 2) * 20); if ('bcd'.includes(px.get(u, v)) && !'k.'.includes(px.get(u, v - 1))) px.set(u, v, 'h').set(u, v + 1, 'g').set(u - 1, v, i % 3 ? 'h' : 'i'); }
+    };
+    if (se === 3) {
+      foot(); bare(px, m(OLD.boughs.concat(OLD.bare)), 'abcde', ['b', 'T', 'Z', 'c'], 40 + k, { long: 13, each: 9, up: 0.014, waver: 0.34, snow: 0.6, floor: 66, deep: 2, forks: [0.34, 0.58, 0.82], less: 0.62, within: (x, y) => Math.pow((x - X) / 47, 2) + Math.pow((y - 38) / 35, 2) < 1, lean });
+      [[4, 24, 97], [30, 46, 101], [54, 70, 101], [74, 95, 97]].forEach(([a, b, y]) => heap(px, a, b, y, 2.6)); return;
+    }
+    const crown = swayed(OLD.crown.map(b => [at(b[0]), ...b.slice(1)]), lean); px.oval(X, 54, 15, 8, dark); wood(px, m(OLD.boughs), 'abcde', 6); foot(); for (let y = 44; y < 66; y++) for (let x = 0; x < 100; x++) if (y < 56 + (x * 7) % 4 - Math.abs(x - X) * 0.06) px.shadeAt(x, y); px.dim = null;
+    foliage(px, crown, 21 + k * 5, OLD.ramps[se], LEAF.oak, B.wind(w, 61), 2); px.contour();
+    OLD.vines.forEach(([u, v, long], i) => { for (let j = 0; j < long; j++) { const x = Math.round(at(u) + lean(v) + [0, 0.8, 1.7, 2.8][w] * Math.pow(j / long, 1.3) + Math.sin(j * 0.5 + i) * 0.6), c = ['hhW', 'ghW', 'WWV'][se]; px.set(x, v + j, j % 5 === 4 ? c[2] === 'W' && se < 2 ? 'g' : 'V' : c[0]); if (j % 3 === 1) px.set(x + (i + j & 1 ? 1 : -1), v + j, 'iiu'[se]).set(x + (i + j & 1 ? 1 : -1), v + j + 1, 'hht'[se]); if (j === long - 1) px.set(x, v + j + 1, 'jiv'[se]); } });
+    turf(px, [[12, 97], [27, 100, 1], [40, 101], [59, 101, 1], [73, 100], [88, 97, 1]], se); if (se < 2) [[17, 98], [46, 100], [68, 100], [83, 98], [5, 97]].forEach(([u, v], i) => px.stamp(u - 1, v - 2, se ? ['.w.', 'wx1', '.1.'] : i % 2 ? ['.B.', 'BxC', '.C.'] : ['.w.', 'wx1', '.1.'])); if (se === 2) litter(px, X, 97, 44, 34, 'vuxrvt', k, w);
+    sticks(px, some([[88, 92], [3, 90, 1], [79, 99]], o.full));
+  }));
 
   /* ================================================================== oak */
   /* The model for all trees (design/ART.md): a trunk set by hand, a crown of round clumps, four pictures of the wind. The commonest tree, so its four looks differ in build and in color. */
@@ -979,90 +1033,6 @@
   /* Dead sticks on the ground, free to pick up: [x, y, 1 when it leans the other way] */
   function sticks(px, list) { list.forEach(function (s) { px.stamp(s[0], s[1], s[2] ? ['.d...', 'adcb.', '.aacc', '...aa'] : ['...d.', '.bcda', 'ccaa.', 'aa...']); }); }
 
-  /* ================================================================== the old tree
-     The landmark of the garden: a trunk like a twisted rope, roots that snake over the ground, a hollow, hanging vines. */
-  var OLD = {
-    clumps: [
-      [35, 10, 12, 8], [22, 13, 11, 8, 1], [49, 14, 11, 8], [12, 21, 9, 8, 1], [59, 22, 8, 8], [29, 20, 11, 8], [45, 21, 11, 8, 2], [9, 31, 7, 7],
-      [61, 32, 7, 7, 2], [19, 30, 10, 8, 1], [52, 31, 9, 8], [35, 28, 11, 7, 1], [11, 40, 8, 6], [59, 41, 8, 6, 2], [23, 38, 8, 5], [47, 38, 8, 5, 2]],
-    leaves: [[SPRING, SPRING, SPRING], [SUMMER, SUMMER, SUMMER], [ORANGE, GOLD, RED]],
-    fork: [[7, 3, [32, 50], [26, 43], [16, 38]], [7, 3, [38, 50], [45, 44], [56, 39]], [5, 3, [35, 49], [36, 34]]],
-    roots: [[6, 1.4, [26, 62], [18, 68], [10, 69], [4, 73]], [6, 1.4, [44, 62], [51, 68], [59, 69], [65, 73]]],
-    toes: [[5, 1.6, [30, 65], [24, 71], [16, 73]], [5, 1.6, [40, 65], [46, 71], [54, 73]], [5, 2.2, [36, 64], [35, 70], [32, 73]]],
-    limbs: [
-      [7, 2, [32, 50], [25, 43], [16, 38], [8, 37]], [3, 1, [20, 40], [14, 31], [8, 26]], [6, 1.4, [33, 48], [28, 36], [21, 25], [18, 14]],
-      [3, 1, [25, 31], [31, 22], [29, 11]], [5, 1.2, [35, 48], [38, 34], [36, 22], [40, 9]], [6, 1.4, [38, 48], [46, 36], [51, 25], [56, 14]],
-      [3, 1, [49, 30], [44, 21], [47, 11]], [7, 2, [38, 50], [47, 43], [55, 39], [63, 38]], [3, 1, [52, 40], [58, 32], [62, 25]]],
-    hollow: ['.bba.', 'bakkb', 'akkkb', 'akkkc', 'akkkd', 'bakcd', '.cdd.'],
-    vines: [[8, 46, 6], [15, 45, 9], [21, 42, 5], [49, 42, 6], [55, 46, 8], [62, 46, 5]],                 // [x, y, length]
-    moss: [[27, 58], [26, 60], [24, 63], [21, 65], [28, 56], [17, 67], [29, 61], [44, 66], [48, 68], [31, 67], [53, 69]],
-    tufts: [[4, 68], [12, 74], [27, 74], [44, 74], [58, 74], [66, 69], [1, 74], [68, 74]],
-    daisies: [[7, 64], [21, 74], [50, 74], [62, 66], [36, 74]],
-    drifts: [[1, 14], [17, 30], [39, 51], [55, 68]],
-    sticks: [[60, 63], [2, 62, 1], [55, 72]]
-  };
-  /* Ridges wind round the trunk; dark is how many rows at the top lie in the shade of the crown. */
-  function oldTrunk(px, dark) {
-    for (var y = 46; y <= 68; y++) {
-      var t = (y - 46) / 22, mid = 35.5 + Math.sin(y * 0.16) * 0.9, half = 7 + 3.2 * Math.pow(1 - t, 3) + 8.5 * Math.pow(t, 3.2);
-      for (var x = Math.ceil(mid - half); x <= mid + half; x++) {
-        var u = (x - mid) / half, s = 0.42 - 0.62 * u + 0.42 * Math.sin((u + 0.25 * Math.sin(y * 0.09)) * 9 + y * 0.13) - Math.max(0, 46 + dark - y) * 0.13;
-        px.set(x, y, 'abcde'[s > 0.95 ? 4 : s > 0.52 ? 3 : s > 0.08 ? 2 : s > -0.38 ? 1 : 0]);
-      }
-    }
-  }
-  /* What grows and lies between the roots; drawn after the outline. */
-  function oldGround(px, k, se, full) {
-    function free(x, y, rows) { rows.forEach(function (r, j) { r.split('').forEach(function (c, i) { if (c !== '.' && px.get(x + i, y + j) === '.') px.set(x + i, y + j, c); }); }); }
-    if (se < 3) OLD.tufts.forEach(function (t, i) { free(t[0] - 1, t[1] - 2, paint([i & 1 ? '3..3' : '...3', '231.', '.12.'], ['hgi', 'gfh', 'dcv'][se])); });
-    if (se < 2) OLD.daisies.forEach(function (d, i) { free(d[0] - 1, d[1] - 1, paint(['.1.', '1x1', '.2.'], [i & 1 && !se ? 'CC' : 'ww', 'w1'][se])); });
-    if (se === 2) for (var i = 0; i < 34; i++) {
-      var x = 1 + Math.floor(H(i, k, 1) * 67), y = 66 + Math.floor(H(i, k, 2) * 9), c = 'vuxrvt'[i % 6];
-      if (px.get(x, y) === '.' && px.get(x + 1, y) === '.') px.set(x, y, c).set(x + 1, y, c);
-    }
-    if (se === 3) OLD.drifts.forEach(function (d) { snowfoot(px, d[0], d[1], 75); });
-    sticks(px, some(OLD.sticks, full));
-  }
-  G.defNode('oldtree', plant(70, 76, function (px, k, se, o) {
-    function foot() {
-      limbs(px, OLD.roots, 'abcd'); oldTrunk(px, se === 3 ? 0 : 7); limbs(px, OLD.toes, 'abcd');
-      px.stamp(36, 54, OLD.hollow);
-      if (se < 3) OLD.moss.forEach(function (m, i) { px.stamp(m[0], m[1], [['h', 'h'], ['ih', 'hg'], ['g', 'h']][i % 3]); });
-    }
-    if (se === 3) bare(px, vary(OLD.limbs, 35, k & 1, 30 + k, 3), { wood: 'abcd', twig: 6, floor: 6, over: foot }, 30 + k);
-    else {
-      px.oval(35, 39, 23, 8, 'ffa'[se]); limbs(px, OLD.fork, 'aabc');                                  // the dark inside of the crown, and the limbs that vanish into it
-      foot();
-      crown(px, OLD.clumps, { ramps: OLD.leaves[se], seed: 21 + k * 5 });
-      px.outline();
-      OLD.vines.forEach(function (v, i) {
-        for (var j = 0; j < v[2]; j++) { px.set(v[0], v[1] + j, 'ggt'[se]); if (j % 3 === 1) px.set(v[0] + (i + j & 1 ? 1 : -1), v[1] + j, 'hhu'[se]); }
-      });
-    }
-    oldGround(px, k, se, o.full);
-  }));
-
-  /* A stack of skirts of needles. Each is dark where it comes out from under the skirt above and bright at its left tips.
-     With snow, the flat of each skirt is white and only the hem stays green. */
-  function needles(px, skirts, ramp, snow, seed) {
-    skirts.forEach(function (a, n) {
-      var cx = a[0], top = a[1], bot = a[2], hw = a[3], above = skirts[n + 1], from = above ? above[2] : top, x, y, u, bough, hem, t, v, s, q, c;
-      for (x = -hw; x <= hw; x++) {
-        u = x / hw; bough = (Math.abs(x) + (x < 0 ? 1 : 2) + n) & 3;                                  // each tooth of the hem is one bough, four pixels wide
-        hem = bot + [0, 1, 1, 0][bough] - Math.round((1 - Math.abs(u)) * 1.5);
-        if (Math.abs(x) >= hw - 1) hem = bot + (Math.abs(x) === hw ? 0 : 1);
-        for (y = top; y <= hem; y++) {
-          t = (y - top) / (bot - top); if (Math.abs(x) > (hw + 0.4) * Math.pow(t, above ? 0.8 : 0.95) + 0.3) continue;
-          q = H(x < 0 ? x + y : x - y + 90, seed + n, 3) - 0.5;                                      // needles run down and outwards
-          v = above ? (y - from) / (hem - from + 0.01) : 0.35 + t * 0.6;                            // 0 where it comes into sight, 1 at the hem
-          s = -0.4 * u + 1.05 * v - 0.5 + q * 0.18 + (x < 0 ? [-0.5, 0, 0.18, 0.05] : [0.05, 0.18, 0, -0.5])[bough] * v - (y === hem ? (u < -0.3 ? 0.1 : 0.4) : 0);
-          c = ramp[s > 0.62 ? 4 : s > 0.28 ? 3 : s > 0 ? 2 : s > -0.42 ? 1 : 0];
-          if (snow && y < hem - (H(x, n, seed) < 0.5 ? 1 : 0) && v > 0.3 + q * 0.3) c = u > 0.5 + q * 0.5 ? 'o' : u > 0.1 + q * 0.5 ? 'O' : 'w';
-          px.set(cx + x, y, c);
-        }
-      }
-    });
-  }
   /* ================================================================== small plants
      These can be walked through, and most are thinner than their outline would be. So they get a soft line of dark green or dark
      straw in place of ink, and none at the tips. Only what stands in the way, trees and bushes, is drawn in black. */
@@ -1092,6 +1062,27 @@
   /* The same blades leaning the other way, in a picture w wide. */
   function turned(list, w) { return list.map(function (b) { return b.map(function (n, i) { return i & 1 ? n : w - n; }); }); }
 
+  /* A stack of skirts of needles. Each is dark where it comes out from under the skirt above and bright at its left tips.
+     With snow, the flat of each skirt is white and only the hem stays green. */
+  function needles(px, skirts, ramp, snow, seed) {
+    skirts.forEach(function (a, n) {
+      var cx = a[0], top = a[1], bot = a[2], hw = a[3], above = skirts[n + 1], from = above ? above[2] : top, x, y, u, bough, hem, t, v, s, q, c;
+      for (x = -hw; x <= hw; x++) {
+        u = x / hw; bough = (Math.abs(x) + (x < 0 ? 1 : 2) + n) & 3;                                  // each tooth of the hem is one bough, four pixels wide
+        hem = bot + [0, 1, 1, 0][bough] - Math.round((1 - Math.abs(u)) * 1.5);
+        if (Math.abs(x) >= hw - 1) hem = bot + (Math.abs(x) === hw ? 0 : 1);
+        for (y = top; y <= hem; y++) {
+          t = (y - top) / (bot - top); if (Math.abs(x) > (hw + 0.4) * Math.pow(t, above ? 0.8 : 0.95) + 0.3) continue;
+          q = H(x < 0 ? x + y : x - y + 90, seed + n, 3) - 0.5;                                      // needles run down and outwards
+          v = above ? (y - from) / (hem - from + 0.01) : 0.35 + t * 0.6;                            // 0 where it comes into sight, 1 at the hem
+          s = -0.4 * u + 1.05 * v - 0.5 + q * 0.18 + (x < 0 ? [-0.5, 0, 0.18, 0.05] : [0.05, 0.18, 0, -0.5])[bough] * v - (y === hem ? (u < -0.3 ? 0.1 : 0.4) : 0);
+          c = ramp[s > 0.62 ? 4 : s > 0.28 ? 3 : s > 0 ? 2 : s > -0.42 ? 1 : 0];
+          if (snow && y < hem - (H(x, n, seed) < 0.5 ? 1 : 0) && v > 0.3 + q * 0.3) c = u > 0.5 + q * 0.5 ? 'o' : u > 0.1 + q * 0.5 ? 'O' : 'w';
+          px.set(cx + x, y, c);
+        }
+      }
+    });
+  }
   /* The tools of this file, for js/63-young-art.js. */
   G._.plantKit = { plant: plant, crown: crown, limb: limb, limbs: limbs, bare: bare, drift: drift, snowfoot: snowfoot, needles: needles, tuft: tuft, soften: soften, mirror: mirror, litter: litter, SPRING: SPRING, SUMMER: SUMMER, ORANGE: ORANGE, RED: RED, GOLD: GOLD, RUSSET: RUSSET };
 })();
