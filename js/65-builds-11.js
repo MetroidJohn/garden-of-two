@@ -79,48 +79,52 @@
   /* ================================================================ the mine: a way into the rock between props and beams, and beside it the shaft: a rope and a bucket, then a windlass under a roof, then a tower with a
      wheel. Foot of 3 x 2 */
   const DOOR = 30, SHAFT = 62, ROLL = [9, 9, 0, 1, 2, 2, 2, 2, 5, 1, 0, 9], LIFT = [0, 1, 3, 5, 7, 9, 9, 8, 6, 4, 2, 0];
-  /* The rock with its roots and its turf, and the timbered way in. */
+  /* The rock with its roots and its turf, and the timbered way in. The ground is row 81. */
   function hill(px, o, seed, wide) {
-    const cold = o.season === 3, turf = o.season === 2 ? 'dMN' : 'ihg', edge = x => 58 - Math.round(7 * Math.sin((x - 4) / wide * Math.PI) + noise(x / 9, 1, seed) * 7 - Math.max(0, 10 - x) * Math.max(0, 10 - x) * 0.34 - Math.max(0, x - wide + 6) * Math.max(0, x - wide + 6) * 0.4); let x, y;
+    const cold = o.season === 3, turf = o.season === 2 ? 'dMN' : 'ihg', edge = x => 38 - Math.round(7 * Math.sin((x - 4) / wide * Math.PI) + noise(x / 9, 1, seed) * 7 - Math.max(0, 10 - x) * Math.max(0, 10 - x) * 0.34 - Math.max(0, x - wide + 6) * Math.max(0, x - wide + 6) * 0.4); let x, y;
     lay(px, q => {
-      crag(q, 3, 40, wide + 3, 101, (x, y) => y >= edge(x) && x >= 3 + (101 - y) * 0.03 && x <= wide + 2 - (101 - y) * 0.05, 13, 11, seed + 3);
+      crag(q, 3, 20, wide + 3, 81, (x, y) => y >= edge(x) && x >= 3 + (81 - y) * 0.03 && x <= wide + 2 - (81 - y) * 0.05, 13, 11, seed + 3);
       for (x = 5; x <= wide; x++) { const t = edge(x), d = 2 + Math.round(noise(x / 3, 4, seed) * 3) + (hash(x, 5, seed) < 0.16 ? 2 : 0); for (y = t - 1; y < t + d; y++) if (q.get(x, y) !== '.' || y === t - 1) q.set(x, y, cold ? (y === t + d - 1 ? 'O' : 'w') : y < t ? (hash(x, 6, seed) < 0.5 ? turf[0] : '.') : turf[y === t ? 0 : y < t + d - 1 ? 1 : 2]); }
-    }, 0, 38, 66, 66);
+    }, 0, 18, 66, 66);
   }
   function adit(px, o, l, f, done) {
-    const x0 = DOOR - 9, x1 = DOOR + 9, cold = o.season === 3; let x, y;
-    for (y = 72; y < 102; y++) for (x = x0; x <= x1; x++) px.set(x, y, y > 98 ? '@' : 'k'); if (o.night && l.gear.lamp) px.glow(DOOR, 86, 0);
+    const x0 = DOOR - 9, x1 = DOOR + 9, cold = o.season === 3; let y; px.rect(x0, 52, 19, 27, 'k').rect(x0, 79, 19, 3, '@');
     /* another frame farther in, and another */
-    [[3, 5, 'baa'], [6, 9, 'aak']].forEach(([a, b, t]) => { px.rect(x0 + a, 72 + b, x1 - x0 + 1 - 2 * a, 2, t[0]).rect(x0 + a, 74 + b, 2, 26 - b * 1.4, t[1]).rect(x1 - a - 1, 74 + b, 2, 26 - b * 1.4, t[2]); }); for (y = 74; y < 100; y++) { px.set(x0, y, 'a'); if (y > 96) px.rect(x0 + 1, y, x1 - x0, 1, y > 98 ? 'T' : '@'); }
-    lay(px, q => { stud(q, x0 - 4, 70, 101, 5); stud(q, x1, 70, 101, 5); beam(q, x0 - 8, x1 + 8, 67, 6); for (let i = 0; i < 6; i++) { q.set(x0 + 1 + i, 79 - i, 'c').set(x0 + 1 + i, 80 - i, 'b').set(x1 - 1 - i, 79 - i, 'b').set(x1 - 1 - i, 80 - i, 'a'); } if (cold) q.rect(x0 - 7, 66, x1 - x0 + 15, 2, 'w').rect(x0 - 5, 68, 9, 1, 'O'); });
-    if (l.gear.cart || done) { for (y = 88; y < 102; y++) { const s = (y - 82) / 20; if ((y - 88) % 4 === 1) px.rect(Math.round(DOOR - 8 * s), y, Math.round(17 * s), 1, 'c').rect(Math.round(DOOR - 8 * s), y + 1, Math.round(17 * s), 1, 'a'); px.set(Math.round(DOOR - 5.4 * s), y, y > 94 ? '1' : '3').set(Math.round(DOOR + 6 * s), y, y > 94 ? '2' : '4'); } const r = ROLL[f % 12]; if (r < 3) cart(px, DOOR, [92, 96, 101][r], r, true); else if (r === 5) cart(px, DOOR, 101, 2, false); }
-    else lay(px, q => { for (y = 84; y < 101; y++) q.set(DOOR - 4, y, 'e').set(DOOR - 3, y, 'c').set(DOOR + 4, y, 'd').set(DOOR + 5, y, 'b'); for (y = 87; y < 101; y += 4) q.rect(DOOR - 2, y, 6, 1, 'e').rect(DOOR - 2, y + 1, 6, 1, 'b'); });
+    [[3, 5, 'baa'], [6, 9, 'aak']].forEach(([a, b, t]) => { px.rect(x0 + a, 52 + b, 19 - 2 * a, 2, t[0]).rect(x0 + a, 54 + b, 2, 26 - b * 1.4, t[1]).rect(x1 - a - 1, 54 + b, 2, 26 - b * 1.4, t[2]); }); px.rect(x0, 54, 1, 26, 'a').rect(x0 + 1, 77, 18, 2, '@').rect(x0 + 1, 79, 18, 1, 'T');
+    lay(px, q => { stud(q, x0 - 4, 50, 81, 5); stud(q, x1, 50, 81, 5); beam(q, x0 - 8, x1 + 8, 47, 6); for (let i = 0; i < 6; i++) { q.set(x0 + 1 + i, 59 - i, 'c').set(x0 + 1 + i, 60 - i, 'b').set(x1 - 1 - i, 59 - i, 'b').set(x1 - 1 - i, 60 - i, 'a'); } if (cold) q.rect(x0 - 7, 46, x1 - x0 + 15, 2, 'w').rect(x0 - 5, 48, 9, 1, 'O'); }, x0 - 10, 44, 40, 40);
+    if (l.gear.cart || done) {                                                  // rails, and a cart that comes out full and goes back in empty
+      for (y = 68; y < 82; y++) { const s = (y - 62) / 20; if (y % 4 === 1) px.rect(Math.round(DOOR - 8 * s), y, Math.round(17 * s), 1, 'c').rect(Math.round(DOOR - 8 * s), y + 1, Math.round(17 * s), 1, 'a'); px.set(Math.round(DOOR - 5.4 * s), y, y > 74 ? '1' : '3').set(Math.round(DOOR + 6 * s), y, y > 74 ? '2' : '4'); }
+      const r = ROLL[f % 12]; if (r < 3) cart(px, DOOR, [72, 76, 81][r], r, true); else if (r === 5) cart(px, DOOR, 81, 2, false);
+    } else lay(px, q => { for (y = 64; y < 81; y++) q.set(DOOR - 4, y, 'e').set(DOOR - 3, y, 'c').set(DOOR + 4, y, 'd').set(DOOR + 5, y, 'b'); for (y = 67; y < 81; y += 4) q.rect(DOOR - 2, y, 6, 1, 'e').rect(DOOR - 2, y + 1, 6, 1, 'b'); }, DOOR - 6, 62, 14, 21);
   }
   /* The mouth of the shaft: planks around a square dark hole. */
-  function collar(px, x, w) { px.shadeOval(x, 97, w / 2 + 4, 4); lay(px, q => { q.rect(x - w / 2 - 2, 91, w + 5, 10, 'd').rect(x - w / 2 - 2, 91, w + 5, 1, 'e').rect(x - w / 2 - 2, 98, w + 5, 3, 'c').rect(x - w / 2 - 2, 100, w + 5, 1, 'a').rect(x - w / 2, 93, w + 1, 5, 'k').rect(x - w / 2, 93, w + 1, 1, 'I'); for (let i = 0; i < w + 5; i += 5) q.rect(x - w / 2 - 2 + i, 98, 1, 3, 'b'); }, x - w, 89, w * 2 + 2, 14); }
+  function collar(px, x, w) { px.shadeOval(x, 77, w / 2 + 4, 4); lay(px, q => { q.rect(x - w / 2 - 2, 71, w + 5, 10, 'd').rect(x - w / 2 - 2, 71, w + 5, 1, 'e').rect(x - w / 2 - 2, 78, w + 5, 3, 'c').rect(x - w / 2 - 2, 80, w + 5, 1, 'a').rect(x - w / 2, 73, w + 1, 5, 'k').rect(x - w / 2, 73, w + 1, 1, 'I'); for (let i = 0; i < w + 5; i += 5) q.rect(x - w / 2 - 2 + i, 78, 1, 3, 'b'); }, x - w, 69, w * 2 + 2, 14); }
   const bucket = (px, x, y) => { lay(px, q => q.stamp(x - 4, y, ['..333..', '.3...4.', '.edddc.', 'e34445b', '.dcccb.', '.34445.', '..bba..']), x - 6, y - 2, 12, 12); };
   function wheel(px, cx, cy, r, turn, t) { lay(px, q => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d > r + 0.3) continue; if (d > r - 2.2) { q.set(x, y, d > r - 0.9 ? t[l > 0.4 ? 0 : l > -0.3 ? 1 : 3] : t[l > 0.2 ? 2 : 3]); continue; } if (d < 1.8) { q.set(x, y, d < 1 ? 'X' : 'v'); continue; } for (let s = 0; s < 3; s++) { const a = turn + s * Math.PI / 3; if (Math.abs(v * Math.cos(a) - u * Math.sin(a)) < 0.8) { q.set(x, y, l > 0 ? '1' : '3'); break; } } } }, cx - r - 2, cy - r - 2, 2 * r + 5, 2 * r + 5); }
-  G.defBuild('mine', { sw: 80, sh: 104, frames: 12, ms: 230, shaftOf(look) { return look && look.stage < 1 ? DOOR : SHAFT; }, snow: false, line: false, lights: [[18, 81, 2.2]], draw(px, o) {
-    const l = lookOf(o, 2), s = l.stage, f = o.frame % 12, seed = Math.floor((o.v || 0) * 9), g = l.gear, cold = o.season === 3, turn = f / 12 * TAU; let y;
+  G.defBuild('mine', { sw: 80, sh: 84, frames: 12, ms: 230, keep: true, shaftOf(look) { return look && look.stage < 1 ? DOOR : SHAFT; }, snow: false, line: false, lights: [[18, 61, 2.2]], draw(px, o) {
+    const l = lookOf(o, 2), s = l.stage, f = o.frame % 12, seed = Math.floor((o.v || 0) * 9), g = l.gear, cold = o.season === 3, turn = f / 12 * TAU, X = SHAFT; let y;
     hill(px, o, 11 + seed, s > 2 ? 54 : 58); adit(px, o, l, f, s > 2 && !o.look);
     if (s === 2) {
-      collar(px, SHAFT, 12); bucket(px, SHAFT, 90 - LIFT[f] - 5);
-      lay(px, q => { stud(q, SHAFT - 12, 66, 100, 3); stud(q, SHAFT + 10, 66, 100, 3); strut(q, SHAFT - 9, 78, SHAFT - 5, 72, 2); strut(q, SHAFT + 9, 78, SHAFT + 5, 72, 2); });
-      lay(px, q => { beam(q, SHAFT - 11, SHAFT + 11, 76, 6, 'dcba'); for (let x = SHAFT - 5; x < SHAFT + 6; x++) for (y = 75; y < 83; y++) q.set(x, y, ((x + f + (y > 78 ? 1 : 0)) % 3 === 0) ? 'c' : y < 77 ? 'E' : y > 80 ? 'c' : 'e'); });
-      px.rect(SHAFT, 83, 1, Math.max(0, 3 - LIFT[f]), 'e'); lay(px, q => { const dx = Math.round(4 * Math.cos(turn)), dy = Math.round(4 * Math.sin(turn)); q.rect(SHAFT + 13, 78, 3, 2, '3').line(SHAFT + 15, 78, SHAFT + 15 + (dx >> 1), 78 + dy, '2').rect(SHAFT + 14 + (dx >> 1), 77 + dy, 3, 3, 'd').rect(SHAFT + 14 + (dx >> 1), 77 + dy, 3, 1, 'E'); });
-      lay(px, q => { const roof = (x, y) => Math.abs(x - SHAFT) <= 11 + (y - 54) * 0.5; q.tiles(SHAFT - 17, 54, SHAFT + 16, 66, roof, 'shingle', 25 + seed); for (let x = SHAFT - 11; x <= SHAFT + 11; x++) q.set(x, 54, 'e').set(x, 53, 'd'); if (cold) q.snowed(SHAFT - 17, 53, SHAFT + 16, 65, roof, 26); q.rect(SHAFT - 17, 67, 35, 1, 'c').rect(SHAFT - 17, 68, 35, 1, 'a'); });
+      collar(px, X, 12); bucket(px, X, 65 - LIFT[f]);
+      lay(px, q => { stud(q, X - 12, 46, 80, 3); stud(q, X + 10, 46, 80, 3); strut(q, X - 9, 58, X - 5, 52, 2); strut(q, X + 9, 58, X + 5, 52, 2); }, X - 14, 44, 32, 39);
+      lay(px, q => { beam(q, X - 11, X + 11, 56, 6, 'dcba'); for (let x = X - 5; x < X + 6; x++) for (y = 55; y < 63; y++) q.set(x, y, ((x + f + (y > 58 ? 1 : 0)) % 3 === 0) ? 'c' : y < 57 ? 'E' : y > 60 ? 'c' : 'e'); }, X - 14, 53, 32, 12);
+      px.rect(X, 63, 1, Math.max(0, 3 - LIFT[f]), 'e'); lay(px, q => { const dx = Math.round(4 * Math.cos(turn)) >> 1, dy = Math.round(4 * Math.sin(turn)); q.rect(X + 13, 58, 3, 2, '3').line(X + 15, 58, X + 15 + dx, 58 + dy, '2').rect(X + 14 + dx, 57 + dy, 3, 3, 'd').rect(X + 14 + dx, 57 + dy, 3, 1, 'E'); });
+      lay(px, q => { const roof = (x, y) => Math.abs(x - X) <= 11 + (y - 34) * 0.5; q.tiles(X - 17, 34, X + 16, 46, roof, 'shingle', 25 + seed).rect(X - 11, 34, 23, 1, 'e').rect(X - 11, 33, 23, 1, 'd'); if (cold) q.snowed(X - 17, 33, X + 16, 45, roof, 26); q.rect(X - 17, 47, 35, 1, 'c').rect(X - 17, 48, 35, 1, 'a'); });
     }
-    if (s > 2) {                                                                // four legs that lean together, a long stay against the pull, the wheel on top
-      collar(px, SHAFT, 12); lay(px, q => { strut(q, SHAFT - 5, 24, SHAFT - 9, 90, 2, 'cba'); strut(q, SHAFT + 5, 24, SHAFT + 9, 90, 2, 'cba'); }); for (y = 24; y < 96; y++) px.set(SHAFT + 1, y, (y + f) % 4 ? '3' : '1');
-      lay(px, q => { [[32, 7], [46, 9], [60, 10], [75, 12]].forEach(([a, w]) => beam(q, SHAFT - w, SHAFT + w, a, 3)); strut(q, SHAFT - 9, 61, SHAFT + 7, 48, 2); strut(q, SHAFT + 9, 61, SHAFT - 7, 48, 2); strut(q, SHAFT - 11, 76, SHAFT + 9, 63, 2); strut(q, SHAFT + 11, 76, SHAFT - 9, 63, 2); strut(q, SHAFT - 7, 24, SHAFT - 15, 101, 4); strut(q, SHAFT + 4, 24, SHAFT + 12, 101, 4); beam(q, SHAFT - 10, SHAFT + 10, 21, 4); if (cold) { q.rect(SHAFT - 9, 20, 19, 2, 'w').rect(SHAFT - 8, 45, 17, 1, 'w').rect(SHAFT - 10, 59, 20, 1, 'w'); } });
-      wheel(px, SHAFT, 12, 10, turn / 2, 'srqp');
+    if (s > 2) {                                                                // four legs that lean together, braces, a wheel on top that never stands still while somebody is down there
+      collar(px, X, 12); lay(px, q => { strut(q, X - 5, 24, X - 9, 72, 2, 'cba'); strut(q, X + 5, 24, X + 9, 72, 2, 'cba'); }, X - 13, 21, 28, 55); for (y = 24; y < 76; y++) px.set(X + 1, y, (y + f) % 4 ? '3' : '1');
+      lay(px, q => { [[31, 7], [43, 9], [57, 11]].forEach(([a, w]) => beam(q, X - w, X + w, a, 3)); strut(q, X - 9, 43, X + 6, 33, 2); strut(q, X + 8, 43, X - 7, 33, 2); strut(q, X - 10, 57, X + 8, 45, 2); strut(q, X + 10, 57, X - 8, 45, 2); strut(q, X - 7, 24, X - 15, 81, 4); strut(q, X + 4, 24, X + 12, 81, 4); beam(q, X - 10, X + 10, 21, 4); if (cold) q.rect(X - 9, 20, 19, 2, 'w').rect(X - 8, 42, 17, 1, 'w').rect(X - 10, 56, 20, 1, 'w'); });
+      wheel(px, X, 12, 10, turn / 2, 'srqp');
     }
-    if (s === 1) lay(px, q => { q.stamp(46, 94, ['.dedede.', 'ed1dc2db', 'dcdcdcdb', 'edcdcdca', '.bcbcba.']).line(57, 100, 61, 90, 'd').line(58, 100, 62, 90, 'b').stamp(57, 87, ['.3334.', '3....5', '4.....']); });
-    if (g.pump) { lay(px, q => { stud(q, 45, 82, 100, 3, 'JtWV'); q.rect(47, 85, 5, 3, 't').rect(47, 85, 5, 1, 'J').rect(44, 80, 5, 2, 'v').rect(44, 80, 5, 1, 'x'); q.rect(47, 97, 9, 4, 'c').rect(47, 97, 9, 1, 'e').rect(48, 98, 7, 1, 'm'); }); for (y = 88; y < 98; y++) px.set(51, y, (y + f) % 3 ? 'o' : 'w').set(52, y, (y + f) % 4 ? 'n' : 'O'); }
-    heap(px, o, s === 1 ? 10 : 11, 102, l.heap, 61 + seed); light(px, o, 17, 78, l, f);
-    if (o.night && l.gear.lamp) px.glow(18, 81, 6);
-    grass(px, o, [[3, 103, 2], [45, 103, 0], [76, 103, 1]]);
-  } });
+    if (s === 1) lay(px, q => { q.stamp(46, 74, ['.dedede.', 'ed1dc2db', 'dcdcdcdb', 'edcdcdca', '.bcbcba.']).line(57, 80, 61, 70, 'd').line(58, 80, 62, 70, 'b').stamp(57, 67, ['.3334.', '3....5', '4.....']); }, 44, 65, 21, 18);
+    if (g.pump) { lay(px, q => { stud(q, 45, 62, 80, 3, 'JtWV'); q.rect(47, 65, 5, 3, 't').rect(47, 65, 5, 1, 'J').rect(44, 60, 5, 2, 'v').rect(44, 60, 5, 1, 'x').rect(47, 77, 9, 4, 'c').rect(47, 77, 9, 1, 'e').rect(48, 78, 7, 1, 'm'); }, 42, 58, 16, 25); for (y = 68; y < 78; y++) px.set(51, y, (y + 12 - f) % 3 ? 'o' : 'w').set(52, y, (y + 12 - f) % 4 ? 'n' : 'O'); }
+    heap(px, o, s === 1 ? 10 : 11, 82, l.heap, 61 + seed); light(px, o, 17, 58, l, f); if (o.night && l.gear.lamp) px.glow(18, 61, 6);
+    grass(px, o, [[3, 83, 2], [45, 83, 0], [76, 83, 1]]);
+  }, parts: [
+    /* what is the same at every stage, for the hours in which nobody is down there: a bird on the lintel, bats at night (keep: the display may show them although there is an o.look) */
+    { x: 36, y: 39, w: 9, h: 9, n: 30, ms: 210, when: q => !q.night && q.season !== 3, draw(px, f) { if (f < 17) px.blit(new G.Px(8, 8).stamp(1, 1, [['...cc.', '...ckv', '..cEE.', 'ccdEE.', 'd.cE..', '..u.u.'], ['......', '......', 'd.ccc.', 'cddckc', '.cEEcv', '..u.u.'], ['.cc...', 'vkc...', '.EEc..', '.EEdcc', '..Ec.d', '.u.u..']][f < 5 ? 0 : f < 9 ? 2 : f % 3 ? 0 : 1]).contour(), 0, f === 0 || f === 16 ? -2 : 0); } },
+    { x: 6, y: 26, w: 52, h: 46, n: 28, ms: 90, when: 'night', draw(px, f) { for (let i = 0; i < 3; i++) { const t = (f - i * 4) / 15; if (t < 0 || t > 1) continue; const x = 24 + Math.round((i % 2 ? -1 : 1) * t * t * 24 + 3 * Math.sin(t * 9 + i)), y = 40 - Math.round(t * 38); px.stamp(x - 2, y, (f + i) % 4 < 2 ? ['I...I', 'IIkII', '..k..'] : ['.....', '.IkI.', 'I.k.I']); } } }
+  ] });
 
   /* ================================================================ the house of the pump: a beam as heavy as a tree nods out of its wall, a fire burns under the boiler, and what was in the mine runs away. Foot of 2 x 2 */
   const NOD = Array.from({ length: 12 }, (_, f) => Math.sin(f / 12 * TAU));
@@ -154,18 +158,19 @@
 
   /* ================================================================ the oil well: a derrick of poles with a chisel that falls and falls, later the iron horse that nods all day. Foot of 2 x 2 */
   const barrel = (px, x, y) => lay(px, q => q.stamp(x, y, ['..eddb..', '.eakkab.', 'dEddcccb', '43333455', 'dedcdcbb', 'dedcdcbb', 'dedcdcbb', '43333455', 'dedcdcbb', '.dccbbb.']), x - 2, y - 2, 13, 15), DERRICK = 29;
-  G.defBuild('oil_well', { sw: 64, sh: 112, frames: 12, ms: 170, shaftOf: look => look && look.stage > 0 ? 9 : DERRICK, snow: false, line: false, lights: [[53, 87, 2.2]], draw(px, o) {
+  G.defBuild('oil_well', { sw: 64, sh: 82, frames: 12, ms: 170, shaftOf: look => look && look.stage > 0 ? 9 : DERRICK, snow: false, line: false, lights: [[54, 57, 2.2]], draw(px, o) {
     const l = lookOf(o, 1), s = l.stage, f = o.frame % 12, cold = o.season === 3, wave = NOD[f]; let x, y;
-    if (s > 1) sized(px, 66, 72); const foot = s > 1 ? 70 : 110, pool = q => { for (y = foot - 9; y <= foot; y++) for (x = 2; x < 60; x++) { const d = Math.hypot((x - 30) / 28, (y - foot + 4) / 4.6) + (noise(x / 4, y / 2, 91) - 0.5) * 0.3; if (d < 1) q.set(x, y, d < 0.56 ? 'I' : d < 0.72 ? '@' : 'T'); } }; lay(px, pool);
+    if (s > 1) sized(px, 66, 72); const foot = s > 1 ? 70 : 80;
+    lay(px, q => { for (y = foot - 9; y <= foot; y++) for (x = 2; x < 60; x++) { const d = Math.hypot((x - 30) / 28, (y - foot + 4) / 4.6) + (noise(x / 4, y / 2, 91) - 0.5) * 0.3; if (d < 1) q.set(x, y, d < 0.56 ? 'I' : d < 0.72 ? '@' : 'T'); } });
     for (let i = 0; i < 3; i++) { const t = (f / 12 + i / 3) % 1; if (t < 0.5) px.rect(16 + i * 12 + Math.round(t * 8), foot - 5 + i % 2 * 2, 3, 1, i ? 'z' : 'D').set(18 + i * 12 + Math.round(t * 8), foot - 5 + i % 2 * 2, 'n'); }          // colors run over it
     if (s === 1) {
-      const leg = (q, a, b, y0, y1, w, t) => strut(q, a, y0, b, y1, w, t), top = 13, side = (y, d) => Math.round(DERRICK + d * (7 + (y - top) / 95 * 19)), drop = Math.round(6 + 6 * wave);
-      lay(px, q => { leg(q, DERRICK - 13, DERRICK - 4, 103, top, 2, 'cba'); leg(q, DERRICK + 12, DERRICK + 3, 103, top, 2, 'cba'); });
-      lay(px, q => { for (y = 26; y < 100; y += 18) { const a = side(y, -1), b = side(y, 1), c = side(y + 18, -1), d = side(y + 18, 1); if (y < 90) strut(q, a, y, d - 1, y + 18, 2, 'cb'); if (y < 90) strut(q, b - 1, y, c, y + 18, 2, 'db'); } for (y = 26; y < 100; y += 18) beam(q, side(y, -1), side(y, 1), y, 3); });
-      px.rect(DERRICK, 11, 1, 72 + drop, 'E').rect(DERRICK + 1, 11, 1, 72 + drop, 'b'); lay(px, q => { q.rect(DERRICK - 1, 80 + drop, 4, 14 - drop > 0 ? 14 : 14, '3').rect(DERRICK - 1, 80 + drop, 1, 14, '1').rect(DERRICK + 2, 80 + drop, 1, 14, '5').rect(DERRICK - 2, 82 + drop, 6, 2, '4').rect(DERRICK - 2, 90 + drop, 6, 2, '4'); });
-      lay(px, q => { q.rect(DERRICK - 9, 100, 20, 8, 'd').rect(DERRICK - 9, 100, 20, 1, 'e').rect(DERRICK - 9, 107, 20, 1, 'a').rect(DERRICK - 6, 102, 14, 3, 'k'); for (x = -9; x < 11; x += 5) q.rect(DERRICK + x, 105, 1, 3, 'b'); });
-      lay(px, q => { leg(q, DERRICK - 26, DERRICK - 8, 108, top, 4); leg(q, DERRICK + 24, DERRICK + 6, 108, top, 4); beam(q, DERRICK - 10, DERRICK + 11, 11, 4); q.rect(DERRICK - 5, 6, 12, 2, 'c').rect(DERRICK - 5, 6, 12, 1, 'e'); if (cold) q.rect(DERRICK - 9, 10, 20, 2, 'w'); }); wheel(px, DERRICK + 1, 6, 4, -wave * 1.2, '1234');
-      [[44, 98], [52, 101], [40, 102]].slice(0, 1 + Math.min(2, l.heap)).forEach(([a, b]) => barrel(px, a, b)); lay(px, q => { stud(q, 57, 76, 109, 3); beam(q, 51, 60, 79, 3); }); light(px, o, 53, 84, l, f); if (cold) px.rect(56, 75, 5, 1, 'w');
+      const top = 13, X = DERRICK, side = (y, d) => Math.round(X + d * (7 + (y - top) / 65 * 19)), drop = Math.round(5 + 5 * wave);
+      lay(px, q => { strut(q, X - 4, top, X - 14, 74, 2, 'cba'); strut(q, X + 3, top, X + 13, 74, 2, 'cba'); });
+      lay(px, q => { for (y = 24; y < 70; y += 15) { const a = side(y, -1), b = side(y, 1), c = side(y + 15, -1), d = side(y + 15, 1); if (y < 60) { strut(q, a, y, d - 1, y + 15, 2, 'cb'); strut(q, b - 1, y, c, y + 15, 2, 'db'); } } for (y = 24; y < 70; y += 15) beam(q, side(y, -1), side(y, 1), y, 3); });
+      px.rect(X, 11, 1, 44 + drop, 'E').rect(X + 1, 11, 1, 44 + drop, 'b'); lay(px, q => { q.rect(X - 1, 52 + drop, 4, 13, '3').rect(X - 1, 52 + drop, 1, 13, '1').rect(X + 2, 52 + drop, 1, 13, '5').rect(X - 2, 54 + drop, 6, 2, '4').rect(X - 2, 62 + drop, 6, 2, '4'); }, X - 5, 48, 12, 34);
+      lay(px, q => { q.rect(X - 9, 70, 20, 8, 'd').rect(X - 9, 70, 20, 1, 'e').rect(X - 9, 77, 20, 1, 'a').rect(X - 6, 72, 14, 3, 'k'); for (x = -9; x < 11; x += 5) q.rect(X + x, 75, 1, 3, 'b'); }, X - 11, 68, 25, 12);
+      lay(px, q => { strut(q, X - 8, top, X - 26, 78, 4); strut(q, X + 6, top, X + 24, 78, 4); beam(q, X - 10, X + 11, 11, 4); q.rect(X - 5, 7, 12, 2, 'c').rect(X - 5, 7, 12, 1, 'e'); if (cold) q.rect(X - 9, 10, 20, 2, 'w'); }); wheel(px, X + 1, 6, 4, -wave * 1.2, '1234');
+      [[44, 68], [52, 71], [40, 72]].slice(0, 1 + Math.min(2, l.heap)).forEach(([a, b]) => barrel(px, a, b)); lay(px, q => { stud(q, 57, 46, 79, 3); beam(q, 51, 60, 49, 3); }, 49, 44, 14, 38); light(px, o, 53, 54, l, f); if (cold) px.rect(56, 45, 5, 1, 'w');
     } else {
       const nod = Math.round(wave * 5), at = x => 27 + Math.round(nod * (38 - x) / 19), c = f / 12 * TAU, wx = 51 + Math.round(4 * Math.cos(c)), wy = 55 + Math.round(4 * Math.sin(c)), paint = [['s', 'r', 'q', 'p'], ['x', 'v', 'u', 't'], ['H', 'F', 'D', 'f'], ['o', 'n', 'm', 'l']][kind(o)];
       lay(px, q => { q.rect(20, 64, 40, 5, '3').rect(20, 64, 40, 1, '1').rect(20, 68, 40, 1, '5'); for (x = 23; x < 60; x += 8) q.rect(x, 65, 1, 3, '4'); if (cold) q.rect(21, 63, 14, 2, 'w'); });
@@ -187,7 +192,7 @@
   } });
 
   /* Where the light is, for the picture of each stage. */
-  G._.mineLights = (k, look) => { const s = look && look.stage !== undefined ? look.stage + 1 : k === 'oil_well' ? 1 : 2; return k === 'mine' ? [[18, 81, 2.2]] : k === 'quarry' ? [[s === 3 ? 71 : s === 2 ? 11 : 16, s === 3 ? 33 : 48, 2.2]] : k === 'oil_well' ? [s === 1 ? [54, 87, 2.2] : [58, 43, 2.2]] : null; };
+  G._.mineLights = (k, look) => { const s = look && look.stage !== undefined ? look.stage + 1 : k === 'oil_well' ? 1 : 2; return k === 'mine' ? [[18, 61, 2.2]] : k === 'quarry' ? [[s === 3 ? 71 : s === 2 ? 11 : 16, s === 3 ? 33 : 48, 2.2]] : k === 'oil_well' ? [s === 1 ? [54, 57, 2.2] : [58, 43, 2.2]] : null; };
   const KINDS = { quarry: 1, mine: 1, oil_well: 1 };
   /* How a place looks: what js/41-digging.js has written down in b.look, or else worked out from what has been dug there. */
   G._.mineLook = function (b, m) {
