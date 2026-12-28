@@ -597,13 +597,12 @@
       say: bubble('say'), think: bubble('think'),
       bird: [art(['a.......a', '.b.....b.', '.cb...bc.', '..cbkbc..', '...bkb...']), art(['....k....', '..bckcb..', '.cb.b.bc.', '.b.....b.', 'a.......a'])], flyers: {}
     };
-    tiny.leaf = leafPics('ih'); tiny.leafDark = leafPics('hg'); tiny.leafGold = leafPics('vu'); tiny.leafRed = leafPics('rt'); tiny.leafBrown = leafPics('dc'); tiny.petal = leafPics('BC', true); tiny.petalWhite = leafPics('wB', true);
+    tiny.leaf = leafPics('ih'); tiny.leafDark = leafPics('hg'); tiny.leafGold = leafPics('vu'); tiny.leafRed = leafPics('rt'); tiny.leafBrown = leafPics('dc'); tiny.leafNear = leafPics('vuq', 2); tiny.leafGreen = leafPics('ihg', 2); tiny.petal = leafPics('BC', 1); tiny.petalWhite = leafPics('wB', 1);
     tiny.paper = ['xv', 'Cq', 'jh', 'on', 'BA', 'w2', 'sr'].map(function (c) { return turning(all([c[0] + c[0] + ' ' + c[1] + c[1], c[0] + c[0] + c[1], c[0] + ' ' + c[1], c[1] + c[1] + ' ' + c[0] + c[0], c[1]]), 75); });
   }
-  /* A leaf that tumbles, in two tones: flat, on its edge, seen from below, upright. Petals are smaller. */
-  function leafPics(c, small) {
-    var l = (small ? ['aa ab', 'aab', '.a ab', 'a b'] : ['.aa. aaab .bb.', 'aaa. .abb', 'aabb', '..bb aab.', '.a. aab aab .b.', '.a ab b.']).map(function (r) { return art(r.replace(/a/g, c[0]).replace(/b/g, c[1]).split(' ')); }); l.turn = small ? 210 : 150; return l;
-  }
+  /* A leaf that tumbles, in two tones or three: flat, on its edge, seen from below, upright. kind 1 is a petal, 2 a large leaf that is close to us. */
+  var LEAF = [['.aa. aaab .bb.', 'aaa. .abb', 'aabb', '..bb aab.', '.a. aab aab .b.', '.a ab b.'], ['aa ab', 'aab', '.a ab', 'a b'], ['..aa.. .aabab aababb .abbb. ..c...', 'aaab.. .aabbb ....bc', 'aaabbc', '....bc .aabb. aab...', '..a.. .aab. aabab aabbb .bbb. ..c..', '..aa .aab aabb abb. c...']];
+  function leafPics(c, kind) { var l = LEAF[kind || 0].map(function (r) { return art(r.replace(/a/g, '1').replace(/b/g, '2').replace(/c/g, '3').replace(/1/g, c[0]).replace(/2/g, c[1]).replace(/3/g, c[2] || c[1]).split(' ')); }); l.turn = kind === 1 ? 210 : 150; return l; }
   /* A puff, light at its upper left: it grows and shrinks again, nothing fades. .by: one picture for every width, from 1 to 10 pixels. */
   var ROUND = ['1', '22', '333', '2442', '35553', '466664', '3577753', '46888864', '579999975', '4688aaaa8864'.slice(1, 11)];
   function puffs(tones) {
@@ -1369,22 +1368,7 @@
 
   var R = new Float32Array(1024);                   // fixed random numbers for everything that falls or glows
   (function () { var r = G.seeded(77); for (var i = 0; i < R.length; i++) R[i] = r(); })();
-  var FLAKE = null, clouds = null, birds = { at: 0, on: false, t: 0, x: 0, y: 0, dir: 1, n: 0 };
-
-  /* Falling things live in a sheet as large as the window that repeats, and moves with the land when the view moves. */
-  function fall(n, vx, vy, sway, each) {
-    var pw = W + 40 * Z, ph = H + 40 * Z, i, x, y, s = clock.life / 1000 * Z;
-    for (i = 0; i < n; i++) {
-      x = mod(R[i] * pw + vx * s * (0.8 + R[i + 256] * 0.4) - left + (sway ? Math.sin(clock.life / 700 + R[i + 512] * 7) * sway * Z : 0), pw) - 20 * Z;
-      y = mod(R[i + 128] * ph + vy * s * (0.7 + R[i + 384] * 0.6) - top, ph) - 20 * Z;
-      each(i, Math.round(x), Math.round(y));
-    }
-  }
-  var size = 1;
-  function rainDrop(i, x, y) { cx.fillRect(x, y, size, size * 4); cx.fillRect(x - size, y + size * 4, size, size * 3); }
-  function snowFlake(i, x, y) { cx.fillRect(x, y, i % 3 ? size : size * 2, i % 3 ? size : size * 2); }
-  var tumbling = null;
-  function tumble(i, x, y) { var l = tumbling[i % tumbling.length], img = l[Math.floor(clock.life / l.turn + R[i] * 9) % l.length]; cx.drawImage(img, x, y, img.width * size, img.height * size); }
+  var clouds = null, birds = { at: 0, on: false, t: 0, x: 0, y: 0, dir: 1, n: 0, kind: 'goose' };
 
   /* How strongly it rains, snows or clouds over now, easing from one to the other. */
   function readSky(alpha) {
@@ -1395,21 +1379,8 @@
     sky.wet += ((kind === 'rain' || kind === 'storm' ? 1 : 0) - sky.wet) * k; sky.snow += ((kind === 'snow' || kind === 'blizzard' ? 1 : 0) - sky.snow) * k; sky.gray += ((kind === 'clear' || kind === 'heat' || kind === 'wind' ? 0 : 1) - sky.gray) * k;
     sky.blow = (sky.blow || 0) + clock.dt * clock.soft * 0.0052 * (1 + (V.air ? V.air.state.wind * 3 : 0));                // gusts come faster in the wind
   }
-  function drawWeather() {
-    var room = Math.min(1.6, W * H / (Z * Z) / 180000), s = sky.season, few = calm ? 0.35 : 1, i, x, y, slot, z = Math.round(Z);
-    size = Math.max(1, z);
-    if (V.air) V.air.over(V.kit.sheet(), few);           // whatever is more than rain and snow
-    if (sky.wet > 0.06) {
-      cx.fillStyle = G.PAL.o; cx.globalAlpha = 0.55; fall(Math.round(150 * room * sky.wet * few * (V.air ? V.air.plainRain() : 1)), -46, 330, 0, rainDrop); cx.globalAlpha = 0.7;
-      slot = Math.floor(clock.life / 130); cx.fillStyle = G.PAL.O;           // drops bursting on the ground
-      for (i = 0; i < 26 * room * sky.wet; i++) { x = Math.round(G.hash(slot, i, 1) * W); y = Math.round(G.hash(slot, i, 2) * H); cx.fillRect(x - size * 2, y - size, size, size); cx.fillRect(x + size * 2, y - size, size, size); cx.fillRect(x, y, size, size); }
-      cx.globalAlpha = 1;
-    }
-    if (s === 3 || sky.snow > 0.06) { cx.fillStyle = G.PAL.w; fall(Math.round((18 + 200 * sky.snow) * Math.min(1, room) * few), -9, 26, 5, snowFlake); }
-    if (sky.wet > 0.5 || coming >= 0) return;
-    if (s === 0 && sky.dark < 0.6) { tumbling = [tiny.petal, tiny.petalWhite, tiny.petal]; fall(Math.round(20 * room * few), 13, 15, 7, tumble); }
-    if (s === 2) { tumbling = [tiny.leafGold, tiny.leafRed, tiny.leafGold]; fall(Math.round(17 * room * few), 17, 19, 9, tumble); }
-  }
+  /* Rain, snow, fog, wind and whatever they carry: js/73-weather-view.js. */
+  function drawWeather() { if (V.air) V.air.over(V.kit.sheet(), calm ? 0.35 : 1); }
   /* Everything that shines by itself, after the night has been laid over the world: signs of sleep, the moon on the water, fireflies. */
   function drawFireflies() {
     sleepSigns(); if (V.woe) V.woe.shine(); if (moonlight > 0.12 && sky.wet < 0.4) moonOnWater();
@@ -1451,17 +1422,14 @@
     cx.globalAlpha = 1;
   }
 
+  /* The shadows of three clouds: heaps of round lobes with a thinner hem, as one would draw them by hand. */
   function makeClouds() {
     var r = G.seeded(31);
     return [0, 1, 2].map(function (n) {
-      var w = 190 + n * 40, h = 96 + n * 14, c = paper(w, h), g = c.getContext('2d'), blobs = [], i, x, y, d, k;
-      for (i = 0; i < 11; i++) blobs.push([w * (0.16 + 0.68 * r()), h * (0.3 + 0.4 * r()), 20 + r() * 24]);
-      g.fillStyle = '#1c1a48';
-      for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-        d = 9; for (i = 0; i < blobs.length; i++) { k = G.dist(x, y * 1.5, blobs[i][0], blobs[i][1] * 1.5) / blobs[i][2]; if (k < d) d = k; }
-        if (d < 0.86 || (d < 1 && (x + y) % 2 === 0) || (d < 1.1 && x % 2 === 0 && y % 2 === 0)) g.fillRect(x, y, 1, 1);
-      }
-      return c;
+      var w = 216 + n * 44, h = 104 + n * 16, c = paper(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), out = new Uint32Array(im.data.buffer), l = [], i, x, y, d, k, u, v, m = 9 + n * 2;
+      for (i = 0; i < m; i++) { u = (i + 0.5) / m * Math.PI * 2; l.push([w * (0.5 + 0.31 * Math.cos(u)) + (r() - 0.5) * 16, h * (0.5 + 0.2 * Math.sin(u)) + (r() - 0.5) * 9, 17 + r() * 13]); } for (i = 0; i < 4; i++) l.push([w * (0.32 + 0.12 * i), h * 0.5, 30 + r() * 8]); l.push([w * 0.12, h * 0.62, 11], [w * 0.88, h * 0.44, 12]);
+      for (y = 0; y < h; y++) for (x = 0; x < w; x++) { d = 9; for (i = 0; i < l.length; i++) { u = x - l[i][0]; v = (y - l[i][1]) * 1.45; k = Math.sqrt(u * u + v * v) / l[i][2]; if (k < d) d = k; } if (d < 1.14) out[y * w + x] = d < 0.98 ? 0xff481a1c : 0x8c481a1c; }
+      g.putImageData(im, 0, 0); return c;
     });
   }
   function drawCloudShadows() {
@@ -1483,7 +1451,7 @@
   function drawFlock(dt) {
     var b = birds, i, x, y, f, row, q, v, a, sail;
     if (!b.on) {
-      if (clock.life < b.at || sky.dark > 0.2 || sky.wet > 0.4 || calm) return;
+      if (clock.life < b.at || sky.dark > 0.2 || sky.wet > 0.4 || sky.snow > 0.4 || calm) return;
       if (!b.at) { b.at = clock.life + 9000; return; }
       b.on = true; b.t = 0; b.kind = whoFlies(); b.dir = dice() < 0.5 ? 1 : -1; b.n = b.kind === 'swallow' ? 4 + Math.floor(dice() * 4) : b.kind === 'stork' || b.kind === 'gull' ? 3 + Math.floor(dice() * 3) : 5 + Math.floor(dice() * 4); b.x = b.dir > 0 ? see.x0 - 30 : see.x1 + 30; b.y = see.y0 + (0.3 + 0.6 * dice()) * (see.y1 - see.y0);
     }
@@ -1524,7 +1492,7 @@
   var EVENING = [GOLD, [1, 0.87, 0.7, 16, 4, 2], [0.97, 0.76, 0.7, 20, 3, 8], [0.83, 0.65, 0.76, 20, 3, 18], [0.64, 0.55, 0.76, 18, 4, 31], [0.48, 0.44, 0.69, 17, 6, 43], [0.38, 0.34, 0.56, 17, 8, 52]];
   var MORNING = [DEW, [0.97, 0.95, 0.97, 6, 5, 13], [0.92, 0.87, 0.95, 12, 5, 18], [0.8, 0.75, 0.91, 15, 6, 27], [0.62, 0.58, 0.81, 16, 7, 38], [0.46, 0.42, 0.65, 17, 8, 49]];
   var DIMMED = [[0.93, 0.94, 0.95, 0, 0, 2], [0.8, 0.82, 0.88, 2, 2, 6], [0.64, 0.66, 0.76, 6, 4, 14], [0.5, 0.5, 0.64, 13, 7, 24], [0.38, 0.37, 0.54, 20, 10, 38], [0.3, 0.27, 0.45, 26, 12, 50]];       // while the sun goes out: gray and silver, not gold
-  var RAIN = [0.8, 0.85, 0.98, 2, 4, 12], GRAY = [0.94, 0.95, 0.98, 0, 0, 2], SNOWY = [0.95, 0.97, 1, 4, 6, 10];
+  var RAIN = [0.8, 0.85, 0.98, 2, 4, 12], GRAY = [0.94, 0.95, 0.98, 0, 0, 2], SNOWY = [0.86, 0.9, 0.98, 3, 5, 10];
   /* The rings of a pool of light, outermost first: how far each reaches, and its colour at full night for flames and for electric light. */
   var RING = [1, 0.74, 0.48, 0.24];
   var WARM = [[0.46, 0.35, 0.44, 25, 9, 38], [0.7, 0.52, 0.45, 32, 11, 20], [0.94, 0.74, 0.52, 34, 12, 4], [1, 0.9, 0.68, 40, 17, 0]];
@@ -2200,6 +2168,6 @@
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
   V.kit.dice = dice; V.kit.held = heldPic; V.kit.beat = beat; V.kit.probe = function () { return { beats: beats, beasts: beasts, cars: works.filter(function (e) { return e.trip; }).map(function (e) { return { id: e.id, on: e.trip.on, t: e.trip.t }; }) }; };          // for tests/speeds-page.js
-  V.kit.room = room; V.kit.margin = margin;
+  V.kit.room = room; V.kit.margin = margin; V.kit.fading = function () { return coming >= 0; };
   V.kit.words = function () { return talkers.slice(0, talking).map(function (r, i) { var l = laid[i]; return { id: r.id, soft: !!r.soft, text: r.sayText, x: l.x, y: l.y, w: l.w, h: l.h, over: r.over || 0 }; }); };          // the bubbles in view, in device pixels, for tests
 })();

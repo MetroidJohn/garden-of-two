@@ -238,7 +238,7 @@
   /* The ground of a dry summer: a net of small cracks. */
   function cracked() { return pic('dry', function () { var px = new G.Px(128, 128), i, j, x, y, a, n; for (i = 0; i < 34; i++) { x = hash(i, 1, 1) * 128; y = hash(i, 2, 1) * 128; a = hash(i, 3, 1) * TAU; for (j = 0, n = 10 + hash(i, 4, 1) * 18; j < n; j++) { px.set(mod(Math.round(x), 128), mod(Math.round(y), 128), j < 3 || j > n - 4 ? 'c' : 'b'); a += (hash(i, j, 5) - 0.5) * 1.1; x += Math.cos(a) * 1.4; y += Math.sin(a) * 1.1; } } for (i = 0; i < 900; i++) { x = hash(i, 6, 1) * 128; y = hash(i, 7, 1) * 128; if (px.get(Math.floor(x), Math.floor(y)) === '.') px.set(Math.floor(x), Math.floor(y), hash(i, 8, 1) < 0.5 ? 'x' : 'e'); } return px; }); }
   function groundUp() {
-    var i, w; if (!cx || !town || !M) return; w = first('drought'); if (w && w.st !== 'signs') tiles(cracked(), function (k) { return k === 0 || k === 1 || k === 9 || k === 11 || k === 2; }, 0.8); drawScars(); if (ash > 0.05) tiles(ashGround(ashLevel()), land, 0.92);
+    var i, w; if (V.air && V.air.ground) V.air.ground();                     /* puddles, and shadows in the light of a bolt: js/73-weather-view.js */ if (!cx || !town || !M) return; w = first('drought'); if (w && w.st !== 'signs') tiles(cracked(), function (k) { return k === 0 || k === 1 || k === 9 || k === 11 || k === 2; }, 0.8); drawScars(); if (ash > 0.05) tiles(ashGround(ashLevel()), land, 0.92);
     if (pond) pond.h = null; for (i = 0; i < woes.length; i++) if (woes[i].k === 'flood' || woes[i].k === 'wave') { if (woes[i].st !== 'after') flood(woes[i]); }
   }
   V.woe = { shake: shake, ground: groundUp, thing: null, air: air, shine: shine };
