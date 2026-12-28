@@ -46,6 +46,11 @@
   function cloud(p, x, y, r, tones) { const t = tones || 'w12'; x = Math.round(x); y = Math.round(y); return r < 0.6 ? p : r < 1 ? p.set(x, y, t[1]) : r < 1.7 ? p.rect(x, y, 2, 2, t[1]).set(x, y, t[0]).set(x + 1, y + 1, t[2]) : p.puff(x, y, r, t); }
   /* Snow in the shade is gray, not blue. */
   function melt(p) { for (let i = 0; i < p.d.length; i++) if (p.d[i] === 'n') p.d[i] = '2'; return p; }
+  /* A tube from (x0, y0) to (x1, y1), w0 thick at its beginning and w1 at its end, round to the eye: ramp from the side in the light to the one in the shade. rings: [[where, 0 to 1, how much thicker], ...] with ringed as their ramp. */
+  function tube(p, x0, y0, x1, y1, w0, w1, ramp, rings, ringed) {
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1, dx = (x1 - x0) / L, dy = (y1 - y0) / L, side = -dy * -0.6 + dx * -0.8 > 0 ? 1 : -1, W = Math.max(w0, w1) + 3;
+    return each(p, Math.min(x0, x1) - W, Math.min(y0, y1) - W, Math.max(x0, x1) + W, Math.max(y0, y1) + W, (x, y) => { const u = x - x0, v = y - y0, r = u * dx + v * dy, t = (u * -dy + v * dx) * side; if (r < -0.5 || r > L + 0.5) return null; let w = lerp(w0, w1, r / L) / 2, c = ramp; (rings || []).forEach(q => { const d = r - q[0] * L; if (d >= 0 && d < 2) { w += q[1]; c = ringed; } else if (d >= 2 && d < 3) c = ramp.slice(1) + ramp[ramp.length - 1]; }); return Math.abs(t) > w ? null : c[clamp(Math.floor((0.5 - t / w / 2) * c.length), 0, c.length - 1)]; });
+  }
   /* Somebody as people look out in the town (js/62-people-art.js), for whoever is seen at work in here. who: a number, the same face every time; o as for G._.personPx. */
   const faces = new Map();
   function guest(who, o) {
@@ -54,9 +59,12 @@
   }
   /* A picture inside another one, with its spot on the ground at (x, y), and only what lies in the box. */
   function put(px, q, x, y, x0, y0, x1, y1) { const u = Math.round(x) - (q.fx || 0), v = Math.round(y) - (q.fy || 0); for (let j = 0; j < q.h; j++) for (let i = 0; i < q.w; i++) { const c = q.d[j * q.w + i], a = u + i, b = v + j; if (c !== '.' && (x0 === undefined || (a >= x0 && a <= x1 && b >= y0 && b <= y1))) px.set(a, b, c); } return px; }
+  /* A small bird in the air, to the right of it is where it flies: three pictures of the wings. colors: {1: body, 2: wings, 3: beak}. (x, y) is its middle. */
+  const WING = [['.2...2.', '.12.12.', '..111..', '...1113', '...22..'], ['.......', '2221222', '..1111.', '...1113', '...22..'], ['.......', '...1...', '..1111.', '.121113', '12..2..']];
+  function flying(px, x, y, f, left, colors) { const q = new G.Px(9, 7).stamp(1, 1, WING[[0, 1, 2, 1][((f % 4) + 4) % 4]]); if (colors) q.swap(colors); return px.blit((left ? q.flip() : q).contour(), Math.round(x) - 4, Math.round(y) - 3); }
   /* The tick of the day, for whatever goes by the clock; ten past ten where there is no world. */
   const today = () => G.S && G.S.tick !== undefined ? G.S.tick % 480 : 150;
-  G._.town = { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, melt, guest, put, today };
+  G._.town = { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, tube, melt, guest, put, flying, today };
 
   /* ---- windmill: eight walls on a stone foot, a gallery around it, a cap that turns, four great sails; sacks go up on a rope ---- */
   const MILL = { door: ['HFD', 'onm', 'srq', 'xvt'], cap: ['teal', 'slate', 'shingle', 'tile'], cloth: ['w123', 'srqp', 'XEed', 'wOon'], turns: [2 / 5, 4 / 7, 3 / 4, 1, 4 / 3, 7 / 4, 5 / 2, 4, 8, 0, 1 / 8, 1 / 4].map((t, i) => (Math.atan(t) + (i > 8 ? Math.PI / 2 : 0)) / TAU) };
@@ -261,8 +269,7 @@
     { x: 5, y: 68, w: 34, h: 7, n: 24, ms: 230, when: q => !q.night && !strikes(q), draw(px, f, o) { const P = [['.1o...', '3kF22.', '.32233', '..rr..'], ['......', '.1o22.', '3k2233', '..r.r.']], a = [2, 2, 2, 3, 4, 5, 5, 5, 5, 5, 5, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2][f], q = new G.Px(8, 6).stamp(1, 1, P[[0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0][f]]); px.blit((f > 2 && f < 10 ? q.flip() : q).contour(), a - 1, 1); const z = new G.Px(8, 6).stamp(1, 1, P[f % 9 < 2 ? 1 : 0]).swap({ 2: 'w', 3: '1', F: 'A', o: 'Y' }); px.blit((f > 13 ? z : z.flip()).contour(), 25, 1); } },
     /* and when it strikes they circle around the spire */
     { x: -20, y: -8, w: 86, h: 52, n: 16, ms: 80, when: q => !q.night && strikes(q), draw(px, f) {
-      const WING = [['.2...2.', '.12.12.', '..111..', '...1113', '...22..'], ['.......', '2221222', '..1111.', '...1113', '...22..'], ['.......', '...1...', '..1111.', '.121113', '12..2..']];
-      for (let i = 0; i < 6; i++) { const a = (f / 16 + i / 6 + hash(i, 1, 4) * 0.08) * TAU, r = 28 + hash(i, 2, 4) * 9, x = Math.round(42 + r * Math.cos(a)), y = Math.round(22 + 11 * Math.sin(a) + hash(i, 3, 4) * 14 - 7), front = Math.sin(a) > 0; if (!front && Math.abs(x - 42) < 15) continue; const q = new G.Px(9, 7).stamp(1, 1, WING[[0, 1, 2, 1][(f + i * 3) % 4]]); if (i % 3 === 1) q.swap({ 1: 'w', 2: '1', 3: 'J' }); else if (i % 3 === 2) q.swap({ 1: '3', 2: '4', 3: 'k' }); px.blit((front ? q.flip() : q).contour(), x - 4, y - 3); }
+      for (let i = 0; i < 6; i++) { const a = (f / 16 + i / 6 + hash(i, 1, 4) * 0.08) * TAU, r = 28 + hash(i, 2, 4) * 9, x = Math.round(42 + r * Math.cos(a)), y = Math.round(22 + 11 * Math.sin(a) + hash(i, 3, 4) * 14 - 7), front = Math.sin(a) > 0; if (!front && Math.abs(x - 42) < 15) continue; flying(px, x, y, f + i * 3, front, [null, { 1: 'w', 2: '1', 3: 'J' }, { 1: '3', 2: '4', 3: 'k' }][i % 3]); }
     } }
   ]) });
   /* A large bell on its beam, the beam at (x, y) and x + 1: swing -2 to 2, the clapper always a little behind. */
@@ -318,6 +325,89 @@
     { name: 'needle', x: 14, y: 41, w: 8, h: 8, n: 12, ms: 170, draw(px, f) { const k = [0, 1, 1, 0, 1, 2, 1, 1, 0, 0, 1, 0][f]; px.line(4, 4, [5, 6, 6][k], [2, 2, 3][k], 'k').set(4, 4, 'q'); } },
     /* the whistle, when somebody works here */
     { x: 10, y: 4, w: 24, h: 20, n: 26, ms: 120, when: 'use', draw(px, f) { if (f > 7) return; for (let i = 0; i < 4; i++) { const t = f / 8 + i * 0.12; if (t < 1) cloud(px, 13 - t * 6 + i, 16 - t * 13, 1 + t * 2.4); } } }
+  ] });
+
+  /* ---- star tower: a round tower, a gallery, a dome with painted stars. By day the telescope rests; at night the slit stands wide open, the dome turns and somebody writes down what they see ---- */
+  const STARS = { dome: ['kklmno', 'kkfDFH', 'kkKyzA', 'kkapqr'], wall: ['XEedcb', 'w12345', 'eJtWVa', 'UYZ45I'], door: ['onm', 'HFD', 'xvt', 'srq'] };
+  /* The dome with its middle at (cx, cy), R wide. look: where the telescope points, from -1 (left) to 1 (right). open: how wide the slit is, 0 to 1. */
+  function skydome(px, cx, cy, R, look, open, night, n, winter) {
+    const D = STARS.dome[n], a = look * 0.86, sn = Math.sin(a), cs = Math.cos(a), at = t => cx + sn * R * Math.sqrt(Math.max(0, 1 - t * t)) * 0.95, half = t => (1.2 + open * 3.6) * (0.45 + 0.55 * cs) * (t > 0.8 ? 1 - (t - 0.8) * 2.4 : 1);
+    lay(px, p => {
+      each(p, cx - R, cy - R - 1, cx + R, cy + 6, (x, y) => {
+        const u = (x - cx) / R, v = (y - cy) / (R + 0.6), rim = cy + 4.4 * Math.sqrt(Math.max(0, 1 - u * u)); if (Math.abs(u) > 1 || y > rim || (y < cy && u * u + v * v > 1)) return null; const w = Math.min(0, v), z = Math.sqrt(Math.max(0, 1 - u * u - w * w)), l = -u * 0.55 - w * 0.7 + z * 0.3;
+        if (y > rim - 4) return y > rim - 1 ? 't' : y > rim - 2 ? 'u' : u < -0.3 ? 'X' : u < 0.35 ? 'x' : u < 0.8 ? 'v' : 'u'; const t = clamp(-v, 0, 1), m = x - at(t), h = half(t); if (Math.abs(m) <= h) return night ? (t < 0.25 ? 'X' : t < 0.5 ? 'x' : t < 0.75 ? 'v' : 'u') : m < -h + 1.4 ? 'I' : 'k'; if (Math.abs(m) <= h + 1.3) return m < 0 ? 'x' : 'v'; if (Math.abs(m) <= h + 2.5) return D[m < 0 ? 4 : 1];
+        if (winter && t > 0.5 + noise(x / 4, 2, 5) * 0.2) return u > 0.4 ? '2' : u > 0 ? '1' : 'w'; const lon = Math.atan2(u, Math.max(0.05, z)) - a, rib = Math.abs(((lon / 0.62 + 20) % 1) - 0.5) > 0.46;
+        return D[clamp((l > 0.72 ? 5 : l > 0.46 ? 4 : l > 0.1 ? 3 : l > -0.28 ? 2 : 1) - (rib ? 1 : 0), 0, 5)];
+      });
+      /* golden stars, painted on: they travel with the dome */
+      for (let i = 0; i < 14; i++) { const lon = -2.7 + i * 0.41 + a, lat = 0.24 + [0.1, 0.62, 0.3, 0.02, 0.5, 0.26, 0.78][i % 7], x = Math.round(cx + R * Math.sin(lon) * Math.cos(lat)), y = Math.round(cy + 1 - R * Math.sin(lat)), t = (cy - y) / R; if (Math.cos(lon) < 0.25 || (winter && lat > 0.5) || Math.abs(x - at(t)) < half(t) + 4) continue; p.set(x, y, 'X'); if (i % 2 === 0 && Math.cos(lon) > 0.45) p.set(x - 1, y, 'x').set(x + 1, y, 'x').set(x, y - 1, 'x').set(x, y + 1, 'x'); }
+    });
+    /* the telescope: tubes of brass, rings at the joints, glass at its end */
+    if (open > 0.3) {
+      const dx = sn, dy = -0.5 - 0.36 * cs, L = Math.hypot(dx, dy) || 1, X = cx + sn * R * 0.3, Y = cy - R * 0.3, long = 25 - 5 * cs, P = r => [X + dx / L * r, Y + dy / L * r], [ax, ay] = P(5), [bx, by] = P(long * 0.62), [ex, ey] = P(long);
+      lay(px, p => tube(p, ax, ay, bx, by, 5, 5, 'xvutWa', [], '')); lay(px, p => tube(p, bx, by, ex, ey, 7, 8, 'XxvutW', [[0, 0.8], [0.84, 0.8]], 'wXxvut')); lay(px, p => each(p, ex - 5, ey - 5, ex + 5, ey + 5, (x, y) => { const u = x - ex, v = y - ey, r = (u * dx + v * dy) / L / (1.2 + 1.3 * cs), t = (-u * dy + v * dx) / L / 3.6; return r * r + t * t > 1 ? null : r * r + t * t > 0.62 ? 'v' : u + v < -1 ? 'w' : u + v < 1 ? 'O' : 'n'; }));
+    }
+    return px;
+  }
+  /* The iron rail of the gallery. */
+  function rail(p, y0, winter) { for (let x = 6; x <= 49; x++) { const s = (x - 27.5) / 21.6, y = y0 + Math.round(4 * Math.sqrt(Math.max(0, 1 - s * s))); p.set(x, y, winter ? 'w' : x < 34 ? '1' : '2').set(x, y + 1, '4'); if (x % 5 === 2) p.rect(x, y + 1, 1, 6, x < 34 ? '2' : '3').rect(x + 1, y + 2, 1, 5, 'I'); } return p; }
+  const LOOKING = [-1, -1, -1, -1, -0.86, -0.6, -0.3, 0.05, 0.4, 0.7, 0.92, 1, 1, 1, 1, 1, 0.86, 0.6, 0.3, -0.05, -0.4, -0.7, -0.92, -1];
+  build('star_tower', { sw: 56, sh: 110, lights: [[28, 66, 1.5], [28, 96, 1.4], [28, 34, 1.8]], draw(px, o) {
+    const cx = 27.5, n = kind(o), winter = o.season === 3, T = STARS.wall[n];
+    /* the shaft, its foot, a window with an arch */
+    lay(px, p => { round(p, cx, 48, 102, 12, 14.4, 3, stonework(T, 4, 3 + n, 7)); round(p, cx, 97, 103, 16.6, 17, 3, stonework('12345I', 4, 8)); round(p, cx, 96, 97, 16.6, 16.6, 3, () => winter ? 'w' : '1'); for (let y = 48; y < 57; y++) for (let x = 14; x < 42; x++) if (p.get(x, y) !== '.') p.shadeAt(x, y); });
+    lay(px, p => { p.rect(22, 60, 11, 13, T[0]).rect(32, 60, 1, 13, T[3]).rect(23, 58, 9, 2, T[0]).rect(25, 57, 5, 1, T[0]).pane(23, 60, 9, 12, o.night).rect(24, 59, 7, 1, o.night ? 'u' : 'l').rect(27, 59, 1, 13, 'c').rect(23, 65, 9, 1, 'c').rect(21, 73, 13, 1, winter ? 'w' : T[0]).rect(21, 74, 13, 1, T[4]); });
+    lay(px, p => { p.poly([[18, 84], [21, 79], [34, 79], [37, 84], [37, 107], [18, 107]], '2').rect(18, 84, 1, 23, '1').rect(37, 84, 1, 23, '4').rect(26, 78, 3, 3, 'v').set(26, 78, 'X'); p.door(21, 82, 13, 25, { ramp: STARS.door[n], frame: 'cba', lit: o.night, arch: true, step: false }); p.rect(16, 107, 23, 1, winter ? 'w' : '1').rect(16, 108, 23, 1, '3').rect(16, 109, 23, 1, '5'); });
+    /* the gallery */
+    lay(px, p => { [14, 20, 33, 39].forEach((x, i) => p.line(x + (i < 2 ? 3 : 0), 54, x + (i < 2 ? -1 : 3), 48, T[3]).line(x + (i < 2 ? 4 : 1), 54, x + (i < 2 ? 0 : 4), 48, T[4])); round(p, cx, 44, 47, 21.6, 21.6, 4, (s, v) => v === 44 ? (winter ? 'w' : T[0]) : T[v - 43 + (s > 0.5 ? 1 : 0)]); });
+    lay(px, p => round(p, cx, 36, 43, 18.6, 18.6, 4, (s, v, u) => (Math.round(u) + 60) % 8 === 0 ? T[3] : T[clamp((s < -0.86 ? 2 : s < 0.2 ? 1 : s < 0.66 ? 2 : 3) + (v < 37 ? 1 : 0), 0, 5)]));
+    if (!o.live || !o.night) skydome(px, cx, 36, 20, 0.8, 0.8, o.night, n, winter);
+    lay(px, p => { rail(p, 38, winter); });
+    /* a globe of rings in front, or what the gardener put there */
+    if (n % 2 === 0) lay(px, p => { p.rect(47, 98, 3, 11, '3').rect(47, 98, 1, 11, '1').rect(45, 107, 7, 2, '2').rect(45, 107, 7, 1, winter ? 'w' : '1'); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; p.set(48 + 4.6 * Math.cos(a), 93 + 4.6 * Math.sin(a), a > 3 ? 'x' : 'v').set(48 + 4.6 * Math.cos(a) * 0.9, 93 + 2 * Math.sin(a) + Math.cos(a) * 2, 'v').set(48 + 1.6 * Math.cos(a), 93 + 4.4 * Math.sin(a), 'u'); } p.rect(47, 92, 2, 2, 'X'); }); else if (!winter) lay(px, p => { p.leaves([[47, 104, 5, 4.4, 0], [44, 107, 4, 3, -0.04]], 7, o.season === 2 ? 'VWtuv' : 'fghij'); }); else px.rect(42, 106, 10, 2, 'w');
+    if (!winter) px.tuft(7, 108, 0, 0.7);
+  }, parts: [
+    G._.brush.doorPart(21, 82, 13, 25, o => ({ ramp: STARS.door[kind(o)], arch: true, step: false })),
+    { x: 23, y: 60, w: 9, h: 12, n: 14, ms: 300, when: 'home', draw(px, f, o) { px.somebody(0, 0, 9, 12, f, 14, o.night, 1).rect(4, 0, 1, 12, 'c').rect(0, 5, 9, 1, 'c'); } },
+    /* at night: the dome turns, slowly, and rests at both ends */
+    { name: 'dome', x: 0, y: 0, w: 56, h: 50, n: 24, ms: 330, when: q => q.night, draw(px, f, o) { const n = kind(o); skydome(px, 27.5, 36, 20, LOOKING[f], 1, true, n, o.season === 3); lay(px, p => rail(p, 38, o.season === 3)); } },
+    /* an owl that is up at the same hours */
+    { x: 40, y: 27, w: 12, h: 14, n: 20, ms: 280, when: q => q.night, draw(px, f) { const shut = f === 6 || f === 14, turn = f > 8 && f < 13; lay(px, p => p.stamp(2, 2, ['.c...c.', '.ccbcc.', shut ? 'dbbdbbd' : turn ? 'dXkdXkd' : 'dkXdkXd', '.dcvcd.', 'bdEdEdb', 'bEdEdEb', 'bdEdEdb', '.bEdEb.', '..v.v..'])); } },
+    /* and a swallow around the roof by day */
+    { x: -8, y: 0, w: 72, h: 40, n: 28, ms: 95, when: q => !q.night && q.season !== 3, draw(px, f) { const a = f / 28 * TAU, x = Math.round(36 + 31 * Math.cos(a)), y = Math.round(17 + 10 * Math.sin(a * 2)), front = Math.sin(a) > 0; if (!front && Math.abs(x - 36) < 18) return; flying(px, x, y, f, front, { 1: 'm', 2: 'l', 3: 'q' }); } }
+  ] });
+
+  /* ---- library: steps, columns, a gable with an open book in it; behind the tall window a ladder, and somebody on it who cannot decide ---- */
+  const LIBRARY = { wall: ['aVWtJe', 'bcdeEX', 'I54321', 'kfDFHO'], roof: ['slate', 'teal', 'tile', 'slate'], door: ['dcb', 'srq', 'HFD', 'xvt'] };
+  /* Shelves full of books, w x h, each row with other backs. */
+  function books(p, x, y, w, h, seed, lit) { p.rect(x, y, w, h, lit ? 'u' : 'a'); for (let r = 0; r * 6 + 5 <= h; r++) { p.rect(x, y + r * 6 + 5, w, 1, lit ? 'e' : 'c'); for (let i = 0; i < w; i++) { const k = hash(i, r, seed), t = k < 0.08 ? 0 : 4 - (k > 0.7 ? 1 : 0); if (t) p.rect(x + i, y + r * 6 + 5 - t, 1, t, (lit ? 'srvxHoAe' : 'qmtDgzbc')[Math.floor(hash(i >> 1, r, seed + 1) * 8)]); } } return p; }
+  build('library', { sw: 62, sh: 82, lights: [[51, 56, 2.2], [11, 56, 2.2], [31, 62, 1.6]], draw(px, o) {
+    const n = kind(o), winter = o.season === 3, W = LIBRARY.wall[n], roof = LIBRARY.roof[n], cap = winter ? 'w' : '1';
+    /* the hall behind: brick or stone, two tall windows */
+    lay(px, p => { p.bricks(3, 36, 58, 72, 5, W); p.shade(53, 36, 6, 37); for (let y = 36; y < 72; y += 6) p.rect(3, y, 4, 3, '1').rect(3, y + 2, 4, 1, '3').rect(3, y + 3, 3, 3, '2').rect(55, y, 4, 3, '3').rect(55, y + 2, 4, 1, '5').rect(56, y + 3, 3, 3, '3'); p.stones(2, 70, 59, 77, 4, 8).rect(2, 70, 58, 1, cap); });
+    [[4, 0], [44, 1]].forEach(([x, k]) => lay(px, p => { p.rect(x, 41, 15, 28, 'w').rect(x + 14, 42, 1, 27, '3').rect(x + 1, 40, 13, 1, 'w').rect(x + 1, 42, 13, 2, o.night ? 'x' : 'a'); books(p, x + 1, 44, 13, 24, 3 + k, o.night); p.rect(x - 1, 68, 17, 1, cap).rect(x - 1, 69, 17, 1, '3'); }));
+    /* the roof */
+    const R = RAMP[roof], plane = (x, y) => x >= 6 - (y - 17) * 0.22 && x <= 55 + (y - 17) * 0.22; lay(px, p => { p.tiles(0, 17, 61, 35, plane, roof, 9); if (winter) p.snowed(0, 17, 61, 34, plane, 6); for (let x = 6; x <= 55; x++) p.set(x, 16, winter ? 'w' : R[x % 6 ? 5 : 3]).set(x, 17, winter ? '1' : R[x % 6 ? 3 : 1]); p.rect(1, 36, 60, 1, cap).rect(1, 37, 60, 2, '2').rect(1, 39, 60, 1, '4').rect(52, 37, 9, 2, '3'); if (winter) melt(p); }); px.shade(3, 40, 56, 3);
+    /* the porch: a gable on four columns, deep shade behind them */
+    px.shadePoly([[50, 26], [57, 33], [57, 36], [50, 36]]); lay(px, p => { p.rect(20, 40, 23, 34, W[1]).shade(20, 40, 23, 34); });
+    lay(px, p => { p.door(24, 46, 14, 27, { ramp: LIBRARY.door[n], frame: 'w12', lit: o.night, step: false }); p.rect(30, 48, 1, 25, 'k').rect(33, 58, 1, 3, 'v').rect(28, 58, 1, 3, 'v'); });
+    [19, 39].forEach(x => lay(px, p => { ['1', 'w', '1', '2', '4'].forEach((c, i) => p.rect(x + i, 41, 1, 31, c)); p.rect(x + 2, 43, 1, 26, '2').rect(x - 1, 39, 7, 2, 'w').rect(x + 4, 39, 2, 2, '3').rect(x - 1, 40, 5, 1, '1').rect(x - 1, 70, 7, 3, '1').rect(x + 4, 70, 2, 3, '3').rect(x - 1, 72, 7, 1, '3'); }));
+    lay(px, p => { p.rect(15, 34, 33, 5, '1').rect(15, 34, 33, 1, cap).rect(15, 38, 33, 1, '3').rect(41, 35, 7, 3, '2'); for (let y = 19; y < 34; y++) { const a = (y - 18) * 1.16; for (let x = Math.ceil(31.5 - a); x <= 31.5 + a; x++) p.set(x, y, y < 22 + 0 ? 'w' : Math.abs(x - 31.5) > a - 3.4 ? (x < 31.5 ? 'w' : '2') : 'm'); } p.rect(17, 33, 29, 1, '3').stamp(25, 25, ['.ww1...ww1.', 'wwwww.wwww1', 'w22ww.w22w1', 'wwwww.wwww1', 'w22ww.w22w1', 'wwwww1wwww1', '.vvvvvvvvu.']); if (winter) for (let x = 16; x < 48; x++) p.set(x, Math.round(18.4 + Math.abs(x - 31.5) / 1.16), 'w'); });
+    px.shade(19, 41, 25, 2);
+    /* steps, bushes, lamps, an owl of stone above everything */
+    lay(px, p => { [[15, 73, 34], [13, 75, 38], [11, 78, 42]].forEach(([x, y, w], i) => p.rect(x, y, w, 3, '2').rect(x, y, w, 1, cap).rect(x, y + 2, w, 1, i === 2 ? '5' : '4').rect(x + w - 6, y + 1, 6, 1, '3')); });
+    lay(px, p => p.stamp(28, 9, ['.1...2.', '.12.22.', '1222223', '1k22k23', '122v223', '.1232..'.slice(0, 7), '1223233', '.22233.', '.3.3.3.']));
+    [[5, 75], [57, 75]].forEach(([x, y], i) => lay(px, p => { p.leaves([[x, y, 5, 5.4, i ? -0.06 : 0.04]], 5 + i, winter ? 'gh12w' : o.season === 2 ? 'fghiv' : 'fghij'); if (winter) p.snow(1); }));
+  }, parts: [
+    G._.brush.doorPart(24, 46, 14, 27, o => ({ ramp: LIBRARY.door[kind(o)], frame: 'w12', step: false })),
+    /* on the ladder: a book comes out, is looked at, goes back; the next one stands a rung higher */
+    { x: 45, y: 42, w: 13, h: 26, n: 22, ms: 250, when: q => q.inside || q.use, draw(px, f, o) {
+      const up = [0, 0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 2, 1, 0, 0][f], out = (f > 1 && f < 4) || (f > 9 && f < 15); px.rect(3, 0, 1, 26, 'e').rect(4, 0, 1, 26, 'b').rect(10, 0, 1, 26, 'd').rect(11, 0, 1, 26, 'b'); for (let y = 2; y < 26; y += 4) px.rect(4, y, 6, 1, 'E').rect(4, y + 1, 6, 1, 'c');
+      put(px, guest(17 + kind(o) * 4, { stage: 'child', move: up % 2 ? 'walk' : 'stand', dir: 1, frame: up % 2 ? f % 8 : 0 }), 7, 27 - up, 0, 0, 12, 25); lay(px, p => p.limb([[10, 16 - up], [11, 10 - up]], 2, 'wUY').rect(10, 8 - up, 2, 2, '7')); if (out) lay(px, p => p.rect(9, 5 - up, 3, 3, f % 2 ? 's' : 'r').rect(9, 5 - up, 1, 3, 'w')); } },
+    /* a reader in the other window */
+    { x: 5, y: 55, w: 13, h: 13, n: 14, ms: 330, when: q => q.inside > 1 || q.night && q.inside, draw(px, f, o) { px.somebody(0, 0, 13, 13, f, 14, o.night, 1); px.rect(3, 11, 7, 2, 'w').rect(6, 11, 1, 2, '2').set(f > 10 ? 7 : 9, 10, 'w'); } },
+    /* a dove on the gable: it bows, steps aside, turns */
+    { x: 38, y: 13, w: 16, h: 14, n: 22, ms: 230, when: q => !q.night, draw(px, f) { const x = f > 6 && f < 16 ? 7 : 4, q = new G.Px(8, 6).stamp(1, 1, f % 7 === 3 ? ['......', '.1w1..', '3kw111', '..r.r.'] : ['.w1...', '3kw11.', '.w1112', '..rr..']); px.blit((f > 10 && f < 18 ? q.flip() : q).contour(), x, 5 + (x > 5 ? 3 : 0)); } }
   ] });
 })();
 (function () {
@@ -464,59 +554,6 @@
   }
 
 
-  /* ---- library: a brick hall with a pale portico and an open book over the door ---- */
-  G.defBuild('library', { sw: 50, sh: 56, snow: false, lights: [[25, 40, 1.8], [6, 35, 1.2], [44, 35, 1.2]], draw: function (px, o) {
-    var winter = o.season === 3, i, y, a, owl;
-    wall(px, 2, 21, 46, 31, brick, 3);
-    px.rect(2, 48, 46, 4, '3').rect(2, 48, 46, 1, '1').rect(38, 48, 10, 4, '4').rect(38, 48, 10, 1, '2');
-    [4, 42].forEach(function (x) {                         // side windows
-      var c = x < 9 ? '1' : '2';
-      px.rect(x - 1, 28, 6, 14, c).rect(x, 27, 4, 1, c).rect(x - 1, 42, 6, 1, x < 9 ? 'w' : '1');
-      pane(px, x, 28, 4, 13, o.night, true);
-      px.rect(x, 34, 4, 1, 'a');
-      if (winter) ledge(px, x - 1, 41, 6);
-    });
-    roof(px, 24.5, 1, 21, function (t) { return 13 + 10.5 * t; }, slates('2345K', 5, 4), winter ? 10 : 0);
-    if (!winter) px.rect(12, 1, 26, 1, '2');
-    px.rect(1, 21, 48, 1, '5');
-    // portico: the wall behind the columns lies in shade
-    each(px, 9, 24, 40, 48, function (x, y) { return y < 28 ? 'a' : brick(x, y, 2); });
-    px.rect(19, 31, 12, 17, '2').rect(20, 30, 10, 1, '2');
-    pane(px, 21, 32, 8, 4, o.night, true);
-    door(px, 21, 36, 8, 12, PAINT[kind(o)], 2);
-    px.rect(24, 32, 1, 4, 'a').rect(21, 36, 8, 1, 'a');
-    [10, 16, 31, 37].forEach(function (x) {                // columns
-      px.rect(x, 25, 3, 22, 'w').rect(x + 1, 25, 1, 22, '1').rect(x + 2, 25, 1, 22, '3');
-      px.rect(x - 1, 24, 5, 2, 'w').rect(x + 3, 24, 1, 2, '2').rect(x - 1, 26, 5, 1, '4').rect(x, 26, 1, 1, '1').rect(x - 1, 46, 5, 2, 'w').rect(x + 2, 46, 2, 2, '2');
-    });
-    // gable with the book
-    for (y = 8; y < 21; y++) {
-      a = Math.round((y - 7) * 1.36);
-      px.rect(24 - a, y, a * 2 + 2, 1, '5').rect(25 - a, y, a * 2, 1, y < 12 ? '3' : 'm').rect(25 - a, y, Math.min(a, 3), 1, 'w').rect(25 + a - Math.min(a, 3), y, Math.min(a, 3), 1, '2');
-      if (y > 11) px.set(28 - a, y, 'l').set(21 + a, y, 'l');
-    }
-    // a small stone owl keeps watch; it is drawn darker on snow
-    owl = G.Px.rows([
-      '5.5..5.5',
-      '5w5555w5',
-      '5wwwwww5',
-      '5wkwwk25',
-      '5w1vv125',
-      '.512225.',
-      '.552255.']);
-    px.blit(winter ? owl.swap({ w: '2', 1: '2', 2: '3' }) : owl, 21, 2);
-    px.rect(6, 20, 28, 1, 'w').rect(34, 20, 10, 1, '1').rect(7, 21, 27, 2, '1').rect(34, 21, 9, 2, '2').rect(8, 23, 34, 1, '3');
-    px.stamp(20, 13, [
-      '..ww..ww..',
-      '.www22www.',
-      'w33w32w33w',
-      'wwww32wwww',
-      'w33w32w33w',
-      'wwww32wwww',
-      'vvvvaavvvu']);
-    for (i = 0; i < 3; i++) px.rect(8 - i * 2, 48 + i * 2, 28 + i * 3, 1, 'w').rect(36 + i, 48 + i * 2, 6 + i, 1, '1').rect(8 - i * 2, 49 + i * 2, 34 + i * 4, 1, i ? '3' : '4');
-    bush(px, 4, 48, 3.4, 4.6, o.season, 3); bush(px, 45, 48, 3.4, 4.6, o.season, 4);
-  } });
 
 
   /* ---- canoe: one log, hollowed by fire and adze, with its paddle ---- */
@@ -562,44 +599,6 @@
 
 
 
-  /* ---- star tower: a round stone tower with a starry blue dome and a bronze telescope looking out of it ---- */
-  G.defBuild('star_tower', { sw: 46, sh: 78, snow: false, lights: [[22, 47, 1.6], [30, 18, 1.5]], draw: function (px, o) {
-    var cx = 21.5, winter = o.season === 3, i, j, w;
-    function side(u) { return u < -0.86 ? 1 : u < -0.3 ? 0 : u < 0.3 ? 1 : u < 0.74 ? 2 : 3; }
-    /* A round wall seen from a little above: every course sags in the middle. */
-    function drum(y0, y1, r, f) {
-      each(px, Math.ceil(cx - r), y0, Math.floor(cx + r), y1 + 3, function (x, y) {
-        var u = (x - cx) / r, sag = Math.round(2.6 * (1 - Math.sqrt(1 - u * u)));
-        return y + sag > y1 + 3 ? null : f(x, y + sag, side(u));
-      });
-    }
-    function star(x, y, c) { px.set(x, y - 1, c).set(x - 1, y, c).set(x + 1, y, c).set(x, y + 1, c).set(x, y, 'X'); }
-    drum(33, 71, 12, function (x, y, l) { return y < 38 ? tone('dccb', l) : blocks('wEedcb', 7, 4)(x, y, l); });
-    drum(70, 73, 14, blocks('w12345', 7, 4));
-    // door, steps, window
-    px.rect(17, 60, 9, 15, 'e').rect(18, 59, 7, 1, 'E'); door(px, 18, 61, 7, 13, ['onml', 'srqp', 'onml', 'HFDf'][kind(o)], 1);
-    px.rect(16, 74, 11, 1, 'w').rect(15, 75, 13, 1, '2').rect(15, 76, 13, 1, '4');
-    px.rect(18, 43, 7, 11, 'e').rect(19, 42, 5, 1, 'E').rect(17, 53, 9, 1, winter ? 'w' : 'E'); pane(px, 19, 43, 5, 10, o.night, true); px.rect(21, 43, 1, 10, 'a').rect(19, 47, 5, 1, 'a');
-    // stone gallery, a band of stars, the dome
-    drum(28, 30, 16, function (x, y, l) { return winter && y < 30 ? 'w' : tone('wEedcb', l + (y > 31 ? 2 : y > 30 ? 1 : 0)); });
-    drum(20, 26, 13.4, function (x, y, l) { return y > 27 ? tone('Xxvut', l + 0.5) : tone('nmmll', l + 0.4); });
-    each(px, 7, 5, 36, 22, function (x, y) {
-      var u = (x - cx) / 13.4, v = (y - 20) / 13.6, d = u * u + v * v, low = 20 + 2.6 * Math.sqrt(Math.max(0, 1 - u * u));
-      if (y > low || Math.abs(u) > 1 || y < 20 && d > 1) return null;
-      return y > low - 1 ? tone('Xxvut', side(u) + 0.5) : tone('Oonmml', 4.6 + u * 2.4 + v * 3);
-    });
-    star(11, 24, 'x'); star(18, 25, 'v'); star(25, 25, 'v'); star(32, 24, 'v'); star(13, winter ? 17 : 15, 'x'); if (!winter) star(19, 11, 'x'); px.set(9, 18, 'O').set(17, 18, 'O');
-    if (winter) each(px, 7, 5, 24, 16, function (x, y) { return px.get(x, y) === '.' || y > 9 + Math.abs(x - 21) * 0.4 + wave(x, 8) * 2 ? null : y > 8 + Math.abs(x - 21) * 0.4 + wave(x, 8) * 2 ? 'O' : 'w'; });
-    // the open slit, lamplight inside at night, and the telescope
-    px.poly([[23, 7], [27, 8], [33, 17], [33, 22], [28, 22], [26, 14]], o.night ? 't' : 'K');
-    if (o.night) px.poly([[27, 13], [30, 13], [33, 19], [33, 22], [29, 22]], 'v');
-    px.line(23, 7, 26, 13, 'o').line(26, 13, 28, 22, 'n');
-    for (i = 0; i < 13; i++) {                             // drawn in slanting slices, a brass ring at each joint
-      w = i < 5 ? 3 : i < 10 ? 4 : 5;
-      for (j = 0; j < w; j++) px.set(27 + i + j, 19 - i + j, tone(i === 5 || i === 10 ? 'wXxvu' : 'xvdcb', j * 4 / (w - 1))).set(28 + i + j, 19 - i + j, tone(i === 5 || i === 10 ? 'Xxvut' : 'vdccb', j * 4 / (w - 1)));
-    }
-    px.line(40, 6, 44, 10, 'o').line(41, 6, 44, 9, 'O');   // its lens
-  } });
 
   /* ---- printing press: an open workshop, the wooden screw press at work and fresh sheets pegged up to dry ---- */
   G.defBuild('printing_press', { sw: 50, sh: 48, snow: false, lights: [[25, 30, 2.4]], draw: function (px, o) {

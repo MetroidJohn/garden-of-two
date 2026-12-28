@@ -2,11 +2,80 @@
    The rules are in design/ART.md and design/MOVING.md, the brushes in js/60-brush.js, more tools in js/65-builds-3.js (G._.town). */
 (function () {
   'use strict';
-  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, lerp, noise, SHADE, LIT, RAMP } = B, { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, melt, guest, put, today } = G._.town;
+  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, lerp, noise, SHADE, LIT, RAMP } = B, { each, clad, whole, kind, build, round, stonework, smooth, cone, gable, cloud, tube, melt, guest, put, flying, today } = G._.town;
 
   /* ---- color: every letter of the palette as six tones from dark to light, the letter itself the fourth, so that any two letters somebody chooses can paint a whole house ---- */
   const SIX = {}; [['kkkI54321www', 'I54321w'], ['kkkabcdeEXX', 'abcdeE'], ['kkkfghijXX', 'fghij'], ['kfgNMGLjXX', 'NMGL'], ['kka@TRPQEX', '@TRPQ'], ['I54ZYUww', 'ZYU'], ['kka09876ww', '09876'], ['kkkpqrsSXX', 'pqrsS'], ['kkaVWtJeEX', 'VWtJ'], ['aVtuvxXww', 'uvxX'], ['kkklmnoOww', 'lmnoO'], ['kkfDFHOww', 'DFH'], ['kkKyzABSww', 'yzAB'], ['kpqCBSww', 'C']].forEach(([all, own]) => { for (const c of own) { const i = all.indexOf(c); SIX[c] = all.slice(i - 3, i + 3); } }); SIX.k = SIX.I; SIX.K = SIX.y;
   function paints(o, usual) { let a = o.paint && SIX[o.paint[0]] ? o.paint[0] : usual[0], b = o.paint && SIX[o.paint[1]] ? o.paint[1] : usual[1]; if (a === b) b = 'w1XxeEOjBU'.includes(a) ? 'q' : 'E'; return [SIX[a], SIX[b]]; }
+
+  /* ---- steam train: engine and tender on a piece of track of their own. It stands there and breathes; when somebody drives it (state 1) it rolls to the end of the rails and back ---- */
+  const TRAIN = { body: ['kkfghi', 'kkapqr', 'kklmno', 'kkI543'] }, ROLL = [0, 0, 0, 1, 2, 4, 6, 8, 9, 10, 10, 10, 10, 10, 9, 8, 6, 4, 2, 1, 0, 0, 0, 0];
+  /* A wheel of iron with a red heart. */
+  function driver(p, x, y, r, turn, w) { each(p, x - r, y - r, x + r, y + r, (u, v) => { const a = u - x, b = v - y, d = Math.hypot(a, b), l = -a * 0.6 - b * 0.8; if (d > r + 0.1) return null; if (d > r - 1.1) return l > 0.4 * r ? '1' : l > -0.4 * r ? '3' : '5'; if (d > r - 2.4) return l > 0 ? 'r' : 'q'; for (let k = 0; k < w; k++) { const c = (turn + k / w) * TAU, s = a * Math.cos(c) + b * Math.sin(c), t = Math.abs(b * Math.cos(c) - a * Math.sin(c)); if (s > 0 && t < 0.8) return l > 0 ? 's' : 'r'; } return d < 1.6 ? '3' : 'k'; }); return p; }
+  /* Everything that rolls, its front wheel at x: roll: how far it has come, in pixels. */
+  function engine(px, dx, roll, o, f) {
+    const n = kind(o), M = TRAIN.body[n], winter = o.season === 3, X = x => x + dx, iron = '33213344455II', lit = o.night, turn = -roll / (TAU * 7), tub = (h, k) => M[clamp([4, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1][Math.floor((h + 0.5) / k * 12)], 0, 5)];
+    /* under the boiler: frame, a red beam */
+    lay(px, p => { p.rect(X(8), 41, 48, 6, 'I').rect(X(8), 41, 48, 1, '4').rect(X(4), 42, 4, 5, 'r').rect(X(4), 42, 4, 1, 's').rect(X(4), 46, 4, 1, 'q').rect(X(56), 43, 16, 4, 'I').rect(X(56), 43, 16, 1, '4'); p.poly([[X(1), 53], [X(5), 47], [X(9), 47], [X(9), 53]], 'q'); [2, 4, 6, 8].forEach(i => p.line(X(i), 52, X(6 + (i >> 2)), 47, i % 4 ? 's' : 'r')); });
+    /* the tender with its coal */
+    lay(px, p => { p.rect(X(58), 28, 14, 15, M[3]).rect(X(58), 28, 14, 1, M[5]).rect(X(58), 28, 1, 15, M[4]).rect(X(70), 28, 2, 15, M[1]).rect(X(58), 42, 14, 1, M[1]).rect(X(60), 31, 9, 9, 'v').rect(X(61), 32, 8, 8, 't').rect(X(61), 32, 7, 7, M[2]); each(p, X(58), 20, X(71), 27, (x, y) => { const u = (x - X(64.5)) / 7, t = 27 - 5.4 * Math.sqrt(Math.max(0, 1 - u * u)) - hash(x - dx >> 1, 1, 4) * 1.6; return y < t ? null : winter && y < t + 1.6 ? 'w' : 'kI5k4I'[Math.floor(hash(x - dx, y, 3) * 6)]; }); });
+    [[61.5, 48.4], [68.5, 48.4]].forEach(([x, y]) => lay(px, p => driver(p, X(x), y, 3.4, turn * 2, 5)));
+    /* the boiler, bands of brass, the round front */
+    lay(px, p => { for (let y = 0; y < 18; y++) p.rect(X(16), 23 + y, 30, 1, tub(y, 18)); [21, 29, 37].forEach(x => { for (let y = 0; y < 18; y++) p.rect(X(x), 23 + y, 1, 1, 'XXxxvvvuuutttVVVVV'[y]); }); for (let y = 0; y < 18; y++) p.rect(X(8), 23 + y, 8, 1, iron[Math.floor(y / 18 * 13)]); p.set(X(8), 23, '.').set(X(8), 40, '.').rect(X(7), 25, 1, 14, '5').rect(X(7), 26, 1, 5, '3'); p.rect(X(18), 32, 26, 1, '1').rect(X(18), 33, 26, 1, '4'); if (winter) p.rect(X(17), 23, 10, 1, 'w').rect(X(31), 23, 5, 1, 'w'); });
+    /* chimney, sand box, dome, whistle, the lamp in front */
+    lay(px, p => { for (let i = 0; i < 6; i++) p.rect(X(10 + i), 9, 1, 14, iron[i * 2 + 1]); for (let i = 0; i < 10; i++) p.rect(X(8 + i), 5, 1, 4, 'eJJJttWWVa'[i]); p.rect(X(8), 5, 10, 1, winter ? 'w' : 'E').rect(X(9), 4, 8, 1, 'k').rect(X(9), 21, 8, 2, '5').rect(X(9), 21, 4, 1, '3'); });
+    lay(px, p => { each(p, X(24), 13, X(33), 23, (x, y) => { const u = x - X(28.5), w = y < 18 ? 4.4 * Math.sqrt(Math.max(0, 1 - Math.pow((18 - y) / 5.2, 2))) : 4.4 + (y > 21 ? 1 : 0); return Math.abs(u) > w ? null : 'XXxxvvuuttV'[clamp(Math.floor((u + 5) * 1.05), 0, 10)]; }); p.rect(X(37), 18, 2, 5, 'v').rect(X(37), 18, 1, 5, 'x').rect(X(36), 17, 4, 1, 'x').rect(X(21), 19, 2, 4, M[4]).rect(X(20), 18, 4, 1, M[5]); });
+    lay(px, p => p.rect(X(3), 26, 5, 6, 'v').rect(X(3), 26, 5, 1, 'x').rect(X(2), 27, 2, 4, lit ? 'X' : 'O').set(X(2), 27, 'w').rect(X(7), 27, 1, 5, 't').rect(X(4), 25, 3, 1, '4'));
+    /* the cab: a wide roof, an open window, somebody in it */
+    lay(px, p => { p.rect(X(44), 15, 14, 28, M[3]).rect(X(44), 15, 1, 28, M[5]).rect(X(56), 15, 2, 28, M[1]).rect(X(47), 18, 9, 11, lit ? 'v' : 'k').rect(X(47), 18, 9, 2, lit ? 'u' : 'k').rect(X(46), 17, 11, 1, 'x').rect(X(46), 29, 11, 1, 'v').rect(X(46), 18, 1, 11, 'v').rect(X(56), 18, 1, 11, 't').rect(X(47), 33, 8, 7, M[2]).rect(X(47), 33, 8, 1, 'v').rect(X(47), 39, 8, 1, 't').rect(X(47), 33, 1, 7, 'v').rect(X(54), 33, 1, 7, 't'); });
+    if (o.state === 1) put(px, guest(31 + n, { move: f % 12 < 8 ? 'sit' : 'sit_look', dir: 2, frame: f >> 3 }), X(53), 38, X(47), 18, X(55), 28); lay(px, p => { p.rect(X(41), 11, 20, 4, '4').rect(X(41), 11, 20, 1, winter ? 'w' : '2').rect(X(42), 10, 18, 1, winter ? 'w' : '3').rect(X(41), 14, 20, 1, 'I').rect(X(56), 12, 5, 2, '5'); }); px.shade(X(44), 15, 14, 2);
+    /* cylinder and wheels, the rods in front of them */
+    [[13.5, 48.5]].forEach(([x, y]) => lay(px, p => driver(p, X(x), y, 3.4, turn * 2, 5))); [[26, 45], [41, 45]].forEach(([x, y]) => lay(px, p => driver(p, X(x), y, 7.4, turn, 8)));
+    lay(px, p => { for (let y = 0; y < 6; y++) p.rect(X(10), 40 + y, 9, 1, '213345'[y]); p.rect(X(10), 40, 1, 6, 'x').rect(X(18), 40, 1, 6, 'v'); }); const a = turn * TAU + 0.5, cx = Math.cos(a) * 4, cy = Math.sin(a) * 4; lay(px, p => { p.limb([[X(19), 43], [X(26) + cx, 45 + cy]], 2, '134').limb([[X(26) + cx, 45 + cy], [X(41) + cx, 45 + cy]], 3, 'w24').disc(X(26) + cx, 45 + cy, 1, 'v').disc(X(41) + cx, 45 + cy, 1, 'v'); });
+    return px;
+  }
+  build('steam_train', { sw: 84, sh: 62, smoke: [23, 2], lights: [[14, 28, 1.8], [61, 23, 1.6]], draw(px, o) {
+    const winter = o.season === 3; /* gravel, sleepers, rails */
+    each(px, 0, 50, 83, 61, (x, y) => { const e = 50.5 + noise(x / 4, 1, 3) * 1.6, b = 61 - noise(x / 5, 2, 3) * 2; return y < e || y > b ? null : winter && noise(x / 5, y / 3, 7) > 0.42 ? (y > b - 1.4 ? '2' : 'w') : ['3', '4', '2', '4', '5', '3'][Math.floor(hash(x >> 1, y, 5) * 6)]; });
+    lay(px, p => { for (let x = 1; x < 82; x += 8) p.rect(x, 53, 5, 7, 'b').rect(x, 53, 5, 1, winter ? 'w' : 'c').rect(x + 4, 54, 1, 6, 'a'); }); [52, 57].forEach(y => px.rect(0, y, 84, 1, winter ? 'w' : '1').rect(0, y + 1, 84, 1, '4').rect(0, y + 2, 84, 1, 'k')); px.rect(0, 53, 84, 2, 'I').rect(0, 52, 84, 1, '2');
+    whole(px, 'steam_train', o, ['engine']);
+  }, parts: [
+    { name: 'engine', x: 0, y: 0, w: 84, h: 62, n: 24, ms: 130, draw(px, f, o) { const run = o.state === 1, d = run ? ROLL[f] : 0; engine(px, 10 - d, d, o, run ? f : 0); } },
+    /* steam out of the cylinder, and sometimes the valve on top lets off */
+    { x: -4, y: 34, w: 34, h: 22, n: 24, ms: 110, draw(px, f, o) { const d = o.state === 1 ? ROLL[f] : 0; for (let i = 0; i < 4; i++) { const t = f / 10 - i * 0.14; if (t > 0 && t < 1) cloud(px, 27 - d - t * 11, 15 - t * 3 + i % 2, 1 + 2.6 * Math.sin(t * Math.PI)); } } },
+    { x: 34, y: 0, w: 28, h: 22, n: 34, ms: 115, draw(px, f) { if (f < 20 || f > 30) return; for (let i = 0; i < 4; i++) { const t = (f - 20) / 10 - i * 0.12; if (t > 0 && t < 1) cloud(px, 15 + t * 6, 16 - t * 13, 0.9 + 2.4 * t); } } }
+  ] });
+
+  /* ---- car: small and round, chrome in front and behind; the driver looks out while it is on its way, and a cat sleeps on the warm hood while it is not. It looks to the left, six paints (G._.carPaint) ---- */
+  const CAR = [['paint', 'suitcases'], ['open'], ['white'], ['wood']];
+  function car(px, o, turn) {
+    const n = kind(o), M = SIX[(o.paint || 'rs')[0]] || SIX.r, S = SIX[(o.paint || 'rs')[1]] || SIX.w, winter = o.season === 3 && !o.state, open = n === 1, far = o.state === 1, night = o.night, two = n === 2 ? 'kI4321' : S, U = 5, L = draw => lay(px, draw, 0, U, 45, 30);          // U: room above it for what lies on the roof
+    const hood = x => x < 17 ? 15.6 - 3.2 * Math.sin(clamp((x - 1) / 15, 0, 1) * 1.45) + (x < 3 ? 1.4 : 0) : x > 34 ? 13 + 2.8 * Math.pow((x - 34) / 9, 2) + (x > 42 ? 1.2 : 0) : 12.6, roof = x => 3 + 9.6 * Math.pow(Math.abs((x - 24.5) / 12.4), 2.7);
+    /* the cabin: glass all around, somebody inside, the roof */
+    L(p => {
+      if (!open) { each(p, 11, 2, 38, 13, (x, y) => { if (y < roof(x) || Math.abs(x - 24.5) > 12.2) return null; const d = y - roof(x), out = roof(x - 1.4) > y || roof(x + 1.4) > y; return d < 1 ? two[5] : d < 2.4 ? two[4] : d < 3.4 || out ? two[x > 33 ? 2 : 3] : 'l'; });
+        each(p, 13, 6, 36, 13, (x, y) => { if (y < roof(x) + 3.4 || roof(x - 1.4) > y || roof(x + 1.4) > y || x === 23 || x === 24) return null; const d = x + y; return night && !far ? 'm' : d === 24 || d === 25 || d === 38 || d === 39 ? 'O' : d === 27 || d === 41 ? 'o' : y > 10 ? 'm' : 'n'; }); p.rect(23, 5, 1, 9, two[4]).rect(24, 5, 1, 9, two[2]); }
+      else { p.line(13, 13, 17, 5, '1').line(14, 13, 18, 5, 'o').line(15, 13, 19, 5, 'O').rect(17, 4, 3, 1, 'w'); p.rect(29, 10, 5, 3, 'E').rect(29, 10, 5, 1, 'X').rect(33, 8, 7, 4, 'e').rect(33, 8, 7, 1, 'E').rect(33, 11, 7, 1, 'c'); }
+    });
+    if (far) { const g = guest(26 + n, { move: 'sit', dir: 2, frame: 0 }); put(px, g, open ? 25 : 21, U + (open ? 22 : 24), open ? 15 : 14, U + (open ? -4 : 6), open ? 34 : 22, U + 12); if (!open) px.rect(23, U + 5, 1, 8, two[4]).rect(24, U + 5, 1, 8, two[2]); }
+    if (n === 0) lay(px, p => { p.rect(18, 6, 14, 1, '3').rect(19, 7, 1, 1, '4').rect(30, 7, 1, 1, '4').rect(18, 2, 7, 4, 'c').rect(18, 2, 7, 1, 'e').rect(24, 3, 1, 3, 'b').rect(20, 1, 3, 1, 'b').rect(26, 3, 5, 3, 'q').rect(26, 3, 5, 1, 's').rect(28, 3, 1, 3, 'x'); if (winter) p.rect(18, 2, 7, 1, 'w').rect(26, 3, 5, 1, 'w'); });
+    /* the body: hood, doors, fenders */
+    L(p => {
+      each(p, 1, 9, 43, 24, (x, y) => { const h = hood(x); if (y < h || (y > 22 && (x < 3 || x > 41))) return null; const d = y - h; return d < 1 ? M[5] : d < 2.2 ? M[4] : y > 22 ? M[1] : y > 20 ? M[2] : n === 3 && x > 16 && x < 42 && y > 14 && y < 20 ? (y === 15 || y === 19 || x === 17 || x === 28 ? 'e' : (x * 3 + y * 5) % 11 === 0 ? 'b' : 'c') : y === 17 ? (n === 2 ? 'w' : M[3]) : y === 18 && n === 2 ? '1' : M[3]; });
+      [[9.5, 23], [34.5, 23]].forEach(([x, y]) => { each(p, x - 8, y - 8, x + 8, y, (u, v) => { const d = Math.hypot(u - x, v - y); return d < 6 ? 'k' : d < 7 ? M[v < y - 4 ? 4 : 2] : d < 8 && v < y - 3 ? M[5] : null; }); });
+      p.rect(16, 13, 1, 9, M[1]).rect(29, 13, 1, 9, M[2]).rect(26, 15, 2, 1, 'w').rect(17, 13, 12, 1, M[5]).rect(1, 20, 3, 2, '2').rect(0, 20, 4, 1, 'w').rect(1, 21, 3, 1, '4').rect(41, 20, 4, 1, 'w').rect(41, 21, 3, 1, '4').rect(16, 22, 13, 1, '3');
+      p.disc(3, 16, 1.8, '3').rect(2, 15, 2, 3, night || far ? 'X' : 'x').set(2, 15, 'w').rect(42, 15, 2, 3, night || far ? 's' : 'q').set(42, 15, 's').rect(1, 18, 3, 1, '2');
+    });
+    [[9.5, 23.5], [34.5, 23.5]].forEach(([x, y]) => L(p => { each(p, x - 5, y - 5, x + 5, y + 5, (u, v) => { const a = u - x, b = v - y, d = Math.hypot(a, b), l = -a * 0.6 - b * 0.8; if (d > 5.05) return null; if (d > 3.4) return l > 2.4 ? '5' : l > -2 ? 'I' : 'k'; if (d > 2.6) return l > 0 ? '1' : '3'; const q = ((Math.atan2(b, a) / TAU - turn + 2) * 5) % 1; return d < 1 ? 'w' : q < 0.42 ? '4' : l > 0 ? '1' : '2'; }); }));
+    if (winter) { if (!open) each(px, 13, U + 1, 36, U + 8, (x, y) => px.get(x, y) !== '.' && y - U < roof(x) + 2 && y - U >= roof(x) - 0.5 ? (x > 32 ? '1' : 'w') : null); for (let x = 3; x < 16; x++) px.rect(x, U + Math.round(hood(x)), 1, 2, x > 12 ? '1' : 'w'); for (let x = 36; x < 43; x++) px.rect(x, U + Math.round(hood(x)), 1, 1, '1'); }
+    return px;
+  }
+  build('car', { sw: 45, sh: 35, frames: 4, ms: 90, lights: [[2, 22, 1.4]], draw(px, o) { car(px, o, o.state === 1 ? -o.frame / 4 / 5 : 0.03); }, parts: [
+    /* the cat knows how long an engine stays warm */
+    { x: 1, y: 8, w: 18, h: 12, n: 20, ms: 280, when: q => q.season !== 3, draw(px, f, o) { const up = f % 8 < 4 ? 0 : 1, look = f > 15; lay(px, p => { p.stamp(4, 4 - up + (up ? 1 : 0), look ? ['..t.t.....', '.JJtJ.....', '.kJkJJtt..', '.JwJJJJtt.', '..wwJtJttt', '...wwtttt.'] : ['..........', '....JJtt..', '.t.tJJJtt.', 'JJtJJtJttt', 'kJkJJJJttt', '.wwwwttttw']); }); px.set(14, 8, 'J').set(15, 7 - (f % 10 < 2 ? 1 : 0), 't').set(15, 6, 't'); } },
+    /* a gleam runs along the chrome */
+    { x: 0, y: 6, w: 45, h: 23, n: 30, ms: 100, when: 'day', draw(px, f, o) { if (f > 10) return; const c = 6 + f * 4; for (let y = 4; y < 12; y++) { const x = c - y; if (x > 12 && x < 36 && x !== 23 && y > 2.4 + 9.6 * Math.pow(Math.abs((x - 24.5) / 12.4), 2.7) && kind(o) !== 1) px.set(x, y, 'w'); } if (f > 6 && f < 10) px.star(2, 15, f - 6); } }
+  ] });
 
   /* ================================================================ ten designs for whatever people think up themselves
      Large surfaces take the first letter of the paint (M, six tones), details the second (T); wood, stone, glass and leaves keep their own colors. usual is the paint when none is given. */
@@ -472,51 +541,6 @@
   ];
 
   /* state 0 stands under steam, state 1 rolls: then the wheels and rods turn as well */
-  G.defBuild('steam_train', {
-    sw: 64, sh: 40, frames: 2, smoke: [9, 1], lights: [[2, 16, 1.6], [37, 14, 1.3]],
-    draw: function (px, o) {
-      var f = o.state === 1 && o.frame ? 1 : 0, rod = f ? 27 : 31, i;
-      // gravel, sleepers and the near rail
-      px.rect(2, 33, 60, 6, '4').rect(1, 34, 62, 4, '4');
-      fleck(px, 1, 33, 62, 6, '4', '3', 0.2, 3);
-      for (i = 0; i < 9; i++) box(px, 2 + i * 7, 33, 4, 6, 'c', 'rb');
-      px.rect(1, 36, 62, 1, '1').rect(1, 37, 62, 1, '5');
-      // dark underside, wheels, rods, cylinder
-      px.rect(6, 25, 56, 7, 'K');
-      px.stamp(17, 25, BIG_WHEEL[f]).stamp(30, 25, BIG_WHEEL[f]);
-      [7, 47, 55].forEach(function (x) { px.stamp(x, 29, SMALL_WHEEL[f]); });
-      px.rect(16, 27, 5, 1, '1').rect(16, 28, 5, 1, '4');
-      px.rect(21, rod, 16, 1, '1').rect(21, rod + 1, 16, 1, '3').rect(21, rod + 2, 16, 1, '5').set(22, rod + 1, 'w').set(35, rod + 1, 'w');
-      tube(px, 7, 24, 9, 5, '3');
-      px.rect(7, 25, 1, 3, '1').rect(15, 25, 1, 3, '5');
-      // boiler with brass bands, black smokebox with its lamp
-      tube(px, 12, 13, 20, 11, 'g');
-      [14, 21, 28].forEach(function (x) { tube(px, x, 13, 1, 11, 'v'); });
-      tube(px, 5, 13, 8, 11, '4');
-      px.set(5, 13, '.').set(5, 23, '.').rect(4, 15, 1, 7, '3').rect(12, 13, 1, 11, '5');
-      px.stamp(1, 14, ['.xxx', 'Xvvv', 'Xvvv', '.vvu']);
-      // chimney, steam dome, safety valve
-      px.rect(7, 4, 5, 9, '5').rect(7, 4, 1, 9, '3').rect(8, 4, 1, 9, '4').rect(6, 12, 7, 1, '4').stamp(5, 2, ['XXXXvvvvv', 'vvvvvvuuu']);
-      px.stamp(17, 8, ['.xxx.', 'xxvvu', 'xxvvu', 'vvvvu', 'uuuuu']).stamp(24, 10, ['.xv.', '.xv.', 'uuuu']);
-      // running board, cow catcher, buffer beam
-      px.rect(4, 23, 40, 1, 'r').rect(4, 24, 40, 1, 'q');
-      px.poly([[5, 27], [7, 27], [7, 35], [1, 35]], 'p').line(5, 27, 1, 35, 's').line(6, 27, 4, 35, 'r').rect(1, 35, 6, 1, 'r');
-      px.stamp(1, 24, ['12rrrr', '12rrrr', '12qqqq']);
-      // cab
-      box(px, 31, 8, 13, 16, 'g', 'lr');
-      px.rect(31, 8, 13, 1, 'f').rect(33, 10, 9, 7, 'v').rect(33, 17, 9, 1, 'u').frame(33, 19, 9, 4, 'v');
-      px.rect(34, 11, 7, 6, o.night ? 'v' : 'K').rect(34, 11, 7, 1, o.night ? 'x' : 'a');
-      px.rect(31, 5, 13, 1, '3').rect(29, 6, 17, 1, '4').rect(29, 6, 7, 1, '2').rect(29, 7, 17, 1, '5');
-      // tender with its coal
-      px.rect(44, 22, 3, 6, 'K').rect(44, 25, 3, 1, '3').poly([[47, 15], [50, 12], [54, 11], [58, 12], [60, 15]], '5');
-      fleck(px, 46, 10, 16, 6, '5', 'K', 0.35, 9);
-      px.stamp(48, 11, ['.....34....', '..34..5.34.', '.3..43...4.', '...4...34..']);
-      box(px, 46, 16, 16, 12, 'g');
-      px.frame(48, 18, 12, 8, 'v').rect(48, 25, 12, 1, 'u').rect(59, 19, 1, 6, 'u');
-      // steam from the safety valve
-      if (o.frame) { puff(px, 26, 6, 1); puff(px, 27, 2, 2); } else { puff(px, 25, 7, 1); puff(px, 27, 3, 2); }
-    }
-  });
 
   /* The power house: a great copper coil hums behind the arch, and the wires leave from the roof. */
   G.defBuild('generator', {
@@ -603,24 +627,6 @@
     ['..444..', '.45555.', '45.U.55', '45UwU5K', '55.U.5K', '.55555K', '..5KK..'],
     ['..444..', '.45555.', '45U.U55', '45.w.5K', '55U.U5K', '.55555K', '..5KK..']
   ];
-  G.defBuild('car', {
-    sw: 28, sh: 23, frames: 2, snow: false,
-    draw: function (px, o) {
-      var go = o.state === 1, f = go && o.frame ? 1 : 0, y = 6 - f;              // y: the top row of the body
-      if (o.v < 0.25) px.stamp(10, y - 4, ['..cc.......', 'Eeeeed.jjh.', 'edddddjiihh', 'edddddiihhg', 'cccccbhhhgg']);      // off on a trip
-      px.stamp(1, y, CAR);
-      if (o.season === 3 && !go) px.snow(2);
-      [7, 20].forEach(function (cx) {                                           // fender and dark wheel well
-        px.disc(cx, y + 12, 5, 'N').disc(cx - 0.6, y + 12.4, 4.6, 'L').disc(cx, y + 13, 4, 'K').rect(cx - 5, y + 14, 11, 4, '.');
-      });
-      px.rect(12, y + 13, 4, 1, 'U').rect(12, y + 14, 4, 1, 'V');
-      [4, 17].forEach(function (x) { px.stamp(x, 15, TIRE[f]); });
-      px.rect(1, y + 8, 1, 3, o.night && go ? 'X' : 'x').rect(2, y + 8, 1, 2, '1').set(2, y + 10, '3').set(25, y + 9, 'r');
-      px.rect(1, y + 13, 2, 1, '2').rect(24, y + 13, 3, 1, '2');
-      if (o.night) px.swap({ O: 'n', o: 'm', n: 'l' });
-      recolor(px, o.paint, 'rs');
-    }
-  });
 
   /* A cloth and wood biplane, facing left. state 0 is parked on its tail skid, state 1 flies with someone at the stick. */
   G.defBuild('airplane', {
