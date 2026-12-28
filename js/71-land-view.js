@@ -94,17 +94,20 @@
 
   /* ================================================================ snow that sparkles in the sun */
   function sparkle(cx, m, now, x0, y0, x1, y1) {
-    var N = 3, a, b, x, y, u, no, life, k;
+    var N = 2, LAP = 4400, a, b, x, y, u, no, life, k;
     for (b = Math.floor(y0 / N); b * N < y1; b++) for (a = Math.floor(x0 / N); a * N < x1; a++) {
-      life = now + hash(a, b, 321) * 4600; no = Math.floor(life / 4600); u = life - no * 4600; if (u > 420) continue; x = a * N * T + (hash(a * 3 + no, b, 322) * N * T | 0); y = b * N * T + (hash(a, b * 3 + no, 323) * N * T | 0);
+      life = now + hash(a, b, 321) * LAP; no = Math.floor(life / LAP); u = life - no * LAP; if (u > 480) continue; x = a * N * T + (hash(a * 3 + no, b, 322) * N * T | 0); y = b * N * T + (hash(a, b * 3 + no, 323) * N * T | 0);
       if (x < 0 || y < 0 || x >= m.w * T || y >= m.h * T) continue; k = m.t[(y >> 4) * m.w + (x >> 4)]; if (k === SHALLOW || k === DEEP || L.worn(m, x >> 4, y >> 4) > 1) continue;
-      cx.fillStyle = hex('o'); if (u > 110 && u < 310) { cx.fillRect(x - 1, y, 3, 1); cx.fillRect(x, y - 1, 1, 3); } cx.fillStyle = hex('w'); cx.fillRect(x, y, 1, 1);
+      cx.fillStyle = hex('o'); if (u > 110 && u < 370) { cx.fillRect(x - 1, y, 3, 1); cx.fillRect(x, y - 1, 1, 3); } if (u > 190 && u < 290) { cx.fillRect(x - 2, y, 5, 1); cx.fillRect(x, y - 2, 1, 5); } cx.fillStyle = hex('w'); cx.fillRect(x, y, 1, 1);
     }
   }
 
+  /* Feet have made a path broader, or grass has begun to close it: the display paints those tiles again, a few at a time. */
+  var asked = 0; function tread(m, now, x0, y0, x1, y1) { if (now < asked && asked - now < 1000) return; asked = now + 450; L.tend(m, x0, y0, x1, y1, 3).forEach(function (e) { G.emit('ground', e); }); }
+
   /* cx is set up so that one unit is an art pixel of this land; x0 to y1 are the tiles in view. */
   function shimmer(cx, now, x0, y0, x1, y1, land) {
-    var m = land || G.S.map, season = K.season(), sky = K.sky, wind; if (!m || !m.t || x1 <= x0 || y1 <= y0 || K.calm()) return;
+    var m = land || G.S.map, season = K.season(), sky = K.sky, wind; if (!m || !m.t || x1 <= x0 || y1 <= y0) return; if (!land) tread(m, now, x0, y0, x1, y1); if (K.calm()) return;
     wind = V.air ? V.air.state.wind || 0 : 0; water(cx, m, now, season, x0, y0, x1, y1);
     if (K.sheet().Z >= 2) { rings(cx, m, now, x0, y0, x1, y1); crests(cx, m, now, x0, y0, x1, y1, wind); }
     band(cx, m, season, 0, 2.4, 0.9); band(cx, m, season, 3.2, 4.8, 0.5);
@@ -113,7 +116,7 @@
   L.shimmer = shimmer;
   /* The same for a wild land next to it: called by js/70-view.js while everything is measured from the corner of that land. */
   L.stir = function (land) {
-    var o = K.sheet(), s = K.see, cx = o.cx; if (!land.t || K.calm()) return; cx.setTransform(o.Z, 0, 0, o.Z, -o.left, -o.top);
+    var o = K.sheet(), s = K.see, cx = o.cx; if (!land.t) return; cx.setTransform(o.Z, 0, 0, o.Z, -o.left, -o.top);
     shimmer(cx, K.clock.now, Math.max(0, Math.floor(s.x0 / T)), Math.max(0, Math.floor(s.y0 / T)), Math.min(land.w, Math.ceil(s.x1 / T)), Math.min(land.h, Math.ceil(s.y1 / T)), land); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
   };
 })();
