@@ -763,5 +763,6 @@
 
   /* Two rings, one through the other: countries that stand together. */
   const ring = (cx, cy, tones) => { const p = new G.Px(16, 16); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1) + (d > 3.9 ? 0.25 : -0.25); if (d < 4.6 && d > 2.6) p.set(x, y, tones[l > 0.75 ? 0 : l > 0.1 ? 1 : l > -0.6 ? 2 : 3]); } return p; };
-  drawn('ui_bloc', 26, 120, (px, f) => { const d = f > 2 && f < 6 ? 1 : 0, a = ring(5.5 - d * 0.5, 9.5 + d * 0.5, 'Xxvu').outline(), b = ring(9.5 + d * 0.5, 5.5 - d * 0.5, 'Oonm').outline(); px.blit(a, 0, 0).blit(b, 0, 0); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (x - y > 0) { const c = a.get(x, y); if (c !== '.') px.set(x, y, c); } });
+  const linked = (px, f) => { const d = f > 2 && f < 6 ? 1 : 0, a = ring(5.5 - d * 0.5, 9.5 + d * 0.5, 'Xxvu').outline(), b = ring(9.5 + d * 0.5, 5.5 - d * 0.5, 'Oonm').outline(); px.blit(a, 0, 0).blit(b, 0, 0); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (x - y > 0) { const c = a.get(x, y); if (c !== '.') px.set(x, y, c); } return px; };
+  G.defIcon('ui_bloc', () => linked(new G.Px(16, 16), 0), { line: false, n: 26, ms: 120, film: (px, f) => { linked(px.clear(), f); } });
 })();

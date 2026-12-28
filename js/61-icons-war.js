@@ -147,7 +147,8 @@
     ..........dc..
     ...........dc.
     ............db`);
-  drawn('ui_war', 26, 110, (px, f) => { const d = [0, 0, 1, 1, 2, 0, 0, 1, 0][f] || 0, a = new G.Px(16, 16).stamp(1 - d, 2, SPEAR), b = a.flip(); b.swap({ w: '1', 1: '2', 2: '3', d: 'c', c: 'b', b: 'a' }).outline(); a.outline(); px.blit(b, 0, 0).blit(a, 0, 0); if (f === 5) px.star(7, 9, 2); if (f === 6) px.set(4, 7, 'x').set(11, 6, 'x').set(7, 5, 'v'); });
+  const clash = (px, f) => { const d = [0, 0, 1, 1, 2, 0, 0, 1, 0][f] || 0, a = new G.Px(16, 16).stamp(1 - d, 2, SPEAR), b = a.flip().swap({ w: '1', 1: '2', 2: '3', d: 'c', c: 'b', b: 'a' }); px.blit(b.outline(), 0, 0).blit(a.outline(), 0, 0); if (f === 5) px.star(7, 9, 2); if (f === 6) px.set(4, 7, 'x').set(11, 6, 'x').set(7, 5, 'v'); return px; };
+  G.defIcon('ui_war', () => clash(new G.Px(16, 16), 0), { line: false, n: 26, ms: 110, film: (px, f) => { clash(px.clear(), f); } });
   /* A white cloth on a stick, and a green twig. */
   drawn('ui_peace', 14, 150, (px, f) => {
     px.rect(2, 1, 1, 14, 'd').rect(3, 1, 1, 14, 'b').set(2, 1, 'E').set(3, 1, 'd');
