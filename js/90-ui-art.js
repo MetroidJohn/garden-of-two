@@ -124,8 +124,8 @@
     const K = (n, p) => { F[n] = frame(p, [6, 5, 8, 5], { show: [36, 28], stretch: true }); };
     K('key', key('dcba@a')); K('keylit', key('xecb@ac')); K('keypress', key('cbba@a', 2)); K('keyon', key('Sssrqps', 2)); K('chosen', key('wUUYZTw', 2)); K('main', key('XxvutVx')); K('mainlit', key('wXxvtVX')); K('mainpress', key('xvvutV', 2));
     K('stone', key('435IkI')); K('stonelit', key('x34I5I'));
-    /* Bookmarks and ribbons, each in its own dye. */
-    Object.keys(DYE).forEach(k => { const t = DYE[k], B = (n, p, low) => { F[n + '-' + k] = frame(p, [8, 8, low, 8], { show: [44, 34], repeat: 'repeat' }); }; B('tab', bookmark(t[3], t[2], t[2], 'k'), 2); B('tablit', bookmark(t[2], t[1], t[1], t[3]), 2); B('tabon', bookmark(t[2], t[0], t[1], t[3], true), 6); F['ribbon-' + k] = frame(ribbon(t), [21, 9, 0, 11], { show: [80, 21], stretch: true }); });
+    /* Bookmarks and ribbons, each in its own dye: one behind the rail, one under the pointer, the open one over the rail, and two that hang by themselves while the panel is shut. */
+    Object.keys(DYE).forEach(k => { const t = DYE[k], B = (n, p, low) => { F[n + '-' + k] = frame(p, [8, 8, low, 8], { show: [44, 34], repeat: 'repeat' }); }; B('tab', bookmark(t[3], t[2], t[2], 'k'), 2); B('tablit', bookmark(t[2], t[1], t[1], t[3]), 2); B('tabon', bookmark(t[2], t[0], t[1], t[3], true), 6); B('patch', bookmark(t[3], t[2], t[2], 'k', true), 6); B('patchlit', bookmark(t[2], t[1], t[1], t[3], true), 6); F['ribbon-' + k] = frame(ribbon(t), [21, 9, 0, 11], { show: [80, 21], stretch: true }); });
     /* Places that lie deeper: for pictures of things, for writing, for a recipe. */
     p = rails(20, 20, 'k5', 'k5', 'K', 2); F.slot = frame(sunk(slab(20, 20, '5', 'I', '4', 'k'), 2, 1, 'I', '4'), 5, { show: [33, 33], stretch: true });
     F.slotlit = frame(sunk(slab(20, 20, '5', 'I', '4', 'v'), 2, 1, 'I', '4'), 5, { show: [33, 33], stretch: true });
