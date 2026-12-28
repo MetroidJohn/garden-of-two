@@ -26,6 +26,12 @@ The film is seen in the panels, in people's hands (shrunk to 10 x 10), on piles 
 - Every building has at least two parts, homes and workshops three or more, one of them for `'use'` or `'home'`, and a door where there is one.
 - `o.season` (0 spring, 1 summer, 2 autumn, 3 winter), `o.night` (somebody has light on), `o.v` (0 to 1, the same for one building forever: use it for small differences, so that no two houses are twins), `o.state`. The footprint and what `draw` can be asked for stay as they are: other files count on them.
 
+## People (`js/62-people-art.js`, and the part of `js/70-view.js` that puts them on the screen)
+
+What people do outdoors by day, measured in four worlds, tells what matters most: walk 40 %, sit 13 %, talk 8 %, work 8 %, dance and play 7 %, walk with something in both hands 7 %, sleep outdoors 6 %, stand 5 %, think or read 4 %, eat and drink 3 %. So the walk comes first, then sitting (they breathe, look around, scratch their head, swing a foot), then talking with their hands.
+Work is short but it is what one looks at: felling, hammering, sawing, digging, hoeing, mowing, picking, kneading, stirring, grinding, sewing, writing, carrying water, throwing a net. Most used in the hand: iron and bronze tools, a stick, a knife, a stone, a pot, a needle, a quern, a plow, an axe, a spindle, a hoe, a sickle; while resting a book, a flower, a flute, a drum, a lyre.
+The blow of a hammer is heard at 0.607 of a beat of 560 ms (`beat(560, 54)`): what lands in the picture has to land there.
+
 ## Plants, stones (`js/63-*.js`, `js/66-animal-art.js`)
 
 `G.defNode(id, {sw, sh, gusts: 4, draw(px, o)})`: `o.wind` goes from 0 (still) to `gusts - 1` and back while a gust passes over the land. Leaves turn their light side, the crown leans, the trunk hardly moves. Reeds bend, flowers nod.
