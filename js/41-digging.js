@@ -414,7 +414,6 @@
   function gear(m, t) {
     var id, g; if (m.k !== 'mine') return;
     for (id in GEAR) { g = GEAR[id]; if (m.gear[g] || !(has(id) >= 1) || (g === 'cart' && G.reach(m).open < 22)) continue; G.addStock(id, -1); m.gear[g] = true; if (g === 'windlass') m.wood += 2; if (g === 'cart') m.owed.plank = (m.owed.plank || 0) + G.reach(m).open / 8; tell(m, FITTED[g], person((G.S.known[id] || {}).by) || G.pick(grown()), null, { what: id, small: G.minesOf(t).some(function (q) { return q !== m && q.gear[g]; }) }); G.emit('mine', { what: 'gear', mine: m, town: t, gear: g }); }
-    if (m.gear.pump && has('coal') > 0 && G.chance(G.share() * 0.45)) G.addStock('coal', -1);
   }
   function grown() { return G.ownFolk().filter(function (p) { return G.age(p) >= 16; }); }
   function pumps(t) {

@@ -93,7 +93,7 @@
   G.level = function (domain) {
     if (!R.levels) {
       R.levels = {}; var id, it, d, K = G.S.known, odd = (T && T.odd) || {}, half = {};
-      for (id in K) { it = G.item(id); if (it && !(it.kind === 'works' && K[id].n === 0)) for (d in it.fx) if (!(G.forOne && G.forOne(it, d))) R.levels[d] = (R.levels[d] || 0) + it.fx[d]; }
+      for (id in K) { it = G.item(id); if (it && !(it.kind === 'works' && K[id].n === 0) && !(G._.still && G._.still(id))) for (d in it.fx) if (!(G.forOne && G.forOne(it, d))) R.levels[d] = (R.levels[d] || 0) + it.fx[d]; }
       for (id in odd) { it = !K[id] && G.item(id); if (it) for (d in it.fx) if (!(G.forOne && G.forOne(it, d))) half[d] = (half[d] || 0) + it.fx[d] / 2; }
       for (d in half) R.levels[d] = (R.levels[d] || 0) + Math.floor(half[d]);
     }
@@ -106,6 +106,7 @@
     if (!R.late) { var now = G.era().id, id, it; R.late = {}; for (id in G.INV) { it = G.INV[id]; if (it.era < now && !it.war && !it.dig && !known(id) && it.on !== 'coast' && it.on !== 'sea') R.late[it.want] = (R.late[it.want] || 0) + 1; } }
     return R.late;
   };
+  G._.levelsAgain = function () { R.levels = null; };                                       // something has gone out, or burns again: js/49-fire.js
   G.lookAgain = function () { R.allSeen = R.homeSeen = false; };                             // there is more to see than they thought
   G.knowledgeChanged = function () { for (var k in RT) { if (G.startKnowing && RT[k] !== R) continue; RT[k].levels = RT[k].late = RT[k].kinds = RT[k].skills = null; RT[k].openAt = -999; RT[k].boardAt = -99; RT[k].thoughts = {}; } };
 
@@ -200,7 +201,8 @@
   function near(p, x, y, r) { return Math.abs(G.dx(p.x, x)) <= r && Math.abs(p.y - y) <= r; }
   function camp() { return G.S.map.camp; }
   function pile() { return G.built('stock')[0]; }
-  function fire() { var f = G.built('campfire'), i; for (i = 0; i < f.length; i++) if (f[i].state === 0) return f[i]; return f[0] || null; }
+  /* The fire people go to: one that burns, or one with embers, or at least the place where it was. warm: only one that gives any warmth. js/49-fire.js */
+  function fire(warm) { var f = G.built('campfire'), i, e = null; for (i = 0; i < f.length; i++) { if (f[i].state === 0) return f[i]; if (f[i].state === 2 && !e) e = f[i]; } return e || (warm ? null : f[0] || null); }
 
   /* ------------------------------------------------------------ how the body feels, every tick */
   /* How fast joy wears off is the same for a whole town, until they learn something, or have another law or somebody else to decide. */
@@ -223,7 +225,7 @@
     warm += (w && w.warm ? w.warm * 7 : 0) + (G.levelOf ? G.levelOf(p, 'warmth') : G.level('warmth')) * 1.4 + p.trait.hardy * 8;
     if (b) { f = G.item(b.k); warm += 10 + (f && f.warm ? f.warm * 9 : 0); }
     if (p.fine && p.fine.body && p.fine.body.id === p.wear.id) warm += p.fine.body.q * 3;          // sewn by somebody who knows how: js/49-trades.js
-    for (i = 0; i < fires.length; i++) if (fires[i].state === 0 && near(p, fires[i].x + 0.5, fires[i].y + 0.5, 3.5)) { warm += 34; break; }
+    for (i = 0; i < fires.length; i++) if (fires[i].state !== 1 && near(p, fires[i].x + 0.5, fires[i].y + 0.5, 3.5)) { warm += fires[i].state === 2 ? 15 : fires[i].fuel < 60 ? 27 : 34; break; }
     n.warm = G.clamp(n.warm + (G.clamp(warm, 0, 100) - n.warm) * 0.08, 0, 100);
 
     if (a < 12) {                                      // somebody always looks after the young
@@ -301,6 +303,7 @@
       for (run = 0; run < 4 && n > 0; run++, n -= it.makes) {
         ok = tools(it, u, depth, goal);
         for (k in it.uses) if (!need(k, it.uses[k], u, depth, goal)) ok = false;
+        if (it.at && G._.heatNeed && (k = G._.heatNeed(it)) > 0 && !need('stick', k, u, depth, goal)) ok = false;          // and something to burn: js/49-fire.js
         if (!ok) return;
         if ((makes[id] || 0) >= 4) return;
         makes[id] = (makes[id] || 0) + 1;
@@ -325,7 +328,8 @@
     if (G.tunnelNeeds) G.tunnelNeeds(need, keep);                              // logs to hold the roof of a tunnel, and lamps: js/25-passes.js
 
     /* 2. the fire must not go out */
-    if (known('campfire')) { var fuel = 5 + G.built('campfire').length * 3 - has('stick') - (soon.stick || 0); if (fuel > 0) need('stick', has('stick') + fuel, season >= 2 ? 62 : 48, 0, 'campfire'); }
+    if (known('campfire')) { var fuel = has('stick') + (soon.stick || 0); fuel = (G._.firewood ? G._.firewood(T, fuel) : 5 + G.built('campfire').length * 3) - fuel; if (fuel > 0) need('stick', has('stick') + fuel, season >= 2 ? 62 : 48, 0, 'campfire'); }
+    if (G._.fireJobs) G._.fireJobs(T, jobs, need, keep);                       // whoever brings wood to the fire, lights it again, and feeds everything else that burns: js/49-fire.js
 
     if (G.thingJobs) G.thingJobs(T, keep, need);                               // one or two of the smaller things, and coffee: js/50-things.js
 
@@ -373,7 +377,7 @@
     if (G.herdJobs) jobs.push.apply(jobs, G.herdJobs(T));                      // milk, wool, hay: js/29-herds.js
     for (w = G.herdJobs ? TRAPS : PENS, k = 0; k < w.length; k++) for (l = G.built(w[k]), i = 0; i < l.length; i++) if ((l[i].tended || 0) < G.date().days && !busy(l[i].id)) jobs.push({ k: 'tend', build: l[i].id, u: 44 });
     if (G.beeJobs) G.beeJobs(T, jobs, busy);                                   // honey from the baskets: js/26-nature.js
-    if (G.built('steam_engine').length + G.built('generator').length + G.built('steam_train').length) need('coal', has('coal') + Math.max(0, 6 - has('coal') - (soon.coal || 0)), 25, 0, null);
+    if (G.built('steam_engine').length + G.built('generator').length + G.built('steam_train').length) need('coal', has('coal') + Math.max(0, 6 - has('coal') - (soon.coal || 0)), 25, 0, null);          /* a little in reserve; who shovels it: js/49-fire.js */
     if (G.built('car').length + G.built('airplane').length) need('oil', has('oil') + Math.max(0, 4 - has('oil') - (soon.oil || 0)), 24, 0, null);
     var figure = G.idolNeeds ? G.idolNeeds(T) : {}; for (id in figure) need(id, figure[id], 40, 0, null);                  // what somebody needs to finish a figure
     var props = G.digNeeds ? G.digNeeds(T) : {}; for (id in props) need(id, props[id], 43, 0, 'mine');                       // posts, ladders and rails for the tunnels
@@ -421,7 +425,7 @@
       pr = l[i]; if (pr.rest) continue; it = G.item(pr.what);
       for (key in it.uses) {
         most = it.uses[key]; if ((pr.have[key] || 0) >= most) continue;
-        for (ids = G.either(key), k = 0; k < ids.length; k++) for (id = ids[k]; (pr.have[key] || 0) < most && has(id) >= 1 + (pr.work ? G.workSpare(id, pr) : 0); ) {
+        for (ids = G.either(key), k = 0; k < ids.length; k++) for (id = ids[k]; (pr.have[key] || 0) < most && has(id) >= 1 + (pr.work ? G.workSpare(id, pr) : 0) + (id === 'stick' && G._.woodKept ? G._.woodKept(id) : 0); ) {
           if (it.with.indexOf(id) >= 0 && has(id) < 2 && G.RAW[id]) break;      // keep one rock back to strike with
           S.stock[id]--; if (!S.stock[id]) delete S.stock[id];
           pr.have[key] = (pr.have[key] || 0) + 1; pr.moved = S.tick; moved = true;
@@ -463,9 +467,10 @@
     var wish = p.hint && G.hintAct ? weigh(G.hintAct, p, night) : null; if (wish) opt(wish.u, function () { return wish.act; });      // what they were told in a dream: js/44-hints.js
     var doze = night ? 0 : napPull(p, t, a); if (doze > 0) opt(doze, actNap);
     var pull = G.skyPull && (evening || night) && a >= 4 && S.sky.kind === 'clear' ? weigh(G.skyPull, p) : 0; if (pull) opt(pull, actStars);      // a night to stay up for
-    if (n.warm < 42 && fire()) opt((60 - n.warm) * 1.3, actWarm);
+    if (n.warm < 42 && fire(1)) opt((60 - n.warm) * 1.3, actWarm);
+    var hearth = G._.fireUrge ? weigh(G._.fireUrge, p, evening, night) : null; if (hearth) opt(hearth.u, hearth.act);          // it burns low, or it is cold ash: js/49-fire.js
     if (a < 14 && !night) opt(st === 'child' ? 44 : 22, actPlay);
-    opt((100 - n.company) * 0.66 + (evening ? 18 : 0), evening && fire() && G.chance(0.6) ? actFireside : actTalk);
+    opt((100 - n.company) * 0.66 + (evening ? 18 : 0), evening && fire(1) && G.chance(0.6) ? actFireside : actTalk);
     opt((100 - n.joy) * 0.6 + (evening ? 12 : -8), actFun);
     if (!p.sick && a >= 7) opt(evening ? 14 : night ? -30 : a < 12 ? 32 : a < 18 ? 46 : a < 60 ? 56 : a > 70 && G.law && G.law('old') ? 18 : 42, G.law && G.law('day') && t > 60 && G.date().days % 7 === 6 ? actFun : actWork);
     if (a >= 18 && !night) {
@@ -554,7 +559,7 @@
     var id = pickFood(), f = fire(), s;
     if (id) {
       s = f ? spotNear(f.x, f.y, 2) : null;
-      return A('eat', 'Eating ' + many(id), [toPile(), ['do', 'serve']].concat(s ? [goSpot(s)] : [], [['pose', 'eat', 26], ['do', 'ate']]));
+      s = A('eat', 'Eating ' + many(id), [toPile(), ['do', 'serve']].concat(s ? [goSpot(s)] : [], [['pose', 'eat', 26], ['do', 'ate']])); return f && s.steps.length > 4 && G._.inPassing ? G._.inPassing(p, s, f) : s;
     }
     bother(p, 'food', 5);
     var pick = null, bd = 1e9;
@@ -580,10 +585,10 @@
   }
   var NAPS = ['Lying down for a moment', 'Asleep in the grass', 'Dozing under the leaves', 'Only closing the eyes for a moment'];
   function actNap(p) {
-    var f = p.need.warm < 45 && fire(), tree = !f && G.nearestNode('leaf', p.x, p.y, {}), s = f ? spotNear(f.x, f.y, 2) : tree && G.dist(p.x, p.y, tree.x, tree.y) < 14 ? spotNear(tree.x, tree.y, 1) : spotNear(p.x, p.y, 3);
+    var f = p.need.warm < 45 && fire(1), tree = !f && G.nearestNode('leaf', p.x, p.y, {}), s = f ? spotNear(f.x, f.y, 2) : tree && G.dist(p.x, p.y, tree.x, tree.y) < 14 ? spotNear(tree.x, tree.y, 1) : spotNear(p.x, p.y, 3);
     if (!s || (!f && p.need.warm < 40)) return null; p.napped = G.date().days; return A('nap', f ? 'Asleep by the fire' : G.pick(NAPS), [goSpot(s), ['nap', G.int(44, 70)]]);
   }
-  function actWarm(p) { var f = fire(), s = f && spotNear(f.x, f.y, 2); return s ? A('warm', 'Warming up by the fire', [goSpot(s), ['pose', 'sit', 70]]) : null; }
+  function actWarm(p) { var f = fire(1), s = f && spotNear(f.x, f.y, 2); return s ? A('warm', 'Warming up by the fire', [goSpot(s), ['pose', 'sit', 70]]) : null; }
 
   /* ---- being together ---- */
   function freeToTalk(q) { return q.act && !q.in && !q.boat && q.pose !== 'sleep' && !q.act.busy && !(q.carry && q.carry.parts) && ['sleep', 'drink', 'talk', 'think', 'explore', 'heal', 'care', 'rite', 'meet', 'fight', 'hide'].indexOf(q.act.type) < 0; }
@@ -602,7 +607,7 @@
     return A('talk', 'Going to talk with ' + best.name, [['meet', best.id], ['do', 'greet', best.id], ['speak', best.id], ['do', 'talked', best.id]], { with: best.id });
   }
   function actFireside(p) {
-    var f = fire(), s = f && spotNear(f.x, f.y, 3);
+    var f = fire(1), s = f && spotNear(f.x, f.y, 3);
     if (s && G.keepsAway) s = G.keepsAway(p, s, function () { return spotNear(f.x, f.y, 4); });
     return s ? A('fireside', 'Sitting by the fire', [goSpot(s), ['pose', 'sit', 60], ['do', 'fireside']]) : null;
   }
@@ -614,7 +619,7 @@
     if (has('radio') || has('television')) choices.push('radio', 'radio');
     if (G.built('cinema').length) choices.push('cinema', 'cinema');
     if (has('smartphone') && G.age(p) > 9) choices.push('phone', 'phone');
-    if (G.built('car').some(function (c) { return !c.state; }) && G.age(p) >= 18 && G.darkness() === 0) choices.push('drive', 'drive');
+    if (G.built('car').some(function (c) { return !c.state && (!G._.canGo || G._.canGo(c)); }) && G.age(p) >= 18 && G.darkness() === 0) choices.push('drive', 'drive');
     if (G.date().season === 1 && G.date().t < C.DUSK) choices.push('swim');
     if (p.mate && person(p.mate)) choices.push('stroll', 'stroll');
     choices.push('flowers', 'stretch');
@@ -623,7 +628,7 @@
     if (pick === 'game') { s = spotNear(c.x, c.y, 4); return s && A('game', 'Playing a board game', [goSpot(s), ['pose', 'sit', 70], ['do', 'enjoyed', 34]]); }
     if (pick === 'radio') { s = spotNear(c.x, c.y, 4); return s && A('radio', has('television') ? 'Watching television' : 'Listening to the radio', [goSpot(s), ['pose', 'sit', 70], ['do', 'enjoyed', 44]]); }
     if (pick === 'phone') { s = spotNear(p.x, p.y, 3); return s && A('phone', 'Looking at a smartphone', [goSpot(s), ['hold', 60, 'smartphone'], ['do', 'enjoyed', 30]]); }
-    if (pick === 'drive') { b = G.built('car').filter(function (x) { return !x.state; })[0]; return b && A('drive', 'Out for a drive', [toBuild(b), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], ['do', 'enjoyed', 46]]); }
+    if (pick === 'drive') { b = G.built('car').filter(function (x) { return !x.state && (!G._.canGo || G._.canGo(x)); })[0]; return b && A('drive', 'Out for a drive', [toBuild(b), ['do', 'driveOff', b.id], ['pose', 'sit', 130], ['do', 'leave'], ['do', 'enjoyed', 46]]); }
     if (pick === 'cinema') { b = G.pick(G.built('cinema')); return A('cinema', 'At the movies', [toBuild(b), ['do', 'enter', b.id], ['pose', 'sit', 90], ['do', 'leave'], ['do', 'enjoyed', 55]]); }
     if (pick === 'swim') { w = G.waterNear(p.x, p.y); return w && A('swim', 'Splashing in the water', [goSpot(w), ['splash', 50], ['do', 'enjoyed', 36]]); }
     if (pick === 'stroll') { b = person(p.mate); n = G.nearestNode('flower', p.x, p.y, {}); if (!n || !freeToTalk(b) || G.dist(p.x, p.y, b.x, b.y) > 30) return null; return A('stroll', 'Taking a walk with ' + b.name, [['meet', b.id], ['do', 'invite', b.id, n.x, n.y], ['go', n.x, n.y, 1, 1, 1], ['pose', 'talk', 40], ['do', 'talked', b.id], ['do', 'enjoyed', 26]], { with: b.id }); }
@@ -694,13 +699,13 @@
 
   /* ---- work ---- */
   var LIGHT = { berry: 1, fruit: 1, stick: 1, leaf: 1, flower: 1, shell: 1, reed: 1, fiber: 1, mushroom: 1, egg: 1, herb: 1, nut: 1, feather: 1, flint: 1 };
-  var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build' };
+  var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build', fire: 'gather' };
   function actWork(p) {
     var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45;
     for (i = 0; i < jobs.length; i++) {
       j = jobs[i];
       if (j.done || !able(p, j)) continue;
-      if (a < 12 && !(j.k === 'gather' && LIGHT[j.id])) continue;
+      if (a < 12 && !(j.k === 'gather' && LIGHT[j.id]) && !(j.k === 'fire' && j.what === 'feed' && a >= 9)) continue;
       if (late && (j.k === 'explore' || (j.k === 'gather' && !LIGHT[j.id]))) continue;
       s = j.u + (p.skill[skillFor(j)] || 0) * 0.16 + G.rnd() * 10;
       if (j.project || j.goal) for (k = 0; k < S.projects.length; k++) { pr = S.projects[k]; if (pr.id === j.project || pr.what === j.goal) { if (pr.by === p.id) s += pr.first ? 44 : 22; break; } }
@@ -760,20 +765,22 @@
     make: function (p, j) {
       var it = G.item(j.id), b = it.at ? nearestBuild(it.at, p) : null, s, c = camp();
       if (it.at && !b) return null;
-      var tool = G.shaper ? G.shaper(p, it) : toolIcon(it); if (!tool) return G.rackEmpty(p, G.shapes(it), j);
+      var tool = G.shaper ? G.shaper(p, it) : toolIcon(it), hot; if (!tool) return G.rackEmpty(p, G.shapes(it), j);
+      hot = b && G._.hot ? G._.hot(p, it, b) : null; if (hot && hot.act !== undefined) return hot.act;          // first there has to be a fire: js/49-fire.js
       j.done = true;
       s = b ? null : spotNear(pile() ? pile().x : c.x, pile() ? pile().y + 1 : c.y, 3) || { x: Math.floor(p.x), y: Math.floor(p.y) };
-      return A('make', (it.kind === 'food' ? 'Cooking ' : 'Making ') + G.an(j.id) + (j.goal && j.goal !== j.id ? forGoal(j.goal) : ''), [toPile(), ['do', 'fetch', j.id], b ? toBuild(b) : goSpot(s), ['craft', workTime(it), tool], ['do', 'made', j.id]], { gain: { id: j.id, n: it.makes }, skill: skillFor(j) });
+      return A('make', (it.kind === 'food' ? 'Cooking ' : 'Making ') + G.an(j.id) + (j.goal && j.goal !== j.id ? forGoal(j.goal) : ''), [toPile(), ['do', 'fetch', j.id]].concat((hot && hot.load) || [], [b ? toBuild(b) : goSpot(s)], (hot && hot.stoke) || [], [['craft', workTime(it), tool], ['do', 'made', j.id]]), Object.assign({ gain: { id: j.id, n: it.makes }, skill: skillFor(j) }, hot && hot.more));
     },
     finish: function (p, j) {
       var pr = G.byId(G.S.projects, j.project), it = pr && G.item(pr.what), b, s, c = camp();
       if (!pr) return null;
       b = it.at ? nearestBuild(it.at, p) : null; if (it.at && !b) return null;
       if (pr.first && pr.by !== p.id && person(pr.by) && !person(pr.by).sick && G.S.tick - (pr.moved || 0) < C.DAY) return null;   // the one who thought of it makes the first
-      var tool = G.shaper ? G.shaper(p, it) : toolIcon(it); if (!tool) return G.rackEmpty(p, G.shapes(it), j);
+      var tool = G.shaper ? G.shaper(p, it) : toolIcon(it), hot; if (!tool) return G.rackEmpty(p, G.shapes(it), j);
+      hot = b && G._.hot ? G._.hot(p, it, b) : null; if (hot && hot.act !== undefined) return hot.act;
       j.done = true;
       s = b ? null : spotNear(pile() ? pile().x : c.x, pile() ? pile().y + 1 : c.y, 3) || { x: Math.floor(p.x), y: Math.floor(p.y) };
-      return A('make', 'Making ' + (pr.first ? 'the first ' + low(it.name) : G.an(pr.what)), [toPile(), b ? toBuild(b) : goSpot(s), ['craft', workTime(it) * (pr.first ? 1.5 : 1), tool], ['do', 'finish', pr.id]], { project: pr.id, skill: 'craft', busy: true });
+      return A('make', 'Making ' + (pr.first ? 'the first ' + low(it.name) : G.an(pr.what)), [toPile()].concat((hot && hot.load) || [], [b ? toBuild(b) : goSpot(s)], (hot && hot.stoke) || [], [['craft', workTime(it) * (pr.first ? 1.5 : 1), tool], ['do', 'finish', pr.id]]), Object.assign({ project: pr.id, skill: 'craft', busy: true }, hot && hot.more));
     },
     start: function (p, j) {
       var pr = G.byId(G.S.projects, j.project), it = pr && G.item(pr.what), s;
@@ -812,6 +819,7 @@
       return b && w && A('water', 'Watering the field', [goSpot(w), ['pose', 'work', 10], toBuild(b, 0), ['craft', 24, 'ui_water'], ['do', 'watered', b.id]], { at: b.id, skill: 'farm', small: true });
     },
     replant: function (p, j) { return G.replantAct ? G.replantAct(p, j, A) : null; },
+    fire: function (p, j) { return G._.fireAct ? G._.fireAct(p, j) : null; },          // wood for the fire, coal for the engine, oil for the lamps: js/49-fire.js
     plant: function (p, j) {
       var h = G.pick(G.S.builds), s = spotNear(h.x + h.w / 2, h.y + h.h, 3); j.done = true;
       return s && A('plant', 'Planting ' + (G.chance(0.72) ? 'flowers' : 'a young tree'), [goSpot(s), ['craft', 34, G.toolFor('dig').id], ['do', 'planted']], { skill: 'farm', small: true });
@@ -836,7 +844,7 @@
     }
     return null;
   }
-  function nearestBuild(k, p) { var best = null, bd = 1e9; G.built(k).forEach(function (b) { var d = G.dist(p.x, p.y, b.x + b.w / 2, b.y + b.h / 2); if (d < bd) { bd = d; best = b; } }); return best; }
+  function nearestBuild(k, p) { var best = null, bd = 1e9; G.built(k).forEach(function (b) { var d = G.dist(p.x, p.y, b.x + b.w / 2, b.y + b.h / 2) + (k === 'campfire' && b.state ? 30 * b.state : 0); if (d < bd) { bd = d; best = b; } }); return best; }
   function toolIcon(it) { return it.with[0] || (it.kind === 'food' ? 'stick' : 'stone'); }
   function workTime(it) { return it.kind === 'food' ? 34 : it.kind === 'part' ? 38 : it.kind === 'tool' ? 52 : it.kind === 'wear' ? 64 : 58; }
 
@@ -911,6 +919,7 @@
     /* Standing there and looking at a fight, until it is over or until a certain tick. */
     watch: function (p, a, s) { var t = G.trip(s[1]), f = t && t.fight, q = f && !f.over && person(f.a.indexOf(p.id) >= 0 ? f.d[0] : f.a[0]); p.pose = 'stand'; if (q) face(p, q.x, q.y); return !f || f.over || (s[2] && G.S.tick >= s[2]) ? 1 : 0; },
     hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.stepsSince(t.fight.over) >= p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
+    fire: function (p, a, s) { return G._.fireStep ? G._.fireStep(p, a, s) : 1; },                                    // kneeling at a fire, with wood or with a drill: js/49-fire.js
     splash: function (p, a, s) { p.pose = 'dance'; if (a.n % 10 === 0) G.fx('splash', p.x, p.y); return ++a.n >= s[1] ? 1 : 0; },
     woe: function (p, a, s) { return G.woeStep ? G.woeStep(p, a, s) : 1; },
     war: function (p, a, s) { return G.warStep ? G.warStep(p, a, s) : 1; },                                             // to the stores for a weapon, waiting for the others, and all of it back again: js/49-warpath.js
@@ -1097,8 +1106,9 @@
     },
     enter: function (p, a, s) { if (!buildById(s[2])) return -1; p.in = s[2]; return 1; },
     heed: function (p, a, s) { return G.heedDo ? G.heedDo(p, a, s) : 1; },
+    fire: function (p, a, s) { return G._.fireDo ? G._.fireDo(p, a, s) : 1; },
     leave: function (p) { p.in = null; return 1; },
-    driveOff: function (p, a, s) { var b = buildById(s[2]); if (!b || b.state) return -1; b.state = 1; b.until = G.S.tick + 130; p.in = b.id; return 1; },
+    driveOff: function (p, a, s) { var b = buildById(s[2]); if (!b || b.state || (G._.canGo && !G._.canGo(b))) return -1; if (G._.wentOff) G._.wentOff(b); b.state = 1; b.until = G.S.tick + 130; p.in = b.id; return 1; },
     feasted: function (p) {
       var id = pickFood(); if (id) { took(p, 'food', G.item(id).food); G.addStock(id, -1); }
       took(p, 'joy', 40); took(p, 'company', 45);
@@ -1166,7 +1176,7 @@
       return 1;
     },
     made: function (p, a, s) {
-      var it = G.item(s[2]);
+      var it = G.item(s[2]); if (a.hearth && G._.wentOut(a)) return -1; if (a.heat) G._.spent(a);          // the fire went out under it, or it has burned that much
       p.carry = null; p.tool = null; add(it.id, it.makes);
       if (!G.tally) G.S.known[it.id].n += it.makes; else if (G.tally(it.id, it.makes) && G.afterInvention) G.afterInvention(it, p, null);
       it.with.forEach(function (t) { if (G.INV[t]) useTool(t, p); });
@@ -1183,7 +1193,7 @@
       clearGround(b); G.buildsChanged();
       return 1;
     },
-    finish: function (p, a, s) { var pr = G.byId(G.S.projects, s[2]); if (pr) G.complete(pr, p); return 1; },
+    finish: function (p, a, s) { var pr = G.byId(G.S.projects, s[2]); if (a.hearth && G._.wentOut(a)) return -1; if (a.heat) G._.spent(a); if (pr) G.complete(pr, p); return 1; },
     takeSeed: function (p) { if (!has('grain')) return -1; add('grain', -1); p.carry = { id: 'grain', n: 1 }; return 1; },
     sown: function (p, a, s) { var b = buildById(s[2]); p.carry = null; if (b) { b.state = 1; b.grow = 0; G.emit('ground', { x: b.x, y: b.y }); } skillUp(p, 'farm', 3); return 1; },
     reaped: function (p, a, s) {
