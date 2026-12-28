@@ -169,7 +169,7 @@
       h = [c[0] + h[0] * k, c[1] + h[1] * k * s, c[2] + h[2] * k]; h = bend(sho, h, z.arm, z.fore, a.e ? [a.e[0], a.e[1] * s, a.e[2]] : [-1, 0.5 * s, -0.4]); h.palm = a.palm; return h;
     }
     aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
-    var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool)), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
+    var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool && B.slim(p.tool))), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
     /* is a hand before the body, as we see it */
     function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
     /* ---- what is farthest away first ---- */
