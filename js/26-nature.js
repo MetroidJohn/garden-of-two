@@ -197,7 +197,7 @@
       if (r > 0.93 && near(t, n.x, n.y) < 26) { a = G.rnd() * TAU; d = 6 + G.rnd() * 7; return [Math.round(t.camp.x + Math.cos(a) * d), Math.round(t.camp.y + Math.sin(a) * d * 0.8)]; }            // somebody threw away a core
       a = G.rnd() * TAU; d = 2 + G.rnd() * 7; return [Math.round(n.x + Math.cos(a) * d), Math.round(n.y + Math.sin(a) * d)];
     }
-    return [n.x + G.int(-4, 4), n.y + G.int(-1, 6)];                           // down the river
+    d = G.rnd() < 0.3 ? 3 : 1; return [n.x + G.int(-4, 4) * d, n.y + G.int(-1, 6) * d];          // down the river, some of them a good way, to a bank where none are left
   }
   /* How many of them a spot has room for: a whole number, some more and some less than the average, and not the same for ever, so that thickets and patches wander. Where trees are
      missing there is light for the small ones. Bushes are few, and only their number in each part of the land counts. */

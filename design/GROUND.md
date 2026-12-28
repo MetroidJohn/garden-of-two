@@ -9,7 +9,7 @@ fight about.
 ## What is there already
 
 - `G.NODE[k].once`: rocks, flint beds, veins and oil seeps hold what they hold (`G.held(node, item)`, more or less by `node.v`) and never fill up again. An empty rock is gone (`G.removeNode`), an empty vein stays where it is, gray, with `node.out` = tick. Event
-  'drained' {node, item, town}. Trees grow again after half a year; plants, animals and fish as before; clay, sand and shells are brought by the water.
+  'drained' {node, item, town}. Clay and sand are used up in the same way (js/28-gone.js); what lives comes back only from its own kind: design/NATURE.md, "What is gone is gone".
 - What engines burn and how fast tools wear follows the calendar (`G.share()`), so that a year uses up about the same whether its days fly by or are lived one by one. Everything new must keep to that: test both.
 - A town of 30 takes about 100 stones, 100 clay, 30 copper ore, 10 tin ore and 25 iron ore in 15 years, before it burns coal.
 

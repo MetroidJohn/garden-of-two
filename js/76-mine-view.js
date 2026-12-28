@@ -831,7 +831,7 @@
   var V = G.view, chips = [], CHIPS = ['............', '..12.....2..', '..34..w1..3.', '......23....', '.23.......12', '....2..12.34', '.......34...'];
   if (V && V.kit && V.more && V.more.move) (function () {
     var K = V.kit, was = V.more.move, img = null; function show(r) { K.put(r.a, r.x - 6, r.y - 7); }
-    G.on('drained', function (e) { var n = e && e.node; if (!n || !G.NODE[n.k] || G.NODE[n.k].vein) return; chips.push({ town: e.town ? e.town.id : G.focus, at: K.clock.now, r: { type: 'prop', x: (n.x + 0.5) * K.T, y: (n.y + 0.85) * K.T, foot: n.y * K.T, draw: show, a: null } }); if (chips.length > 40) chips.shift(); });
+    G.on('drained', function (e) { var n = e && e.node; if (!n || !G.NODE[n.k] || G.NODE[n.k].vein || n.k === 'claybank' || n.k === 'sandbar') return; chips.push({ town: e.town ? e.town.id : G.focus, at: K.clock.now, r: { type: 'prop', x: (n.x + 0.5) * K.T, y: (n.y + 0.85) * K.T, foot: n.y * K.T, draw: show, a: null } }); if (chips.length > 40) chips.shift(); });
     G.on('loaded', function () { chips.length = 0; });
     V.more.move = function (dt) {
       was.apply(this, arguments); for (var i = chips.length - 1, r; i >= 0; i--) { r = chips[i].r; if (K.clock.now - chips[i].at > 420000) { chips.splice(i, 1); continue; } if (chips[i].town !== G.focus || r.x < K.see.x0 - 9 || r.x > K.see.x1 + 9 || r.y < K.see.y0 - 9 || r.y > K.see.y1 + 9) continue; r.a = img || (img = G.Px.rows(CHIPS).outline('5').canvas()); K.add(r); }
