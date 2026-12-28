@@ -14,14 +14,25 @@
   /* From one of them to whoever stands across, in tiles. A few steps apart, or on both banks of a river. */
   function across(b, t) { var l = b.sides[side(b, t) === 'a' ? 'd' : 'a'].trips.map(trip).filter(Boolean), o = l[0]; return o ? { x: P.dx(t.x, o.x), y: o.y - t.y } : { x: 5 * (t.face < 0 ? -1 : 1), y: 0 }; }
 
-  /* ================================================================ what stays: a board on a post with two blades across, or a white cloth on a stick where nobody has struck a blow */
+  /* ================================================================ dust
+     What many feet stir up: puffs that roll around the place in a ring, one half behind whoever fights there and one half in front, others that rise and shrink, and clods that are thrown up. Twelve pictures are one turn.
+     tones: light, plain, shade. small: the same for the map. The ground is at row 34 of 40, or 18 of 22. */
+  var TURN = 12, EARTH = 'EQR', SNOW = 'w1o', SPRAY = 'wOo';
+  G._.dustCloud = function (n, tones, front, small) {
+    var k = small ? 0.55 : 1, px = new G.Px(small ? 30 : 54, small ? 22 : 40), t = n / TURN, l = [], i, a, u, r, h = G.hash, x0 = small ? 15 : 27, y0 = small ? 15 : 28; tones = tones || EARTH;
+    for (i = 0; i < 17; i++) { a = (i / 17 + (h(i, 7, 1) - 0.5) * 0.05 + t) * Math.PI * 2; u = Math.sin(a); if (u >= -0.05 !== !!front) continue; r = (3.2 + h(i, 7, 2) * 3.4) * (0.9 + 0.16 * Math.sin((t * 2 + i * 0.37) * Math.PI * 2)); l.push([x0 + Math.cos(a) * (17 + h(i, 7, 3) * 3) * k, y0 + (u * 4.6 - r * 0.6) * k, r * k, u]); }
+    for (i = front ? 0 : 1; i < 10; i += 2) { u = (t + i / 10) % 1; r = (u < 0.4 ? 2 + u * 6 : 4.4 * Math.pow((1 - u) / 0.6, 0.7)) * k; l.push([x0 + ((h(i, 9, 1) - 0.5) * 34 + u * 7) * k, y0 - (5 + 21 * Math.pow(u, 0.75)) * k, r, -1 - u]); }          // they rise, drift and shrink, and never fade
+    l.sort(function (p, q) { return p[3] - q[3]; }).forEach(function (q) { if (q[2] > 0.5) px.puff(Math.round(q[0] * 2) / 2, Math.round(q[1] * 2) / 2, q[2], tones); });
+    if (front) for (i = 0; i < 6; i++) { u = (t * 2 + i / 6) % 1; a = (h(i, 11, 1) - 0.5) * 44 * k; px.set(x0 + a * u, y0 - (3 + 40 * u * (0.95 - u) * (0.6 + h(i, 11, 2))) * k, tones === EARTH ? i % 2 ? 'T' : '@' : tones[2]); } return px;
+  };
+
+  /* ================================================================ what stays: a board on a post with two blades across and flowers at its foot, or a white cloth on a stick where nobody has struck a blow */
   function board() {
-    var px = new G.Px(17, 20), i; px.rect(7, 11, 3, 8, 'c').rect(7, 11, 1, 8, 'd').rect(9, 11, 1, 8, 'b').rect(1, 1, 15, 11, 'd').rect(1, 1, 15, 1, 'E').rect(1, 2, 15, 1, 'e').rect(1, 11, 15, 1, 'c').rect(2, 9, 13, 1, 'c').rect(2, 6, 13, 1, 'c');
-    for (i = 0; i < 7; i++) { px.set(5 + i, 3 + i, 'w'); px.set(11 - i, 3 + i, 'w'); } px.set(4, 9, 'r').set(5, 10, 'r').set(5, 9, 'q').set(12, 9, 'r').set(11, 10, 'r').set(11, 9, 'q'); return px.outline();
+    var px = new G.Px(21, 25), i; px.post(9, 12, 23, 3).rect(2, 3, 17, 10, 'd').rect(2, 3, 17, 1, 'E').rect(2, 4, 17, 1, 'e').rect(2, 7, 17, 1, 'c').rect(2, 8, 17, 1, 'e').rect(2, 12, 17, 1, 'b').rect(18, 4, 1, 8, 'c');
+    for (i = 0; i < 8; i++) { px.set(7 + i, 4 + i, 'b').set(14 - i, 4 + i, 'b'); } for (i = 0; i < 8; i++) px.set(6 + i, 4 + i, i < 6 ? 'w' : 'x').set(15 - i, 4 + i, i < 6 ? 'w' : 'x'); px.set(11, 11, 'v').set(13, 9, 'v').set(10, 11, 'v').set(8, 9, 'v');          // a sword each, points up, their hilts in brass
+    px.outline(); [[4, 22, 'r', 's'], [6, 21, 'x', 'w'], [13, 21, 'r', 's'], [15, 22, 'x', 'w']].forEach(function (q) { px.line(q[0], 24, q[0], q[1], 'h').set(q[0], q[1], q[2]).set(q[0] + 1, q[1], q[2]).set(q[0], q[1] - 1, q[3]).set(q[0] - 1, q[1], q[2]); }); return px.rect(8, 23, 5, 2, 'M').set(7, 24, 'M').set(13, 24, 'N');
   }
-  function cloth(n) {
-    var px = new G.Px(17, 20), x, y; px.rect(4, 2, 2, 17, 'c').rect(4, 2, 1, 17, 'd'); for (x = 0; x < 10; x++) { y = 2 + (Math.sin((x + n * 2) / 2.2) > 0 ? 1 : 0); px.rect(6 + x, y, 1, x > 7 ? 6 : 8, x % 5 === 3 ? '1' : 'w'); } return px.outline();
-  }
+  function cloth(n) { return new G.Px(20, 25).rect(3, 2, 1, 22, 'd').rect(4, 2, 1, 22, 'b').set(3, 1, 'x').set(4, 1, 'v').flag(5, 4, 13, 9, n, 8, '321ww').outline(); }
   function signOf(b, n) { return b.round ? pic('board', board) : pic('cloth' + n, function () { return cloth(n); }); }
   function when(b) { var d = Math.floor((G.S.tick - b.over) / G.C.DAY), y = G.dateAt(G.cal(b.over)).year; return G.since(b.over) > 0.5 ? 'year ' + y : d < 1 ? 'today' : d < 2 ? 'yesterday' : G.politics.count(d) + ' days ago'; }
 
@@ -30,19 +41,20 @@
   function cell(cx, x, y, w, h, c, dpr) { cx.fillStyle = c; cx.fillRect(Math.round(x * dpr), Math.round(y * dpr), Math.round(w * dpr), Math.round(h * dpr)); }
   /* Dust that turns, and a flash here and there. */
   function dust(cx, q, b, dpr) {
-    var life = K.calm() ? 0 : K.clock.life || performance.now(), n = Math.floor(life / 90 + b.id * 5) % Art.CLOUD, slot = Math.floor(life / 210), i, a;
+    var life = K.calm() ? 0 : K.clock.life || performance.now(), n = Math.floor(life / 90 + b.id * 5) % TURN, slot = Math.floor(life / 210), i, a, ink = wet(b.x, b.y) ? SPRAY : EARTH;
     [false, true].forEach(function (front) {
-      show(cx, pic('dust' + n + front, function () { return Art.cloud(n, false, front); }), q.x, q.y + 7, 1.25, dpr);
+      show(cx, pic('dust' + n + front + ink, function () { return G._.dustCloud(n, ink, front, true); }), q.x, q.y + 8, 2, dpr);
       if (!front && !K.calm()) for (i = 0; i < 2; i++) if (G.hash(slot, b.id, i) < 0.42) { a = life / 210 % 1 > 0.4 ? 1 : 0; show(cx, pic('pow' + a, function () { return Art.pow(a); }), q.x + (G.hash(slot, i, 3) - 0.5) * 40, q.y - 8 - G.hash(slot, i, 4) * 18, 2, dpr); }
     });
   }
-  function bubble() { return new G.Px(17, 13).rect(2, 1, 13, 8, 'w').rect(1, 2, 15, 6, 'w').rect(5, 9, 3, 1, 'w').rect(5, 10, 2, 1, 'w').rect(4, 4, 2, 2, 'K').rect(8, 4, 2, 2, 'K').rect(12, 4, 2, 2, 'K').outline(); }
-  function flame(n) { return new G.Px(9, 11).rect(1, 9, 7, 1, 'b').rect(2, 8, 5, 1, 'c').rect(2, 5, 5, 3, 'u').rect(3, 4 - n, 3, 3, 'v').rect(n ? 3 : 4, 2 - n + 1, 1, 2, 'v').rect(3, 6, 3, 2, 'x').outline(); }
+  /* They talk: three dots, one after the other a little higher. */
+  function bubble(n) { var px = new G.Px(19, 15).rect(3, 1, 13, 9, 'w').rect(2, 2, 15, 7, 'w').rect(1, 3, 17, 5, 'w').rect(4, 9, 11, 1, '1').rect(16, 4, 1, 4, '1').rect(6, 10, 3, 1, 'w').rect(6, 11, 2, 1, 'w').set(6, 12, 'w'), i; for (i = 0; i < 3; i++) px.rect(5 + i * 4, i === n ? 4 : 5, 2, 2, i === n ? 'm' : '4'); return px.outline(); }
+  function flame(n) { return new G.Px(13, 13).rect(2, 11, 9, 1, 'b').rect(3, 10, 7, 1, 'c').set(2, 11, 'd').set(10, 11, 'a').fire(3, 10, 7, 8, n * 2, 8, 3); }
   function going(b) {
     return function (cx, q, hot, dpr) {
-      var now = performance.now(), bob = K.calm() ? 0 : Math.round(Math.abs(Math.sin(now / 430)) * 2); if (b.st === 'blows') { dust(cx, q, b, dpr); return; }
-      if (b.st === 'night') { [-21, 21].forEach(function (d, i) { var n = K.calm() ? 0 : Math.floor(now / 190 + i) % 2; show(cx, pic('flame' + n, function () { return flame(n); }), q.x + d * 0.5, q.y + 6, 2, dpr); }); return; }
-      show(cx, pic('bubble', bubble), q.x, q.y - 8 - bob, 2, dpr);
+      var now = performance.now(); if (b.st === 'blows') { dust(cx, q, b, dpr); return; }
+      if (b.st === 'night') { [-21, 21].forEach(function (d, i) { var n = K.calm() ? 0 : Math.floor(now / 130 + i * 2) % 4; show(cx, pic('flame' + n, function () { return flame(n); }), q.x + d * 0.6, q.y + 6, 2, dpr); }); return; }
+      var n = K.calm() ? -1 : Math.floor(now / 330) % 4; show(cx, pic('bubble' + n, function () { return bubble(n); }), q.x, q.y - 8, 2, dpr);
     };
   }
   /* Four corners around the place, in the color of those who mean to stand there. */
@@ -69,7 +81,7 @@
     now.forEach(function (b) {
       var on = b.st !== 'over', at = G.battleAt(b); if (!on && (s > 5 || (b.how === 'peace' && !b.round) || !b.name)) return;
       list.push({ x: at.x, y: at.y, name: on ? lines(b) : G.cap(b.name), full: on ? undefined : G.cap(b.name) + ', ' + when(b), small: true, tells: on || G.S.tick - b.over < G.C.DAY * 2, battle: b.id, go: function () { if (G.ui && G.ui.battle) G.ui.battle(b.id); },
-        paint: on ? going(b) : function (cx, q, hot, dpr) { cell(cx, q.x - 6, q.y - 1, 12, 2, 'rgba(12,8,30,0.45)', dpr); show(cx, signOf(b, K.calm() ? 0 : Math.floor(performance.now() / 260) % 4), q.x, q.y + 1, hot ? 2 : 1.5, dpr); } });
+        paint: on ? going(b) : function (cx, q, hot, dpr) { cell(cx, q.x - 6, q.y - 1, 12, 2, 'rgba(12,8,30,0.45)', dpr); show(cx, signOf(b, K.calm() ? 0 : Math.floor(performance.now() / 140) % 8), q.x, q.y + 1 - (hot ? 3 : 0), 2, dpr); } });
     });
   };
   function low(t) { return t ? t.name.replace(/^The /, 'the ') : 'somebody'; }
@@ -87,17 +99,19 @@
     far = close(b, side(b, t) === 'a' ? 'd' : 'a') ? 0.5 : 0.88; k = at('work', Math.abs(tall ? v.y : v.x) * T * far - (tall ? 12 : 9) - (j % 3) * 4, row * 0.8); if (tall) k.x += v.x * T * far; else k.y += v.y * T * far + (side(b, t) === 'a' ? 2 : 0); return k;
   };
   function put(add, x, y, foot, draw, a, c) { var r = props[used]; if (!r) r = props[used] = { type: 'prop', x: 0, y: 0, foot: 0, draw: null, a: null, b: null }; used++; r.x = x; r.y = y; r.foot = foot; r.draw = draw; r.a = a; r.b = c; add(r); }
-  function cloud(r) { var n = K.calm() ? 0 : (Math.floor(K.clock.life / 75) + r.a * 5) % Art.CLOUD, snow = K.season() === 3; if (!r.b) K.put(K.shade(17, 5), r.x - 17, r.y - 6); K.put(pic('cloud' + n + snow + r.b, function () { return Art.cloud(n, snow, r.b); }), r.x - 27, r.y - 33); }
+  /* r.b: 1 the half in front, plus 2 where they stand in water, which does not raise dust */
+  function cloud(r) { var n = K.calm() ? 0 : (Math.floor(K.clock.life / 75) + r.a * 5) % TURN, ink = r.b & 2 ? SPRAY : K.season() === 3 ? SNOW : EARTH; if (!r.b) K.put(K.shade(17, 5), r.x - 17, r.y - 6); K.put(pic('cloud' + n + ink + (r.b & 1), function () { return G._.dustCloud(n, ink, r.b & 1); }), r.x - 27, r.y - 33); }
+  function wet(x, y) { var k = P.tile(P.wrap(x), y); return k === 5 || k === 6 ? 2 : 0; }
   function flash(r) { var t = K.clock.life / 170 + r.a, slot = Math.floor(t / 3), big = t / 3 % 1 > 0.3 ? 1 : 0; if (t / 3 % 1 > 0.62 || G.hash(slot, r.a, 21) > 0.75 || K.calm()) return; K.put(pic('hit' + big, function () { return Art.pow(big); }), r.x - 6 + (G.hash(slot, r.a, 23) - 0.5) * 16, r.y - 19 + G.hash(slot, r.a, 22) * 6); }
   function stake(r) { K.put(K.shade(7, 3), r.x - 7, r.y - 3); K.put(r.a, r.x - (r.a.width >> 1), r.y - r.a.height + 1); }
   /* Every picture: the dust between them, what flies, and the sign that is left. add puts something among those who walk there. */
   V.field = function (dt, add, roving) {
     var l = G.S.battles, M = K.map(), see = K.see; used = 0; if (!l || !l.length || !M) return;
     G.battlesNow().forEach(function (b) {
-      var x = P.dx(P.wrap((M.cx || 0) * P.CW), b.x) * T, y = (b.y - (M.cy || 0) * P.CH) * T, t, f, n, i, m; if (x < see.x0 - 160 || x > see.x1 + 160 || y < see.y0 - 120 || y > see.y1 + 160) return;
-      if (b.st === 'over') { if (b.name && (b.round || b.how !== 'peace')) put(add, x + 20, y + 6, y + 6, stake, signOf(b, K.calm() ? 0 : Math.floor(K.clock.life / 260) % 4)); return; }
-      t = trip(b.sides.a.trips[0]); if (b.st !== 'blows' || !t || !K.clock.pace) return; f = across(b, t); m = x + f.x * T / 2; y += f.y * T / 2; n = hands(b); if (n) n = Math.min(3, Math.ceil(n / 2));
-      for (i = 0; i < n; i++) { t = (i - (n - 1) / 2) * 24; x = m + (Math.abs(f.y) > Math.abs(f.x) ? t * 1.5 : 0); t = y + (Math.abs(f.y) > Math.abs(f.x) ? 0 : t); put(add, x, t, t - 5, cloud, b.id + i * 3, false); put(add, x, t, t + 3, cloud, b.id + i * 3, true); put(add, x, t, t + 3.1, flash, b.id + i * 3); }
+      var x = P.dx(P.wrap((M.cx || 0) * P.CW), b.x) * T, y = (b.y - (M.cy || 0) * P.CH) * T, t, f, n, i, m, w; if (x < see.x0 - 160 || x > see.x1 + 160 || y < see.y0 - 120 || y > see.y1 + 160) return;
+      if (b.st === 'over') { if (b.name && (b.round || b.how !== 'peace')) put(add, x + 20, y + 6, y + 6, stake, signOf(b, K.calm() ? 0 : Math.floor(K.clock.life / 140) % 8)); return; }
+      t = trip(b.sides.a.trips[0]); if (b.st !== 'blows' || !t || !K.clock.pace) return; f = across(b, t); m = x + f.x * T / 2; y += f.y * T / 2; w = wet(b.x + f.x / 2, b.y + f.y / 2); n = hands(b); if (n) n = Math.min(3, Math.ceil(n / 2));
+      for (i = 0; i < n; i++) { t = (i - (n - 1) / 2) * 24; x = m + (Math.abs(f.y) > Math.abs(f.x) ? t * 1.5 : 0); t = y + (Math.abs(f.y) > Math.abs(f.x) ? 0 : t); put(add, x, t, t - 5, cloud, b.id + i * 3, w); put(add, x, t, t + 3, cloud, b.id + i * 3, w + 1); put(add, x, t, t + 3.1, flash, b.id + i * 3); }
       if ((next[b.id] = (next[b.id] || 0) - dt * Math.min(1.5, K.clock.pace)) < 0) { next[b.id] = 520 + G.hash(Math.floor(K.clock.life), b.id, 8) * 900; strike(b, roving, m, y); }
     });
   };
@@ -112,5 +126,5 @@
     G.emit('clash', { town: S && G.focus, x: x / T, y: y / T, far: w === 'bow', shot: w === 'musket' });          // js/76-life-sounds.js
   }
   G.on('loaded', function () { next = {}; });
-  G._.meetingArt = { sign: signOf };
+  G._.meetingArt = { sign: signOf, all: function () { var l = [], n; for (n = 0; n < 4; n++) l.push(bubble(n), flame(n)); for (n = 0; n < TURN; n += 2) l.push(G._.dustCloud(n, EARTH, false).blit(G._.dustCloud(n, EARTH, true), 0, 0)); for (n = 0; n < TURN; n += 4) l.push(G._.dustCloud(n, EARTH, false, true).blit(G._.dustCloud(n, EARTH, true, true), 0, 0)); return l; } };          // all: for whoever wants to look at them
 })();
