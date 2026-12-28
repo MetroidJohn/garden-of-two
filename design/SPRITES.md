@@ -5,14 +5,7 @@ The world is seen from the front and a little above, like a classic 8-bit role-p
 its roof above it. A sprite's bottom edge sits on the bottom edge of its footprint and it is centred on it, so tall things rise
 over the tiles behind them. Leave one free pixel at every edge for the outline. On screen everything is shown at 2x to 4x.
 
-People stand about 17 pixels tall (children 13, babies 8). A doorway is 7 wide and 11 high. Keep that scale.
-
-Draw with the `G.Px` helpers (rect, line, poly, oval, stamp, speckle...) and small shared functions of your own for walls,
-thatch, bricks, planks and tiles, so buildings look related. Textures come from `speckle`, `stamp` and `G.hash`, never from randomness that
-changes between frames. `o.v` (0..1) gives gentle variety between two buildings of a kind: door side, a patch on the roof, wear.
-Winter snow is added by the helper on top edges when `o.season === 3`; set `snow: false` for flat things (fields, channels, water).
-`o.night` true means windows may glow. List `lights` for everything that shines at night and `smoke` for everything that smokes.
-Animation frames (`frames`, `o.frame`) are for things that truly move: fire, sails, wheels, water, animals.
+**Sizes, style and brushes are in `design/ART.md` and `design/MOVING.md`.** Since the redesign of December 28, 2026 people are about 30 pixels tall and buildings higher; the sizes below are those of the first drawings and only say which footprint each thing has. What each picture shows still holds.
 
 ## Buildings: `G.defBuild(id, {sw, sh, frames, lights, smoke, draw(px, o)})`
 

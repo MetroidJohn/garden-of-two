@@ -1,7 +1,7 @@
 # Everything is drawn anew, and everything moves
 
 The person who plays this asked for "a redesign of each item and building and people, and add animation to touch everything up together. And I mean everything."
-How things look is in `design/STYLE.md`. This page is about how they move, and how artists who work at the same time do not get in each other's way.
+How things look is in `design/ART.md`. This page is about how they move, and how artists who work at the same time do not get in each other's way.
 
 ## What good movement is here
 
@@ -43,9 +43,12 @@ The blow of a hammer is heard at 0.607 of a beat of 560 ms (`beat(560, 54)`): wh
 
 ## How to look at your work
 
-`node tools/film.js icons out.png bell,campfire` lays the frames side by side, `builds`, `nodes` and `animals` do the same; `node tools/film.js page out.html builds only=forge` makes a page on which it moves. The top of the file has all options (`season=3 night=1 use=1 home=1 door=1`). `node tools/sheet.js` shows still pictures. Look at every picture with the Read tool at least once large, the way a demanding art director would: cover the name, would a stranger know what it is? Is it the same hand as the pictures next to it, and as the model in `design/STYLE.md`? Is any pixel stray? Does the movement belong to the thing?
+`node tools/film.js icons out.png bell,campfire` lays the frames side by side, `builds`, `nodes` and `animals` do the same; `node tools/film.js page out.html builds only=forge` makes a page on which it moves. The top of the file has all options (`season=3 night=1 use=1 home=1 door=1`). `node tools/sheet.js` shows still pictures. Look at every picture with the Read tool at least once large, the way a demanding art director would: cover the name, would a stranger know what it is? Is it the same hand as the pictures next to it, and as the models in `design/ART.md`? Is any pixel stray? Does the movement belong to the thing?
 Then look at it where it lives: `node tools/scene.js out.png world=tests/worlds/w5.txt at=forge tick=170` shows a real town.
 
 ## Side by side
 
-Everybody has their own files and leaves all others alone. What two need belongs to whoever has the file: write it down in your report. Commit often, on your own branch, small and with a clear title, and push. Never merge `main` or other branches; whoever leads does that.
+Everybody has a working copy, a branch and files of their own and leaves all others alone. What two need belongs to whoever has the file: write it down in your report. If a brush in `js/60-brush.js` has a fault, or you need one that several others would want as well, say so in the report and use a function in your own file meanwhile.
+What other files call by name stays: ids, footprints, `o.state` and what it means, `lights` and `smoke` as places in the picture. Look with grep who uses what you change.
+Draw what one sees most first, so that whatever is finished can already be used. Commit often, small, with a clear title, and push your branch. Never merge `main` or another branch; whoever leads does that.
+Before you hand over: `node --check` on your files, `node tests/twice-test.js`, a look at the whole sheet and at a real town, and no picture that takes more than 2 ms.
