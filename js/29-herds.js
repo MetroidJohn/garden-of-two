@@ -703,12 +703,11 @@
       var o = {}, v, n = 0; if (Array.isArray(b)) return b; Object.keys(b).sort().forEach(function (k) { v = b[k]; if (ROW[k] || v === undefined || v === null || v === 0 || v === '' || (typeof v === 'object' && !Object.keys(v).length)) return; o[k] = v; n++; });          // always in the same order, so that a world opened and saved again is the same text
       v = [b.id, KEYS.indexOf(b.k), b.sex === 'm' ? 1 : 0, Math.round(b.born), b.mom, b.dad, b.coat.map(function (c) { return c.join(''); }).join(''), GENES.map(function (g) { return two(b.g[g]); }).join(''), b.town, b.own, b.land, r2(b.x), r2(b.y), STATES.indexOf(b.st), b.trust]; if (n) v.push(o); return v;
   }
-  G.unpackHerds = function (l) {
-    return l.map(function (a) {
+  G.unpackHerds = function (l) { return l.map(function (a) { try { return beast(a); } catch (e) { G.fault(e, 'an animal, read again'); return null; } }).filter(Boolean); };
+  function beast(a) {
       var b, g = {}, i; if (!Array.isArray(a)) return a; for (i = 0; i < 5; i++) g[GENES[i]] = +a[7].substr(i * 2, 2) / 100; b = { id: a[0], k: KEYS[a[1]], sex: a[2] ? 'm' : 'f', born: a[3], mom: a[4], dad: a[5], coat: [0, 2, 4].map(function (i) { return [+a[6][i], +a[6][i + 1]]; }), g: g, town: a[8], own: a[9], land: a[10], x: a[11], y: a[12], st: STATES[a[13]] || 'pasture', trust: a[14] };
       if (b.town) b.last = {}; return Object.assign(b, a[15] || {});
-    });
-  };
+  }
 
   /* ================================================================ worlds from before, and worlds that have just begun
      Every pen gets two to four animals that fit the climate, with names. A pet that somebody has tamed stays what it is. */

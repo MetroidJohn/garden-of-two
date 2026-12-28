@@ -87,7 +87,17 @@
     var S = G.S, n = {}, i, p, q; falls.forEach(function (f, id) { if (S.tick < f.until && (q = G.byId(S.people, id))) n[q.town] = (n[q.town] || 0) + 1; });
     for (i = 0; i < S.people.length; i++) { p = S.people[i]; if (!p.at && n[p.town] && (n[p.town] > 2 || falls.has(p.id))) { if (p.need.food < 30) p.need.food = 30; if (p.need.water < 30) p.need.water = 30; if (p.need.warm < 30) p.need.warm = 30; } }
   }
+  /* In the lists of a world everybody is somebody. A hole in one of them, nobody where somebody should be, would stop whoever goes through it, and a saved world with one could never be opened again. So holes are closed: when a world is
+     opened, and whenever a whole moment has gone wrong. How many there were. */
+  function solid(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function mend(o) {
+    var k, n = 0; function clean(l) { if (!Array.isArray(l) || !l.some(solid)) return; for (var i = l.length - 1; i >= 0; i--) if (!solid(l[i])) { l.splice(i, 1); n++; } }
+    for (k in o) clean(o[k]); if (Array.isArray(o.towns)) o.towns.forEach(function (t) { for (var k in t) clean(t[k]); }); return n;
+  }
   G.tick = function () {
+    try { moment(); } catch (e) { G.fault(e, 'a whole moment'); G.living = 0; if (mend(G.S)) { G.S.people.forEach(fit); G.folkChanged(); G.emit('loaded'); } G.enterTown(G.town(G.focus)); }
+  };
+  function moment() {
     var S = G.S, M = G.mine, i, j, list, t, town, p, n = G.steps();              // M: only some of the towns, while others live on other cores: js/50-together.js
     if (n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1) { S.tick += 1 / n; between(); return; }          // one more step, and the clock has not struck yet: js/00-core.js
     S.tick = Math.floor(S.tick) + 1; G.dawning = n > 1 && S.towns.length === 1 && Object.keys(S.known).length < 14;          // the very first things on long days: nobody should have to watch half an hour for the first knife
@@ -118,7 +128,7 @@
     if (S.tick % 10 === 5 && S.trips && S.trips.length) part(roadDreams);
     part(G.minesTick);                                            // who is down there: js/41-digging.js
     G.enterTown(G.town(G.focus));
-  };
+  }
 
   /* A step between two ticks of the clock: feet, hands, words, animals, bands, blows and whoever is on the road go on. Nothing grows, nothing is decided for a town, and nobody gets hungrier. */
   function between() {
@@ -785,7 +795,7 @@
     for (var k in o.ties) later(o.ties[k], 'asked');
   }
   G.unpack = function (text) {
-    var o = JSON.parse(text), before = G.S;
+    var o = JSON.parse(text), before = G.S, holes = o ? mend(o) : 0; if (holes) G.fault(new Error(holes + ' holes in the lists of a saved world'), 'opening a world');
     if (o && o.v === 1 && o.map && o.land && Array.isArray(o.towns) && o.towns.length) {           // a world from the first days of this program, when there was only the garden
       Object.assign(o.towns[0], { map: o.map, land: o.land, animals: o.animals || [], cx: 0, cy: 0 }); o.towns.length = 1; o.v = 2; delete o.land; delete o.map;
     }
