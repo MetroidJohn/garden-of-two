@@ -753,17 +753,19 @@
     e.look = dig ? dig.look : null; if (dig) { if (!(def && def.keep)) e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
+  var AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };          // what lies on the water throws no shadow like a wall
+  function paintOf(e) { var b = e.o; return b.k === 'car' ? G._.carPaint(b) : e.kind !== b.k && G.item ? (G.item(b.k) || {}).paint : undefined; }          // the two colors of a place somebody has thought up, for its moving parts as well
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
   function buildPic(e, frame) {
     var b = e.o, img, pic;
     if (e.pics[frame]) return e.pics[frame];
     img = safely(b.k, b.w * T, b.h * T, function () { return drawBuild(e, frame); });
-    pic = e.flat || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
+    pic = e.flat || AFLOAT[e.kind] || e.kind === 'campfire' || e.kind === 'quarry' || b.k === 'site' ? { img: img, ox: 0, oy: 0 } : withWallShade(img, Math.min(img.width, b.w * T));
     return (e.pics[frame] = { img: pic.img, ox: pic.ox, oy: pic.oy, art: img });
   }
 
   function drawBuild(e, frame) {
-    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0 };
+    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0, live: !!e.parts };          // live: its parts are drawn in front of it, so sails and wheels are not in the still picture
     if (e.look && !b.look) o.look = e.look;
     if (b.look || e.look) return G._.placePx(b, o).canvas();
     if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G._.buildArt(e.kind, o);
@@ -858,7 +860,7 @@
   /* What moves by itself in front of a building: G.defBuild in js/60-art.js says how. */
   var DOOR = { swing: 260, open: 900, shut: 340 }, asked = { use: 0, inside: 0, asleep: 0, night: false, season: 1, speed: 1 }, howNow = { season: 1, night: false, state: 0, v: 0 };
   function drawParts(e) {
-    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0;
+    var l = e.parts, i, q, n, f, w, t; howNow.season = e.season; howNow.night = e.lit; howNow.state = e.state; howNow.v = e.o.v || 0; howNow.paint = paintOf(e);
     for (i = 0; i < l.length; i++) {
       q = l[i]; w = q.when; n = q.n || 1; f = 0;
       if (w === 'door') { t = e.openAt === undefined ? 1e9 : clock.life - e.openAt; if (t >= 0 && t < DOOR.swing + DOOR.open + DOOR.shut) f = Math.min(n - 1, Math.floor((t < DOOR.swing ? t / DOOR.swing : t < DOOR.swing + DOOR.open ? 1 : (DOOR.swing + DOOR.open + DOOR.shut - t) / DOOR.shut) * n)); }
@@ -876,7 +878,7 @@
     var img, f, cut, x, y, w, pic;
     if (!e.img) { f = artUntil; artUntil = 0; if (e.type === 'build') lookBuild(e); else lookNode(e); artUntil = f; if (e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1) return; }
     img = e.img;
-    if (V.woe && V.woe.thing && V.woe.thing(e)) return;                       // under ash, burning, burnt, on posts: js/74-disaster-view.js
+    if (V.woe && V.woe.thing && V.woe.thing(e)) { if (e.parts && e.type === 'build') { f = e.o.up && !e.flat ? 7 : 0; e.py -= f; drawParts(e); e.py += f; } return; }                       // under ash, burning, burnt, on posts: js/74-disaster-view.js. Its sails, hands and doors belong to it as well
     if (e.frames > 1) {
       f = e.ms || BEAT[e.kind] || (e.frames > 2 ? 150 : 480); f = Math.floor(beat(f) + e.turn * 4000 / f) % e.frames;
       pic = buildPic(e, f); img = pic.img;
@@ -974,7 +976,7 @@
   var fires = [];                                   // travelers' fires this frame, for the night light
   function drawBoat(r) {
     if (V.boats && V.boats.voyage(r)) return;                                // with everybody in it: js/77-boats-view.js
-    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(420)) % 2 : 0, season: 1, night: sky.dark > 0.5, state: 0, v: 0.5 }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
+    var t = r.trip, img = safely('boat ' + t.k, 32, 24, function () { return G._.buildArt(t.k, { frame: speed() ? Math.floor(beat(210)) % 4 : 0, season: 1, night: sky.dark > 0.5, state: 2, v: G.hash(t.home || 0, 3, 5) }); }), bob = calm ? 0 : Math.round(Math.sin(clock.life / 500 + r.id) * 1.2), i, w;
     cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.7;
     for (i = 0; i < 5; i++) { w = 3 + i * 3; dot(r.x - t.face * (img.width * 0.4 + i * 7 + (clock.life / 90 + i * 3) % 7) - w / 2, r.y - 2 + ((i * 5) % 7) - 3, w, 1); }
     cx.globalAlpha = 1; put(t.face > 0 ? mirror(img) : img, r.x - Math.round(img.width / 2), r.y - img.height + 4 + bob);
@@ -1852,8 +1854,9 @@
     for (; i < stand.length; i++) {
       e = stand[i];
       if (e.foot > see.y1 + TALL) break;
-      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || away(e)) continue;
+      if (e.hid || e.x > see.x1 || e.x + e.w < see.x0 || e.y > see.y1 || (away(e) && e.k !== 'rocket')) continue;
       while (j < moving && movers[j].foot <= e.foot) oneMover(movers[j++]);
+      if (away(e)) put(G._.buildArt('rocket', { frame: Math.floor(clock.life / 500) % 4, season: e.season, night: e.lit, state: 2, v: e.o.v || 0 }), e.px, e.py); else          // it is gone, but its tower and the pad are not
       oneThing(e);
     }
     while (j < moving) oneMover(movers[j++]);

@@ -66,7 +66,7 @@ A building may stand out over its footprint by 6 pixels on each side, and its bo
 ## Items
 
 16 x 16, the art inside the middle 14 x 14, at most three materials, one clear silhouette. A stranger must be able to name it with the label covered. It lies on a dark panel as well as on grass, and people hold it in their hand: tools have their handle at the lower left and their head at the upper right.
-Real things, drawn as they really looked: a quern is a saddle stone, the first wheel is solid planks.
+Real things, drawn as they really looked: a quern is a saddle stone, a drill for fire is a stick between two hands.
 Every item moves in the way that belongs to it. `G._.film` has ready-made movements: `shine twinkle swing nod wave settle steam fire drop turn change two` (`G.defIcon('bronze_knife', [...], G._.film.shine({star: [11, 3, 3]}))`), and whatever deserves more gets a film of its own.
 
 ## People

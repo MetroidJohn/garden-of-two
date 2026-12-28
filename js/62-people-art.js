@@ -254,7 +254,7 @@
   /* They look to one side while the body stays as it is. */
   function faces(view, look) { return !look ? view : view > 1 ? (look > 0 ? 0 : view) : look < 0 ? 2 : 3; }
   function headOf(J, g) { return { swing: (J.swing || 0) * (g && g.side ? g.m : 1), eyes: J.eyes || 'open', mouth: J.mouth || 0, nod: J.nod || 0, ribbon: J.ribbon }; }
-  function headFor(v, view, J, g) { return G._.head ? G._.head(v, view, headOf(J, g)) : plainHead(v, view, J); }
+  function headFor(v, view, J, g) { return G._.head(v, view, headOf(J, g)); }
   function hangHead(P, q, g) { var a = g.at(g.neck), J = g.J; a = [a[0] + (J.head ? J.head[0] * (g.side ? g.m : 1) : 0), a[1] + (J.head ? J.head[1] : 0)]; q.r.forEach(function (l, j) { for (var i = 0; i < l.length; i++) if (l[i] !== '.') P.set(a[0] - q.ox + i, a[1] - q.oy + j, l[i]); }); }
 
   /* An arm in its sleeve, with a hand. */
@@ -303,6 +303,7 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
   /* ---- the smallest ones ----
      They sit in a little gown, wave and put everything into their mouth, crawl on hands and knees, and sleep wrapped up. J.mode: sit, crawl, lie; J.N and J.F: where the hands are, from the shoulder. */
   var GOWN = { front: B.part(4, 4, '..22222..\n.2222222.\n.2222222.\n222232222\n.xyyyyyz.'), side: B.part(3, 4, '.2222...\n.22222..\n222222..\n2222222.\n.xyyyyy.') }, WRAP = B.part(9, 6, '.....222222....\n...2222222222..\n..222232222322.\n.2222322223222.\n.2223222232222.\n..33222322222..\n....33333333...');
+  GOWN.front.mid = GOWN.side.mid = WRAP.mid = 2;          /* the row that is there twice when they breathe in: these have only five */
   B.baby = function (v, view, J, o) {
     var P = sheets[0].wipe(), N = sheets[1].wipe(), side = view > 1, m = view === 2 ? -1 : 1, c = B.dress(Object.assign({}, v, { stage: 'child' }), SIZE.k).tones, t = { M: c.K || (v.wear === 'reed_cape' ? c.R : c.M), T: c.T, S: c.S, L: c.L }, X = X0, Y = Y0 - 1, h, a, b, r = J.rise ? 1 : 0, up = J.up || 0;
     function limb(pts, tones) { B.limb(P, pts.map(function (p) { return [X + m * p[0], Y - p[1]]; }), 2, tones); }
@@ -321,17 +322,6 @@ var one = !only && w.up && w.up !== 'S' && (!w.low || w.low === w.up);          
     N.contour(); return P.over(N).cut(X0, Y0);
   };
   function shadeOn(P, cx, cy, rx, ry, t, flat) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 + (flat || 0) * 0.5 ? 1 : l < -0.4 - (flat || 0) * 0.6 ? 3 : 2]); } }
-
-  /* ---- heads as simple as can be, only for as long as js/62-heads.js is not there ---- */
-  var PLAIN = {
-    b: [BR.part(3, 6, '..iHi..\n.isssi.\nissssst\nskssskt\nskssskt\nSsssssS\n.tssst.'), BR.part(3, 6, '..iHi..\n.ihhhi.\nihhhhii\nihhhhii\nthhhiit\nttssstt\n.tttst.'), BR.part(3, 6, '..iHi..\n.ihhss.\nihhssss\nihsksks\nttsksks\n.tSssss\n..tsst.')],
-    f: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhihhihi\nihsssssii\niskssskti\nisksssktt\n.oSsssSo.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\nihhhhhhii\n.ihhhhii.\n..iihii..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhihsss\nihiosksks\noiitskskt\n.oitSsss.\n..ootss..\n....tt...')],
-    m: [BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHhhhhhi\nihhhhihhi\nisssssst.\niskssskt.\n.skssskt.\n.SsssssS.\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihHhhhhii\nihhhhhhii\n.ihhhhii.\n.tihhiit.\n..tttst..\n...tst...'), BR.part(4, 8, '..ihhhi..\n.ihHHhhi.\nihHHhhhhi\nihhhhhhih\n.iihsssss\n.oistksks\n..tstksks\n..ttSsss.\n....tt...')]
-  };
-  function plainHead(v, view, J) {
-    var q = (v.stage === 'baby' ? PLAIN.b : PLAIN[v.sex])[view > 1 ? 2 : view], h = G._.HAIRS[v.hair], s = G._.SKINS[v.skin], map = { H: h[0], h: h[1], i: h[2], o: 'k', S: 's', s: s[1], t: s[2], k: 'k' };
-    var eyes = 0; return { ox: view === 2 ? q.r[0].length - 1 - q.ox : q.ox, oy: q.oy, r: q.r.map(function (l) { if (l.indexOf('k') >= 0 && J && J.eyes && J.eyes !== 'open') { eyes++; if (eyes === (J.eyes === 'shut' ? 1 : 2)) l = l.replace(/k/g, 's'); } l = l.split('').map(function (c) { return map[c] || c; }); if (view === 2) l.reverse(); return l.join(''); }) };
-  }
 
   /* ---- what others call ---- */
   G._.personPx = function (p, o) {

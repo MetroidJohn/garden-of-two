@@ -6,44 +6,42 @@
   var T = K.T, clock = K.clock, part = 1, recs = new Map(), pics = new Map(), stamp = 0, rowing = new Map(), draw = V.draw;
   V.draw = function (alpha, now) { part = alpha === undefined ? 1 : alpha; draw(alpha, now); };
   /* rim: the row of the picture at which people disappear behind the side of the boat. low: how far below the middle of the boat its picture ends, out on the water. at: where they sit, the one with the paddle first, bow to the left. */
-  var LOOK = { canoe: { rim: 13, low: 9, at: [[17], [24, 11], [25, 16, 8]] }, sailboat: { rim: 43, low: 12, at: [[39], [39, 21], [39, 21, 10], [39, 21, 10, 30], [39, 21, 10, 30, 15]] }, raft: { rim: 5, low: 7, at: [[17], [23, 11]] } };
+  var LOOK = { canoe: { rim: 14, low: 10, at: [[31], [36, 18], [39, 27, 15]] }, sailboat: { rim: 62, low: 13, at: [[50], [51, 21], [52, 24, 13], [54, 24, 13, 44], [55, 24, 13, 45, 35]] }, raft: { rim: 6, low: 9, at: [[28], [33, 15]] } };
   function safe(fn) { try { return fn(); } catch (e) { if (G.view.oops) G.view.oops(e); return null; } }
   function kept(key, make) { var c = pics.get(key); if (c !== undefined) return c; if (pics.size > 260) pics.clear(); c = safe(make) || null; pics.set(key, c); return c; }
   function cut(img, x, y, w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h); return c; }
 
   /* Three logs and two ropes, and one hopes for the best. */
   function raftPx(f) {
-    var p = new G.Px(34, 15), i, y; for (i = 0; i < 3; i++) { y = 1 + i * 3; p.rect(2 + (i & 1), y, 29, 3, 'c').rect(2 + (i & 1), y, 29, 1, i === 0 ? 'E' : 'd').rect(2 + (i & 1), y + 2, 29, 1, 'b').rect(1 + (i & 1), y, 2, 3, 'e').set(1 + (i & 1), y + 1, 'c').rect(12 + i * 4, y + 1, 3, 1, 'b'); }
-    p.rect(7, 1, 2, 9, 'E').rect(25, 1, 2, 9, 'E').rect(8, 1, 1, 9, 'c').rect(26, 1, 1, 9, 'c'); p.outline(); for (i = 2; i < 32; i++) p.set(i, 11, (i + f * 3) % 7 < 4 ? 'O' : 'o'); for (i = 5; i < 29; i++) if ((i + f * 2) % 6 < 3) p.set(i, 12, 'm'); return p;
+    var p = new G.Px(48, 24), i, y; for (i = 0; i < 4; i++) { y = 2 + i * 4; p.logs(2 + (i & 1) * 2, y, 42, 4, { seed: 3 + i }).rect(1 + (i & 1) * 2, y, 3, 4, 'd').rect(1 + (i & 1) * 2, y, 3, 1, 'E').set(2 + (i & 1) * 2, y + 2, 'b').rect(1 + (i & 1) * 2, y + 3, 3, 1, 'b'); }
+    [9, 36].forEach(function (x) { for (y = 1; y < 19; y++) p.set(x, y, y % 3 ? 'E' : 'd').set(x + 1, y, y % 3 === 1 ? 'c' : 'e').set(x + 2, y, 'b'); }); p.outline(); for (i = 2; i < 46; i++) p.set(i, 20, (i + f * 3) % 11 < 5 ? 'w' : (i + f * 3) % 11 < 8 ? 'O' : 'o'); for (i = 6; i < 42; i++) if ((i + f * 3) % 11 < 6) p.set(i, 21, 'O'); return p;
   }
-  function hull(b, f, bare) {
-    return kept('h' + b.k + (b.k === 'sailboat' ? Math.floor((b.v || 0) * 4) : '') + f + (K.sky.dark > 0.5 ? 'n' : '') + (bare ? 'b' : ''), function () {
-      if (b.k === 'raft') return raftPx(f).canvas(); var img = G._.buildArt(b.k, { frame: f, season: 1, night: K.sky.dark > 0.5, state: 0, v: b.v || 0 }), c; if (!bare || b.k !== 'canoe') return img;
-      c = cut(img, 0, 0, img.width, img.height); c.getContext('2d').clearRect(15, 0, 14, 7); return c;          // the paddle is in somebody's hands
-    });
+  function hull(b, f, bare) {                                                // bare: under way, the sail is up and the paddle in somebody's hands
+    return kept('h' + b.k + (b.k === 'raft' ? '' : Math.floor((b.v || 0) * 4)) + f + (K.sky.dark > 0.5 ? 'n' : '') + (bare ? 'b' : ''), function () { return b.k === 'raft' ? raftPx(f).canvas() : G._.buildArt(b.k, { frame: f, season: 1, night: K.sky.dark > 0.5, state: bare ? 2 : 0, v: b.v || 0 }); });
   }
-  /* A paddle in the air and in the water, to the left; and the pole for a raft. */
-  function paddle(down) { return kept('p' + down, function () { var p = new G.Px(20, 20); if (down) p.line(14, 2, 6, 14, 'e').line(15, 2, 7, 14, 'c').stamp(2, 13, ['..edc', '.Eedc', 'Eedc.', 'edc..']); else p.line(15, 9, 7, 3, 'e').line(15, 10, 7, 4, 'c').stamp(1, 0, ['EEdc..', '.Eedc.', '..eedc', '...ddc']); return p.outline().canvas(); }); }
-  function pole(down) { return kept('l' + down, function () { var p = new G.Px(9, 32); p.line(down ? 6 : 4, 1, down ? 2 : 4, 30, 'e').line(down ? 7 : 5, 1, down ? 3 : 5, 30, 'c'); return p.outline().canvas(); }); }
+  /* A paddle in its eight pictures of one stroke, to the left: where its blade is, counted from the hands, which lie in the pixel (24, 12); and the pole for a raft. */
+  var BLADE = [[-9, 12], [-12, 11], [-10, 15], [-5, 16], [1, 16], [6, 13], [3, 9], [-4, 8]];
+  function paddle(f) { return kept('p' + f, function () { var p = new G.Px(40, 34), b = BLADE[f], n = Math.hypot(b[0], b[1]), x = b[0] / n, y = b[1] / n, w = f > 1 && f < 5; p.line(24 - x * 6, 12 - y * 6, 24 + b[0] * 0.75, 12 + b[1] * 0.75, 'e').line(25 - x * 6, 12 - y * 6, 25 + b[0] * 0.75, 12 + b[1] * 0.75, 'c'); p.limb([[24 + b[0] * 0.7, 12 + b[1] * 0.7], [24 + b[0] * 1.15, 12 + b[1] * 1.15]], 4, 'Edc'); p.outline(); if (w) { b = Math.round(24 + b[0]); p.rect(b - 5, 28, 11, 6, '.').rect(b - 4, 27, 9, 1, 'w').rect(b - 5 - f % 2, 28, 3, 1, 'O').rect(b + 3, 28, 3 + f % 2, 1, 'O'); } return p.canvas(); }); }
+  function pole(down) { return kept('l' + down, function () { var p = new G.Px(16, 48); p.line(12, 1, 3 + down * 2, 46, 'e').line(13, 1, 4 + down * 2, 46, 'c'); return p.outline().canvas(); }); }
   function post() { return kept('post', function () { return new G.Px(7, 13).rect(2, 2, 3, 9, 'c').rect(2, 2, 1, 9, 'e').rect(4, 2, 1, 9, 'b').rect(2, 1, 3, 1, 'E').rect(1, 5, 5, 1, 'E').outline().set(1, 11, 'O').set(5, 11, 'O').canvas(); }); }
   function peg() { return kept('peg', function () { return new G.Px(5, 7).rect(1, 1, 2, 5, 'd').set(1, 1, 'E').outline().canvas(); }); }
-  /* Somebody in a boat, down to the belt. */
-  function bust(r, pose, dir, frame, rows) {
-    return kept(r.id + '|' + r.look + '|' + pose + dir + frame + '|' + rows, function () { var p = Object.create(r.p), img; p.pose = pose; p.tool = p.carry = p.umbrella = null; img = G._.personArt(p, { pose: pose, dir: dir, frame: frame, stage: r.stage, ribbon: r.ribbon }); return rows ? cut(img, 0, 0, img.width, Math.min(img.height, rows)) : img; });
+  /* Somebody in a boat, and of them what one sees over its side: hid rows of them do not show. */
+  function bust(r, move, dir, frame, hid) {
+    return kept(r.id + '|' + r.look + '|' + move + dir + frame + '|' + hid, function () { var p = Object.create(r.p), img, c; p.tool = p.carry = p.umbrella = null; img = G._.personArt(p, { move: move, dir: dir, frame: frame, stage: r.stage, ribbon: r.ribbon }); if (!hid) return img; c = cut(img, 0, 0, img.width, Math.max(1, Math.min(img.height, img.fy - hid))); c.fx = img.fx; return c; });
   }
 
   function rec(b) { var r = recs.get(b.id); if (!r) { r = { id: b.id, b: b, x: 0, y: 0, left: true, off: G.hash(b.id, 4, 91) * 5000, fresh: true, crew: [], prop: { type: 'prop', foot: 0, draw: show }, trip: { on: false, x: 0, y: 0, up: 0, right: false, ride: null } }; r.prop.r = r; r.trip.ride = r.prop; recs.set(b.id, r); } r.b = b; return r; }
   function show(q) {
-    var r = q.r, b = r.b, l = LOOK[b.k], calm = K.calm(), f = calm ? 0 : Math.floor((clock.life + r.off) / 900) & 1, rides = r.moves, img = hull(b, rides && b.k === 'sailboat' ? Math.floor(K.beat(420)) & 1 : f, r.crew.length > 0), bob = calm ? 0 : Math.round(Math.sin((clock.life + r.off) / (rides ? 420 : 800)) * (rides ? 1 : 0.7)), x, y, w = img.width, i, n = r.crew.length, at = l.at[Math.min(n, l.at.length) - 1], cx = K.ctx(), a = 1 - 2 * (r.left ? 0 : 1), p, s, stroke, u, h;
+    var r = q.r, b = r.b, l = LOOK[b.k], calm = K.calm(), rides = r.moves, f = calm ? 0 : Math.floor((rides ? K.beat(170) : clock.life / 330) + r.off / 330) & 3, img = hull(b, f, r.crew.length > 0), bob = calm ? 0 : Math.round(Math.sin((clock.life + r.off) / (rides ? 420 : 800)) * (rides ? 1 : 0.7)), x, y, w = img.width, i, n = r.crew.length, at = l.at[Math.min(n, l.at.length) - 1], cx = K.ctx(), a = 1 - 2 * (r.left ? 0 : 1), p, s, stroke, u, h;
     x = Math.round(r.x - w / 2); y = Math.round(r.y - img.height) + bob;
     if (r.tie) rope(r, x, y, img, l);
     if (rides) { cx.fillStyle = G.PAL.O; cx.globalAlpha = 0.75; for (i = 0; i < 5; i++) { h = 3 + i * 2.6; K.dot(r.x + a * (w * 0.36 + i * 6 + (clock.life / 80 + i * 3) % 6) - h / 2, r.y - 5 + (i * 3) % 5, h, 1); } K.dot(r.x - a * w * 0.42 - 2, r.y - 3, 4, 1); cx.globalAlpha = 1; }
     K.put(r.left ? img : K.mirror(img), x, y);
     for (i = n - 1; i >= 0; i--) {                                           // whoever has the paddle sits in front of everybody else
-      p = r.crew[i]; u = at[Math.min(i, at.length - 1)]; if (!r.left) u = w - 1 - u; stroke = i === 0 && b.k !== 'sailboat' ? (rides ? (K.beat(620) + r.off / 620) % 1 < 0.45 ? 0 : 1 : 1) : -1; s = p.stage === 'child' ? 1 : 0;
-      if (b.k === 'raft') { h = bust(p, stroke >= 0 ? 'work' : 'stand', r.left ? 2 : 3, Math.max(0, stroke), 0); if (h) K.put(h, x + u - 12, y + 6 - 22); if (stroke >= 0) { h = pole(stroke); K.put(r.left ? h : K.mirror(h), x + u + (r.left ? -12 : 4), y - 16 + stroke * 4); } continue; }
-      h = bust(p, stroke === 0 ? 'work' : stroke === 1 ? 'work' : 'talk', r.left ? 2 : 3, Math.max(0, stroke), 19); if (h) K.put(h, x + u - 12, y + l.rim - 19 + s);
-      if (stroke >= 0) { h = paddle(stroke); K.put(r.left ? h : K.mirror(h), x + u + (r.left ? -17 : -3), y + l.rim - (stroke ? 6 : 19)); if (stroke && rides && !calm) { cx.fillStyle = G.PAL.w; K.dot(x + u + (r.left ? -15 : 11), y + l.rim + 11, 5, 1); } }
+      p = r.crew[i]; u = at[Math.min(i, at.length - 1)]; if (!r.left) u = w - 1 - u; stroke = i === 0 && b.k !== 'sailboat' ? (rides ? Math.floor((K.beat(620) + r.off / 620) * 8) & 7 : 5) : -1; s = calm ? 0 : Math.floor(clock.life / 420 + r.off + i * 3) % 9;
+      if (b.k === 'raft') { h = bust(p, stroke >= 0 ? 'pull' : 'sit', r.left ? 2 : 3, stroke >= 0 ? stroke : s, 0); if (h) K.put(h, x + u - h.fx, y + 13 - h.fy); if (stroke >= 0) { h = pole(stroke < 4 ? 1 : 0); K.put(r.left ? h : K.mirror(h), x + u + (r.left ? -18 : 3), y - 26 + (stroke < 4 ? 3 : 0)); } continue; }
+      h = bust(p, stroke >= 0 ? 'pull' : 'sit', r.left ? 2 : 3, stroke >= 0 ? stroke : s, stroke >= 0 ? (p.stage === 'child' ? 8 : 13) : 4); if (h) K.put(h, x + u - h.fx, y + l.rim - h.height);
+      if (stroke >= 0) { h = paddle(stroke); s = G._.handSpot ? G._.handSpot(p.p, { move: 'pull', dir: r.left ? 2 : 3, frame: stroke, stage: p.stage }) : { fx: r.left ? -9 : 9, fy: -17 }; K.put(r.left ? h : K.mirror(h), x + u + Math.round(s.fx) - (r.left ? 24 : 15), y + l.rim + (p.stage === 'child' ? 8 : 13) + Math.round(s.fy) - 12); }
       if (p.p.carry && p.p.carry.id && i === 0) { h = K.held(p.p.carry.id); if (h) K.put(h, x + (r.left ? 2 : w - 14), y + l.rim - 9); }
     }
   }
@@ -88,7 +86,10 @@
       r = recs.get('t' + t.id); if (!r) { r = { b: { k: t.k, v: 0.5 }, off: G.hash(t.id, 4, 91) * 5000, crew: [], left: true, tie: null, moves: false, prop: { type: 'prop', foot: 0, draw: LOOK[t.k] ? show : great } }; r.prop.r = r; recs.set('t' + t.id, r); } r.mark = stamp; r.x = x; r.y = y + 8; r.prop.foot = r.y; K.add(r.prop);
     }
   }
-  function great(q) { var r = q.r, img = kept('ship' + (K.sky.dark > 0.5 ? 'n' : ''), function () { return G._.buildArt(r.b.k, { frame: 0, season: 1, night: K.sky.dark > 0.5, state: 0, v: 0.5 }); }); if (img) K.put(img, Math.round(r.x - img.width / 2), Math.round(r.y - img.height) + (K.calm() ? 0 : Math.round(Math.sin((clock.life + r.off) / 900)))); }
+  function great(q) {
+    var r = q.r, dark = K.sky.dark > 0.5, f = K.calm() ? 0 : Math.floor((clock.life + r.off) / 420) & 3, img = kept('ship' + f + (dark ? 'n' : ''), function () { return G._.buildArt(r.b.k, { frame: f, season: 1, night: dark, state: 0, v: 0.5 }); }), x, y; if (!img) return;
+    x = Math.round(r.x - img.width / 2); y = Math.round(r.y - img.height) + (K.calm() ? 0 : Math.round(Math.sin((clock.life + r.off) / 900))); K.put(img, x, y); [0, 1].forEach(function (i) { var p = (G.art.builds[r.b.k].parts || [])[i]; if (p) K.put(G._.partArt(r.b.k, i, K.calm() ? 0 : Math.floor(clock.life / p.ms) % p.n, { season: 1, night: dark, state: 0, v: 0.5 }), x + p.x, y + p.y); });          // its flags
+  }
   function inView(x, y) { var s = K.see; return x > s.x0 - 40 && x < s.x1 + 40 && y > s.y0 - 10 && y < s.y1 + 66; }
   /* Where it belongs there are two posts, and nothing between them. */
   function posts(r, e) { var q = r.posts || (r.posts = { type: 'prop', foot: 0, draw: drawPosts }); q.e = e; q.foot = e.base - 3; K.add(q); }
