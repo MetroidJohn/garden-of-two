@@ -1,289 +1,252 @@
-/* Item pictures, group G: metal goods, glass, clockwork and steam (bell and barrel to steam engine and balloon). */
-G.defIcon('bell', [
-  '................',
-  '......vddc......',
-  '.....v....c.....',
-  '.....xxvddc.....',
-  '....vxXvvddc....',
-  '...vxXxvvddcc...',
-  '...vxXxvvddcc...',
-  '...vxXxvvddcc...',
-  '...vxXxvvddcc...',
-  '..vxxXvvvvddcc..',
-  '..dcccccccccbb..',
-  '.xxXXxvvvvdddcc.',
-  '.ddcccccccccbbb.',
-  '...aaavxdcaaa...',
-  '......ddcb......',
-  '................'
-]);
-G.defIcon('gold_ring', [
-  '................',
-  '...........w....',
-  '...........w....',
-  '....xxxxvwwXww..',
-  '..xXvttttuuwv...',
-  '.xvttttuuuuuvv..',
-  '.Xvt.......uvv..',
-  '.Xv.........vv..',
-  '.xXv.......vvu..',
-  '.vxXx.....xvvu..',
-  '.vvxXXxxxxvvuu..',
-  '.uvxwXxvvvvuut..',
-  '..uvxXxvvvuut...',
-  '....uuuvuut.....',
-  '................',
-  '................'
-]);
-G.defIcon('nails', [
-  '................',
-  '........w112....',
-  '.w112...3445....',
-  '.3445....24.....',
-  '..24.....1.w112.',
-  '..1.w112.1.3445.',
-  '..1.3445.2..24..',
-  '..2..24..2..14..',
-  '..2..14..3..24..',
-  '..3..24..3..2...',
-  '..3..2...3..2...',
-  '..4..3...4..3...',
-  '..5..3...5..3...',
-  '.....4......4...',
-  '.....5......5...',
-  '................'
-]);
-G.defIcon('barrel', [
-  '................',
-  '.....eedddc.....',
-  '...eebbbbbbcc...',
-  '...edccbccbcb...',
-  '...ceeeddddcb...',
-  '...12ddbccb45...',
-  '..112222333445..',
-  '..de33344455ab..',
-  '..dedbdccbcbab..',
-  '..dedbdccbcbab..',
-  '..12dbdccbcb45..',
-  '..311222333445..',
-  '...dd333444ba...',
-  '...cdbdccbcba...',
-  '.....bccbbb.....',
-  '................'
-]);
-G.defIcon('sailboat', [
-  '................',
-  '.......dc.......',
-  '..eddddddddddc..',
-  '..wwrrwwrrwwrq..',
-  '..wwrrwwrrwErq..',
-  '.wwwrrwwrrwErqq.',
-  '.wwErrwEqqEEqqp.',
-  '..EErrEeqqEeqp..',
-  '.......b........',
-  '.d.....b......d.',
-  '.ed....b.....dc.',
-  '..eddddddddddc..',
-  '..dcccccccccbb..',
-  '.nocbbbbbbbbaon.',
-  '.nnoonnoonnoonm.',
-  '................'
-]);
-G.defIcon('lantern', [
-  '................',
-  '......2334......',
-  '.....2....4.....',
-  '.....3....5.....',
-  '......2345......',
-  '.....223445.....',
-  '...1223334455...',
-  '....2OXXXXo4....',
-  '....2XXuXXX4....',
-  '....2XXurXX4....',
-  '....3XuvurX5....',
-  '....3XuxvuX5....',
-  '....3oXuuXo5....',
-  '...1223334455...',
-  '...3444455555...',
-  '................'
-]);
-G.defIcon('lens', [
-  '................',
-  '....eeddd.......',
-  '..eedddddcc.....',
-  '.eddOOoooncc....',
-  '.edOwwooonncb...',
-  '.ddOwooooonbb...',
-  '.ddoooooonnbb...',
-  '.ddoooooonnbb...',
-  '.cdooooonOnbb...',
-  '..ccnoonOnnb....',
-  '..ccbnnnnbbb....',
-  '....bbbbbbcdc...',
-  '..........bddc..',
-  '...........bcdc.',
-  '............bcb.',
-  '................'
-]);
-G.defIcon('spectacles', [
-  '................',
-  '................',
-  '...3........4...',
-  '...2........3...',
-  '..2..........3..',
-  '..2..........3..',
-  '..1122....2233..',
-  '.1wOOo3223wOOo3.',
-  '.1OOoo4..3OOoo4.',
-  '.2Oooo4..3Oooo4.',
-  '.2oooO4..3oooO4.',
-  '..2334....3445..',
-  '................',
-  '................',
-  '................',
-  '................'
-]);
-G.defIcon('compass', [
-  '................',
-  '.....xxxvvv.....',
-  '...xxXxvvvvdd...',
-  '..xxvllwwllddd..',
-  '..xvllllllrrdc..',
-  '.xXllllllsrrldc.',
-  '.xvllllssrqlldc.',
-  '.vvwllwxrqllwdc.',
-  '.vvwllwwuqllwdc.',
-  '.vdllww12llllcc.',
-  '.ddlww2llllllcc.',
-  '..ddw1llllllcb..',
-  '..dddllwwllcbb..',
-  '...ddddcccbb....',
-  '.....cccbbb.....',
-  '................'
-]);
-G.defIcon('gears', [
-  '................',
-  '.....11.........',
-  '..w1.12.22......',
-  '..11222223......',
-  '...122223.......',
-  '.1122..3334.....',
-  '.2222..3344.....',
-  '...223344.xv....',
-  '..22333344xv.d..',
-  '..33.34.45vvdd..',
-  '.....45xvv..ddc.',
-  '.......vvv..dcc.',
-  '........vvddcc..',
-  '........d.dc.b..',
-  '..........cb....',
-  '................'
-]);
-G.defIcon('windmill', [
-  '................',
-  '..bww........b..',
-  '...bww......bw..',
-  '....bwEcc..bwE..',
-  '.....bwdcbbwE...',
-  '......bdcbwE....',
-  '......2xv4E.....',
-  '.....w1vd4......',
-  '....wEb12b......',
-  '...wEb14wEb.....',
-  '..wEb1124wEb....',
-  '..Eb.11224wEb...',
-  '..b.112aa24wEb..',
-  '....112aa233....',
-  '...1112aa2333...',
-  '................'
-]);
-G.defIcon('clock_tower', [
-  '................',
-  '.......on.......',
-  '......onnm......',
-  '.....onnmml.....',
-  '...oonnnmmmll...',
-  '....stwwwwtb....',
-  '....tww5ww1b....',
-  '....sww5w11b....',
-  '....tw5u111b....',
-  '....sww1112b....',
-  '....tt1112bb....',
-  '....sttbttbb....',
-  '....tbttbttb....',
-  '....sttaatbb....',
-  '...ttbtaabtbb...',
-  '................'
-]);
-G.defIcon('star_tower', [
-  '................',
-  '..x.........xv..',
-  '.xXx.......xvvd.',
-  '..x..HHH..xvdc..',
-  '...HHwHHHxvdc...',
-  '..HHwHHHavdc....',
-  '..HHHHHFaaDD....',
-  '..HHHHFFFDDD....',
-  '.112222222334...',
-  '...1222233...x..',
-  '...1222233..xXx.',
-  '...122a233...x..',
-  '...12aaa33......',
-  '...12aaa33......',
-  '..112aaa334.....',
-  '................'
-]);
-G.defIcon('printing_press', [
-  '................',
-  '.deeeeeddddddc..',
-  '.cddddddcccccb..',
-  '..dc.w1224.cb...',
-  '..dc.44512.cb...',
-  '..dc.w1224.cb...',
-  '..dceeeddddddde.',
-  '..dcccbbbbbbbbd.',
-  '..dc.w1224.cb...',
-  '..dcedddcccbb...',
-  '.edwwwwwwwwwcc..',
-  '.dcw33w3333wbb..',
-  '..cwwwwwwww1b...',
-  '..cw3333w331b...',
-  '..cwwwww1112b...',
-  '................'
-]);
-G.defIcon('steam_engine', [
-  '................',
-  '.......ww1.ww1..',
-  '..2334w1111w112.',
-  '...34.111..111..',
-  '...34...........',
-  '.2233333333344..',
-  '.24t4444rrrrr5..',
-  '.35t555r..r..q..',
-  '.45t55r.r.r.q.q.',
-  '.4uvt5r..rrr..q.',
-  '.4xut5rrrrxqqqq.',
-  '.5555tr..qqq..p.',
-  '.bb..bq.q.q.q.p.',
-  '.bb..b.q..q..p..',
-  '.bb..b..qqppp...',
-  '................'
-]);
-G.defIcon('balloon', [
-  '................',
-  '.....sxrrvq.....',
-  '...sxXxrrvvuq...',
-  '..srxXrrrrvuqq..',
-  '.srxXxrrrrvvuqq.',
-  '.srxxxrrrrvvuqq.',
-  '.srxxxrrrrvvuqp.',
-  '..rrxxrrrrvuqp..',
-  '...rrxxrrvuqp...',
-  '.....rxrrvq.....',
-  '....e..uv..c....',
-  '.....e....c.....',
-  '.....eeddcc.....',
-  '.....dcdcdb.....',
-  '......cdcb......',
-  '................'
-]);
+/* Item pictures, group G: crafts of towns, glass, gears, towers, print and steam. How they are drawn is in design/ART.md. */
+(function () {
+  'use strict';
+  const F = G._.film, TAU = Math.PI * 2, clamp = G._.brush.clamp;
+  /* A picture that is drawn anew for every moment: draw(px, f), and f 0 is the still one. */
+  const live = (id, n, ms, draw, over) => G.defIcon(id, () => draw(new G.Px(16, 16), 0), { n, ms, film: (px, f) => { draw(px.clear(), f); }, over });
+  /* One part in front of another: its dark line is seen only where it crosses what is behind it. */
+  function before(px, q) { const l = q.clone().contour(); for (let i = 0; i < l.d.length; i++) if (l.d[i] !== '.' && (q.d[i] !== '.' || px.d[i] !== '.')) px.d[i] = l.d[i]; return px; }
+
+  /* A shape told by a function of the place, looked at four times as finely as the pixels: of(x, y) gives a letter or nothing. */
+  function fine(px, x0, y0, x1, y1, of) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const n = {}; let best = null, most = 0, all = 0; for (let k = 0; k < 16; k++) { const c = of(x + (k % 4 - 1.5) / 4, y + ((k >> 2) - 1.5) / 4); if (!c) continue; all++; n[c] = (n[c] || 0) + 1; if (n[c] > most) { most = n[c]; best = c; } } if (all > 6) px.set(x, y, best); }
+    return px;
+  }
+
+  /* ---- it swings, and the clapper comes a little later */
+  const WAG = [0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7];
+  live('bell', 8, 140, function (px, f) {
+    const a = WAG[f] * 1.7, c = WAG[(f + 6) % 8] * 2.4, k = Math.round(7 + a + c * 0.4); px.rect(k, 13, 2, 2, 'W').set(k, 13, 'J');
+    [1.2, 2, 2.6, 2.9, 3.1, 3.3, 3.6, 3.9, 4.4, 5].forEach((w, j) => { const cx = 7.5 + a * (j + 1) / 10; for (let x = 0; x < 16; x++) { const u = (x - cx) / w; if (Math.abs(u) <= 1) px.set(x, 3 + j, j === 8 ? (u < -0.6 ? 'v' : u < 0.2 ? 't' : 'W') : u < -0.72 ? 'v' : u < -0.3 ? 'X' : u < 0.12 ? 'x' : u < 0.55 ? 'v' : u < 0.82 ? 't' : 'W'); } });
+    return px.rect(3, 1, 10, 1, 'd').rect(3, 2, 10, 1, 'b').rect(7, 2, 2, 1, '4');
+  });
+
+  /* ---- a star of light goes around it */
+  G.defIcon('gold_ring', [
+    '................',
+    '................',
+    '.....xXxxxv.....',
+    '...xXxvvvvvvt...',
+    '..xXvtWWWWWtvt..',
+    '.xXvtV....VWvvt.',
+    '.xXvW......WxvW.',
+    '.XxvW......WxvW.',
+    '.xxvtV....VtvvW.',
+    '.xvvvtttttvvvtW.',
+    '..xvvvvvvvvvtW..',
+    '..vvxxvvvvvttW..',
+    '...tvvvvtttWV...',
+    '.....WWWWVV.....',
+    '................',
+    '................'
+  ], F.twinkle([[3, 5, 1], [8, 2, 4], [12, 6, 7], [5, 11, 10]], { n: 15, ms: 120 }));
+
+  /* ---- one blow on each */
+  const NAIL = ['w111', '2334', '.13.', '.13.', '.13.', '.14.', '.14.', '.14.', '.14.', '.15.', '..5.'];
+  live('nails', 16, 100, function (px, f) { const down = [0, 0, 0]; [2, 6, 10].forEach((a, k) => { if (f >= a) down[k] = f - a < 2 ? 2 : 1; if (f > 13) down[k] = 0; }); return px.stamp(1, 3 + down[0], NAIL).stamp(6, 1 + down[1], NAIL).stamp(11, 3 + down[2], NAIL); },
+    (px, f) => [[2, 2, 4], [6, 7, 2], [10, 12, 4]].forEach(([a, x, y]) => { if (f === a) px.set(x - 2, y - 1, 'X').set(x + 3, y - 1, 'X').set(x, y - 1, 'w').set(x + 1, y - 1, 'w'); if (f === a + 1) px.set(x - 3, y - 2, 'x').set(x + 4, y - 2, 'x'); }));
+
+  /* ---- a tap that drips */
+  G.defIcon('barrel', [
+    '................',
+    '....eeddddcc....',
+    '...edcbbbbccb...',
+    '...edcccccbbb...',
+    '..w1223333445...',
+    '..eddcddbdccbb..',
+    '..eddcddbdccbb..',
+    '.eeddcddbdccbbb.',
+    '.eeddcdvxdccbbb.',
+    '.eeddcdvtdccbbb.',
+    '..eddcddbdccbb..',
+    '..eddcddbdccbb..',
+    '..w12233334455..',
+    '...ddccccbbba...',
+    '....cbbbbbaa....',
+    '................'
+  ], { n: 12, ms: 120, over(px, f) { if (f > 1 && f < 4) px.set(7, 10, 'r'); if (f > 3 && f < 7) px.set(7, 7 + f - 1 + (f > 5 ? 1 : 0), 'r').set(7, 6 + f - 1, 's'); if (f === 7) px.set(6, 14, 's').set(8, 14, 's'); } });
+
+  /* ---- the sail fills, the boat rises and sinks */
+  const HULL = [
+    '.ed..........ed.',
+    '.deeddddddddedc.',
+    '..ddcddcddcddb..',
+    '...ccbcccbccb...',
+    '....bbbbbbbb....'
+  ];
+  live('sailboat', 12, 140, function (px, f) {
+    const up = f > 1 && f < 6 ? 1 : 0, wind = 0.5 - 0.5 * Math.cos(f / 12 * TAU); px.rect(7, 1 - up, 1, 10, 'c');
+    for (let j = 0; j < 7; j++) { const wide = 9 + Math.round(Math.sin((j + 1.5) / 8 * Math.PI) * (1.2 + wind * 1.4)); for (let i = 0; i < wide; i++) { const k = Math.floor(i / wide * 5), red = k % 2 < 1; px.set(3 + i, 3 - up + j, j > 5 ? (red ? 'q' : '2') : i > wide - 2 ? (red ? 'q' : '1') : k < 1 ? (i ? 'r' : 's') : red ? 'r' : 'w'); } }
+    px.rect(2, 2 - up, 12, 1, 'd').set(2, 2 - up, 'e').set(13, 2 - up, 'c').stamp(0, 9 - up, HULL); return px.water(1, 12, 14, 3, f, 12, { deep: 0, seed: 7, inside: (x, y) => y < 14 || x > 2 && x < 13 });
+  });
+
+  /* ---- a flame behind glass */
+  const FLAME = [['.x..', '.Xx.', 'xwXv', 'vwXv', 'uvvu'], ['..x.', '.xX.', 'vXwx', 'vXwv', 'uvvu'], ['....', '.xx.', 'vXXx', 'xwwv', 'uvvu'], ['.v..', '.xx.', 'vXXv', 'vwwx', 'uvvu']];
+  live('lantern', 8, 130, function (px, f) {
+    px.stamp(0, 0, [
+      '................',
+      '......3444......',
+      '.....3....5.....',
+      '......1234......',
+      '....12233445....',
+      '...1223334445...',
+      '...3WWttttWWI...',
+      '...3WttttttWI...',
+      '...3tttvvtttI...',
+      '...3ttvvvvttI...',
+      '...3ttvvvvttI...',
+      '...3WttvvttWI...',
+      '...1223334445...',
+      '..122333344455..',
+      '..445555555555..',
+      '................'
+    ]);
+    return px.stamp(6, 7, FLAME[[0, 1, 0, 2, 3, 1, 3, 2][f]]).set(4, 7, 'E').set(4, 8, f % 4 < 2 ? 'E' : 'e').set(5, 6, f % 3 ? 'J' : 'e');
+  });
+
+  /* ---- glass in a wooden ring; the light runs through it to one hot point */
+  G.defIcon('lens', [
+    '................',
+    '........eedd....',
+    '......eednnmdc..',
+    '.....edOoonnmdc.',
+    '.....dOwoonnmcb.',
+    '....edOwooonnmc.',
+    '....ddwooooonmb.',
+    '....ddnoooOonmb.',
+    '.....dnooOoomcb.',
+    '.....cdnooonmcb.',
+    '....edcdmmmmcb..',
+    '...edcbccccbb...',
+    '..edcb..bbb.....',
+    '.edcb...........',
+    '..cb............',
+    '................'
+  ], { n: 14, ms: 120, over(px, f) { const k = f - 1; if (k >= 0 && k < 6) for (let y = 2; y < 11; y++) for (let x = 5; x < 14; x++) { const d = x + y - 10 - k * 2; if ('nmO o'.includes(px.get(x, y)) && d >= 0 && d < 2) px.set(x, y, d ? 'O' : 'w'); } px.star(10, 7, f - 5); } });
+
+  /* ---- a gleam on one glass, then on the other */
+  G.defIcon('spectacles', [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '..xxvv....xxvv..',
+    '.xOOoov..xOOoov.',
+    '.vOwooxvvxOwoot.',
+    '.vOooot..vOooot.',
+    '.vooont..vooont.',
+    '..tttW....tttW..',
+    '................',
+    '................',
+    '................',
+    '................',
+    '................'
+  ], { n: 14, ms: 120, over(px, f) { [[1, 1], [9, 4]].forEach(([x, a]) => { const t = f - a; if (t >= 0 && t < 4) for (let y = 5; y < 11; y++) for (let i = 1; i < 5; i++) if ('Oown'.includes(px.get(x + i, y)) && (i + y - 5 === t * 2 || i + y - 5 === t * 2 + 1)) px.set(x + i, y, 'w'); }); px.star(12, 5, f - 7); } });
+
+  /* ---- the needle swings and finds north again */
+  live('compass', 16, 110, function (px, f) {
+    for (let y = 1; y < 15; y++) for (let x = 1; x < 15; x++) { const u = x - 7.5, v = y - 7.5, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d < 7.1) px.set(x, y, d > 5.5 ? (l > 0.6 ? 'X' : l > 0.1 ? 'x' : l > -0.5 ? 'v' : 't') : d > 4.6 && l > 0 ? 'Y' : 'w'); }
+    [[7, 2], [8, 2], [7, 13], [8, 13], [2, 7], [2, 8], [13, 7], [13, 8]].forEach(([x, y]) => px.set(x, y, 'W')); const a = [0, 0, 0.6, 1.5, 1.9, 1.2, 0.2, -0.7, -0.9, -0.4, 0.3, 0.5, 0.2, -0.2, -0.1, 0][f] + 0.55, c = Math.cos(a), s = Math.sin(a);
+    fine(px, 2, 2, 13, 13, (x, y) => { const u = x - 7.5, v = y - 7.5, along = u * s - v * c, across = u * c + v * s, wide = 1.5 * (1 - Math.abs(along) / 5.2); return Math.abs(along) > 5 || Math.abs(across) > wide + 0.25 ? null : along > 0 ? (across > 0 ? 'q' : 'r') : across > 0 ? 'l' : 'm'; });
+    return px.rect(7, 7, 2, 2, 'v').set(7, 7, 'X');
+  });
+
+  /* ---- one drives the other */
+  function gear(px, cx, cy, r, n, turn, t) {
+    return fine(px, 0, 0, 15, 15, (x, y) => { const u = x - cx, v = y - cy, d = Math.hypot(u, v), a = Math.atan2(v, u) / TAU - turn, edge = r + (Math.cos(a * n * TAU) > -0.1 ? 1 : -0.7), l = (-u * 0.6 - v * 0.8) / (d || 1); return d > edge ? null : d < 1.05 ? 'k' : d < r * 0.5 ? t[l > 0 ? 0 : 2] : d > r - 1.2 ? t[l > 0.45 ? 0 : l > -0.25 ? 1 : 2] : t[l > 0.3 ? 2 : 1]; });
+  }
+  live('gears', 12, 130, (px, f) => before(gear(px, 5.5, 5.5, 3.9, 8, f / 12 / 8 + 0.0625, '1234'), gear(new G.Px(16, 16), 11.4, 11.4, 2.5, 6, -f / 12 / 6, 'xvtW')));
+
+  /* ---- four sails of cloth */
+  live('windmill', 12, 130, function (px, f) {
+    px.stamp(0, 4, ['......tJtW......', '.....JttWWV.....', '.....edccb......', '....eddccbb.....', '....edddccb.....', '....eddccbb.....', '...12223344.....', '...122qq344.....', '...122qp3445....', '..1222qp33445...', '..33334434455...']);
+    const sails = fine(new G.Px(16, 16), 0, 0, 15, 15, (x, y) => { const u = x - 7.5, v = y - 6, a = (f / 12 / 4 + 0.125) * TAU; for (let k = 0; k < 4; k++) { const b = a + k * TAU / 4, along = u * Math.cos(b) + v * Math.sin(b), across = -u * Math.sin(b) + v * Math.cos(b); if (along < 0.2 || along > 7) continue; if (Math.abs(across) < 0.55) return 'c'; if (along > 1.9 && across > 0 && across < 2.5) return (along % 2.4) < 0.5 ? 'Y' : across > 1.8 ? 'Y' : 'U'; } return null; });
+    return before(px, sails.rect(7, 5, 2, 2, 'b').set(7, 5, 'e'));
+  });
+
+  /* ---- the long hand goes round */
+  live('clock_tower', 12, 160, function (px, f) {
+    px.stamp(0, 0, [
+      '.......t........',
+      '......tJ........',
+      '.....JttW.......',
+      '....JtttWWV.....',
+      '...JtttttWWV....',
+      '..WVVVVVVVVVVa..',
+      '...1222233344...',
+      '...122....334...',
+      '...12......34...',
+      '...12......34...',
+      '...22......34...',
+      '...223....344...',
+      '...1222333344...',
+      '..112222333445..',
+      '..222233334455..',
+      '................'
+    ]);
+    for (let y = 5; y < 14; y++) for (let x = 3; x < 13; x++) { const u = x - 7.5, v = y - 9, d = Math.hypot(u, v); if (d < 4.4) px.set(x, y, d > 3.3 ? (u + v < -1 ? 'x' : u + v < 3 ? 'v' : 't') : 'w'); }
+    const a = f / 12 * TAU, h = 2.2; for (let r = 0.5; r <= 3; r += 0.5) px.set(7.5 + Math.sin(a) * r, 9 - Math.cos(a) * r, 'k'); for (let r = 0; r <= 1.8; r += 0.5) px.set(7.5 + Math.sin(h) * r, 9 - Math.cos(h) * r, 'q'); return px.set(7, 9, 'k');
+  });
+
+  /* ---- the telescope follows a star, and one falls */
+  const TOWER = [
+    '................',
+    '................',
+    '................',
+    '....noxnm.......',
+    '...noonnnml.....',
+    '..noxnnnnmml....',
+    '..onnnnxnnml....',
+    '..nnnnnnnmml....',
+    '.EEeeeeeeeeddc..',
+    '..cccccccccbb...',
+    '..EEUEeEeeedd...',
+    '..EUEEoleeedd...',
+    '..EEUEmleEedd...',
+    '..EUEeEeeeedd...',
+    '.12222333334445.',
+    '................'
+  ], TUBE = [['......xx', '....xxvt', '..xxvvt.', '.vvvtt..', '.vtt....'], ['.....xx.', '....xvvt', '...xvvt.', '..xvtt..', '..vt....']];
+  live('star_tower', 14, 140, function (px, f) { px.stamp(0, 0, TOWER); const k = f > 2 && f < 10 ? 1 : 0; return before(px, new G.Px(16, 16).stamp(7, k ? 1 : 2, TUBE[k])); },
+    (px, f) => { px.set(2, 1, f % 7 < 5 ? 'X' : 'v').set(1, 4, f % 6 < 2 ? 'x' : '.'); const t = f - 4; if (t >= 0 && t < 4) for (let i = 0; i < 3; i++) if (px.get(10 - t * 2 + i, t - (i >> 1)) === '.') px.set(10 - t * 2 + i, t - (i >> 1), i ? (i > 1 ? 'v' : 'x') : 'w'); });
+
+  /* ---- the screw goes down, and there is a picture on the sheet */
+  live('printing_press', 16, 120, function (px, f) {
+    const down = [0, 0, 0, 1, 2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0][f], out = f > 11 ? [2, 6, 10, 14][f - 12] : 0, inked = f < 5 ? 0 : f < 15 ? 1 : 0; px.rect(3, 3, 10, 9, 'a');
+    px.rect(1, 1, 14, 1, 'e').rect(1, 2, 14, 1, 'c').rect(1, 3, 1, 12, 'd').rect(2, 3, 1, 12, 'c').rect(13, 3, 1, 12, 'c').rect(14, 3, 1, 12, 'b').rect(3, 12, 10, 1, 'e').rect(3, 13, 10, 1, 'c');
+    for (let y = 3; y < 7 + down; y++) px.set(7, y, y % 2 ? '1' : '3').set(8, y, y % 2 ? '3' : '4'); px.rect(4, 5 + down, 8, 1, 'E').set(f > 2 && f < 8 ? 3 : 12, 5 + down, 'E').rect(4, 7 + down, 8, 1, 'd').rect(4, 8 + down, 8, 1, 'b');
+    for (let i = 0; i < 9; i++) { const x = 3 + i + out; if (x < 13) px.set(x, 10, 'w').set(x, 11, 'w'); if (f > 13 && 3 + i < out - 5) px.set(3 + i, 10, 'w').set(3 + i, 11, 'w'); } if (inked && down < 2 && f < 14) [[1, '4'], [2, '4'], [4, 'r'], [5, 'n'], [7, '4']].forEach(([i, c]) => { if (3 + i + out < 13) px.set(3 + i + out, 10, c); }); return px;
+  });
+
+  /* ---- a boiler of copper, a chimney, and a wheel that never stops */
+  live('steam_engine', 12, 110, function (px, f) {
+    px.stamp(0, 0, [
+      '................',
+      '................',
+      '................',
+      '.JtttW..........',
+      '..ttW...........',
+      '..JtW...........',
+      '..JtW..vv.......',
+      '.eJJttttttW.....',
+      '.SeJJtttttWW....',
+      '.JJtttttttWWV...',
+      '.tttttttttWVV...',
+      '.WtWWWWWWWWVV...',
+      '.aukua.aaaaaa...'.replace('aukua', 'auvua'),
+      '.12222333344445.',
+      '.33344444455555.'
+    ]);
+    const w = new G.Px(16, 16), cx = 10.5, cy = 9.5, r = 4.6; for (let y = 4; y < 16; y++) for (let x = 5; x < 16; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), l = (-u * 0.6 - v * 0.8) / (d || 1); if (d <= r) w.set(x, y, d > 3.2 ? (l > 0.5 ? 'O' : l > -0.3 ? 'n' : 'm') : 'a'); }
+    for (let k = 0; k < 4; k++) { const a = (f / 12 + k) / 4 * TAU; for (let q = 0; q < 3.3; q += 0.5) w.set(cx + Math.cos(a) * q, cy + Math.sin(a) * q, k % 2 ? 'n' : 'o'); } w.rect(10, 9, 2, 2, 'v').set(10, 9, 'X'); px.set(3, 12, f % 2 ? 'x' : 'v').set(2, 12, f % 3 ? 'u' : 'v').set(4, 12, f % 4 < 2 ? 'v' : 'u');
+    return before(px, w);
+  }, (px, f) => { for (let i = 0; i < 2; i++) { const t = (f + i * 6) % 12; if (t < 9) px.puff(3 + t * 0.8, 2.4 - t * 0.25, t < 2 ? 0.8 : t < 6 ? 1.4 : 0.8); } });
+
+  /* ---- it floats, and the fire under it breathes */
+  live('balloon', 12, 150, function (px, f) {
+    const y = [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0][f];
+    for (let v = 0; v < 10; v++) { const w = [3.2, 4.9, 5.9, 6.4, 6.4, 6.3, 5.8, 4.8, 3.6, 2.4][v]; for (let x = 1; x < 15; x++) { const u = (x - 7.5) / w; if (Math.abs(u) > 1.03) continue; const a = Math.abs(u), s = a < 0.24 || a > 0.72, l = -u * 0.7 - (v - 4) / 8; px.set(x, 1 + v + y, s ? (l > 0.5 ? 's' : l > -0.35 ? 'r' : 'q') : l > 0.4 ? 'X' : l > -0.3 ? 'x' : 'v'); } }
+    return px.set(6, 11 + y, 'd').set(9, 11 + y, 'b').rect(5, 12 + y, 6, 1, 'e').rect(6, 13 + y, 4, 1, 'c').set(10, 12 + y, 'c').set(9, 13 + y, 'b').rect(6, 14, 4, y ? 1 : 0, 'b');
+  }, (px, f) => { const y = [0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0][f]; px.set(7, 11 + y, f % 3 ? 'x' : 'v').set(8, 11 + y, f % 2 ? 'u' : 'v'); });
+})();
