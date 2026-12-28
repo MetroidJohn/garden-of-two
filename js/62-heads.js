@@ -871,7 +871,9 @@
   }
   Portrait.prototype.layer = function (key, make) { if (!this.kept[key]) { this.kept[key] = new G.Px(N, N); make.call(this, this.kept[key]); } return this.kept[key]; };
   function shine(v) { return v.hair ? [0.16, 0.36, 0.6, 0.82] : [0.16, 0.36, 0.64, 0.96]; }
-  Portrait.prototype.backHair = function (sway) { return this.layer('back' + sway, function (P) { var h = new Hair(this.g, this.hat && this.st.tail ? 12 : 0, sway); this.st.back(h, this.v); develop(P, this.hr, shine(this.v), this.hat ? this.cut + (this.st.drop ? 4 : 0) : 0, true); }); };
+  /* Big hair does not begin at once below a cap: it is pressed flat there and comes out little by little. */
+  Portrait.prototype.tuck = function (P) { if (!this.hat || this.v.hat === 'hat') return P; for (var y = this.cut, x; y < this.cut + 18; y++) for (x = 0; x < N; x++) if (Math.abs(x - 23.5) > this.g.w * 0.57 + Math.sqrt(Math.max(0, y - this.cut - 5)) * 2.2) P.d[y * N + x] = '.'; return P; };
+  Portrait.prototype.backHair = function (sway) { return this.layer('back' + sway, function (P) { var h = new Hair(this.g, this.hat && this.st.tail ? 12 : 0, sway); this.st.back(h, this.v); develop(P, this.hr, shine(this.v), this.hat && !this.st.tail ? this.cut : 0, true); if (!this.st.tail) this.tuck(P); }); };
   Portrait.prototype.bust = function () { return this.layer('bust', function (P) { if (this.baby) cradle(P, this.v); else drawBust(P, this.v, this.g, this.sk, this.collar); }); };
   Portrait.prototype.face = function () {
     return this.layer('face', function (P) {
@@ -896,7 +898,7 @@
   };
   Portrait.prototype.frontHair = function (sway) {
     return this.layer('front' + sway, function (P) {
-      var g = this.g, h = new Hair(g, 0, sway), t, st = this.st; st.front(h, this.v); develop(P, this.hr, shine(this.v), this.cut, true); t = five(tieOf(this.v));
+      var g = this.g, h = new Hair(g, 0, sway), t, st = this.st; st.front(h, this.v); this.tuck(develop(P, this.hr, shine(this.v), this.cut, true)); t = five(tieOf(this.v));
       if (st.ties && !this.hat) st.ties.forEach(function (q) { var x = Math.round(h.X(q[0])), y = Math.round(h.Y(q[1])), w = Math.round(q[2]), i; for (i = -w; i < w; i++) P.set(x + i, y, t[i < 0 ? 4 : 2]).set(x + i, y + 1, t[i < 0 ? 2 : 1]); });
     });
   };
