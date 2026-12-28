@@ -893,11 +893,11 @@
   function beat(ms, least) { var b = beats[ms] || (beats[ms] = { n: 0, least: least || 27 }); return b.n; }
   function beatAll(dt) { for (var k in beats) { beats[k].n += dt * Math.min(clock.n / k, 1 / beats[k].least); if (beats[k].n > 1e6) beats[k].n -= 1e6; } }
   /* The feet go by the way that was walked, so that nobody glides. Whoever is faster takes longer steps and more of them; with three times the speed everybody's feet are three times
-     as quick. More than about thirty pictures of them in a second nobody could tell apart. */
+     as quick.  */
   function gait(r, x0, y0) {
     var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v, q; if (!n || !dt || d > 9) return;
     v = d / (dt / 1000 * G.C.TPS * n) / 0.27; r.v = r.v === undefined ? v : r.v + (v - r.v) * 0.14;          // 1: how they walked in the first year
-    q = d * T / G._.STRIDE[r.stage] / Math.pow(Math.max(1, r.v), 0.35); r.leg = (r.leg || 0) + 4 * Math.min(q, dt / 27 / 8); if (r.leg > 4000) r.leg -= 4000;          // four to a loop of two steps: as far as the feet reach in the picture, so nobody glides
+    q = d * T / G._.STRIDE[r.stage] / Math.pow(Math.max(1, r.v), 0.35); r.leg = (r.leg || 0) + 4 * Math.min(q, dt / 134); if (r.leg > 4000) r.leg -= 4000;          // four to a loop of two steps: as far as the feet reach in the picture, so nobody glides, and never more than one picture of them in one of the screen
   }
 
   /* The people at home in the town in view. */

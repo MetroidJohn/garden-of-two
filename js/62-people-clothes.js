@@ -59,9 +59,9 @@
     leaf: function (v, w, f) { w.tones.M = LEAF; w.tones.L = CORD; w.arm.up = 'S'; w.below = leafy(f ? 6 : 5, f ? 4.6 : 4.8, LEAF, 3, 2); },
     reed_cape: function (v, w, f) { w.tones.M = LEAF; w.tones.L = CORD; w.arm.up = 'S'; w.tones.R = REED; w.below = leafy(f ? 8 : 7, f ? 4.8 : 5, REED, 2, 2); w.above = cape; },
     hide_coat: function (v, w, f, z) { w.tones.M = HIDE; w.tones.F = FUR; w.tones.L = DARK; w.arm.up = w.arm.low = 'M'; w.arm.cuff = 'F'; w.leg.up = 'L'; w.shoe = w.shoe || DARK; w.below = coat(f ? 8 : 7, z.trunk === 'm' ? 5.4 : 5); },
-    woven_clothes: function (v, w, f) { w.tones.M = LINEN; w.tones.T = G._.DYES[v.dye].split(''); w.arm.up = 'M'; w.arm.short = f; w.arm.low = f ? null : 'M'; if (f) w.below = skirt({ h: 10, l: 4.6, sag: 2, folds: [[0.34, 1], [0.54, 1], [0.76, 1]], hem: 1 }); else { w.tones.H = CORD; w.leg.up = 'H'; w.leg.low = 'S'; w.below = skirt({ h: 4, l: 4.8, sag: 1, folds: [[0.4, 1], [0.7, 1]], hem: 0 }); } },
+    woven_clothes: function (v, w, f) { w.tones.M = LINEN; w.tones.T = G._.DYES[v.dye].split(''); w.arm.up = 'M'; w.arm.short = f; w.arm.low = f ? null : 'M'; if (f) w.below = skirt({ h: 10, l: 4.6, sag: 2, deep: 1, folds: [[0.34, 1], [0.54, 1], [0.76, 1]], hem: 1 }); else { w.tones.H = CORD; w.leg.up = 'H'; w.leg.low = 'S'; w.below = skirt({ h: 4, l: 4.8, sag: 1, folds: [[0.4, 1], [0.7, 1]], hem: 0 }); } },
     dyed_clothes: function (v, w, f) { w.tones.N = WHITE; w.arm.up = 'N'; if (f) { w.tones.M = WITH[v.dye]; w.tones.K = five(G._.DYES[v.dye]); w.arm.wide = 0.4; w.below = skirt({ sign: 'K', h: 10, l: 5.6, folds: [[0.4, 1], [0.6, 2]], hem: 1 }); } else { w.tones.M = five(G._.DYES[v.dye]); w.tones.H = HOSE[v.dye]; w.tones.L = DARK; w.leg.up = 'H'; w.arm.low = 'N'; } },
-    wool_cloak: function (v, w, f) { w.tones.N = LINEN; w.tones.K = five(G._.DYES[v.dye]); w.tones.L = HIDE; w.arm.up = w.arm.low = 'N'; if (f) w.below = skirt({ sign: 'N', h: 10, l: 4.6, sag: 2, folds: [[0.4, 1], [0.64, 1]], hem: 0 }); else { w.tones.H = DARK; w.leg.up = 'H'; w.below = skirt({ sign: 'N', h: 4, l: 4.6, sag: 1, folds: [[0.5, 1]] }); } w.before = cloakBehind; w.above = cloak; },
+    wool_cloak: function (v, w, f) { w.tones.N = LINEN; w.tones.K = five(G._.DYES[v.dye]); w.tones.L = HIDE; w.arm.up = w.arm.low = 'N'; if (f) w.below = skirt({ sign: 'N', h: 10, l: 4.6, sag: 2, deep: 1, folds: [[0.4, 1], [0.64, 1]], hem: 0 }); else { w.tones.H = DARK; w.leg.up = 'H'; w.below = skirt({ sign: 'N', h: 4, l: 4.6, sag: 1, folds: [[0.5, 1]] }); } w.before = cloakBehind; w.above = cloak; },
     modern_clothes: function (v, w, f) { w.tones.M = five(G._.DYES[v.dye]); w.tones.N = WHITE; w.tones.H = DENIM; w.arm.up = 'M'; w.arm.short = true; w.leg.up = 'H'; w.shoe = SNEAKER; }
   };
   function tunic(v, w, f) {
@@ -79,7 +79,7 @@
   function skirt(o) {
     return kind({ sign: o.sign || 'M', long: o.h > 6, hem: o.hem }, function (P, g) {
       var a = g.at(g.hip), z = g.z, q = g.J.hem || [0, 0, 0], open = (q[1] - q[0]) / 6, e, folds = o.folds, h = Math.max(2, Math.round(o.h * z.low)), wide = o.l * z.k * (h > 6 ? 1 : 0.96); e = reach(g, wide, Math.min(1, h / 8));
-      folds = folds.map(function (x) { var u = x[0] + q[2] * 0.03; if (g.side && g.m < 0) u = 1 - u; return [u, x[1]]; }); if (g.side && open > 0.5 && h > 6) { folds = [[0.5 + (g.m < 0 ? -1 : 1) * q[2] * 0.05, 3], [g.m < 0 ? 0.32 : 0.7, 1]]; }
+      folds = folds.map(function (x) { var u = x[0] + q[2] * 0.03; if (g.side && g.m < 0) u = 1 - u; return [u, x[1]]; }); if (g.side && open > 0.5 && h > 6) { folds = [[0.5 + (g.m < 0 ? -1 : 1) * q[2] * 0.05, o.deep || 3], [g.m < 0 ? 0.32 : 0.7, 1]]; }
       B.bell(P, a[0], a[1] + 1, g.tones, { sign: o.sign, trim: o.trim, w: z.waist, l: e[0], r: e[1], h: h, sag: Math.min(o.sag === undefined ? 3 : o.sag, h > 6 ? 3 : 1), hem: o.hem, first: o.first, folds: folds, ridges: [0.82], dots: g.wear.dots, mid: g.side ? g.m * 3 : 0 });
     });
   }

@@ -17,11 +17,12 @@
       hem: side ? [[-2.6, 2.6, 0], [-2.2, 2.2, -1], [-0.6, 0.4, 0], [0, 1.4, 1]][f & 3] : [[0, 1, 1], [0, 0.6, 0.5], [0, 0, 0], [0, 0, -0.5], [-1, 0, -1], [-0.6, 0, -0.5], [0, 0, 0], [0, 0, 0.5]][f] };
   }
   move('walk', { n: 8, by: 'feet' }, function (f, v, view, o) { var J = walking(f, v, view); if (o.p && o.p.tool) { J.tool = { deg: 30 }; J.N = { h: [3.4 + SWING[f] * 0.2, 0.8, -5 + (f & 1) * 0.4] }; } return J; });
+  function embrace(view, low) { return view > 1 ? { h: [5.4, 0, -8 - low], e: [-1, 0.6, -0.4] } : { h: [6, -1, -8.6 - low], e: [0, 1.4, -0.4] }; }
   /* With both hands full they lean back a little, or walk very upright with something on their head. */
   move('carry', { n: 8, by: 'feet' }, function (f, v, view, o) {
     var J = walking(f, v, view), how = o.p && B.bears(v, o.p), b = f & 3; if (!how) return J; J.load = how; J.twist = 0;
-    if (how === 'head') { J.lean = 0; J.F = { h: [0.6, view > 1 ? 1 : 1.6, 9], e: [-0.6, 1, 0.2] }; if (view < 2) J.N.h = [SWING[f] * 0.8, 1, LIFT[f]]; return J; }
-    J.lean = -1; J.N = J.F = { h: [5.4, view > 1 ? 0 : -0.4, -8 - (b === 1 ? 0.6 : 0)], e: [-1, 0.6, -0.4] }; return J;
+    if (how === 'head') { J.lean = 0; if (view > 1) { J.F = J.N.h[0] ? { h: [SWING[f + 4 & 7] * 0.8, 1, LIFT[f + 4 & 7]] } : J.F; J.N = { h: [-3, 0.6, 9.4], e: [-1, 0.6, 0] }; } else { J.F = { h: [0.6, 1.6, 9], e: [-0.6, 1, 0.2] }; J.N.h = [SWING[f] * 0.8, 1, LIFT[f]]; } return J; }
+    J.lean = -1; J.N = J.F = embrace(view, b === 1 ? 0.6 : 0); return J;
   });
 
   /* ---- standing: they breathe, blink, look around, put their weight on the other leg ---- */
@@ -32,7 +33,7 @@
   /* The first three pictures are the same for everybody who stands: still, breathing in, a blink. */
   function living(J, f) { if (f === 1) J.rise = 1; if (f === 2) J.eyes = 'shut'; return J; }
   move('stand', { n: 8, by: 'life', ms: 220, seq: REST.slice(0, 20).concat([3, 3, 3, 3, 0, 0, 2, 0]) }, function (f, v, view, o) {
-    var J = living(standing(view), f), how = o.p && B.bears(v, o.p); if (how) { J.load = how; if (how === 'head') J.F = { h: [0.6, view > 1 ? 1 : 1.6, 9], e: [-0.6, 1, 0.2] }; else J.N = J.F = { h: [5.4, view > 1 ? 0 : -0.4, -8], e: [-1, 0.6, -0.4] }; } else if (o.p && o.p.tool) { J.tool = { deg: 30 }; J.N = { h: [3, 1, -5.6] }; } if (f === 3) J.look = -1; if (f === 4) J.look = 1; return J;
+    var J = living(standing(view), f), how = o.p && B.bears(v, o.p); if (how) { J.load = how; if (how === 'head') { if (view > 1) J.N = { h: [-3, 0.6, 9.4], e: [-1, 0.6, 0] }; else J.F = { h: [0.6, 1.6, 9], e: [-0.6, 1, 0.2] }; } else J.N = J.F = embrace(view, 0); } else if (o.p && o.p.tool) { J.tool = { deg: 30 }; J.N = { h: [3, 1, -5.6] }; } if (f === 3) J.look = -1; if (f === 4) J.look = 1; return J;
   });
   move('stand_shift', { n: 6, by: 'life', ms: 220, seq: [0, 0, 3, 4, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 3, 0, 2, 0] }, function (f, v, view) { var J = living(standing(view), f); if (f > 2) { J.hip = [0, f === 3 ? 0.6 : 1, 0]; J.tilt = -1; J.slant = 0.6; J.n = { a: [view > 1 ? -1 : 0, view > 1 ? undefined : 2, 0] }; J.f = { a: [view > 1 ? 3.6 : 1.4, view > 1 ? undefined : 2.6, 0] }; J.hem = [0, 0.6, 0.6]; if (f === 5) J.rise = 1; } return J; });
   move('stand_hip', { n: 6, by: 'life', ms: 220, seq: [0, 3, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 3, 0, 0, 0] }, function (f, v, view) { var J = living(standing(view), f); if (f > 2) { J.N = { h: f === 3 ? [0.6, 1.2, -7.4] : [0.2, -1.4, -6], e: [-0.7, 1, 0] }; J.tilt = 1; J.hip = [0, -0.6, 0]; J.look = f > 3 && v.own & 1 ? 1 : 0; if (f === 5) J.rise = 1; } return J; });

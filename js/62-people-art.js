@@ -180,7 +180,7 @@
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
     q = lN.f * (back ? -1 : 1) < lF.f * (back ? -1 : 1);
     function legs() { if (side) { B.leg(P, fig, lF, true); B.leg(P, fig, lN, false); } else { B.leg(P, fig, q ? lN : lF, true); B.leg(P, fig, q ? lF : lN, false); } }
-    function trunk() { var t = wear.trunk[side ? 'side' : back ? 'back' : 'front'], h = at(hip); t = fitted(t, z, side, side || !bow ? 0 : Math.round((1 - cs) * long)); B.hang(P, t, h[0], h[1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: rise, turn: side ? J.turn : 0, dots: wear.dots, mid: side ? m * 2.6 : 0 }); }
+    function trunk() { var t = wear.trunk[side ? 'side' : back ? 'back' : 'front'], h = at(hip); t = fitted(t, z, side, side || !bow ? 0 : Math.round((1 - cs) * long)); B.hang(P, t, h[0], h[1], tones, { flip: view === 2, lean: side ? lean : -tilt * (back ? -1 : 1), rise: rise, turn: side ? J.turn : 0, dots: wear.dots, mid: side ? m * 2.6 : 0 }); if (v.preg && !bow && !J.lies && !back) shadeOn(P, h[0] + (side ? m * 2 : 0), h[1] - (sits ? 2 : 1), side ? 2.9 : z.waist + 0.8, 3.1, tones.K || tones.M, 0.5); }
     if (J.before) J.before(P, fig);
     if (!sits) { legs(); if (wear.below) wear.below(P, fig); trunk(); }
     else {          /* a long skirt lies over everything, a short one only over the thighs */
@@ -197,10 +197,11 @@
     P.contour();
     /* ---- what is before the body has a line of its own: loads, tools, arms. What a cape covers of an arm is not seen ---- */
     if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
+    if (load && J.load === 'arms' && view === 0) { arms('up'); N.contour(); P.over(N); N.wipe(); }
     if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); B.thing(P, load, q[0], q[1], J.f2 || 0); }
-    if (tool && !back) { q = at(aN[1]); B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
+    if (tool && !back) { q = at(aN[1]); if (J.tool.slide) { bow = deg * Math.PI / 180; q = [q[0] + Math.round(Math.sin(bow) * toolX * J.tool.slide), q[1] - Math.round(Math.cos(bow) * J.tool.slide)]; } B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
-    if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
+    if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
     N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
     return P.cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
@@ -291,7 +292,7 @@
     P.contour(); [[J.N, 1], [J.F, -1]].forEach(function (q) { var s = q[1], g = side ? [s > 0 ? 0 : 2, 4 + r + up] : [(view ? 1 : -1) * s * 3, 4 + r + up], e = side ? [g[0] + q[0].h[0], g[1] + q[0].h[2]] : [g[0] + (view ? 1 : -1) * s * q[0].h[1], g[1] + q[0].h[2]]; B.limb(N, [[X + m * g[0], Y - g[1]], [X + m * e[0], Y - e[1]]], 2, t.M); B.hand(N, null, [Math.round(X + m * e[0]), Math.round(Y - e[1])], null, t.S); });
     N.contour(); return P.over(N).cut(X0, Y0);
   };
-  function shadeOn(P, cx, cy, rx, ry, t) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 ? 1 : l < -0.4 ? 3 : 2]); } }
+  function shadeOn(P, cx, cy, rx, ry, t, flat) { for (var y = Math.floor(cy - ry); y <= cy + ry; y++) for (var x = Math.floor(cx - rx); x <= cx + rx; x++) { var a = (x - cx) / rx, b = (y - cy) / ry, l; if (a * a + b * b > 1.02) continue; l = -a * 0.7 - b * 0.7; P.set(x, y, t[l > 0.35 + (flat || 0) * 0.5 ? 1 : l < -0.4 - (flat || 0) * 0.6 ? 3 : 2]); } }
 
   /* ---- heads as simple as can be, only for as long as js/62-heads.js is not there ---- */
   var PLAIN = {
