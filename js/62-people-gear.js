@@ -59,11 +59,19 @@
   B.held = function (P, id, x, y, deg, m, f) {
     var g = gripOf(id), d = Math.round((deg - (B.POINTS[id] || 45)) / 15) * 15 * Math.PI / 180, p = pictured(id, deg, m < 0, f || 0), u = g[0] * Math.cos(d) - g[1] * Math.sin(d), v = g[0] * Math.sin(d) + g[1] * Math.cos(d), n = p.w, ox = Math.round(x - (n - 1) / 2 - u * m), oy = Math.round(y - (n - 1) / 2 - v), i, j, c, k = id[0] === '_' && id.slice(1).split(' ')[0], s, t, px, py, w, met;
     if (k === 'spear' || k === 'pole') { met = METAL[id.split(' ')[1]] || METAL.wood; s = SHAFT[k]; t = Math.round(deg / 5) * 5 * Math.PI / 180; u = Math.sin(t) * m; v = -Math.cos(t); stroke(P, x - u * s[1], y - v * s[1], x + u * s[0], y + v * s[0]); if (k === 'spear') for (i = -1; i < 6; i++) { w = i < 0 ? 0 : i < 2 ? 1 : i < 4 ? 0.6 : 0; px = x + u * (s[0] + i); py = y + v * (s[0] + i); P.set(px, py, met[2]); if (w) P.set(px - v * w, py + u * w, met[u > 0 || v < 0 ? 1 : 3]).set(px + v * w, py - u * w, met[u > 0 || v < 0 ? 3 : 1]); } return false; }
+    if (id === 'flower') { P.line(x, y + 2, x + m, y - 3, 'h').set(x + m * 2, y - 1, 'i'); P.stamp(x + m - 2, y - 8, ['.BC..', 'BCxCq', 'CxvxC', '.CxCq', '..Cq.']); return false; }
     for (j = 0; j < n; j++) for (i = 0; i < n; i++) if ((c = p.d[j * n + i]) !== '.') P.set(ox + i, oy + j, c);
     if (k && SHAFT[k] && SHAFT[k][0] > 2) { s = SHAFT[k]; t = Math.round(deg / 15) * 15 * Math.PI / 180; u = Math.sin(t) * m; v = -Math.cos(t); stroke(P, x - u * s[1], y - v * s[1], x + u * (s[0] - 1), y + v * (s[0] - 1)); } return !p.plain;
   };
   /* A shaft of wood, two pixels, the light one toward the light. */
   function stroke(P, x0, y0, x1, y1) { var flat = Math.abs(x1 - x0) > Math.abs(y1 - y0); P.line(x0 + (flat ? 0 : 1), y0 + (flat ? 1 : 0), x1 + (flat ? 0 : 1), y1 + (flat ? 1 : 0), 'c').line(x0, y0, x1, y1, 'e'); }
+  /* The same thing half as large, for what one turns over in both hands. */
+  function tiny(id) {
+    var p = pictured(id, B.POINTS[id] || 45, false, 0), key = id + '|small', q = turned[key], x, y, i, j, n, c, best, k; if (q) return q; q = new G.Px(10, 10); q.plain = true;
+    for (y = 0; y < 10; y++) for (x = 0; x < 10; x++) { n = {}; best = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { c = p.get(4 + Math.floor((x + i * 0.5 + 0.2) * 1.6), 4 + Math.floor((y + j * 0.5 + 0.2) * 1.6)); if (c === 'k' || c === 'K') c = '.'; n[c] = (n[c] || 0) + (c === '.' ? 0.9 : 1); if (best === null || n[c] > n[best]) best = c; } q.d[y * 10 + x] = best; }
+    return (turned[key] = q);
+  }
+  B.little = function (P, id, x, y) { var p = tiny(id), i, j, c; for (j = 0; j < 10; j++) for (i = 0; i < 10; i++) if ((c = p.d[j * 10 + i]) !== '.') P.set(x - 5 + i, y - 5 + j, c); };
   /* Something carried, at its full size, its middle at x, y. */
   B.thing = function (P, id, x, y, f) { var p = pictured(id, 45, false, f || 0), i, j, c; x = Math.round(x) - 12; y = Math.round(y) - 12; for (j = 0; j < 24; j++) for (i = 0; i < 24; i++) if ((c = p.d[j * 24 + i]) !== '.') P.set(x + i, y + j, c); };
   /* The lowest row of its picture that has something in it, for whatever stands on a head. */
