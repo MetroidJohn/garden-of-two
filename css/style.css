@@ -17,7 +17,7 @@
   color-scheme: dark;
   /* the paint box of js/60-art.js, which writes itself in here again when the game opens */
   --c-k: #1b1328; --c-K: #34264a; --c-I: #28294a; --c-5: #3d3d60; --c-4: #5b6084; --c-3: #858ca8; --c-2: #b3b9cd; --c-1: #dfe1ea; --c-w: #fffbef; --c-a: #3b2233; --c-b: #633a34; --c-c: #915a3a; --c-d: #bf874d; --c-e: #e3b673; --c-E: #f9e3ab;
-  --c-g: #1f5f4a; --c-h: #3a8f4b; --c-i: #76bb4b; --c-j: #c6e36c; --c-Y: #dfc9a8; --c-U: #f8ecd0; --c-q: #a02b3f; --c-r: #d8473f; --c-s: #f4845d; --c-S: #ffc49c; --c-v: #fdb53b; --c-x: #ffe27c; --c-X: #fff7cc; --c-l: #212f66; --c-m: #2f5ba3; --c-y: #45285f; --c-z: #7a4b9d; --c-A: #b57fc7;
+  --c-f: #14353f; --c-g: #1f5f4a; --c-h: #3a8f4b; --c-i: #76bb4b; --c-j: #c6e36c; --c-Y: #dfc9a8; --c-U: #f8ecd0; --c-p: #5b1836; --c-q: #a02b3f; --c-r: #d8473f; --c-s: #f4845d; --c-S: #ffc49c; --c-V: #6d2e3c; --c-W: #9c473d; --c-v: #fdb53b; --c-x: #ffe27c; --c-X: #fff7cc; --c-l: #212f66; --c-m: #2f5ba3; --c-y: #45285f; --c-z: #7a4b9d; --c-A: #b57fc7;
   /* what they are for. ink: lines and holes, skin: the field of a panel, raised and lit: what stands out from it, gold: dates and names, pink: what is happening now, leaf: what they have, night: dreams */
   --ink: var(--c-k); --well: var(--c-k); --skin: var(--c-I); --raised: var(--c-5); --lit: var(--c-4); --bloom: var(--c-4);
   --text: var(--c-w); --dim: var(--c-2); --pink: var(--c-s); --peach: var(--c-S); --gold: var(--c-v); --leaf: var(--c-i); --night: var(--c-y);
@@ -41,7 +41,7 @@ ul, ol { list-style: none; }
 h3 { font-size: 16px; font-weight: 600; color: var(--dim); }
 b { font-weight: 600; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; touch-action: manipulation; }
-input, select { font: inherit; color: var(--text); border-radius: 0; appearance: none; background: none; border: 4px solid transparent; border-image: var(--b-well); }
+input, select { font: inherit; color: var(--text); border-radius: 0; appearance: none; border: 4px solid transparent; border-image: var(--b-well); }
 input::placeholder { color: var(--dim); opacity: .8; } .say input:placeholder-shown { text-overflow: ellipsis; }
 input::-webkit-search-cancel-button { display: none; }
 .px { display: block; flex: none; image-rendering: pixelated; }
@@ -58,6 +58,16 @@ p.first-words { margin-top: 24px; font-size: 16px; }
 .scroll:focus-visible, h2:focus-visible { outline: none; }
 
 /* ---- frames and keys ---- */
+/* On screens where a pixel of the page is not a whole number of real ones, a hair may open between the nine parts of a frame. So there is a plain ground of its own color under each of them: --face. */
+.panel, .plate, .key, .plain, .main, .quiet-key, .strip-key, .choice, .pick, .chip, .plinth, .badge, .bubble, .speech, .recipe, .night, .idea-key, .album, .sign, .beast, .ruin, .reigns li, input, select { background: var(--face) padding-box; }
+.town-row, .heading { background: linear-gradient(var(--face), var(--face)) center / calc(100% - 30px) calc(100% - 16px) no-repeat; } .tab { background: linear-gradient(var(--face), var(--face)) center / calc(100% - 20px) calc(100% - 14px) no-repeat; }
+.panel, .plate { --face: var(--c-I); } .key, .plain, .quiet-key, .strip-key, .choice { --face: var(--c-b); } :is(.key, .plain, .quiet-key, .strip-key, .choice):hover { --face: var(--c-c); } :is(.key, .plain, .quiet-key, .strip-key, .choice):active { --face: var(--c-b); }
+.main { --face: var(--c-v); } .main:hover { --face: var(--c-x); } #ui .key.down { --face: var(--c-s); } #ui .choice.down, #ui .plain.chosen { --face: var(--c-U); } #ui .journey.on .stop-key { --face: var(--c-v); }
+.pick, .chip, .plinth, .badge, .beast, .ruin, .reigns li { --face: var(--c-5); } button:is(.pick, .chip, .beast, .ruin):hover { --face: var(--c-4); } .pick[aria-pressed="true"] { --face: var(--c-U); } input, select { --face: var(--c-k); }
+.bubble, .speech { --face: var(--c-w); } .recipe { --face: var(--c-Y); } .night { --face: var(--c-y); } .idea-key { --face: var(--c-z); } .album { --face: var(--c-a); } .sign, .town-row { --face: var(--c-c); } .sign:hover, .town-row:hover { --face: var(--c-d); }
+#tab-inventions { --deep: var(--c-l); --dye: var(--c-m); } #tab-people { --deep: var(--c-p); --dye: var(--c-q); } #tab-town { --deep: var(--c-f); --dye: var(--c-g); } #tab-factions { --deep: var(--c-y); --dye: var(--c-z); } #tab-stores { --deep: var(--c-V); --dye: var(--c-W); } #tab-story { --deep: var(--c-b); --dye: var(--c-c); }
+.tab { --face: var(--deep); } .tab:hover, .tab.down { --face: var(--dye); }
+.heading { --face: var(--c-m); } .sheet[data-tab=people] .heading, .menu .title { --face: var(--c-q); } .sheet[data-tab=town] .heading { --face: var(--c-g); } .sheet[data-tab=factions] .heading { --face: var(--c-z); } .sheet[data-tab=stores] .heading { --face: var(--c-W); } .sheet[data-tab=story] .heading { --face: var(--c-c); }
 .panel { border: 18px solid transparent; border-image: var(--b-panel); }
 .plate { border: 10px solid transparent; border-image: var(--b-plate); }
 /* A key has a face and a front. Pressed, it goes down by four pixels, and the word on it goes along: --down. */
@@ -391,7 +401,7 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
 .slide::-moz-range-thumb { width: 24px; height: 28px; border: 0; background: var(--b-knob) center / 24px 28px no-repeat; border-radius: 0; } .slide::-moz-range-track { background: none; }
 .cover { justify-content: center; background: rgb(27 19 40 / .82); pointer-events: auto; }
 .cover-box { width: min(480px, 100%); padding: 6px 8px; display: grid; gap: 12px; }
-.dialog { color: var(--text); padding: 0; background: none; width: min(520px, 100vw - 24px); max-height: calc(100vh - 24px); margin: auto; pointer-events: auto; }
+.dialog { color: var(--text); padding: 0; width: min(520px, 100vw - 24px); max-height: calc(100vh - 24px); margin: auto; pointer-events: auto; }
 .dialog::backdrop { background: rgb(27 19 40 / .6); }
 .dialog.ask { padding: 4px 8px 6px; } .dialog.ask > * + * { margin-top: 12px; }
 .menu[open] { display: flex; flex-direction: column; overflow: visible; } .menu > .scroll { flex: 0 1 auto; min-height: 0; } .menu .part { padding-bottom: 14px; } .menu .part:first-child { border-top: 0; box-shadow: none; padding-top: 4px; } .dialog:focus-visible { outline: none; } .dialog[open] { animation: unfold .2s steps(6); }
