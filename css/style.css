@@ -338,7 +338,7 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
 .notes { position: absolute; left: 336px; right: calc(var(--side) + var(--gap) * 2 + 76px); bottom: calc(var(--gap) + 4px); display: grid; gap: 8px; justify-items: center; }
 .note { display: flex; align-items: center; gap: 9px; padding: 2px 6px 3px; font-size: 15px; line-height: 1.2; }
 .note.gold { border-image: var(--b-goldplate); } .note { animation: lift .18s steps(5); } .note.go { animation: sink .24s steps(6) forwards; } .note > .px { animation: pop .3s steps(5) .1s backwards; }
-@keyframes lift { from { transform: translateY(20px); opacity: 0; } } @keyframes sink { to { transform: translateY(20px); opacity: 0; } }
+@keyframes lift { from { clip-path: inset(100% -10px -8px -10px); } to { clip-path: inset(-2px -10px -8px -10px); } } @keyframes sink { to { transform: translateY(20px); opacity: 0; } }
 
 /* ---- the big moment: a picture in a gilded frame, behind a curtain that opens ---- */
 .moment { position: absolute; left: 428px; right: calc(var(--side) + var(--gap) * 2); top: var(--gap); display: grid; justify-items: center; pointer-events: none; }
@@ -424,7 +424,7 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
 }
 
 @media (max-width: 599px) {
-  :root { --gap: 8px; --top: 70px; --clock: 70px; }
+  :root { --gap: 8px; --top: 76px; --clock: 76px; }
   body { line-height: 1.25; }
   .panel { border-width: 12px; border-image: var(--b-plate); }
   .clock { width: auto; right: calc(var(--gap) * 2 + 152px); gap: 8px; padding-right: 0; }
@@ -444,7 +444,7 @@ button.idea:hover .name, button.idea.slim:hover .text { color: var(--c-x); }
   .heading { margin-left: -16px; }
   .title-screen { padding: 3vh 8px 8px; }
   .names { grid-template-columns: 1fr; gap: 6px; }
-  .moment-card { display: grid; grid-template-columns: 114px 1fr; gap: 9px 12px; align-items: start; }
+  .moment-card { display: grid; grid-template-columns: 114px 1fr; gap: 9px 12px; align-items: start; border-image: var(--b-goldplate); }
   .moment-card .words { display: contents; }
   .burst { width: 114px; min-height: 114px; height: 114px; margin: 0; grid-row: 1 / span 2; }
   .moment-card .name { font-size: 26px; align-self: end; }
@@ -572,7 +572,8 @@ select { padding: 0 25px 0 8px !important; text-overflow: ellipsis; border-image
 
 /* ---- what moves when something opens ---- */
 .unfold { animation: unfold .18s steps(6); } .fold { animation: unfold .14s steps(5) reverse forwards; pointer-events: none; }
-@keyframes unfold { from { clip-path: inset(0 -40px 100% -40px); transform: translateY(-12px); } to { clip-path: inset(0 -40px -20px -40px); transform: none; } }
+/* nothing changes its place while it unrolls: js/78-chatter-view.js measures where the plates are, so that nobody talks behind them */
+@keyframes unfold { from { clip-path: inset(0 -40px 100% -40px); } to { clip-path: inset(-20px -40px -20px -40px); } }
 .come { animation: come .16s steps(4) both; animation-delay: calc(var(--i) * 17ms); }
 @keyframes come { from { opacity: 0; transform: translateX(16px); } }
 @media (max-width: 819px) { @keyframes unfold { from { transform: translateY(100%); } to { transform: none; } } }
