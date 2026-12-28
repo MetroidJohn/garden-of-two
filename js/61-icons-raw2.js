@@ -201,7 +201,7 @@
     .edvXudddcccb.
     .cdvxudddccbb.
     ..ccxudccbbb..
-    ....bbabba....`), { n: 16, ms: 140, film(px, f) { const end = [13, 13, 13, 13, 13, 13, 13, 13, 9, 9, 10, 10, 11, 11, 12, 12][f], under = { 10: 'ddd', 11: 'ddd', 12: 'ddd', 13: 'ccd' }; for (let y = 10; y <= 13; y++) if (y > end) px.stamp(4, y, [under[y]]).set(4, y, 'd').set(5, y, y > 12 ? 'c' : 'd').set(6, y, 'd'); if (end < 13) px.set(5, end, 'x').set(4, end, 'v').set(6, end, 'u'); const s = f < 8 ? 9 + Math.floor(f / 1.7) : 0; if (s > 9 && s < 13) px.set(5, s, 'w'); } });
+    ....bbabba....`), { n: 18, ms: 140, film(px, f) { const top = [10, 10, 10, 10, 10, 11, 12, 13, 14, 14, 14, 10, 10, 10, 10, 10, 10, 10][f], end = [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 9, 10, 10, 11, 12, 12, 13][f], under = { 10: 'ddd', 11: 'ddd', 12: 'ddd', 13: 'ccd' }; for (let y = 10; y < 14; y++) if (y < top || y > end) px.stamp(4, y, [under[y]]); if (end > 9 && end < 13) px.stamp(4, end, ['vxu']); if (top > 10 && top < 14) px.set(4, top, under[top][0]).set(6, top, 'v'); if (f > 0 && f < 5) px.set(5, 9 + f, 'w'); } });
 
   /* Something stirs in there. */
   G.defIcon('egg', art(`
