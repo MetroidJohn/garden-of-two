@@ -867,8 +867,6 @@
 
   var folk = [], folkBy = new Map(), beasts = [], beastBy = new Map();
   var movers = [], moving = 0;                      // what moves and is in view this frame, sorted by its feet
-  var POSE = { stand: 0, walk: 1, carry: 2, work: 3, sit: 4, sleep: 5, talk: 6, think: 7, dance: 8, eat: 9 };
-  var FRAMES = [2, 4, 4, 2, 1, 1, 2, 1, 4, 2], STEP = [950, 135, 145, 0, 1, 1, 0, 1, 190, 300];
 
   function newFolk(p) {
     return { type: 'person', p: p, id: p.id, x: p.x * T, y: p.y * T, foot: 0, out: true, bed: false, arts: [], look: '', off: G.hash(p.id, 5, 12) * 4000, tall: 17, sayId: null, sayText: '', sayAt: 0, sayPic: null, sayKind: 'say', lean: 0.5, rise: 0, leanTo: 0.5, riseTo: 0, fresh: true, place: null };
@@ -899,8 +897,7 @@
   function gait(r, x0, y0) {
     var n = clock.n, dt = clock.dt, dx = r.x - x0, dy = r.y - y0, d = Math.sqrt(dx * dx + dy * dy) / T, v, q; if (!n || !dt || d > 9) return;
     v = d / (dt / 1000 * G.C.TPS * n) / 0.27; r.v = r.v === undefined ? v : r.v + (v - r.v) * 0.14;          // 1: how they walked in the first year
-    if (G._.STRIDE) { q = d * T / (G._.STRIDE[r.stage] || 22) / Math.pow(Math.max(1, r.v), 0.35); r.leg = (r.leg || 0) + 4 * Math.min(q, dt / 27 / 8); if (r.leg > 4000) r.leg -= 4000; return; }          // four to a loop of two steps: as far as the feet reach in the picture, so nobody glides
-    r.leg = (r.leg || 0) + Math.min(dt / 27, dt / STEP[1] * n * Math.pow(G.clamp(r.v, 0.4, 5), 0.36) * (r.stage === 'child' ? 1.15 : 1)); if (r.leg > 4000) r.leg -= 4000;
+    q = d * T / G._.STRIDE[r.stage] / Math.pow(Math.max(1, r.v), 0.35); r.leg = (r.leg || 0) + 4 * Math.min(q, dt / 27 / 8); if (r.leg > 4000) r.leg -= 4000;          // four to a loop of two steps: as far as the feet reach in the picture, so nobody glides
   }
 
   /* The people at home in the town in view. */
@@ -937,7 +934,7 @@
         post = t.battle && V.fieldPose ? V.fieldPose(t, j, p) : null; if (post) { r.p.pose = post.pose; r.p.dir = post.dir; if (post.idle) r.p.tool = null; }          // they stand across from somebody: js/77-meeting-view.js
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x - (t.up ? (j % 2) * 13 - 6 : t.face * j * 12) + (t.camp ? (j % 3) * 14 : 0) - r.x) * k; r.y += (y - (t.up ? t.up * j * 10 : 0) + (t.camp ? Math.floor(j / 3) * 11 + 9 : (j % 2) * 4) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
+        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x + (t.camp ? (j % 2 ? 26 : -26) + (j >> 1 & 1) * 5 : t.up ? 8 - (j % 2) * 17 : -t.face * j * 19) - r.x) * k; r.y += (y + (t.camp ? (j >> 1) * 13 - 3 : (t.up ? -t.up * j * 13 : 0) + (j % 2) * 6) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
       if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G._.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
@@ -977,12 +974,12 @@
   /* Side by side in the bed: how many fit is the building's own business (item.beds). */
   function lieDown(r, e, n) {
     var beds = Math.max(2, (G.item(e.k) && G.item(e.k).beds) || 2), wide = e.o.w * T, slot = wide / beds;
-    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 3 : 5);
+    r.x = e.o.x * T + slot * (n % beds + 0.5); r.y = e.base - (e.k === 'leaf_bed' ? 2 : 4);
   }
   /* Forget cached pictures when clothes, hat, shoes or age change. */
   function dressed(r) {
-    var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair + (p.umbrella && !p.carry ? 'u' : '') + (p.gear ? (p.gear.face || '') + (p.gear.wrap || '') : '');
-    r.stage = stage; r.tall = G._.TALL ? G._.TALL[stage] || 30 : stage === 'baby' ? 9 : stage === 'child' ? 14 : stage === 'teen' ? 16 : 18;
+    var p = r.p, stage = G.stage ? G.stage(p) : 'adult', look = stage + (stage === 'child' ? Math.floor(G.age(p) / 2) : '') + p.wear.id + (p.armed && p.armed.h ? 'helmet' : p.head) + p.feet + (p.preg ? 1 : 0) + p.look.hair;
+    r.stage = stage; r.tall = G._.tallOf(p, stage);
     look += r.ribbon = G._.ribbonOf && Z > dpr * 1.4 ? G._.ribbonOf(p, stage) : '';              // the colors of their group, too small to see from far away
     if (look !== r.look) { r.look = look; r.arts.length = 0; }
   }
@@ -1016,13 +1013,6 @@
     for (i = 1; i < moving; i++) { r = movers[i]; for (j = i - 1; j >= 0 && movers[j].foot > r.foot; j--) movers[j + 1] = movers[j]; movers[j + 1] = r; }
   }
 
-  function frameOf(r, pose) {
-    var t = clock.life + r.off, n = FRAMES[pose];
-    if (n === 1) return 0; if ((pose === 1 || pose === 2) && r.leg !== undefined) return Math.floor(r.leg) % n;
-    if (pose === 3) return (beat(560, 54) + r.off / 560) % 1 < 0.607 ? 0 : 1;           // a slow lift and a quick stroke
-    if (pose === 6) return G.hash(Math.floor(t / 260), r.id, 4) < 0.5 ? 0 : 1;          // nobody talks in time with a clock
-    return Math.floor(beat(STEP[pose]) + r.off / STEP[pose]) % n;
-  }
   /* ---- people with any number of pictures for whatever they do ----
      js/62-people-art.js says which movements there are (G._.MOVES), which one somebody makes right now (G._.moveOf) and draws them with everything they wear, hold and carry (G._.personArt). All of it is described in design/ART.md. */
   function pictureOf(r, m) {
@@ -1033,85 +1023,27 @@
     else f = Math.floor(beat(ms) + r.off / ms) % n;
     return m.seq ? m.seq[f] : f;
   }
-  function drawFigure(r) {
-    var M = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = M[name] || M.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, o, now = (p.tool || '') + '|' + (p.carry && p.carry.id || '') + (p.carry && p.carry.parts ? '+' : '');
-    if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift; if (typeof r.part === 'number') dir = r.part - 10; else if (M.speech && p.pose === 'talk') { name = 'speech'; m = M.speech; } }
-    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(M).indexOf(name);
-    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i];
-    if (!img) { o = { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: p.armed && V.more && V.more.band ? V.more.band(p) : null, looks: !!(G.looksOut && G.looksOut(p)) }; img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, o); }); }
-    if (!(m.lies && r.bed)) put(shade(m.lies ? 13 : r.stage === 'baby' ? 4 : r.stage === 'child' ? 6 : 8, m.lies ? 3 : 2), x - (m.lies ? 11 : r.stage === 'baby' ? 3 : r.stage === 'child' ? 4 : 6), y - (m.lies ? 4 : 3));
-    put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
-  }
-  function personPic(r, pose, dir, frame) {
-    var i = (pose * 4 + dir) * 4 + frame, img = r.arts[i], o;
-    if (img) return img;
-    o = { dir: dir, pose: r.p.pose in POSE ? r.p.pose : 'stand', frame: frame, stage: r.stage };
-    if (POSE[o.pose] !== pose) o.pose = Object.keys(POSE)[pose]; if (pose !== 5) o.ribbon = r.ribbon;
-    return (r.arts[i] = safely('person ' + o.pose, 24, 24, function () { return G._.personArt ? G._.personArt(r.p, o) : plainPerson(r, o); }));
-  }
-  /* Somebody plain, until js/62-people-art.js is there. */
-  function plainPerson(r, o) {
-    var p = r.p, s = r.stage === 'baby' ? 0.5 : r.stage === 'child' ? 0.75 : 1, px = new G.Px(24, 24), skin = 'SedccbaS'[p.look.skin] || 'S', hair = 'KabtudE1'[p.look.hair] || 'a';
-    if (o.pose === 'sleep') return px.rect(4, 15, 14, 6, 'q').disc(18, 17, 3, skin).rect(18, 13, 4, 3, hair).outline().canvas();
-    var h = Math.round(7 * s), y = 22 - 3 - h, w = Math.round(6 * s), a = o.frame % 2;
-    px.rect(12 - w / 2, 22 - 3 + (a && o.pose === 'walk' ? -1 : 0), 2, 3, skin).rect(12 + w / 2 - 2, 22 - 3 + (a && o.pose === 'walk' ? 0 : -1), 2, 3, skin);
-    px.rect(12 - w / 2, y, w, h, 'h').rect(12 - w / 2 - 1, y + (o.pose === 'work' ? (a ? 2 : -2) : 1), 1, 4, skin).rect(12 + w / 2, y + (o.pose === 'work' ? (a ? 2 : -2) : 1), 1, 4, skin);
-    px.disc(12, y - 3 * s, 4 * s, skin).rect(12 - 4 * s, y - 7 * s, 8 * s + 1, 3 * s, hair);
-    if (o.dir === 1) px.disc(12, y - 3 * s, 4 * s, hair); else px.set(o.dir === 2 ? 9 : 10, y - 3 * s, 'k').set(o.dir === 3 ? 15 : 14, y - 3 * s, 'k');
-    return px.outline().canvas();
-  }
-
-  /* Where a hand is, in the 24 x 24 picture. The people artist knows best; otherwise this will do. */
-  var spot = { x: 12, y: 12 };
-  function hand0(r, pose, dir, frame) {
-    var s, o;
-    if (G._.handSpot) { o = { dir: dir, pose: r.p.pose, frame: frame, stage: r.stage }; s = G._.handSpot(r.p, o); if (s) return s; }
-    spot.x = dir === 2 ? 5 : dir === 3 ? 19 : dir === 1 ? 7 : 17; spot.y = pose === 3 && frame === 0 ? 9 : pose === 9 ? 12 : 15;
-    return spot;
-  }
+  /* What lies in their hands, on their back and on their arm: when any of it changes, new pictures are needed. */
+  function holds(p) { var g = p.gear, c = p.carry, a = p.armed; return (p.tool || '') + '|' + (c && c.id || '') + (c && c.parts ? '+' : '') + (g ? '|' + g.hand + g.back + g.belt + g.feet + g.wrap + g.face : '') + (p.umbrella ? 'u' : '') + (a ? '|' + a.w + (a.s ? 's' : '') + (a.h ? 'h' : '') : ''); }
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
-    if (G._.MOVES) { drawFigure(r); return; }
-    var p = r.p, pose = POSE[p.pose] || 0, dir = pose === 5 ? 0 : p.dir & 3, frame, img, x = r.x, y = r.y, load, bob, h, tool;
-    if ((pose === 1 || pose === 2) && speed() === 0) frame = 0; else frame = frameOf(r, pose);
-    if (r.part) { y -= r.lift; h = V.more.play(r, pose, dir, frame); if (h) { pose = h[0]; dir = h[1]; frame = h[2]; } }        // on a stump with something to say, or in front of the jar
-    var bears = p.gear && V.more && V.more.gear ? 1 : 0; if (bears && V.more.bears(p)) { bears = 2; if (pose === 2) { pose = 1; frame = frame % FRAMES[1]; } }          // it lies in the basket: js/78-gear-view.js
-    img = personPic(r, pose, dir, frame);
-    if (pose === 5) { if (!r.bed) put(shade(9, 3), x - 9, y - 4); } else put(shade(r.stage === 'baby' ? 4 : r.stage === 'child' ? 5 : 6, 2), x - (r.stage === 'baby' ? 4 : r.stage === 'child' ? 5 : 6), y - 3);
-    if (bears) V.more.gear(r, pose, dir, frame, x, y, true);
-    load = p.carry && p.carry.id && pose !== 5 && bears < 2 ? heldPic(p.carry.id) : null;
-    bob = (pose === 1 || pose === 2) && frame % 2 ? 1 : 0;
-    if (load && dir === 1) put(load, x - 6, y - r.tall - 1 - bob);
-    put(img, x - (img.width >> 1), y - img.height + 2);                                  // taller and wider under an umbrella
-    if (load && dir !== 1) {
-      put(load, x - 6 + (dir === 2 ? -6 : dir === 3 ? 6 : 0), y - (dir === 0 ? 12 : 14) - bob);
-    }
-    if (p.tool && !load && pose !== 5 && dir !== 1 && !(p.umbrella && G._.umbrellaOpen && G._.umbrellaOpen(p, p.pose))) {
-      tool = pose === 3 && frame === 1; h = hand0(r, pose, dir, frame);
-      drawTool(p.tool, tool, dir === 2, x - 12 + h.x, y - 22 + h.y);
-    }
-    if (bears) V.more.gear(r, pose, dir, frame, x, y, false);
-    if (p.armed && p.armed.s && pose !== 5) drawShield(dir, x, y - bob, pose === 3 && frame === 1);
-    if (V.more && V.more.brow) V.more.brow(r, pose, dir, x, y);                             // a hand above the eyes: js/78-ways-view.js
-    if (p.armed && V.more && V.more.armed) V.more.armed(r, pose, dir, frame, x, y - bob, load);          // the colors of their town around the arm: js/71-attack-view.js
+    var M = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = M[name] || M.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null;
+    if (looks) now += '?'; if (band) now += band.join(''); if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = M[name]; } }          // before the jar, or on a stump with something to say
+    f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(M).indexOf(name);
+    i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage);
+    if (!img) img = r.arts[i] = safely('person ' + name, 24, 32, function () { return G._.personArt(p, { move: name, dir: dir, frame: f, stage: r.stage, ribbon: r.ribbon, band: band, looks: looks }); });
+    if (!r.bed && !m.wet) { w = m.lies ? (r.stage === 'child' ? 9 : r.stage === 'baby' ? 6 : 14) : r.stage === 'baby' ? 5 : r.stage === 'child' ? 6 : 8; put(shade(w, m.lies || r.low > 4 ? 3 : 2), x - w + (m.lies ? 1 : 2), y - (m.lies || r.low > 4 ? 4 : 3)); }
+    put(img, x - (img.fx === undefined ? img.width >> 1 : img.fx), y - (img.fy === undefined ? img.height - 2 : img.fy));
   }
-  /* On the arm that holds no spear: before them from the side, half hidden from behind. */
-  function drawShield(dir, x, y, low) {
-    var img = heldPic('shield');
-    if (dir === 1) put(img, x + 1, y - 14); else put(img, dir === 0 ? x - 12 : dir === 2 ? x - 11 : x - 1, y - (low ? 12 : 13));
-  }
-  /* Tools are drawn with the grip at the lower left. Held to the right as they are, to the left mirrored, and turned a quarter on the stroke. */
+  /* How high their head is right now: whoever sits or lies has it lower. */
+  function headAt(r) { return r.tall - (r.low || 0); }
+  /* The same picture, looking the other way. */
   var mirrored = new Map();
   function mirror(img) {
     var c = mirrored.get(img), g;
     if (img.film) return mirror(G._.nowOf(img, clock.life)); if (!c) { c = paper(img.width, img.height); g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); mirrored.set(img, c); }
     return c;
-  }
-  function drawTool(id, down, toLeft, x, y) {
-    var img = heldPic(id, down);
-    if (toLeft) img = mirror(img);
-    put(img, toLeft ? x - 10 : x - 1, down ? y - 1 : y - 10);
   }
 
   function beastPic(r, frame, right) {
@@ -1679,7 +1611,7 @@
   /* Where a bubble goes for a given lean (how far along its foot the speaker is) and rise (how much higher it is hung), in device pixels. */
   function wordSpot(r, lean, rise) {
     var b = balloon(r.sayText, r.sayKind), o = spotAt, lo = margin.left * dpr + 3, hi = W - margin.right * dpr - 3 - b.width, edge = 14 * dpr;
-    o.w = b.width; o.h = b.height; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - (r.p.pose === 'sleep' ? 12 : r.tall)) * Z) - top - Math.round(2 * dpr);
+    o.w = b.width; o.h = b.height; o.hx = Math.round(r.x * Z) - left; o.hy = Math.round((r.y - headAt(r)) * Z) - top - Math.round(2 * dpr);
     o.x = Math.round(o.hx - edge - (b.width - edge * 2) * lean); o.y = Math.round(o.hy - b.height - 9 * dpr - rise);
     o.out = Math.max(0, lo - o.x) + Math.max(0, o.x - hi) + Math.max(0, 3 - o.y);
     o.x = Math.round(G.clamp(o.x, lo, Math.max(lo, hi))); o.y = Math.max(Math.round(margin.top * dpr) + 3, o.y);
@@ -1698,7 +1630,7 @@
         o = wordSpot(r, LEANS[k], l * lift * dpr);
         cost = o.out * 60 * dpr + behind(o) * (r.soft ? 200 : 6) + Math.abs(LEANS[k] - (r.way === undefined ? 0.5 : r.way)) * 900 * dpr + l * 700 * dpr + (r.fresh || (LEANS[k] === r.leanTo && l * lift * dpr === r.riseTo) ? 0 : 800 * dpr);
         for (j = 0; j < i; j++) cost += overlap(o, laid[j].x - gap, laid[j].y - gap, laid[j].w + gap * 2, laid[j].h + gap * 2) * (r.soft ? 200 : 14) + (l ? overlap(laid[j], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 30 : 0);          // and its tail does not go through somebody else's words
-        for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z) * 5; }
+        for (j = 0; j < moving; j++) { q = movers[j]; if (q.type === 'person') cost += overlap(o, (q.x - 7) * Z - left, (q.y - headAt(q)) * Z - top, 14 * Z, 11 * Z) * 5; }
         if (cost < best) { best = cost; r.leanTo = LEANS[k]; r.riseTo = l * lift * dpr; }
       }
       if (r.fresh) { r.lean = r.leanTo; r.rise = r.riseTo; r.fresh = false; }
@@ -1711,7 +1643,7 @@
     var was = [r.sayText, r.sayKind], best = 1e9, i, k, l, o, n, q, gap = 4 * dpr; r.sayText = text; r.sayKind = 'say';
     for (l = 0; l < 4 && best > 0; l++) for (k = 0; k < LEANS.length; k++) {
       o = wordSpot(r, LEANS[k], l * 20 * dpr); n = o.out * o.h + behind(o) * 4; for (i = 0; i < talking; i++) if (laid[i] && talkers[i] !== r) n += overlap(o, laid[i].x - gap, laid[i].y - gap, laid[i].w + gap * 2, laid[i].h + gap * 2) * 4 + (l ? overlap(laid[i], o.hx - 8 * dpr, o.y + o.h, 16 * dpr, o.hy - o.y - o.h) * 4 : 0);
-      for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - q.tall) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
+      for (i = 0; i < moving; i++) { q = movers[i]; if (q.type === 'person' && q !== r) n += overlap(o, (q.x - 7) * Z - left, (q.y - headAt(q)) * Z - top, 14 * Z, 11 * Z); } if (n < best) best = n;
     }
     r.sayText = was[0]; r.sayKind = was[1]; return best / dpr / dpr;
   }
@@ -1745,8 +1677,8 @@
     cx.drawImage(c, px, py);
   }
   function drawBubble(r) {
-    var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - (r.p.pose === 'sleep' ? 14 : r.tall) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
-    if (r.p.carry) y -= 4; else if (r.p.umbrella) y -= 9;
+    var age = clock.now - r.sayAt, x = r.x - 11, y = r.y - headAt(r) - 27, pic = tiny[r.sayKind === 'think' ? 'think' : 'say'];
+    if (r.p.umbrella && !r.p.carry && !r.low) y -= 10; else if (r.p.carry && r.arts.length && G._.onHead(r.p, r.stage)) y -= 14;
     if (r.sayKind !== 'think') y += 4;
     if (age < 70 && !calm) { cx.fillStyle = G.PAL.k; dot(x + 8, y + 12, 8, 8); cx.fillStyle = G.PAL.w; dot(x + 9, y + 13, 6, 6); return; }   // it pops up in two steps
     if (age < 140 && !calm) y += 2;
@@ -1762,7 +1694,7 @@
     if (what.type === 'person') {
       r = folkBy.get(what.id); if (!r) return null;
       box.person = r; box.name = r.p.name; e = r.out ? null : r.place;
-      if (e) { box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph; } else { box.x = r.x - 8; box.y = r.y - r.tall; box.w = 16; box.h = r.tall; }
+      if (e) { box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph; } else { box.x = r.x - 8; box.y = r.y - headAt(r); box.w = 16; box.h = headAt(r); }
       return box;
     }
     if (what.type === 'animal') { r = beastBy.get(what.id); if (!r) return null; box.x = r.x - r.w / 2; box.y = r.y - r.h - r.up; box.w = r.w; box.h = r.h; box.name = G.cap(r.p.k); return box; }
@@ -2039,7 +1971,7 @@
     var x = (sx + left) / Z, y = (sy + top) / Z, pad = Math.max(3, (touch ? 14 : 7) * dpr / Z), best = null, near = 1e9, i, r, d, e, soft = null;
     for (i = 0; i < moving; i++) {
       r = movers[i]; if (r.type !== 'person') continue;
-      d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - r.tall - y, y - r.y);
+      d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - headAt(r) - y, y - r.y);
       if (d <= pad && d + Math.abs(x - r.x) * 0.1 < near) { near = d + Math.abs(x - r.x) * 0.1; best = r; }
     }
     if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }

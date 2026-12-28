@@ -308,5 +308,34 @@
   G._.personPx = function (p, o) {
     o = o || {}; var v = G._.seen(p, o.stage), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', view = o.dir === undefined ? (p.dir || 0) & 3 : o.dir & 3, f = (o.frame || 0) % (M[name].n || 1); B.about(v, p); o = Object.assign({}, o, { p: p, frame: f }); var J = B.joints(name, f, v, view, o); if (J.view !== undefined) view = J.view; if (B.equip) B.equip(J, name, f, v, view, p, o); return v.stage === 'baby' ? B.baby(v, view, J, o) : J.bed ? B.inBed(v, view, J, o) : B.draw(v, J.lies === undefined ? view : J.lies, J, o);
   };
-  G._.personArt = function (p, o) { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; };
+  /* The same as a canvas, from the shelf of js/62-figure.js if anybody has looked like this before. */
+  G._.personArt = function (p, o) {
+    o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p), g = p.gear, c = p.carry, a = p.armed;
+    var key = [G._.lookNumber(p, stage), v.build, v.tall, v.small || 0, v.own, name, dir, f, p.preg ? 1 : 0, p.tool || '', c && c.id ? c.id + (c.parts ? '+' : '') + (B.bears(v, p) || '') : '', g ? [g.hand, g.back, g.belt, g.feet, g.wrap] : '', a ? a.w + (a.s ? 1 : 0) : '', o.ribbon || '', o.band ? o.band.join('') : '', o.looks ? 1 : 0, p.umbrella && !c ? 1 : 0].join();
+    return G._.remembered(key, function () { var q = G._.personPx(p, o), c = q.canvas(); c.fx = q.fx; c.fy = q.fy; return c; });
+  };
+  /* How high the head of somebody is who stands, how much lower it is in a movement (sitting, kneeling), and whether they carry something on it. */
+  G._.tallOf = function (p, stage) { return stage === 'child' ? [22, 21, 19][B.about({ stage: stage, sex: p.sex }, p).small] : G._.TALL[stage] || 30; };
+  var lows = {}; G._.lowOf = function (name, stage) { var l = lows[name], J; if (l === undefined) { J = B.joints(name, 0, { stage: 'adult', sex: 'f', own: 0, dye: 0 }, 0, {}); l = lows[name] = J.seat === undefined ? 0 : 13 - J.seat; } return stage === 'baby' ? 0 : stage === 'child' ? Math.round(l * 0.45) : stage === 'teen' ? Math.round(l * 0.85) : l; };
+  G._.onHead = function (p, stage) { return B.bears({ stage: stage, sex: p.sex }, p) === 'head'; };
+  /* Where the hand with the tool (or the rope) is: fx, fy counted from the feet, or from the seat for those who sit on one. left: it is on the left of the picture; front false: they stand between it and us. x, y: the same in a picture of 24 x 24 with the feet at 12, 22. */
+  var spots = new Map(); G._.handSpot = function (p, o) {
+    o = o || {}; var stage = o.stage || (G.stage ? G.stage(p) : 'adult'), M = G._.MOVES, name = M[o.move] ? o.move : M[o.pose] ? o.pose : 'stand', dir = (o.dir === undefined ? p.dir || 0 : o.dir) & 3, f = (o.frame || 0) % (M[name].n || 1), v, key, s, g, a; if (stage === 'baby' || M[name].lies || name === 'bed') return null;
+    v = B.about({ stage: stage, sex: p.sex === 'f' ? 'f' : 'm' }, p); key = [v.sex, stage, v.build, v.tall, v.small || 0, name, dir, f, p.tool || '', p.gear ? p.gear.hand + p.gear.back : ''].join(); s = spots.get(key); if (s) return s; if (spots.size > 600) spots.clear();
+    G._.personPx(p, o); g = B.last; a = g.at((name === 'lead' ? g.aF : g.aN)[1]); s = { fx: a[0] - X0, fy: a[1] - Y0 + (g.J.sits ? Math.round(g.J.seat * g.z.l) : 0), left: a[0] < X0, down: !!(g.J.tool && g.J.tool.deg > 90), front: dir !== 1 }; s.x = 12 + s.fx; s.y = 22 + s.fy; spots.set(key, s); return s;
+  };
+  /* The colors one sees of somebody, from light to dark, for whoever draws them tiny: skin, hair, cloth (what is largest), trim, legs. */
+  G._.figureTones = function (p, stage) { var v = B.about(G._.seen(p, stage), p), w = B.dress(v, B.sizeOf(v)), t = w.tones; return { skin: G._.SKINS[v.skin].split(''), hair: G._.HAIRS[v.hair].split(''), hat: v.hat ? v.hatPaint.split('') : null, cloth: (t.K || (w.id === 'reed_cape' ? t.R : t.M) || t.M).slice(1, 4), trim: t.T.slice(1, 4), legs: (t[w.leg.up || 'S'] || t.S).slice(1, 4) }; };
+
+  /* ---- the contact sheet: node tools/sheet.js people out.png scale=4 ---- */
+  G._.peopleSheet = function () {
+    var cells = [], M = G._.MOVES, CLOTHES = ['leaf', 'reed_cape', 'hide_coat', 'woven_clothes', 'dyed_clothes', 'wool_cloak', 'modern_clothes', 'tunic one', 'tunic two', 'tunic three', 'tunic four'], AROUND = [0, 3, 1, 2], AGES = ['baby', 'child', 'teen', 'adult', 'elder'];
+    function who(n, sex, wear, more) { return Object.assign({ id: 0, sex: sex, look: { skin: (n * 5 + 1) % 6, hair: (n * 3 + 2) % 6, style: n % 6, eyes: 0, beard: sex === 'm' && n % 3 === 0 ? 1 : 0, dye: n % 8 }, wear: { id: wear }, feet: [null, 'sandals', 'shoes'][n % 3] }, more); }
+    function cell(label, p, list) { cells.push({ label: label, px: list.map(function (o) { return G._.personPx(p, Object.assign({ stage: 'adult' }, o)); }) }); }
+    function frames(name) { var l = [], i; for (i = 0; i < Math.min(8, M[name].n || 1); i++) l.push(i); return l; }
+    CLOTHES.forEach(function (c, i) { ['f', 'm'].forEach(function (s, j) { cell(c, who(i * 2 + j, s, c), AROUND.map(function (d) { return { dir: d, move: 'stand' }; })); }); });
+    ['f', 'm'].forEach(function (s, j) { AGES.forEach(function (a, i) { cell(a, who(i + j * 3, s, 'dyed_clothes'), AROUND.map(function (d) { return { dir: d, move: 'stand', stage: a }; })); }); });
+    Object.keys(M).forEach(function (name, i) { [3, 0].forEach(function (d, j) { cell(name, who(i + j * 5, (i + j) % 2 ? 'm' : 'f', CLOTHES[(i * 3 + j * 4) % CLOTHES.length], { tool: { chop: 'iron_tools', mine: 'iron_tools', dig: 'iron_tools', throw: 'stone_spear', slash: 'sword', thrust: 'stone_spear', guard: 'sword', drill: 'sword', eat: 'bread' }[name] || null, carry: name === 'carry' ? { id: 'log', n: 2 } : null }), frames(name).map(function (f) { return { dir: d, move: name, frame: f }; })); }); });
+    return cells;
+  };
 })();
