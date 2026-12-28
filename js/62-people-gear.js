@@ -161,6 +161,7 @@
       else if (k === 'medicine_chest' || k === 'bucket' || k === 'basket' || (carries(id) && !tool(id))) { basket(J, id, k, has === 'hand' ? load : null, s, back); }
       else if (use(id) === 'stick') stick(J, f, s, back, walks, id);
       else if (use(id) === 'light' && k !== 'torch') { J.N = { h: s ? [4.4, 0, -5] : [2.4, 1.2, -6.4] }; if (!back) add(J, 'after', function (P, q) { var h = q.at(q.aN[1]); hangs(P, h[0], h[1] + 1, 'lantern', id, null); }); }
+      else if (id === 'bow') lowBow(J, s, back);
       else if (long(id) || use(id) === 'build') shoulder(J, slim(id), s, back);
       else if (tool(id) && !G._.bulky(id)) { J.tool = { id: slim(id), deg: s ? 60 : 30 }; J.N = { h: s ? [3.4, 0, -6.4] : [2, 1, -7] }; }
     }
@@ -198,10 +199,12 @@
     var a = p.armed, w = p.tool === a.w || !p.tool ? a.w : null; if (a.s) shield(J, s, back, o, free, name); if (!w || !free || J.load || p.carry) return; J.tool = null;
     if (/spear|lever|digging|hoe|stick/.test(w)) { J.N = { h: s ? [4.4, 0, -4.4 + (walks ? f & 1 : 0) * 0.4] : [3, 1.4, -4.6], e: [-0.7, 0.9, -0.2] }; J.tool = { id: slim(w), deg: s ? 5 : 0 }; }
     else if (w === 'musket') { J.N = { h: s ? [3.4, 0, -5.4] : [3.4, -0.6, -5.4] }; J.tool = { id: w, deg: s ? -20 : 0 }; }
-    else if (w === 'bow') { J.N = { h: s ? [3, 0, -6] : [1.4, 1.4, -7] }; add(J, back ? 'under' : 'after', function (P, q) { B.bow(P, q.at(q.aN[1]), s ? q.m : -1, 3); }); }
+    else if (w === 'bow') lowBow(J, s, back);
     else { J.N = { h: s ? [2.6 + (walks ? [-2, -1, 0, 1, 1.6, 1, 0, -1][f] : 0), 0, -7.4] : [1.4, 1.4, -7.4] }; J.tool = { id: slim(w), deg: s ? 65 : 40 }; }
     if (back && J.tool) J.tool.deg = 20;
   }
+  /* A bow in the hand of somebody who does not shoot right now. */
+  function lowBow(J, s, back) { J.N = { h: s ? [3, 0, -6] : [1.4, 1.4, -7] }; add(J, back ? 'under' : 'after', function (P, q) { B.bow(P, q.at(q.aN[1]), s ? q.m : back ? 1 : -1, 3); }); }
   /* A round shield in the colors of the side they are on. */
   var ROUND = ['...1111...', '.11222211.', '.12222223.', '1222442223', '1224114223', '1224145223', '1222442233', '.12222233.', '.12222333.', '...3333...'];
   function shield(J, s, back, o, free, name) {

@@ -27,6 +27,8 @@
     /* A single pixel of meadow between an arm and the body is no gap but a fault: it becomes shade. Two of them, one above the other, as well. */
     plug() { var w = this.w, d = this.d, x, y, i; for (y = this.y0 + 1; y < this.y1; y++) for (x = this.x0 + 1; x < this.x1; x++) { i = y * w + x; if (d[i] !== '.' || d[i - 1] === '.' || d[i + 1] === '.' || d[i - w] === '.') continue; if (d[i + w] === '.' && (d[i + w - 1] === '.' || d[i + w + 1] === '.' || d[i + w * 2] === '.')) continue; d[i] = (LINE[d[i - 1]] || 'kk')[1]; if (d[i] === '.') d[i] = 'a'; } return this; }
     over(q) { for (var y = Math.max(0, q.y0); y <= q.y1; y++) for (var x = Math.max(0, q.x0); x <= q.x1; x++) { var c = q.d[y * q.w + x]; if (c !== '.') this.d[y * this.w + x] = c; } if (q.x1 >= 0) { this.x0 = Math.min(this.x0, Math.max(0, q.x0)); this.y0 = Math.min(this.y0, Math.max(0, q.y0)); this.x1 = Math.max(this.x1, q.x1); this.y1 = Math.max(this.y1, q.y1); } return this; }
+    /* The other way around: what q shows only where nothing is yet. */
+    under(q) { var x, y, i; for (y = q.y0; y <= q.y1; y++) for (x = q.x0; x <= q.x1; x++) if (q.d[i = y * q.w + x] !== '.' && this.d[i] === '.') this.set(x, y, q.d[i]); return this; }
     /* What is there, as a picture of its own without empty edges; fx, fy: the spot on the ground. */
     cut(fx, fy) { var w = Math.max(1, this.x1 - this.x0 + 1), h = Math.max(1, this.y1 - this.y0 + 1), p = new G.Px(w, h), x, y; for (y = 0; y < h; y++) for (x = 0; x < w; x++) p.d[y * w + x] = this.d[(y + this.y0) * this.w + x + this.x0] || '.'; p.fx = fx - this.x0; p.fy = fy - this.y0; return p; }
   }
@@ -172,11 +174,13 @@
     }
     aN = fig.aN = arm(shoN, J.N, 1, lN); aF = fig.aF = arm(shoF, J.F, -1, lF);
     var load = J.load && p && p.carry && p.carry.id, tool = !load && J.tool && (J.tool.id || (p && p.tool && B.slim(p.tool))), deg = J.tool && J.tool.deg !== undefined ? J.tool.deg : 45, toolX = side ? m : back ? 1 : -1;
+    /* where the grip of the tool goes; slide: how much nearer to its end the hand holds it */
+    function gripped() { var a = at(aN[1]), d = deg * Math.PI / 180, k = J.tool.slide || 0; return [a[0] + Math.round(Math.sin(d) * toolX * k), a[1] - Math.round(Math.cos(d) * k)]; }
     /* is a hand before the body, as we see it */
     function front(a, J1) { return side || (J1.over !== undefined ? J1.over : (a[1][0] - neck[0]) * (back ? -1 : 1) > -1.5); }
     /* ---- what is farthest away first ---- */
     if (J.under) J.under(P, fig);
-    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); heap(P, q, p, J, fig); } if (tool) { q = at(aN[1]); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
+    if (back) { if (load && J.load === 'arms') { q = spotOf('arms', load, fig); heap(P, q, p, J, fig); } if (tool) { q = gripped(); if (!B.held(P, tool, q[0], q[1], deg, toolX, J.f2 || 0)) P.contour(); } }
     q = G._.headBack ? G._.headBack(v, view, headOf(J, fig)) : null; if (q && !back) hangHead(P, q, fig);
     if (wear.before && !sits && !J.lies) wear.before(P, fig);
     if (!front(aF, J.F)) B.arm(P, fig, aF, shoF, true); else if (side) B.arm(P, fig, aF, shoF, true); if (!front(aN, J.N)) B.arm(P, fig, aN, shoN, true);
@@ -202,11 +206,12 @@
     if (J.after) { q = sheets[2].wipe(); J.after(q, fig); q.contour(); P.over(q); }
     if (load && J.load === 'arms' && view === 0) { arms('up'); N.contour(); P.over(N); N.wipe(); }
     if (load && !(J.load === 'arms' && back)) { q = spotOf(J.load, load, fig); heap(P, q, p, J, fig); }
-    if (tool && !back) { q = at(aN[1]); if (J.tool.slide) { bow = deg * Math.PI / 180; q = [q[0] + Math.round(Math.sin(bow) * toolX * J.tool.slide), q[1] - Math.round(Math.cos(bow) * J.tool.slide)]; } B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
+    if (tool && !back) { q = gripped(); B.lined(P, function (T) { return B.held(T, tool, q[0], q[1], deg, toolX, J.f2 || 0); }); }
     function arms(only) { if (!side && front(aF, J.F)) B.arm(N, fig, aF, shoF, false, only); if (front(aN, J.N)) B.arm(N, fig, aN, shoN, false, only); }
     if (load && J.load === 'arms' && view === 0) arms('low'); else if (fig.cape && fig.cape.length) { arms('up'); N.contour(); fig.cape.forEach(function (i) { N.d[i] = '.'; }); P.over(N); N.wipe(); arms('low'); } else arms();
     N.contour(); P.over(N); if (J.wet) water(P, fig); if (J.food) { N.wipe(); B.food(N, fig); N.contour(); P.over(N); } if (J.last) J.last(P, fig);
-    return P.plug().cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
+    P.plug(); if (J.beyond) { N.wipe(); J.beyond(N, fig); P.under(N); }          /* what they hold away from us, seen past them */
+    return P.cut(X0, J.sits ? Y0 - Math.round(J.seat * z.l) : Y0);
   };
   /* Something with a line of its own on top of a finished picture. */
   B.lined = function (P, fn) { var N = sheets[3].wipe(); if (fn(N) !== true) N.contour(); P.over(N); };
