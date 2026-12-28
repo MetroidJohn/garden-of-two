@@ -4,7 +4,7 @@
    Everything is also drawn unfinished: o.raw is 1 and o.done says how much of it stands. */
 (function () {
   'use strict';
-  const B = G._.brush, hash = G.hash, noise = B.noise, clamp = B.clamp, lay = G._.lay, TAU = B.TAU, kind = o => Math.min(3, Math.floor((o.v || 0) * 4));
+  const B = G._.brush, hash = G.hash, noise = B.noise, clamp = B.clamp, lay = G._.lay, shine = G._.shine, TAU = B.TAU, kind = o => Math.min(3, Math.floor((o.v || 0) * 4));
   const size = (px, w, h) => { px.w = w; px.h = h; px.d = new Array(w * h).fill('.'); px.dim = null; return px; };
   const STONE = 'w12345Ik', st = n => STONE[n < 0 ? 0 : n > 7 ? 7 : Math.round(n)];
 
@@ -53,9 +53,6 @@
     l.forEach(q => { if (q[2] !== undefined && q[2] < 0.86 && px.get(q[0] + 1, q[1] + 1) !== '.') px.shadeAt(q[0] + 1, q[1] + 1); });
     l.forEach(q => { if (q[2] !== undefined && q[2] < 0.86 && px.get(q[0], q[1]) !== '.') px.set(q[0], q[1], t[q[2] < 0.12 ? 0 : q[2] < 0.36 ? 1 : q[2] < 0.66 ? 2 : 3]); }); return px;
   }
-
-  /* A lamp or a torch on whatever is near it at night: warm right beside it, a little lighter farther away. */
-  function shine(px, cx, cy, r) { for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r * 1.2); x <= cx + r * 1.2; x++) { const d = Math.hypot((x - cx) / 1.2, y - cy) / r + ((x + y) & 1) * 0.06, c = px.get(x, y); if (c === '.' || d > 1) continue; px.set(x, y, d < 0.42 ? B.WARM[c] || c : B.LIT[c] || c); } return px; }
 
   /* ---- unfinished: what stands so far, the earth dug up where the rest will come, poles and planks to stand on, and what is going to be used next ---- */
   const LOGS = ['...EEEEEEEEEEEE.', '..EddddcddddddEe', '..ecccccbcccccec', '.EEEEEEEEEEEEbbb', 'EddcdddddddddEe.', 'eccccccbcccccec.', '.bbbbbbbbbbbbbb.'], CUBES = ['....1111111.....', '....1222223.....', '....1222234.....', '....4444445.....', '1111111.1111111.', '12222231122222 3'.replace(' ', '3'), '1222234.1222234.', '1222234.1222234.', '4444445.4444445.'];
@@ -407,7 +404,7 @@
     const n = Math.min(2, o.state || 0), cold = o.season === 3, top = [10, 12, 9][n]; size(px, 25, 44); if (o.raw && o.done < 0.5) { trench(px, o, 5, 14, 42); if (o.done > 0.2) lay(px, q => q.rect(17, 16, 1, 26, 'e').rect(18, 16, 1, 26, 'c')); return; }
     for (let x = 5; x < 20; x++) for (let j = 0; j < 4; j++) { const u = (x - 12) / 7.4; if (Math.abs(u) + (j === 3 || j === 0 ? 0.35 : 0) < 1) px.set(x, 39 + j, cold ? (j ? 'O' : 'w') : j === 0 ? 'R' : noise(x / 3, j, 5) > 0.6 ? 'R' : 'T'); }
     lay(px, q => { for (let y = 18; y < 42; y++) q.set(19 - Math.round((y - 18) * 0.09), y, y < 19 ? 'E' : 'e').set(20 - Math.round((y - 18) * 0.09), y, y < 19 ? 'e' : 'c'); });        // the stake, a little askew
-    lay(px, q => { for (let y = top + 4; y < 41; y++) q.set(12, y, n ? 'c' : 'h').set(13, y, n ? 'a' : 'g'); if (n) q.line(12, top + 13, 8, top + 8, 'c').line(13, top + 11, 17, top + 7, 'b'); if (n === 2) q.rect(11, 28, 1, 13, 'd').set(10, 41, 'c').set(11, 41, 'd').set(14, 41, 'b').set(12, 41, 'c').set(13, 41, 'b'); if (!n) q.rect(12, 34, 1, 7, 'c').rect(13, 34, 1, 7, 'b'); if (cold) { q.line(12, top + 7, 9, top + 1, 'c').line(13, top + 6, 16, top, 'b').line(12, top + 5, 12, top - 3, 'c').set(9, top, 'w').set(16, top - 1, 'w').set(12, top - 4, 'w'); if (n) q.set(8, top + 7, 'w').set(17, top + 6, 'w'); } });
+    lay(px, q => { for (let y = top + 4; y < 41; y++) q.set(12, y, n || cold ? 'c' : 'h').set(13, y, n || cold ? 'a' : 'g'); if (n) q.line(12, top + 13, 8, top + 8, 'c').line(13, top + 11, 17, top + 7, 'b'); if (n === 2) q.rect(11, 28, 1, 13, 'd').set(10, 41, 'c').set(11, 41, 'd').set(14, 41, 'b').set(12, 41, 'c').set(13, 41, 'b'); if (!n) q.rect(12, 34, 1, 7, 'c').rect(13, 34, 1, 7, 'b'); if (cold) { q.line(12, top + 7, 9, top + 1, 'c').line(13, top + 6, 16, top, 'b').line(12, top + 5, 12, top - 3, 'c').set(9, top, 'w').set(16, top - 1, 'w').set(12, top - 4, 'w'); if (n) q.set(8, top + 7, 'w').set(17, top + 6, 'w'); } });
     px.set(14, 27, 'E').set(15, 26, 'e').set(16, 26, 'E').set(17, 25, 'e').set(12, 27, 'E').set(13, 28, 'e').set(12, 29, 'd').set(14, 29, 'e').set(15, 28, 'd').set(16, 28, 'e').set(17, 27, 'd').set(18, 25, 'E').set(19, 26, 'E').set(18, 27, 'd'); if (!cold) crownOf(px, o, 0); sod(px, o, kind(o) * 24, 25, 43, 0.6, 6);
   }
 
@@ -436,9 +433,6 @@
   }
 
   /* ================================================================ a tower, one floor after the other. state: how many floors stand, less one; 8 more when it is finished */
-  /* Somebody, as large as everybody else, as far as they are seen: in a tower, behind a rail. */
-  const FOLK = [{ sex: 'f', hair: 4, dye: 3, skin: 1, style: 2 }, { sex: 'm', hair: 5, dye: 1, skin: 1, style: 1 }, { sex: 'm', hair: 6, dye: 5, skin: 2, style: 3 }, { sex: 'f', hair: 3, dye: 6, skin: 3, style: 4 }];
-  G._.extra = G._.extra || function (n, o) { const q = FOLK[n & 3]; return G._.personPx({ id: 900 + n, sex: q.sex, look: { skin: q.skin, hair: q.hair, style: q.style, eyes: 0, beard: 0, dye: q.dye }, wear: { id: o.wear || 'dyed_clothes', since: 0 }, trait: {}, need: {} }, Object.assign({ move: 'stand', dir: 0, stage: 'adult' }, o)); };
   /* A roof of three planes on something with eight sides: from its tip at (cx, y0) down to y1, rx to each side there. */
   function spire(px, cx, y0, y1, rx, ramp, seed, cold) {
     ramp = B.RAMP[ramp] || ramp; const half = y => 0.8 + Math.pow((y - y0) / (y1 - y0), 1.12) * rx;
@@ -525,7 +519,7 @@
   }
 
   /* ================================================================ a great hall, bay by bay. state 0 the left end, 1 in between, 2 the right end. The first bay in between has the door; where there is none, the left end has it */
-  function hasDoor(b) { const l = G.S && G.S.builds || [], k = b.k === 'site' ? b.what : b.k, by = dx => l.find(q => q.y === b.y && q.x === b.x + dx * 2 && (q.k === 'site' ? q.what : q.k) === k), s = (b.state || 0) & 3; if (s === 2) return false; const q = by(s ? -1 : 1); return s ? !q || (q.state || 0) === 0 : !!q && (q.state || 0) === 2; }
+  function hasDoor(b, l) { const k = b.k === 'site' ? b.what : b.k, by = dx => l.find(q => q.y === b.y && q.x === b.x + dx * 2 && (q.k === 'site' ? q.what : q.k) === k), s = (b.state || 0) & 3; if (s === 2) return false; const q = by(s ? -1 : 1); return s ? !q || (q.state || 0) === 0 : !!q && (q.state || 0) === 2; }
   /* A head carved on the end of the ridge. */
   const HORSE = ['...ed...', '..eedc..', '.eeddcb.', 'eekdddcb', 'EEedddcb', '.e.eddca', '...eddcb', '...eddca', '..Eeddcb', '..eedddc'];
   const CREST = ['srq', 'nml', 'xvt', 'HFD'];
@@ -622,18 +616,22 @@
     w_woodgate: { draw: woodGate, lights: [[20, 38, 2.2]], parts: [{ x: 15, y: 31, w: 10, h: 12, n: 8, ms: 220, draw(px, f, o) { const s = [0, 0, 1, 1, 1, 0, 0, -1][f]; px.set(4, 0, 'I').set(5, 0, 'I').set(4 + (s > 0 ? 1 : 0), 1, 'I'); lay(px, q => q.stamp(3 + s, 2, o.night ? ['.44.', '4333', 'IxXI', 'IXwI', 'IvxI', '4555'] : ['.44.', '4333', 'I2oI', 'IonI', 'InmI', '4555'])); } }] }
   };
   Object.keys(ART).forEach(k => G.defBuild(k, Object.assign({ sw: 32, sh: 32, line: false, snow: false }, ART[k])));
-  /* Does the gate beside a tower lead to the side? */
-  const sides = new Map(); let sidesOf = null, sidesN = -1;
-  function toSide(b) {
-    const l = G.S && G.S.builds; if (!l) return false; if (sidesOf !== l || sidesN !== l.length) { sides.clear(); sidesOf = l; sidesN = l.length; }
-    let s = sides.get(b.id); if (s === undefined) sides.set(b.id, s = l.some(q => q.x === b.x && q.h > q.w && (q.y + q.h === b.y || q.y === b.y + 1) && /^gate_/.test(q.k === 'site' ? q.what : q.k))); return s;
-  }
-  /* Which bay of a hall has the door? */
-  const doors = new Map(); let doorsOf = null, doorsN = -1;
-  function withDoor(b) { const l = G.S && G.S.builds; if (!l) return hasDoor(b); if (doorsOf !== l || doorsN !== l.length) { doors.clear(); doorsOf = l; doorsN = l.length; } let s = doors.get(b.id); if (s === undefined) doors.set(b.id, s = hasDoor(b)); return s; }
-  const site = G.art.builds.site, plain = site.draw, before = G._.buildLook;
-  G._.buildLook = b => { const k = b.k; if (k === 'hall_w' || k === 'hall_s') return (withDoor(b) ? 'w_halldoor' : 'w_hall') + k.slice(5); if (k === 'post_s') return b.state === 1 ? (toSide(b) ? 'w_gatelow' : 'w_gatepost') : 'w_stonepost'; if (k === 'post_w') return b.state === 1 ? (toSide(b) ? 'w_carvedlow' : 'w_carved') : 'w_woodpost'; return before(b); };
-  site.draw = (px, o) => { const b = o.b || { w: o.w, h: o.h }, k = G.PART && G.PART[o.what] ? G._.buildLook(Object.assign({}, b, { k: o.what })) : null; if (!k || !ART[k]) { plain(px, o); return; } const a = ART[k], q = Object.assign({}, o, { raw: 1, night: false, wood: /_w\d?$/.test(o.what) }); a.draw(px, q); if (a.rise !== 0) rise(px, q, a.rise); };
+  /* What a piece looks like may depend on what stands beside it: whether the gate next to a tower leads to the side, which bay of a hall has the door. Looked up once, and again whenever something was built or taken down. */
+  const seen = new Map(); let list = null, many = -1;
+  function once(b, ask) { const l = G.S && G.S.builds; if (!l) return ask(b, []); if (list !== l || many !== l.length) { seen.clear(); list = l; many = l.length; } let s = seen.get(b.id); if (s === undefined) seen.set(b.id, s = ask(b, l)); return s; }
+  const toSide = (b, l) => l.some(q => q.x === b.x && q.h > q.w && (q.y + q.h === b.y || q.y === b.y + 1) && /^gate_/.test(q.k === 'site' ? q.what : q.k)), away = b => b.h > b.w || (b.d === 1 && b.w === 1), aside = b => b.s === 'e' || b.s === 'w' || b.h > b.w;
+  const LOOK = {
+    post_s: b => b.state === 1 ? (once(b, toSide) ? 'w_gatelow' : 'w_gatepost') : 'w_stonepost', post_w: b => b.state === 1 ? (once(b, toSide) ? 'w_carvedlow' : 'w_carved') : 'w_woodpost', gate_s: b => aside(b) ? 'w_way' : 'w_stonegate', gate_w: b => aside(b) ? 'w_way' : 'w_woodgate',
+    hall_w: b => once(b, hasDoor) ? 'w_halldoorw' : 'w_hallw', hall_s: b => once(b, hasDoor) ? 'w_halldoors' : 'w_halls', sapling: 'w_sapling', flowerbed: 'w_flowerbed', garden_seat: 'w_seat', torch_post: 'w_torch', tower_w: 'w_towerw', tower_s: 'w_towers', monument: 'w_monument', marker: 'w_marker',
+    figure_w: 'w_figurew', figure_s: 'w_figures', steps: 'w_steps', basin: 'w_basin', fountain: 'w_fountain', milestone: 'w_milestone'
+  };
+  [1, 2, 3, 4].forEach(n => { LOOK['wall_w' + n] = b => away(b) ? 'w_woodside' : 'w_wood'; LOOK['wall_s' + n] = b => away(b) ? 'w_stoneside' : 'w_stone'; }); ['32', '22', '31', '21', '12', '11'].forEach(k => { LOOK['pave_' + k] = 'w_paving'; });
+  const site = G.art.builds.site, plain = site.draw, before = G._.buildLook, lies = G._.liesFlat;
+  G._.buildLook = b => { const k = LOOK[b.k]; return !k ? before(b) : typeof k === 'string' ? k : k(b); };
+  /* A piece that is being built looks like itself, only less of it. */
+  site.draw = (px, o) => { const b = o.b || { w: o.w, h: o.h }, k = LOOK[o.what] ? G._.buildLook(Object.assign({}, b, { k: o.what })) : null, a = k && ART[k]; if (!a) { plain(px, o); return; } const q = Object.assign({}, o, { raw: 1, night: false, wood: /_w\d?$/.test(o.what) }); a.draw(px, q); if (a.rise !== 0) rise(px, q, a.rise); };
+  /* People walk over these, so they are drawn before everything that stands. js/70-view.js asks. */
+  G._.liesFlat = b => { const k = b.k === 'site' ? b.what : b.k; return /^pave_|^steps$|^flowerbed$/.test(k) || ((k === 'gate_w' || k === 'gate_s') && aside(b)) || (lies ? lies(b) : false); };
 
   /* ================================================================ the same things small, for lists and cards: 14 x 14 inside 16 x 16, and they move as well */
   const small = (id, rows, n, ms, film) => G.defIcon(id, rows.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(r => r.trim()), { n, ms, film }), swing = [0, 0, 1, 1, 0, 0, -1, -1];
