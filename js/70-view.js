@@ -913,6 +913,8 @@
     for (i = 0; i < P.length; i++) if (!P[i].at && (P[i].town === undefined || P[i].town === G.focus)) homeFolk.push(P[i]);
     return homeFolk;
   }
+  /* The fire of a camp on the road, the same as at home, stands among those who lie around it. */
+  function drawCampfire(r) { var f = calm ? 0 : Math.floor(beat(110) + r.id) & 7, img = safely('campfire ' + f, 28, 42, function () { return G._.buildArt('campfire', { frame: f, season: 1, night: true, state: 0, v: 0.5 }); }); put(img, Math.round(r.x - img.width / 2), Math.round(r.y - img.height + 5)); }
   /* Everybody on a journey who passes through the view: walkers in a loose row, boats with their crew inside. The stand-in lets the view give
      them a pose without touching the person. */
   var roving = new Map();
@@ -938,11 +940,10 @@
         post = t.battle && V.fieldPose ? V.fieldPose(t, j, p) : null; if (post) { r.p.pose = post.pose; r.p.dir = post.dir; if (post.idle) r.p.tool = null; }          // they stand across from somebody: js/77-meeting-view.js
         dressed(r); if (r.stage === 'baby') { kids++; if (!t.camp) continue; }
         if (Math.abs(r.x - x) > 260 || Math.abs(r.y - y) > 260) { r.x = x; r.y = y; }
-        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x + (t.camp ? (j % 2 ? 26 : -26) + (j >> 1 & 1) * 5 : t.up ? 8 - (j % 2) * 17 : -t.face * j * 19) - r.x) * k; r.y += (y + (t.camp ? (j >> 1) * 13 - 3 : (t.up ? -t.up * j * 13 : 0) + (j % 2) * 6) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
+        x0 = r.x; y0 = r.y; if (post) { r.x += (x + post.x - r.x) * k; r.y += (y + post.y - r.y) * k; if (Math.abs(r.x - x0) + Math.abs(r.y - y0) > dt * 0.045) { r.p.pose = 'walk'; gait(r, x0, y0); } } else { r.x += (x + (t.camp ? (j % 2 ? 34 : -34) + (j >> 1 & 1) * 5 : t.up ? 8 - (j % 2) * 17 : -t.face * j * 19) - r.x) * k; r.y += (y + (t.camp ? (j >> 1) * 13 - 3 : (t.up ? -t.up * j * 13 : 0) + (j % 2) * 6) - r.y) * k; if (r.p.pose === 'walk') gait(r, x0, y0); }
         r.foot = r.y; r.out = true; r.bed = false; r.place = null; amongWhom(r);
       }
-      if (t.camp && !tiny.camp) tiny.camp = safely('campfire', 16, 16, function () { return G._.buildArt('campfire', { frame: 0, season: 1, night: true, state: 0, v: 0.5 }); });
-      if (t.camp) { put(tiny.camp, x - tiny.camp.width / 2, y - tiny.camp.height); fires.push({ x: x, y: y - 5, id: t.id }); }
+      if (t.camp) { key = 'c' + t.id; r = roving.get(key); if (!r) { r = { type: 'prop', draw: drawCampfire, id: t.id }; roving.set(key, r); } r.x = x; r.y = r.foot = y; amongWhom(r); fires.push({ x: x, y: y - 5, id: t.id }); }
     }
     if (roving.size > 80) roving.clear();
     if (V.field) V.field(dt, amongWhom, roving);
@@ -1992,7 +1993,7 @@
       d = Math.max(0, Math.abs(x - r.x) - 6) + Math.max(0, r.y - headAt(r) - y, y - r.y);
       if (d <= pad && d + Math.abs(x - r.x) * 0.1 < near) { near = d + Math.abs(x - r.x) * 0.1; best = r; }
     }
-    if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }
+    if (!best) for (i = 0; i < rovers.length; i++) { r = rovers[i]; if (r.type !== 'prop' && Math.abs(x - r.x) < (r.type === 'boat' ? 26 : 8) + pad && y < r.y + 6 && y > r.y - 34) return r.type === 'boat' ? { type: 'ship', id: r.id } : { type: 'person', id: r.id }; }
     if (best) return { type: 'person', id: best.id };
     if (V.herds && (e = V.herds.at(x, y, pad))) return e;                      // an animal in its pen lies in front of the pen
     for (i = 0; i < works.length; i++) {
