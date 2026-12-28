@@ -8,7 +8,7 @@
    Option scale=6. It says which pictures touch the edge, use an unknown color, have frames that are all the same, or jump from the last frame to the first. */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), root = path.join(__dirname, '..');
-for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^(00|05|10|11|6\d)-.*\.js$/.test(f)) require(path.join(root, 'js', f)); if (process.env.EXTRA) require(path.resolve(process.env.EXTRA));
+for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^(00|05|10|11|12|6\d)-.*\.js$/.test(f)) require(path.join(root, 'js', f)); if (process.env.EXTRA) require(path.resolve(process.env.EXTRA));
 const [what, out, third, ...rest] = process.argv.slice(2), o = {}; [third, ...rest].forEach(a => { const i = (a || '').indexOf('='); if (i > 0) o[a.slice(0, i)] = isNaN(a.slice(i + 1)) ? a.slice(i + 1) : +a.slice(i + 1); }); const names = third && third.indexOf('=') < 0 ? third : 'all', GRASS = [124, 184, 84], DARK = [44, 27, 51], SNOW = [222, 230, 240], notes = [];
 class Pic {
   constructor(w, h, c) { this.w = w; this.h = h; this.b = Buffer.alloc(w * h * 4); if (c) for (let i = 0; i < w * h; i++) this.b.set([...c, 255], i * 4); }
