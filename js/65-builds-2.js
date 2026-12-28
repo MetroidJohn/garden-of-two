@@ -433,7 +433,7 @@
   /* The pen: a fence with sheep and a goat in it. In a world with animals of its own nobody sees these painted ones (js/65-builds-herds.js): there the pen is a small pasture. */
   G.defBuild('pen', { sw: 68, sh: 58, line: false, snow: false, draw(px, o) {
     const P = G._.paddock, put = (k, x, y, l) => { const a = G._.beastPic && G._.beastPic(k, Object.assign({ dir: 2, frame: 0, pose: 'stand', coat: {}, bred: 1 }, l)); if (a) { px.shadeOval(x + 1, y, 9, 2).blit(a.px, x - a.ax, y - a.ay); } };
-    if (!P) return; px.w = P.size(4, 3).w; px.h = P.size(4, 3).h; px.d = new Array(px.w * px.h).fill('.'); px.blit(P.back(4, 3, o), 0, 0); put('sheep', 22, 36, {}); put('goat', 48, 38, { dir: 3 }); put('sheep', 38, 46, { pose: 'graze', v: 1 }); px.blit(P.front(4, 3, o), 0, 0);
+    if (!P) return; px.w = P.size(4, 3).w; px.h = P.size(4, 3).h; px.d = new Array(px.w * px.h).fill('.'); px.blit(P.back(4, 3, o), 0, 0); put('sheep', 22, 37, { coat: { base: 'white', spots: 'none' } }); put('goat', 50, 38, { dir: 3 }); put('sheep', 38, 47, { pose: 'graze', v: 1, coat: { base: 'white', spots: 'face' } }); px.blit(P.front(4, 3, o), 0, 0);
   } });
 
   /* The model for all workshops (design/ART.md): open in front, so that one sees who works there and at what. Coals always glow; the fire only blazes, the bellows only breathe and sparks only fly while somebody is at work. */
