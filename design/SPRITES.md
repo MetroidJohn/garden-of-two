@@ -37,6 +37,10 @@ js/65-builds-6.js, at the sea
 - ship 4x2 on water, 4 frames: state 0 at its posts with furled sails, 1 away (only the posts are left), 2 at sea under full sail with its crew
 - harbor 3x2 on the coast: a hut, a crane whose load goes down and up while somebody works here · lighthouse 2x2 on the coast: two beams that turn at night
 
+js/65-builds-own.js, what people think up themselves and put outdoors (`o_<material>_<form>`, all 1x1, in every material of js/12-forms-2.js)
+- bench (28x25): a cat asleep on it, a book and a bag, a bird, or a pot of flowers · swing (30x47): a board, a cloth, or a tire if it is of rubber
+- tub (30x32): foam, a towel, a duck; metal ones stand over a fire · sundial (28x34): its shadow shows the hour of the day · weather_vane (28x46): restless when it storms
+
 What is drawn as a moving part is not in the still picture when the display asks for it (`o.live`, js/60-art.js); lists, cards and the horizon get the whole thing.
 
 js/65-builds-4.js, the electric and modern ages, and buildings Claude dreams up
@@ -73,7 +77,7 @@ is deep green, autumn turns oak, hazel and fruit trees orange, red and gold whil
   reeds (16x20), tallgrass (16x14), flaxpatch (16x14, blue flowers), wildgrain (16x16), rootpatch (16x12), mushrooms (16x12), herbs (16x12), flowers (16x12, mixed colours by o.v)
 - 66: nest (16x12), rocks (18x16), flintbed (16x12, dark glassy chips), claybank (16x12), sandbar (16x10), shells (16x10), copperrock, tinrock, coalrock, ironrock, goldrock (each
   18x18, a boulder with its ore clearly showing and glinting), oilseep (16x10, a dark shiny puddle), fishing (16x14 in water: rings on the surface and a fish shape beneath, 1 picture)
-- 66: animals, drawn facing left, `G.defAnimal(id, {sw, sh, frames, draw(px, o)})`, frame 0 standing, 1 and 2 walking: deer (22x22, antlers), rabbit (12x11), boar (20x14), goat (18x16),
+- 66: animals (since the new style of December 28, 2026 the page for them is `design/HERDS.md`; what follows is what was asked for in the beginning), drawn facing left, `G.defAnimal(id, {sw, sh, frames, draw(px, o)})`, frame 0 standing, 1 and 2 walking: deer (22x22, antlers), rabbit (12x11), boar (20x14), goat (18x16),
   duck (12x11), hen (11x11), bird (10x8, wings up and down), butterfly (7x7, wings open and closed, o.state 0..3 for colour)
 
 ## The ground: js/64-ground.js

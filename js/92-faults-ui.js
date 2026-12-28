@@ -4,7 +4,7 @@
   'use strict';
   const UI = G.ui, K = UI && UI.kit, F = G.faults, KEY = 'garden-faults'; if (!K || !F) return;
   const { el, button, put, show, attr, named } = K; let was = 0, news = false, said = false;
-  const sheet = document.createElement('style'); sheet.textContent = '#ui textarea{pointer-events:auto}.faults-text{display:block;width:100%;height:132px;resize:none;border:3px solid var(--ink);background:var(--well);color:var(--text);font:12px/1.35 ui-monospace,Consolas,monospace;padding:7px 9px;white-space:pre;overflow:auto;user-select:text}.faults-text:focus{outline:3px solid var(--gold)}'; document.head.append(sheet);
+  const sheet = document.createElement('style'); sheet.textContent = '#ui textarea{pointer-events:auto}.faults-text{display:block;width:100%;height:132px;resize:none;border:4px solid transparent;border-image:var(--b-well);background:none;color:var(--text);font:12px/1.35 ui-monospace,Consolas,monospace;padding:7px 9px;white-space:pre;overflow:auto;user-select:text}.faults-text:focus{outline:3px solid var(--gold)}'; document.head.append(sheet);
   function read() { try { const l = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(l)) F.take(l.filter(q => q && q.u >= G.UPDATE - 2), true); } catch (e) { /* no storage, or nothing in it: fine */ } }
   function write() { try { const l = F.list(); if (l.length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY); } catch (e) { /* no storage: fine */ } }
   read(); was = F.count(); window.addEventListener('pagehide', write);
