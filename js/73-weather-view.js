@@ -74,9 +74,12 @@
 
   /* ================================================================ puddles
      Every few squares of trodden earth and here and there on the grass water stays. Where, is up to the same dice every time; how large, to how long it has been raining. */
-  var LIKES = { 0: 0.05, 1: 0.05, 2: 0.03, 3: 0.012, 9: 0.05, 11: 0.035, 12: 0.06 }, seat = [0, 0, 0, 0, 0], pools = {};
+  var LIKES = { 0: 0.026, 1: 0.026, 2: 0.018, 3: 0.01, 9: 0.026, 11: 0.024, 12: 0.045 }, seat = [0, 0, 0, 0, 0], pools = {}, plots = { of: null, at: -9999, on: null };
+  function built(M, o) {                                                       // where a house, a field or a bridge is: looked up every two seconds
+    var p = plots, now = K.clock.now, i, b, x, y; if (p.of !== M || now - p.at > 2000 || now < p.at) { if (p.of !== M) p.on = new Uint8Array(M.w * M.h); p.of = M; p.at = now; p.on.fill(0); for (i = 0; i < K.works.length; i++) { b = K.works[i].o; for (y = Math.max(0, b.y); y < b.y + b.h && y < M.h; y++) for (x = Math.max(0, b.x); x < b.x + b.w && x < M.w; x++) p.on[y * M.w + x] = 1; } } return p.on[o];
+  }
   function puddle(M, i, j) {
-    var o = j * M.w + i, k = LIKES[M.t[o]], w = M.wear[o], h; if (!k || hash(i, j, 71) > (w === 254 || w === 255 ? 0.03 : w >= 90 ? 0.17 : k)) return null; h = hash(i, j, 72);
+    var o = j * M.w + i, k = LIKES[M.t[o]], w = M.wear[o], h; if (!k || hash(i, j, 71) > (w === 254 || w === 255 ? 0.02 : w >= 90 ? 0.11 : k) || built(M, o)) return null; h = hash(i, j, 72);
     seat[4] = Math.floor(h * 6); seat[2] = [22, 17, 27, 13, 20, 24][seat[4]] * (0.4 + 0.6 * air.pools); seat[3] = seat[2] * 0.42; seat[0] = i * T + 8 + Math.round((hash(i, j, 73) - 0.5) * 8); seat[1] = j * T + 9 + Math.round((hash(i, j, 74) - 0.5) * 6); return seat;
   }
   /* v: which of six shapes, step: 1 to 4, how full, blue: the sky it mirrors has cleared up. */
