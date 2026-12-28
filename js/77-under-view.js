@@ -12,8 +12,8 @@
       var e = end(g, s.m), from = e.dir < 0 ? e.cx * C + 2 : e.cx * C + C - 3, y0 = SKY + e.cy * C + 3, far = e.edge ? (g.open ? 74 : 8 + Math.round(g.done * 44)) : 9, i, x, y, d, c, k; if (!g.open && !e.mine) return;
       for (i = 0; i < far; i++) {
         x = from + i * e.dir; d = i / far; k = Math.round(Math.sin(i * 0.7 + e.cy) * 0.6 + Math.sin(i * 0.23) * 0.9);
-        for (y = k > 0 ? 1 : 0; y < 12 + (k < 0 ? 1 : 0); y++) { if (g.open && d > 0.72 && ((i * 7 + y * 5) % 13) / 13 < (d - 0.72) * 3.4) continue; c = y > 10 ? (i % 5 ? 'b' : 'c') : y === 0 ? 'K' : 'k'; s.px(x, y0 + y, c); }
-        if (i % 13 === 5 && i < far - 3) for (y = 1; y < 11; y++) { s.px(x, y0 + y, 'c'); s.px(x + 1, y0 + y, 'b'); } if (i % 13 >= 3 && i % 13 <= 8 && i < far - 3) s.px(x, y0 + 1, 'c');
+        for (y = k > 0 ? 1 : 0; y < 12 + (k < 0 ? 1 : 0); y++) { if (g.open && d > 0.76 && Math.abs(y - 6) > 6.4 - (d - 0.76) * 22) continue; c = y > 10 ? (i % 5 ? '@' : 'T') : y === 0 ? 'a' : y === 1 ? 'K' : 'k'; s.px(x, y0 + y, c); }
+        if (i % 13 === 5 && i < far - 3) for (y = 1; y < 11; y++) { s.px(x, y0 + y, 'd'); s.px(x + 1, y0 + y, 'b'); } if (i % 13 >= 3 && i % 13 <= 8 && i < far - 3) { s.px(x, y0 + 1, 'e'); s.px(x, y0 + 2, 'b'); }
       }
       if (e.edge) { x = from + (g.open ? 30 : Math.max(5, far - 6)) * e.dir; k = Math.floor(now / 160 + e.cy) % 3; if (g.open || s.m.inside.some(function (q) { return q.st === 'dig' && q.cy === e.cy && Math.abs(q.cx - e.cx) < 2; })) { s.light(x, y0 + 4, 'X'); s.light(x, y0 + 3 - (k ? 1 : 0), 'w'); s.light(x + (k - 1), y0 + 5, 'v'); if (s.lights) s.lights.push(Math.max(2, Math.min(s.w - 3, x)), y0 + 5, 170 + k * 9); } }
     });
@@ -44,10 +44,13 @@
   var V = G.view; if (!V || !V.kit || !V.more || !V.more.move) return;
   var K = V.kit, was = V.more.move, HOLE = null, seat = {};
   function hole() {
-    if (HOLE) return HOLE; var p = new G.Px(30, 20), i, a, r; p.disc(15, 11, 8, 'c'); for (i = 0; i < 26; i++) { a = i / 26 * 6.2832; r = 9 + G.hash(i, 3, 5) * 3; p.set(Math.round(15 + Math.cos(a) * r), Math.round(11 + Math.sin(a) * r * 0.62), i % 3 ? 'b' : 'd'); }
-    for (i = -6; i <= 6; i++) for (a = -3; a <= 3; a++) if (i * i / 40 + a * a / 11 <= 1) p.set(15 + i, 11 + a, a < -1 ? 'K' : 'k'); for (i = 0; i < 9; i++) { p.set(12, 6 + i, 'E'); p.set(18, 6 + i, 'd'); if (i % 3 === 1) p.rect(13, 6 + i, 5, 1, 'e'); } return (HOLE = p.canvas());
+    if (HOLE) return HOLE; var p = new G.Px(34, 24), i, a, x, y;
+    p.oval(17, 14, 12, 7, '@'); for (i = 0; i < 22; i++) { a = i / 22 * 6.2832; x = 17 + Math.cos(a) * (11.5 + G.hash(i, 3, 5) * 2); y = 14 + Math.sin(a) * (6.4 + G.hash(i, 4, 5)); p.disc(x, y, 1.6 + G.hash(i, 5, 5) * 1.3, i % 3 ? 'T' : '@'); }          // the earth they have thrown up all around, light on the side of the sun
+    for (i = 0; i < p.d.length; i++) if (p.d[i] !== '.' && (i < p.w || p.d[i - p.w] === '.')) p.d[i] = 'P'; for (i = 0; i < 9; i++) p.set(5 + G.hash(i, 6, 5) * 24, 8 + G.hash(i, 7, 5) * 13, i % 2 ? 'R' : '3'); p.outline();
+    p.oval(17, 14, 8.6, 4.6, 'a').oval(17, 15, 8, 3.8, 'k'); for (x = 9; x < 26; x++) if (p.get(x, 11) === 'a') p.set(x, 11, 'V');
+    p.rect(14, 2, 1, 15, 'e').rect(20, 2, 1, 15, 'c').rect(15, 2, 1, 14, 'b').rect(21, 2, 1, 14, 'a'); for (i = 0; i < 4; i++) p.rect(15, 4 + i * 4, 5, 1, 'd').rect(15, 5 + i * 4, 5, 1, 'a'); return (HOLE = p.canvas());          // and a ladder that looks out of it
   }
-  function show(r) { K.put(hole(), r.x - 15, r.y - 13); }
+  function show(r) { K.put(hole(), r.x - 17, r.y - 16); }
   var lit = [], lamps = V.more.lights; V.more.lights = function () { if (lamps) lamps(); lit.forEach(function (r) { K.glow(r.x, r.y - 6, 46, false, true, 7); }); };       // their lamps, while they climb out
   V.more.move = function (dt) {
     was(dt); lit.length = 0; var S = G.S, l = S && S.galleries, i, g, r; if (!l || !K.add) return;

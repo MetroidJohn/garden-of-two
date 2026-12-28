@@ -28,7 +28,6 @@
   var w = 0, h = 0, low = 0, mid = 0, R = 240, sheet = null, sg = null, im = null, px = null, base = null;         // the sheet in dots; low: the row of the horizon, mid: the column we look at
   var cw = 0, ch = 0, cellR = null, cellU = null, cellF = null, cellE = null, cellX = null, cellY = null;          // the sheet in cells of two by two dots: which way each looks, how high, and its direction on the ground
   var az = PI, tilt = 0, clock = 0, frames = 0;                                 // where we look: PI is south; how far up beyond the usual, in dots
-  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(function (v) { return (v + 0.5) / 16; }), SEAM = BAYER.map(function (v) { return 0.5 + (v - 0.5) * 0.5; });      // the order in which dots change over from one color to the next
 
   function measure(width, height, ratio, margin) {
     var size = Math.max(1, Math.round(G.clamp(Math.round(Math.sqrt(width * height) / ratio / 560), 2, 6) * ratio)), nw, nh, m;
@@ -55,7 +54,7 @@
 
   /* ================================================================ the colors of the hours
      From the horizon up, for the side where the sun is and the side across from it. */
-  var STEPS = 26, SIDES = 18, table = new Uint32Array(STEPS * SIDES);
+  var STEPS = 30, SIDES = 60, table = new Uint32Array(STEPS * SIDES);
   function ramp(s) { return s.split(' ').map(hex); }
   var HOUR = {
     day: [ramp('dcf3f2 c4eaf2 a9e0f1 8ed4ed 73c4e7 5ab0de 479cd3 3b89c7 3179b9'), null],
@@ -110,7 +109,7 @@
 
   /* First layer: the colors of the hour, and the dust. It is worked out a few times a second; the stars move with every picture. */
   function paintBase(s, m) {
-    var i = 0, x, y, o, e, t, q, c = Math.cos(az), n = Math.sin(az), sun = s.over.sun, sr = sun[0] * c - sun[1] * n, sf = sun[1] * c + sun[0] * n, k = Math.sqrt(sr * sr + sf * sf) || 1, night = soft(0.62, 1, s.dark) * (1 - s.veil) * (s.eclipse > 0 ? 0.1 : 1), b0, b1, b2, b3, B, A, K, bb, pp, ll, d, v, lvl, add, L = table;
+    var i = 0, x, y, o, e, t, q, c = Math.cos(az), n = Math.sin(az), sun = s.over.sun, sr = sun[0] * c - sun[1] * n, sf = sun[1] * c + sun[0] * n, k = Math.sqrt(sr * sr + sf * sf) || 1, night = soft(0.62, 1, s.dark) * (1 - s.veil) * (s.eclipse > 0 ? 0.1 : 1), B, A, K, bb, pp, ll, d, v, L = table;
     sr /= k; sf /= k; mixHour(s);
     if (night > 0.02) {
       if (dustFor !== s.field) weave(s.field);
@@ -118,16 +117,14 @@
       for (i = 1; i < 7; i++) DUST[i] = [0, 0x070309, 0x0f0812, 0x190f1c, 0x241729, 0x302138, 0x3e2d48][i];                     // blue, green, red: what each step adds
       i = 0; k = night * 7.2 / 255;
     }
-    for (y = 0; y < ch; y++) for (x = 0; x < cw; x++, i++) {
-      o = y * 2 * w + x * 2; q = (y & 1) * 8 + (x & 1) * 2; b0 = SEAM[q]; b1 = SEAM[q + 1]; b2 = SEAM[q + 4]; b3 = SEAM[q + 5]; e = cellE[i];
-      t = (cellX[i] * sr + cellY[i] * sf + 1) * 0.5; t = t * t * (SIDES - 1.01);
-      base[o] = L[((t + BAYER[q + 4]) | 0) * STEPS + ((e + b0) | 0)]; base[o + 1] = L[((t + BAYER[q]) | 0) * STEPS + ((e + b1) | 0)]; base[o + w] = L[((t + BAYER[q + 5]) | 0) * STEPS + ((e + b2) | 0)]; base[o + w + 1] = L[((t + BAYER[q + 1]) | 0) * STEPS + ((e + b3) | 0)];
+    for (y = 0; y < ch; y++) for (x = 0; x < cw; x++, i++) {                   // in flat steps, the way one paints a sky with a broad brush
+      o = y * 2 * w + x * 2; e = cellE[i] + 0.5; t = (cellX[i] * sr + cellY[i] * sf + 1) * 0.5; t = t * t * (SIDES - 1.01);
+      q = L[(t + 0.5 | 0) * STEPS + (e | 0)]; base[o] = q; base[o + 1] = q; base[o + w] = q; base[o + w + 1] = q;
       if (night <= 0.02) continue;
       bb = cellR[i] * B[0] + cellU[i] * B[1] + cellF[i] * B[2]; if (bb > DWIDE || bb < -DWIDE) continue;
       pp = cellR[i] * A[0] + cellU[i] * A[1] + cellF[i] * A[2]; ll = cellR[i] * K[0] + cellU[i] * K[1] + cellF[i] * K[2]; d = ll / ((pp < 0 ? -pp : pp) + (ll < 0 ? -ll : ll) + 1e-6);
-      d = pp >= 0 ? (ll >= 0 ? d : 4 + d) : 2 - d; v = dust[G.clamp((bb / DWIDE * 0.5 + 0.5) * (DH - 1) + BAYER[(x & 3) * 4 + (y & 3)] * 1.6 - 0.8 | 0, 0, DH - 1) * DW + ((d * DW / 4 + BAYER[(y & 3) * 4 + (x & 3)] * 1.6) | 0) % DW]; if (!v) continue;
-      v *= k * (cellU[i] < 0.2 ? 0.25 + cellU[i] * 3.75 : 1); b0 = BAYER[q]; b1 = BAYER[q + 1]; b2 = BAYER[q + 4]; b3 = BAYER[q + 5];
-      lvl = (v + b0) | 0; if (lvl) { base[o] += DUST[lvl > 6 ? 6 : lvl]; } lvl = (v + b1) | 0; if (lvl) { base[o + 1] += DUST[lvl > 6 ? 6 : lvl]; } lvl = (v + b2) | 0; if (lvl) { base[o + w] += DUST[lvl > 6 ? 6 : lvl]; } lvl = (v + b3) | 0; if (lvl) { base[o + w + 1] += DUST[lvl > 6 ? 6 : lvl]; }
+      d = pp >= 0 ? (ll >= 0 ? d : 4 + d) : 2 - d; v = dust[G.clamp((bb / DWIDE * 0.5 + 0.5) * (DH - 1) | 0, 0, DH - 1) * DW + (d * DW / 4 | 0) % DW]; if (!v) continue;
+      v = v * k * (cellU[i] < 0.2 ? 0.25 + cellU[i] * 3.75 : 1) + 0.5 | 0; if (v) { q += DUST[v > 6 ? 6 : v]; base[o] = q; base[o + 1] = q; base[o + w] = q; base[o + w + 1] = q; }
     }
   }
   /* A direction among the stars, as right, up and forward from where we look. */
@@ -189,7 +186,7 @@
     for (n = 0; n < CRATER.length; n++) { q = CRATER[n]; q = ((u - q[0]) * (u - q[0]) + (v - q[1]) * (v - q[1])) / q[2] / q[2]; if (q < 1) k = q < 0.4 ? 1 : 0; else if (q < 1.9 && k < 2) k = 1; }
     if (k < 2 && u * u + v * v > 0.8) k = 1; return k;
   }
-  function moonSize() { return Math.round(G.clamp(R / 21, 8, 15)); }
+  function moonSize() { return Math.round(G.clamp(R / 17, 9, 19)); }
   function drawMoon(s) {
     var o = s.over, q = place(o.moon), r = moonSize(), p = s.phase, i, j, u, v, d, c = Math.cos(TAU * p), a, ex, ey, x, y, lit, day = 1 - soft(0.3, 0.75, s.dark), glow, t, e, k, col, red = s.red, side;
     s.moonAt = null; if (!q || o.moon[2] < -0.09 || (p > 0.965 || p < 0.035) || s.eclipse > 0.02) return;
@@ -197,7 +194,7 @@
     x = Math.round(q.x); y = Math.round(q.y); a = (1 - s.veil * 0.85) * (o.moon[2] < 0.05 ? part(-0.09, 0.05, o.moon[2]) : 1); s.moonAt = { x: x, y: y, r: r }; if (x < -60 || x > w + 60) return;
     glow = (0.5 - 0.5 * c) * (1 - day) * a * (1 - red * 0.7);
     if (glow > 0.05) for (j = -44; j <= 44; j++) for (i = -44; i <= 44; i++) {                                 // three rings of light in the haze
-      d = Math.sqrt(i * i + j * j); if (d > 44 || d < r) continue; k = d < r + 5 ? 0.9 : d < r + 14 ? 0.5 : 0.26; if ((k * (1.2 - d / 50) * 2 + BAYER[(j & 3) * 4 + (i & 3)] - 0.5) < 0.5) continue; glowing(x + i, y + j, red > 0.4 ? [30, 9, 8] : [22, 20, 30], glow * k);
+      d = Math.sqrt(i * i + j * j); if (d > 44 || d < r) continue; k = d < r + 4 ? 0.8 : d < r + 11 ? 0.45 : d < r + 20 ? 0.2 : 0; if (!k) continue; glowing(x + i, y + j, red > 0.4 ? [30, 9, 8] : [22, 20, 30], glow * k);
     }
     for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) {
       d = (i * i + j * j) / (r + 0.35) / (r + 0.35); if (d > 1) continue; u = i / r; v = j / r;
@@ -209,7 +206,7 @@
       light(x + i, y + j, col, t);
     }
   }
-  function disc(x, y, r, c, k, dither) { for (var j = -Math.ceil(r); j <= r; j++) for (var i = -Math.ceil(r); i <= r; i++) { var d = Math.sqrt(i * i + j * j); if (d > r + 0.3 || (dither && (1 - d / r) * 1.6 + BAYER[((y + j) & 3) * 4 + ((x + i) & 3)] < 0.9)) continue; if (k === true) { if (x + i >= 0 && y + j >= 0 && x + i < w && y + j < h) px[(y + j) * w + x + i] = c; } else glowing(x + i, y + j, c, k); } }
+  function disc(x, y, r, c, k, rings) {                                        /* rings: weaker in two steps toward its edge */ for (var j = -Math.ceil(r); j <= r; j++) for (var i = -Math.ceil(r); i <= r; i++) { var d = Math.sqrt(i * i + j * j); if (d > r + 0.3) continue; if (k === true) { if (x + i >= 0 && y + j >= 0 && x + i < w && y + j < h) px[(y + j) * w + x + i] = c; } else glowing(x + i, y + j, c, rings ? k * (d < r * 0.5 ? 1 : d < r * 0.76 ? 0.6 : 0.28) : k); } }
   var CORONA = null;
   function rays() {                                                            // the white fire around a sun that has gone out: long at the sides, short above and below
     var r = G.seeded(415), n = 56, list = [], i, a, l; CORONA = [];
@@ -241,20 +238,31 @@
     }
   }
 
+  /* A rainbow stands across from the sun, 42 degrees around the shadow of one's own head, with a pale second one outside of it. Which dots belong to it is worked out when we turn or the sun has moved. */
+  var BOW = ['d8473f', 'ee7d28', 'fdb53b', 'c6e36c', '7bd5b5', '4b96d4', '7a4b9d'].map(hex), arc = { key: '', at: null, ink: null, n: 0 };
+  function drawBow(s) {
+    var k = V.air ? V.air.state.bow * (1 - s.dark * 3) : 0, sun = s.over.sun, key, i, x, y, d, a; if (k < 0.03 || sun[2] < 0.01) return; key = [az.toFixed(3), tilt, s.tick >> 1, w, h].join();
+    if (arc.key !== key) {
+      arc.key = key; arc.n = 0; if (!arc.at || arc.at.length < w * h) { arc.at = new Int32Array(w * h); arc.ink = new Uint8Array(w * h); }
+      for (y = 0; y < Math.min(h, low + 4); y++) for (x = 0; x < w; x++) { d = under(x, y); a = Math.acos(G.clamp(-(d[0] * sun[0] + d[1] * sun[1] + d[2] * sun[2]), -1, 1)) / RAD; i = a > 38.6 && a < 43.5 ? Math.floor((43.5 - a) / 0.7) : a > 51 && a < 55.2 ? 10 + Math.floor((a - 51) / 0.6) : -1; if (i >= 0) { arc.at[arc.n] = y * w + x; arc.ink[arc.n++] = i; } }
+    }
+    for (i = 0; i < arc.n; i++) { d = arc.ink[i]; light(arc.at[i] % w, arc.at[i] / w | 0, BOW[d > 9 ? d - 10 : d], k * (d > 9 ? 0.15 : 0.44)); }
+  }
+
   /* ================================================================ what comes once in a long while */
-  var TAIL = [['fff6dc', 'bfe3f2', '8a86d8'], ['fff3cf', 'ffb58a', '9a5aa6'], ['f4ffe2', '8fe0c0', '3f97d4']].map(function (l) { return l.map(hex); }), grains = null;
+  var TAIL = [['fff6dc', 'bfe3f2', '8a86d8'], ['fff3cf', 'ffb58a', '9a5aa6'], ['f4ffe2', '8fe0c0', '3f97d4']].map(function (l) { return l.map(hex); });
   function drawComet(s) {
     var n = s.sky.comet, c, sun, q, t, d, i, u, v, L, wide, ex, ey, a, g, k, x, y, col, fan, now = clock / 1000; s.cometAt = null;
     if (!n || s.dark < 0.4 || !(c = G.cometOver(s.town, s.tick)) || c[2] < -0.03 || !(q = place(c))) return;
-    if (!grains) { t = G.seeded(99); grains = new Float32Array(1500 * 3); for (i = 0; i < 1500; i++) { grains[i * 3] = Math.pow(t(), 1.25); grains[i * 3 + 1] = t() + t() - 1; grains[i * 3 + 2] = t(); } }
     sun = s.over.sun; d = c[0] * sun[0] + c[1] * sun[1] + c[2] * sun[2]; a = [c[0] * d - sun[0], c[1] * d - sun[1], c[2] * d - sun[2]]; d = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) || 1;      // the tail always points away from the sun
     t = place([c[0] + a[0] / d * 0.04, c[1] + a[1] / d * 0.04, c[2] + a[2] / d * 0.04]); if (!t) return; ex = t.x - q.x; ey = t.y - q.y; d = Math.sqrt(ex * ex + ey * ey) || 1; ex /= d; ey /= d;
     g = 0.42 + 0.58 * n.grow; fan = n.event.fan; k = part(0.4, 0.8, s.dark) * (1 - s.veil * 0.85); L = (34 + 96 * g) * R / 240; wide = L * [0.11, 0.2, 0.15][fan]; col = TAIL[n.event.hue]; x = Math.round(q.x); y = Math.round(q.y); s.cometAt = { x: x, y: y };
-    for (i = 0; i < 1500; i++) {
-      u = grains[i * 3]; v = grains[i * 3 + 1]; d = grains[i * 3 + 2];
-      a = (1 - u) * (1 - u) * (1 - v * v * 0.8) * g * k * (calm ? 0.8 : 0.72 + 0.28 * Math.sin(now * (1 + d * 2) + i)); if (a < 0.03) continue;
-      t = v * wide * (0.12 + u) + [0, 0.1, -0.22][fan] * u * u * L; light(Math.round(q.x + ex * u * L - ey * t), Math.round(q.y + ey * u * L + ex * t), u < 0.3 ? col[0] : u < 0.62 + d * 0.1 ? col[1] : col[2], a * (u < 0.3 ? 0.95 : 0.85));
+    /* a veil that opens and pales away from the head, in steps, with threads that run along it: every dot asks how far along and how far out it lies */
+    a = [0, 0.1, -0.22][fan] * L; d = Math.ceil(L + wide + Math.abs(a)); for (t = -d; t <= d; t++) for (i = -d; i <= d; i++) {
+      u = (i * ex + t * ey) / L; if (u < 0 || u >= 1) continue; v = (t * ex - i * ey - a * u * u) / (wide * (0.12 + u)); if (v < -1 || v > 1) continue;
+      v = (1 - v * v) * (1 - u) * (1 - u * 0.4) * (0.88 + 0.12 * Math.sin(v * 14 + fan)); v = v > 0.62 ? 0.9 : v > 0.4 ? 0.62 : v > 0.22 ? 0.4 : v > 0.07 ? 0.2 : 0; if (v) light(x + i, y + t, u < 0.28 ? col[0] : u < 0.62 ? col[1] : col[2], v * g * k);
     }
+    for (i = 0; i < 26; i++) { u = mod(G.hash(i, 1, 9) + (calm ? 0 : now * 0.05 * (1 + G.hash(i, 2, 9))), 1); v = (G.hash(i, 3, 9) - 0.5) * 1.6 * wide * (0.1 + u) + [0, 0.1, -0.22][fan] * u * u * L; light(Math.round(q.x + ex * u * L - ey * v), Math.round(q.y + ey * u * L + ex * v), col[0], (1 - u) * g * k); }
     for (i = 0; i < L * 1.12; i++) { u = i / L / 1.12; t = 0.06 * i; a = (1 - u) * 0.5 * k * g; light(Math.round(q.x + ex * i + ey * t), Math.round(q.y + ey * i - ex * t), col[1], (i + Math.floor(now * 9)) % 7 < 5 ? a : a * 0.3); }      // and a thin straight one beside it
     disc(x, y, 9, [44, 44, 50], k * g, true); disc(x, y, 5, [90, 88, 84], k * g); disc(x, y, 2, [255, 255, 255], k); if (!calm && g > 0.6) { a = 0.4 + 0.2 * Math.sin(now * 3); for (i = 3; i < 6; i++) { light(x + i, y, col[0], a); light(x - i, y, col[0], a); light(x, y + i, col[0], a); light(x, y - i, col[0], a); } }
   }
@@ -269,7 +277,7 @@
         v = Math.sin(a * (5 + n * 2.3) + now * (0.11 + n * 0.03) + n * 2.1) + 0.5 * Math.sin(a * 13 - now * 0.23 + n) + 0.22 * Math.sin(a * 41 + now * 0.7 + n * 4);
         k = (0.55 + 0.45 * Math.sin(a * (3.1 + n) - now * 0.17 + n * 1.3)) * f * on * [0.95, 0.7, 0.5][n]; k *= 0.74 + 0.26 * Math.sin(a * 190 + Math.sin(a * 23 + now * 0.4) * 5 + now * (1.1 + n));
         if (k < 0.05) continue; y0 = low - R * (0.3 + n * 0.21) + v * R * 0.06; tall = R * (0.3 + 0.16 * Math.sin(a * 17 + now * 0.5 + n) + 0.1 * Math.sin(a * 60 - now)) * (0.75 + n * 0.2);
-        for (y = Math.round(y0 + 5), q = Math.round(y0 - tall); y > q; y--) { u = (y0 - y) / tall; c = u < 0 ? 0.6 : 0.4 + u * 5.2; f = u < 0 ? (1 + u * tall / 6) * 0.7 : u < 0.06 ? 0.7 + u * 5 : (1 - u) * (1 - u) * 0.92 + 0.1 * (1 - u); if (y >= 0 && y < h) light(x, y, GREEN[Math.min(5, (c + BAYER[(y & 3) * 4 + (x & 3)] * 0.9) | 0)], k * f * 0.86); }
+        for (y = Math.round(y0 + 5), q = Math.round(y0 - tall); y > q; y--) { u = (y0 - y) / tall; c = u < 0 ? 0.6 : 0.85 + u * 5.2; f = u < 0 ? (1 + u * tall / 6) * 0.7 : u < 0.06 ? 0.7 + u * 5 : (1 - u) * (1 - u) * 0.92 + 0.1 * (1 - u); if (y >= 0 && y < h) light(x, y, GREEN[Math.min(5, c | 0)], k * f * 0.86); }
         f = soft(0.1, 0.6, ca);
       }
     }
@@ -301,7 +309,7 @@
     for (n = 0; n < 12; n++) {
       if (n > 8) {                                                             // long thin ones, for the evening
         W1 = 90 + Math.round(r() * 70); H1 = 9 + Math.round(r() * 5); d = new Uint8Array(W1 * H1);
-        for (j = 1; j < H1 - 1; j++) { line = 0.5 + 0.5 * Math.sin(j * 1.9 + n); x = Math.round(W1 * (0.5 - (0.18 + 0.3 * line))) + Math.round((r() - 0.5) * 14); y = Math.round(W1 * (0.5 + (0.18 + 0.3 * line))) + Math.round((r() - 0.5) * 18); for (i = Math.max(1, x); i < Math.min(W1 - 1, y); i++) { k = Math.min(i - x, y - i); if (k < 6 && (i + j) % 2) continue; if (k < 14 && (i * 3 + j * 5) % 7 === 0) continue; d[j * W1 + i] = j < H1 * 0.35 ? 4 : j < H1 * 0.6 ? 3 : 2; } }
+        for (j = 1; j < H1 - 1; j++) { line = 0.5 + 0.5 * Math.sin(j * 1.9 + n); x = Math.round(W1 * (0.5 - (0.18 + 0.3 * line))) + Math.round((r() - 0.5) * 14); y = Math.round(W1 * (0.5 + (0.18 + 0.3 * line))) + Math.round((r() - 0.5) * 18); for (i = Math.max(1, x); i < Math.min(W1 - 1, y); i++) { k = Math.min(i - x, y - i); if (k < 3 + (j % 3) * 2 && j % 2) continue; d[j * W1 + i] = j < H1 * 0.35 ? 4 : j < H1 * 0.6 ? 3 : 2; } }
         SHAPES.push({ w: W1, h: H1, d: d, thin: true }); continue;
       }
       bw = [30, 40, 52, 64, 78, 92, 108, 124, 140][n]; tall = bw * (0.27 + 0.1 * r()); b = 6 + n; blobs = [];                  // a heap of small round heads on a flat floor, highest a little off the middle
@@ -336,9 +344,9 @@
 
   /* ================================================================ the town below
      Its real houses, trees and towers, in the directions where they stand, seen from a rise at the edge of town. All the way around on one long strip, which only moves sideways when we turn. */
-  var land = { water: null, key: '', at: 0, w: 1, up: 112, down: 90, parts: null, shown: null, glow: null, toneKey: '', glowKey: '', tops: null, homes: [], fires: [], town: null };
+  var land = { water: null, key: '', at: 0, w: 1, up: 112, down: 90, parts: null, shown: null, glow: null, toneKey: '', glowKey: '', tops: null, homes: [], fires: [], items: [], town: null };
   var TREES = { oak: 1, pine: 1, appletree: 1, figtree: 1, hazel: 1, rubbertree: 1, oldtree: 1 }, LOW = { field: 1, pen: 1, leaf_bed: 1, story_circle: 1, bridge: 1, water_channel: 1, campfire: 1, stock: 1, road: 1, fish_trap: 1 };
-  var DARK = ['hgdo', 'iedo', 'gfbo', 'eeeo', '333o', 'nnnm', 'llll', '444o', 'fffa', 'hhho', 'oOoo', 'dcco', 'gfgf', 'nnnm'], PLAIN = ['iheO', 'jjew', 'hgcO', 'EEEw', '222O', 'nnnn', 'mmmm', '333O', 'gggf', 'iiiO', 'OwOO', 'eedw', 'hhhh', 'mmmm'];
+  var DARK = ['MMN2', 'GGP2', 'ggg2', 'PPP2', '3332', 'mmmm', 'llll', '5554', 'ffVf', 'MMN2', 'OOOO', 'RRR2', 'gggg', 'llll'], PLAIN = ['GGM1', 'LLQ1', 'NNN1', 'QQQ1', 'ZZZ1', 'nnnn', 'mmmm', '3331', 'ggWg', 'GGM1', '1111', 'PPP1', 'hhhh', 'mmmm'];
   function reach(d) { return G.clamp(R * 1.05 / d, 4, 33); }                    // how far below the horizon something stands that is d tiles away
   var small = new WeakMap();
   function half(img, any) {                                                    // at half the size, without losing thin lines or lit windows
@@ -382,7 +390,7 @@
     for (x = 0; x < PW; x++) {
       a = x / PW * 90; i = Math.floor(a); d = a - i; d = d * d * (3 - 2 * d); hill = mix(prof[i], prof[(i + 1) % 90], d); k = kinds[Math.round(a) % 90]; a = x / PW * TAU;
       if (hill > 1) hill += (hill > 18 ? 9 : 3.4) * (Math.sin(a * 11 + 1) * 0.6 + Math.sin(a * 23 + 4) * 0.45 + Math.sin(a * 47 + 2) * 0.3) + (hill > 18 ? Math.abs(((a * 17) % 2) - 1) * 9 + Math.abs(((a * 43) % 2) - 1) * 3 : k === 2 || k === 12 ? Math.abs(Math.sin(a * 151)) * 1.8 + Math.abs(Math.sin(a * 97 + 1)) * 1.2 : 0); else hill = 1.5;
-      for (y = Math.round(up - hill); y < up + 7; y++) { d = y - up + hill; tone = kinds[Math.round(x / PW * 90) % 90] === 6 && hill < 3 ? 'm' : hill > 17 ? (d < 3 + (se === 3 ? 6 : 0) + G.hash(x >> 2, 7, 3) * 3 && hill > 22 ? 'w' : G.hash(x >> 2, y >> 2, 6) < 0.4 ? '4' : '3') : PLAIN[k === 7 ? 4 : k || 0][se]; if (tone === undefined) tone = 'h'; c = G.rgb(tone); o[y * PW + x] = pack(c[0], c[1], c[2]); }
+      for (y = Math.round(up - hill); y < up + 7; y++) { d = y - up + hill; tone = kinds[Math.round(x / PW * 90) % 90] === 6 && hill < 3 ? 'm' : d < (hill - 13) * 1.5 + 2 * Math.sin(x * 0.3) ? (d < 3 + (se === 3 ? 6 : 0) + G.hash(x >> 2, 7, 3) * 3 && hill > 22 ? 'w' : Math.sin(x * 0.35 + d * 0.5) + Math.sin(x * 0.13 - d * 0.3) > 0.5 ? '4' : '3') : PLAIN[[0, 0, 2, 11, 0, 0, 0, 0, 0, 0, 10, 11, 12, 0][kinds[mod(Math.round(x / PW * 90 + d * 0.11), 90)] || 0]][se]; if (tone === undefined) tone = 'h'; c = G.rgb(tone); o[y * PW + x] = pack(c[0], c[1], c[2]); }
     }
     g.putImageData(im1, 0, 0);
 
@@ -393,7 +401,7 @@
       a = x / PW * TAU; X1 = vx + Math.sin(a) * d + (G.hash(x, y, 1) - 0.5) * Math.min(0.5, d * 0.05); Y1 = vy - Math.cos(a) * d + (G.hash(x, y, 2) - 0.5) * Math.min(0.5, d * 0.05); X1 = Math.floor(X1); Y1 = Math.floor(Y1);
       if (X1 < 0 || Y1 < 0 || X1 >= M.w || Y1 >= M.h) k = kinds[Math.floor(x / PW * 90)] || 0; else k = M.t[Y1 * M.w + X1]; if (k === 7 && d < 60) k = 4;
       tone = G.hash(X1 * 2 + (x & 1), Y1 * 2, 5); tone = (tone < 0.24 ? DARK : PLAIN)[k] || PLAIN[0]; tone = tone[se];
-      if (X1 >= 0 && Y1 >= 0 && X1 < M.w && Y1 < M.h) { i = Y1 * M.w + X1; if (field[i]) tone = field[i] === 2 ? 'v' : 'c'; else if (k < 5 || k > 8) { c = M.wear[i]; if (c >= 254) tone = c === 255 ? '4' : '2'; else if (c >= 90) tone = 'd'; } }
+      if (X1 >= 0 && Y1 >= 0 && X1 < M.w && Y1 < M.h) { i = Y1 * M.w + X1; if (field[i]) tone = field[i] === 2 ? 'v' : 'R'; else if (k < 5 || k > 8) { c = M.wear[i]; if (c >= 254) tone = c === 255 ? '4' : '2'; else if (c >= 90) tone = 'P'; } }
       if ((k === 5 || k === 6) && y < land.brow - 1) wet.push(x, y); c = G.rgb(tone); o[(up + y) * PW + x] = pack(c[0], c[1], c[2]);
     } }
     g.putImageData(im1, 0, 0); land.water = wet;
@@ -402,12 +410,12 @@
     items.forEach(function (q) {
       var img, big = q.d < 19, t = big ? near : far; if (!big && q.b && /^(lamp|pole|memorial|statue|well)$/.test(q.b.k) && q.d > 30) return;
       try { img = q.make(); } catch (e) { return; } if (!big) img = half(img); if (!q.b && q.d > 44) img = half(img);
-      q.x = q.a / TAU * PW - img.width / 2; q.y = up + reach(q.d) + (q.b && big ? 3 : 1) - img.height; wrapped(t.getContext('2d'), img, q.x, q.y); if (q.b) { q.big = big; land.homes.push(q); }
+      q.x = q.a / TAU * PW - img.width / 2; q.y = up + reach(q.d) + (q.b && big ? 3 : 1) - img.height; q.img = img; wrapped(t.getContext('2d'), img, q.x, q.y); if (q.b) { q.big = big; land.homes.push(q); }
     });
-    land.homes.forEach(function (q) { var def = G.art.builds[G._.buildLook(q.b)]; q.smoke = def && def.smoke && G.item(q.b.k) && G.item(q.b.k).beds ? def.smoke : null; q.turn = G.hash(q.b.id, 3, 77); });
+    land.items = items; land.homes.forEach(function (q) { var def = G.art.builds[G._.buildLook(q.b)]; q.smoke = def && def.smoke && G.item(q.b.k) && G.item(q.b.k).beds ? def.smoke : null; q.turn = G.hash(q.b.id, 3, 77); });
     /* the rise we stand on: grass, close enough to see the blades */
     g = near.getContext('2d');
-    for (x = 0; x < PW; x++) { a = x / PW * TAU; hill = browAt(x); for (y = hill; y < down; y++) { k = G.hash(x, y >> 1, 21); g.fillStyle = G.PAL[(y - hill < 2 ? ['i', 'h', 'e', 'w'] : k < 0.16 + (y - hill) / (down - hill) * 0.7 ? ['g', 'g', 'd', '1'] : k > 0.9 ? ['i', 'i', 'e', 'O'] : ['h', 'h', 'd', 'w'])[se]]; g.fillRect(x, up + y, 1, 1); } if (G.hash(x, 4, 21) < 0.42) { k = 1 + Math.floor(G.hash(x, 5, 21) * 5); g.fillStyle = G.PAL[['h', 'g', 'd', 'e'][se]]; g.fillRect(x, up + hill - k, 1, k); if (k > 3) g.fillRect(x + (x & 1 ? 1 : -1), up + hill - k - 1, 1, 2); } if (se < 2 && G.hash(x, 6, 21) < 0.035) { g.fillStyle = G.PAL['wxCA'[x % 4]]; g.fillRect(x, up + hill - 4, 2, 2); g.fillStyle = G.PAL.g; g.fillRect(x, up + hill - 2, 1, 3); } }
+    for (x = 0; x < PW; x++) { a = x / PW * TAU; hill = browAt(x); for (y = hill; y < down; y++) { k = G.hash(x, y >> 1, 21); g.fillStyle = G.PAL[(y - hill < 2 ? ['L', 'L', 'Q', 'w'] : k < 0.16 + (y - hill) / (down - hill) * 0.7 ? ['N', 'N', 'R', '1'] : k > 0.9 ? ['L', 'L', 'Q', 'O'] : ['M', 'M', 'P', 'w'])[se]]; g.fillRect(x, up + y, 1, 1); } if (G.hash(x, 4, 21) < 0.42) { k = 1 + Math.floor(G.hash(x, 5, 21) * 5); g.fillStyle = G.PAL[['h', 'h', 'd', 'e'][se]]; g.fillRect(x, up + hill - k, 1, k); if (k > 3) g.fillRect(x + (x & 1 ? 1 : -1), up + hill - k - 1, 1, 2); } if (se < 2 && G.hash(x, 6, 21) < 0.035) { g.fillStyle = G.PAL['wxCA'[x % 4]]; g.fillRect(x, up + hill - 4, 2, 2); g.fillStyle = G.PAL.g; g.fillRect(x, up + hill - 2, 1, 3); } }
     /* how high the skyline is over every column, and which water has nothing standing in front of it */
     g = paper(PW, up + down).getContext('2d', { willReadFrequently: true }); g.drawImage(far, 0, 0); g.drawImage(near, 0, 0); im1 = g.getImageData(0, up, PW, land.brow).data; land.water = wet.filter(function (v, i) { i &= ~1; return im1[(wet[i + 1] * PW + wet[i]) * 4 + 3] < 128; });
     g.drawImage(ridge, 0, 0); im1 = g.getImageData(0, 0, PW, up).data; land.tops = new Uint8Array(PW); for (x = 0; x < PW; x++) { for (y = 0; y < up && im1[(y * PW + x) * 4 + 3] < 128;) y++; land.tops[x] = up - y; }
@@ -445,9 +453,10 @@
   function kindle(s) {
     var on = land.homes.filter(function (q) { return burns(q, s); }), key = on.map(function (q) { return q.b.id; }).join() + (s.dark > 0.5), g, i, y, x, r, d; if (key === land.glowKey) return;
     land.glowKey = key; if (!land.glow || land.glow.width !== land.w || land.glow.height !== land.up + land.down) land.glow = paper(land.w, land.up + land.down); g = land.glow.getContext('2d'); g.clearRect(0, 0, land.w, land.up + land.down);
-    on.forEach(function (q) {
+    land.items.forEach(function (q) {                                          // the farthest first; whatever stands before a lit window hides it
+      if (q.img) { g.globalCompositeOperation = 'destination-out'; wrapped(g, q.img, q.x, q.y); g.globalCompositeOperation = 'source-over'; } if (!q.b || on.indexOf(q) < 0) return;
       var img = windows(q.b, s.season), def = G.art.builds[G._.buildLook(q.b)], k = q.big ? 1 : 0.5; if (!img) return; img = q.big ? img : half(img, true);
-      ((def && def.lights) || []).forEach(function (l) { r = Math.round((q.b.k === 'lamp' ? 13 : 9) * k); for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) { d = Math.sqrt(x * x + y * y * 1.5) / r; if (d > 1 || (1 - d) * 1.3 < BAYER[(y & 3) * 4 + (x & 3)]) continue; g.fillStyle = d < 0.5 ? 'rgba(247,181,56,0.3)' : 'rgba(226,122,38,0.17)'; g.fillRect(mod(Math.round(q.x + l[0] * k + x), land.w), Math.round(q.y + l[1] * k + y), 1, 1); } });
+      ((def && def.lights) || []).forEach(function (l) { r = Math.round((q.b.k === 'lamp' ? 13 : 9) * k); for (y = -r; y <= r; y++) for (x = -r; x <= r; x++) { d = Math.sqrt(x * x + y * y * 1.5) / r; if (d > 1) continue; g.fillStyle = d < 0.34 ? 'rgba(253,181,59,0.3)' : d < 0.66 ? 'rgba(238,125,40,0.2)' : 'rgba(216,71,63,0.1)'; g.fillRect(mod(Math.round(q.x + l[0] * k + x), land.w), Math.round(q.y + l[1] * k + y), 1, 1); } });
       wrapped(g, img, q.x, q.y);
     });
   }
@@ -479,14 +488,14 @@
   var pool = null;
   function halo() {                                                            // firelight on the grass around it
     var g, i, j, d, k; if (pool) return pool; pool = paper(110, 46); g = pool.getContext('2d');
-    for (j = 0; j < 46; j++) for (i = 0; i < 110; i++) { d = Math.sqrt((i - 55) * (i - 55) + (j - 23) * (j - 23) * 5.6) / 54; k = (1 - d) * 4 + BAYER[(j & 3) * 4 + (i & 3)] - 0.5; if (k < 0.5) continue; g.fillStyle = ['', '#2c1010', '#4a1c10', '#6e2f10', '#93480f'][Math.min(4, Math.floor(k + 0.5))]; g.fillRect(i, j, 1, 1); }
+    for (j = 0; j < 46; j++) for (i = 0; i < 110; i++) { d = Math.sqrt((i - 55) * (i - 55) + (j - 23) * (j - 23) * 5.6) / 54; k = Math.ceil((1 - d + 0.05 * Math.sin(j * 0.9)) * 4); if (k < 1) continue; g.fillStyle = ['', '#24100f', '#43190f', '#682c10', '#8c4510'][Math.min(4, k)]; g.fillRect(i, j, 1, 1); }
     return pool;
   }
 
   /* Whoever is looking up right now sits in the grass before us, seen from behind. */
   var people = new Map(), seats = { town: 0, a: PI, list: [] };
   function drawWatchers(s, x0) {
-    var S = G.S, l, i, p, q, img, key, x, y, a, up; if (seats.town !== s.town.id) { seats.town = s.town.id; seats.list = []; }
+    var S = G.S, l, i, p, q, img, key, x, y, a, up, c; if (seats.town !== s.town.id) { seats.town = s.town.id; seats.list = []; }
     l = S.people.filter(function (p) { return p.town === s.town.id && !p.at && p.id === F.beside; }).concat(S.people.filter(function (p) { return p.town === s.town.id && !p.at && p.id !== F.beside && ((p.act && p.act.type === 'stars' && /^(sit|talk|think|stand)$/.test(p.pose))); }));
     seats.list = seats.list.filter(function (o) { return l.some(function (p) { return p.id === o.id; }); });
     l.forEach(function (p) { if (seats.list.length > 6 || seats.list.some(function (o) { return o.id === p.id; })) return; for (i = 0; i < 7; i++) if (!seats.list.some(function (o) { return o.n === i; })) break; seats.list.push({ id: p.id, n: i, a: seats.a + [-0.07, -0.145, 0.27, -0.46, 0.05, 0.345, 0.56][i] * Math.min(1, w / 2 / R) + (G.hash(p.id, 2, 5) - 0.5) * 0.02 }); });
@@ -494,9 +503,9 @@
     for (i = 0; i < seats.list.length; i++) {
       q = seats.list[i]; p = G.byId(S.people, q.id); if (!p || !G._.personPx) continue; up = F.cheer && clock - F.cheer < 900 && clock - F.cheer > 160 && (p.id % 3); a = G.stage(p);
       key = [p.id, a, p.wear && p.wear.id, p.head, up ? 1 : 0, land.toneKey].join(); img = people.get(key);
-      if (!img) { try { img = G._.personPx(Object.assign({}, p, { tool: null, umbrella: null }), { dir: 1, pose: up ? 'talk' : 'sit', frame: up ? 1 : 0, stage: a }).canvas(); } catch (e) { continue; } img = tinted(img, toneOf(3, Object.assign({}, s, { dark: s.dark * 0.88 }))); people.set(key, img); }
-      x = Math.round(mid + (mod(q.a - az + PI, TAU) - PI) * land.w / TAU); if (x < -20 || x > w + 20) continue; y = low + browAt(mod(x - x0, land.w)) + 4 + Math.round(G.hash(p.id, 4, 5) * 7);
-      cx.drawImage(img, (x - 12) * Z, (y - 22) * Z, 24 * Z, 24 * Z); if (p.id === F.beside) label(p.name, x, y - 32, false);
+      if (!img) { try { c = G._.personPx(Object.assign({}, p, { tool: null, umbrella: null, carry: null }), { dir: 1, move: up ? 'talk' : 'sit', frame: up ? 1 : 0, stage: a }); img = tinted(c.canvas(), toneOf(3, Object.assign({}, s, { dark: s.dark * 0.88 }))); img.fx = c.fx; img.fy = c.fy; } catch (e) { continue; } people.set(key, img); }
+      x = Math.round(mid + (mod(q.a - az + PI, TAU) - PI) * land.w / TAU); if (x < -30 || x > w + 30) continue; y = low + browAt(mod(x - x0, land.w)) + 5 + Math.round(G.hash(p.id, 4, 5) * 7);
+      cx.drawImage(img, (x - img.fx) * Z, (y - img.fy) * Z, img.width * Z, img.height * Z); if (p.id === F.beside) label(p.name, x, y - (up ? 42 : 34), false);
     }
   }
 
@@ -504,9 +513,21 @@
   var DROP = new Float32Array(900); (function () { var r = G.seeded(5); for (var i = 0; i < 900; i++) DROP[i] = r(); })();
   function drawWeather(s) {
     var i, x, y, n, k2, t = clock / 1000, few = calm ? 0.35 : 1;
-    if (s.wet > 0.06) { cx.fillStyle = s.dark > 0.6 ? '#5f5a94' : '#bfd6ea'; cx.globalAlpha = 0.42; for (i = 0, n = Math.round(w * h / 1500 * s.wet * few); i < n; i++) { y = Math.floor(mod(DROP[i % 300] * (h + 30) + t * (330 + DROP[i % 299 + 300] * 160) + i * 7, h + 30)) - 15; x = Math.floor(mod(DROP[i % 293 + 600] * (w + 60) + i * 13 - y * 0.2, w + 60)) - 30; cx.fillRect(x * Z, y * Z, Z, Z * 4); cx.fillRect((x - 1) * Z, (y + 4) * Z, Z, Z * 3); } cx.globalAlpha = 1; }
-    if (s.snow > 0.06) { cx.fillStyle = s.dark > 0.6 ? '#a9a4d0' : '#fdf8e8'; for (i = 0, n = Math.round(w * h / 1250 * s.snow * few); i < n; i++) { y = Math.floor(mod(DROP[i % 300] * (h + 20) + t * (17 + DROP[i % 299 + 300] * 16) + i * 7, h + 20)) - 10; x = Math.floor(mod(DROP[i % 293 + 600] * (w + 40) + i * 13 + Math.sin(t * 0.8 + i) * 6 - t * 5, w + 40)) - 20; k2 = i % 4 ? 1 : 2; cx.fillRect(x * Z, y * Z, Z * k2, Z * k2); } }
+    if (s.wet > 0.06) for (k2 = 0; k2 < 2; k2++) {                              // two depths of it, slanted, the lower end of every drop lighter
+      cx.globalAlpha = k2 ? 0.62 : 0.4; for (i = 0, n = Math.round(w * h / (k2 ? 2100 : 1300) * s.wet * few); i < n; i++) {
+        y = Math.floor(mod(DROP[(i + k2 * 140) % 300] * (h + 30) + t * (k2 ? 430 : 300) * (0.9 + DROP[i % 299 + 300] * 0.2) + i * 7, h + 30)) - 15; x = Math.floor(mod(DROP[i % 293 + 600] * (w + 60) + i * 13 + y * 0.25, w + 60)) - 30;
+        cx.fillStyle = s.dark > 0.6 ? '#4b4a86' : '#4b96d4'; cx.fillRect(x * Z, y * Z, Z, Z * 4); cx.fillStyle = s.dark > 0.6 ? '#7f82c0' : k2 ? '#d9f3f6' : '#92d0ec'; cx.fillRect((x + 1) * Z, (y + 4) * Z, Z, Z * (k2 ? 4 : 2));
+      }
+    }
+    cx.globalAlpha = 1;
+    if (s.snow > 0.06) for (k2 = 0; k2 < 3; k2++) {                             // and three of the snow
+      cx.fillStyle = s.dark > 0.6 ? ['#6f6ba8', '#a9a4d0', '#c9c4ea'][k2] : ['#d9f3f6', '#fffbef', '#fffbef'][k2]; for (i = 0, n = Math.round(w * h / [2000, 2600, 9000][k2] * s.snow * few); i < n; i++) {
+        y = Math.floor(mod(DROP[(i + k2 * 90) % 300] * (h + 20) + t * [14, 24, 40][k2] * (0.8 + DROP[i % 299 + 300] * 0.4) + i * 7, h + 20)) - 10; x = Math.floor(mod(DROP[(i + k2 * 50) % 293 + 600] * (w + 40) + i * 13 + Math.sin(t * 0.8 + i) * (3 + k2 * 2) + t * (4 + k2 * 3), w + 40)) - 20;
+        if (k2 < 2) cx.fillRect(x * Z, y * Z, Z * (k2 + 1), Z * (k2 + 1)); else { cx.fillRect((x - 1) * Z, y * Z, Z * 3, Z); cx.fillRect(x * Z, (y - 1) * Z, Z, Z * 3); }
+      }
+    }
   }
+
   /* ================================================================ star pictures */
   var NAMES = ['Off', 'Faint', 'Clear'], shown = 1, over = null, chosen = null, plates = new Map();
   try { shown = +(localStorage.getItem('garden-sky-names') || 1); } catch (e) { /* no storage: fine */ }
@@ -568,7 +589,7 @@
     var s, m, i; if (!F.on || !cv) return false;
     calm = still; clock += speed() ? dt : dt * 0.4; frames++; move(dt); measure(width, height, ratio, margin); s = last = look(weather, dt); if (!own) lead(s, dt);
     m = facing(s.over); base.age = (base.age || 0) - dt; if (base.age <= 0 || s.fast || Math.abs(base.az - az) > 0.0004) { paintBase(s, m); base.age = 48; base.az = az; }
-    px.set(base); marks.length = 0; drawStars(s, m); drawSigns(s); drawLights(s); drawSun(s); drawMoon(s); drawComet(s); drawFalls(s, dt); drawClouds(s, dt);
+    px.set(base); marks.length = 0; drawStars(s, m); drawSigns(s); drawLights(s); drawSun(s); drawBow(s); drawMoon(s); drawComet(s); drawFalls(s, dt); drawClouds(s, dt);
     sg.putImageData(im, 0, 0); cx.imageSmoothingEnabled = false; cx.drawImage(sheet, 0, 0, w * Z, h * Z);
     drawTown(s, dt); drawNames(s); drawWeather(s); if (frames % 6 === 0) point(); tell(s);
     return F.settled;
@@ -583,6 +604,7 @@
     if (s.dark > 0.45 && s.sky.comet && (c = G.cometOver(s.town, s.tick)) && c[2] > 0.08) return near(c, 1.05);
     if (t > 292 && s.dark < 0.9) return near(s.over.sun, 1.9) + (s.over.lat < 0 ? 0.42 : -0.42);
     if (t > 470 || t < 34) return near(G.skyOver(s.town, Math.floor(s.tick / G.C.DAY) * G.C.DAY + 18).sun, 1.9) + (s.over.lat < 0 ? -0.42 : 0.42);
+    if (V.air && V.air.state.bow > 0.1 && s.dark < 0.2) return mod(Math.atan2(s.over.sun[0], s.over.sun[1]) + PI, TAU);          // across from the sun
     if (s.dark < 0.4) return near(s.over.sun, 0.7);
     o = s.over.moon; return s.phase > 0.04 && s.phase < 0.96 && o[2] > 0.12 && s.veil < 0.8 ? near(o, 0.62) : south;
   }
@@ -703,12 +725,14 @@
      js/72-far.js draws the planet in dots two screen pixels wide; the comet stands beside it, and when the sun goes out, a dark spot runs over the towns. */
   F.space = function (c, ratio, mx, my, r, sun) {
     var n = G.skyNow().comet, i, u, v, d, x, y, L, ex, ey, col; if (!n) return; col = TAIL[n.event.hue]; L = r * (0.35 + 0.65 * n.grow); d = 1.55 + n.u * 0.35; x = mx - r * d * 0.86; y = my - r * d * 0.42; ex = -Math.sin(sun) * 0.9 - 0.15; ey = -0.55; d = Math.sqrt(ex * ex + ey * ey); ex /= d; ey /= d;
-    for (i = 0; i < 420; i++) { u = Math.pow(G.hash(i, 1, 91), 1.2); v = G.hash(i, 2, 91) + G.hash(i, 3, 91) - 1; c.globalAlpha = (1 - u) * (1 - u) * (1 - v * v * 0.7) * (0.5 + 0.5 * n.grow); c.fillStyle = 'rgb(' + col[u < 0.3 ? 0 : u < 0.65 ? 1 : 2].join() + ')'; d = v * L * 0.17 * (0.12 + u); c.fillRect(Math.round((x + ex * u * L - ey * d) / 2) * 2 * ratio, Math.round((y + ey * u * L + ex * d) / 2) * 2 * ratio, 2 * ratio, 2 * ratio); }
+    for (i = Math.round(L / 2); i > 0; i--) {                                    // a veil in three steps, wider and paler the farther it is from the head
+      u = i / (L / 2); c.fillStyle = 'rgb(' + col[u < 0.3 ? 0 : u < 0.65 ? 1 : 2].join() + ')'; for (v = 0; v < 3; v++) { d = Math.round(L * 0.075 * (0.14 + u) * (1 - v * 0.33)); c.globalAlpha = (1 - u) * (1 - u) * 0.42 * (0.5 + 0.5 * n.grow); for (d = -d; d <= Math.round(L * 0.075 * (0.14 + u) * (1 - v * 0.33)); d++) c.fillRect(Math.round((x + ex * i * 2 - ey * d * 2) / 2) * 2 * ratio, Math.round((y + ey * i * 2 + ex * d * 2) / 2) * 2 * ratio, 2 * ratio, 2 * ratio); }
+    }
     c.globalAlpha = 1; c.fillStyle = '#fffbe2'; c.fillRect(Math.round(x / 2) * 2 * ratio - 2 * ratio, Math.round(y / 2) * 2 * ratio - 2 * ratio, 6 * ratio, 6 * ratio);
   };
   F.shadow = function (c, ratio, mx, my, r, spot) {
     var k = G.skyNow().eclipse, T, q, i, j, d, big, x, y, o; if (k < 0.05 || r > 1400) return; T = town(); o = P.originOf(T.id); q = spot(o.x + T.camp.x, o.y + T.camp.y); if (!q.seen) return; o = G.skyOver(T).eclipse || 0; big = r * 0.2; c.fillStyle = '#0c0818';
-    for (j = -Math.ceil(big / 2); j <= big / 2; j++) for (i = -Math.ceil(big / 2); i <= big / 2; i++) { d = Math.sqrt(i * i + j * j) * 2 / big; if (d > 1) continue; x = Math.round((q.x + o * r * 0.7) / 2) * 2 + i * 2; y = Math.round(q.y / 2) * 2 + j * 2; if ((x - mx) * (x - mx) + (y - my) * (y - my) > r * r * 0.99) continue; if (d > 0.42 && (1 - d) * 1.5 < BAYER[(j & 3) * 4 + (i & 3)]) continue; c.globalAlpha = d < 0.42 ? 0.8 : 0.5; c.fillRect(x * ratio, y * ratio, 2 * ratio, 2 * ratio); }
+    for (j = -Math.ceil(big / 2); j <= big / 2; j++) for (i = -Math.ceil(big / 2); i <= big / 2; i++) { d = Math.sqrt(i * i + j * j) * 2 / big; if (d > 1) continue; x = Math.round((q.x + o * r * 0.7) / 2) * 2 + i * 2; y = Math.round(q.y / 2) * 2 + j * 2; if ((x - mx) * (x - mx) + (y - my) * (y - my) > r * r * 0.99) continue; c.globalAlpha = d < 0.42 ? 0.8 : d < 0.72 ? 0.5 : 0.24; c.fillRect(x * ratio, y * ratio, 2 * ratio, 2 * ratio); }
     c.globalAlpha = 1;
   };
 

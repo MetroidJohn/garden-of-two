@@ -340,7 +340,7 @@
   function dust(r) {
     var c = r.a, n = K.calm() ? 0 : (Math.floor(K.clock.life / 75) + c.off) % Art.CLOUD, snow = K.season() === 3;
     if (!r.b) K.put(K.shade(17, 5), c.x - 17, c.y - 6);
-    K.put(pic('cloud' + n + (snow ? 's' : '') + (r.b ? 'f' : ''), function () { return Art.cloud(n, snow, r.b); }), c.x - 27, c.y - 33);
+    K.put(pic('cloud' + n + (snow ? 's' : '') + (r.b ? 'f' : ''), function () { return G._.dustCloud ? G._.dustCloud(n, snow ? 'w1o' : 'EQR', r.b) : Art.cloud(n, snow, r.b); }          /* js/77-meeting-view.js */), c.x - 27, c.y - 33);
   }
   function flash(r) {                                          // now at one head, now at the other
     var c = r.a, t = K.clock.life / 170 + c.off, slot = Math.floor(t / 3), who = slot & 1 ? c.one : c.two;
