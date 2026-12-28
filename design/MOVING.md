@@ -24,7 +24,7 @@ The film is seen in the panels, in people's hands (shrunk to 10 x 10), on piles 
 - `when: 'door'` opens and closes whenever somebody goes in or comes out. `'use'` shows as long as somebody works there: the loom goes, the forge glows, the oven door stands open. `'home'` shows when somebody is in: a shape behind the window, a hand that waters the flowers. `'night'`, `'day'`, `'warm'`, or a function.
 - `fast: true` for wheels, beams and sails: they turn as fast as time runs. Without it a part moves at a pace an eye can follow, however fast the years go by.
 - Every building has at least two parts, homes and workshops three or more, one of them for `'use'` or `'home'`, and a door where there is one.
-- `o.season` (0 spring, 1 summer, 2 autumn, 3 winter), `o.night` (somebody has light on), `o.v` (0 to 1, the same for one building forever: use it for small differences, so that no two houses are twins), `o.state`. The footprint and what `draw` can be asked for stay as they are: other files count on them.
+- `o.season` (0 spring, 1 summer, 2 autumn, 3 winter), `o.night` (somebody has light on), `o.v` (0 to 1, the same for one building forever: use it for small differences, so that no two houses are twins; pictures are kept by `Math.floor(o.v * 4)`, so whatever a house and its parts must agree on has to come from that number), `o.state`. The footprint and what `draw` can be asked for stay as they are: other files count on them.
 
 ## People (`js/62-people-art.js`, and the part of `js/70-view.js` that puts them on the screen)
 

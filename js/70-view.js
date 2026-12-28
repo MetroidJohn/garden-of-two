@@ -724,10 +724,10 @@
     if (lateNow()) return;
     if (e.k === 'site' && b.k !== 'site') { burst('dust', e.mid, e.base - 4, 14, b.w * 8); burst('star', e.mid, e.base - 14, 8, b.w * 8); }
     e.code = code; e.k = b.k; e.flat = !!WALKED_ON[b.k] || !!(G._.liesFlat && G._.liesFlat(b)); e.home = HOME.test(k);
-    e.frames = (def && def.frames) || 1; e.ms = (def && def.ms) || 0; e.parts = def && def.parts && !b.look && b.k !== 'site' && !b.wreck && !b.hurt ? def.parts : null; e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
+    e.frames = (def && def.frames) || 1; e.ms = (def && def.ms) || 0; e.parts = def && def.parts && (!b.look || def.keep) && b.k !== 'site' && !b.wreck && !b.hurt ? def.parts : null;          /* keep: its parts fit whatever it looks like (a mine) */ e.lights = (def && def.lights) || null; e.smoke = (def && def.smoke) || null;
     e.pics = []; e.state = state; e.kind = k;
     if (b.look && G._.idolLights) e.lights = G._.idolLights(b.look, state);                  // the fire of an idol sits higher the further they have come with it
-    e.look = dig ? dig.look : null; if (dig) { e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
+    e.look = dig ? dig.look : null; if (dig) { if (!(def && def.keep)) e.parts = null; if (dig.lights) e.lights = dig.lights; if (dig.still) e.frames = 1; }
     settle(e, buildPic(e, 0).art, e.pics[0]);
   }
   /* The paint box caches the simple cases. Sites come in any size, and cars and dreamed-up places in any colour, so those are made here. */
