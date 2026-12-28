@@ -140,16 +140,17 @@
   head('horse', 'us', 4, 4, `
     ..2MMM2..
     .12MMM23.
-    .122M223.
-    .1e2y2e3.
-    .1E2y2E3.
-    .A22y22A.
-    ..22y23..
-    ..AAAAA..
+    .112M223.
+    .e12y23e.
+    .E12y23E.
+    .A12y23B.
+    ..12y23..
+    ..12y23..
+    ..AAAAB..
     ..zzyzZ..
     .znzzznZ.
     .zzzzzZZ.
-    ..mmmmm..`, { ears: [[1.6, 0, 100, 4, 2.4], [6.6, 0, 80, 4, 2.4]], tie: [4, 9] });
+    ..mmmmm..`, { ears: [[1.6, 0.2, 102, 4.4, 2.6], [6.4, 0.2, 78, 4.4, 2.6]], tie: [4, 9] });
   head('donkey', 'side', 9, 5, `
     ......MM222..
     .....MM22222.
@@ -781,7 +782,8 @@
     /* ---- the head: which one, how it is turned, its ears and horns */
     const kind = !side ? 'us' : J.us ? 'us' : (J.low > 0.6 || J.sleep && S.nose) && S.face.down ? 'down' : 'side', tilt = kind === 'us' || kind === 'down' ? 0 : J.sleep && S.nose ? -30 : J.sleep ? S.tilt || 30 : J.howl ? 48 : J.low > 0.6 ? -36 : J.low > 0.3 ? -8 : 0;
     function face() {
-      const q0 = S.face[kind], q = spun(q0, tilt), h = at([hd[0], sway, hd[2]]), hx = Math.round(h[0]), hy = Math.round(h[1]), flip = view === 3 && kind !== 'us', a = tilt * Math.PI / 180, away = view === 1, map = Object.assign({}, S.map), hr = S.headRamp;
+      const q0 = S.face[kind], q = spun(q0, tilt), h = at([hd[0], sway, hd[2]]), hx = Math.round(h[0]), hy = Math.round(h[1]), flip = view === 3 && kind !== 'us', a = tilt * Math.PI / 180, away = view === 1, map = Object.assign({}, S.map); let hr = S.headRamp;
+      if (S.night && kind === 'us' && !away) { const up = t => t.replace(/./g, c => /[3-6I]/.test(c) ? BR.LIT[c] || c : c); hr = up(hr); ['y', 'M', 'A', 'B'].forEach(c => { map[c] = up(map[c]); }); }          /* a black face before a black neck: one shade lighter, or nobody would see it */
       const spot = (x, y) => { const u = x - q0.ox, v = y - q0.oy, e = u * Math.cos(a) - v * Math.sin(a), g = u * Math.sin(a) + v * Math.cos(a); return [hx + (flip ? -e : e), hy + g]; }, path = (l, x, y, half) => l.map(v => { const e = (v[0] * Math.cos(a) - v[1] * Math.sin(a)) * (half || 1), g = v[0] * Math.sin(a) + v[1] * Math.cos(a); return [x + (flip ? -e : e), y + g, v[2]]; });
       if (S.night && kind === 'us') map.e = '1'; if (!J.eyes) { map.e = map.E = map.y; map.g = hr[2]; } if (o.halter || /saddle|collar|blanket/.test(o.tack || '')) { map.A = 'W'; map.B = 'V'; if (S.dark) { map.A = 'J'; map.B = 't'; } }
       if (away) { map.e = map.E = map.y = map.z = map.Z = map.n = map.m = map.A = map.B = hr.slice(1, 4); if (/horse|donkey/.test(wild)) map.y = map.M; }
