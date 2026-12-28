@@ -109,7 +109,6 @@
     k = (n * n + p * p - q * q) / (2 * n); r = Math.sqrt(Math.max(0, p * p - k * k)); e = [d[0] / n, d[1] / n, d[2] / n]; o = pole[0] * e[0] + pole[1] * e[1] + pole[2] * e[2]; pole = [pole[0] - e[0] * o, pole[1] - e[1] * o, pole[2] - e[2] * o]; o = Math.sqrt(pole[0] * pole[0] + pole[1] * pole[1] + pole[2] * pole[2]) || 1;
     return [[a[0] + e[0] * k + pole[0] / o * r, a[1] + e[1] * k + pole[1] / o * r, a[2] + e[2] * k + pole[2] / o * r], [a[0] + d[0], a[1] + d[1], a[2] + d[2]]];
   }
-  B.bend = bend;
 
   /* How big somebody is: hip, sho (shoulders) and neck above the ground, wide from the middle to a shoulder, arm and fore, leg and shin the bones, sleeve, wrist and calf how thick, ankle how high above the sole,
      foot their boots, trunk whose template, waist half as wide as the belt, k how movements are made smaller for them, step the same for their steps, low for whatever hangs from the belt, l and w for legs folded on the ground, forward and to the side. */

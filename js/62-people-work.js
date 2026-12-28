@@ -5,8 +5,6 @@
   var B = G._.body, M = G._.MOVES, HOW = B.HOW, hash = G.hash;
   function move(name, how, fn) { M[name] = how; HOW[name] = fn; }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  /* The right picture out of a list, or of two lists: from the side and from the front. */
-  function at(l, f) { return l[f % l.length]; }
   /* Standing with the feet apart: how far back and how far ahead. */
   function stance(view, back, ahead) { var side = view > 1; return { n: { a: [side ? -back : 0.6, side ? undefined : 2.8, 0] }, f: { a: [side ? ahead : -0.6, side ? undefined : 2.8, 0] }, hem: [side ? -back * 0.3 : -0.6, side ? ahead * 0.3 : 0.6, 0], N: { h: [0.6, 1, -8.6] }, F: { h: [1, 1, -8.6] } }; }
   /* On both knees, sitting on the heels; low: bent over. */
@@ -16,17 +14,13 @@
   function trail(from, to, long) {
     return function (P, g) { var a = g.at(g.aN[1]), m = g.side ? g.m : -1, k, r, t, d, x, y; if (g.back) return; for (k = 0; k <= 24; k++) { t = k / 24; d = lerp(from, to, t) * Math.PI / 180; for (r = 0; r < (t > 0.6 ? 3 : 2); r++) { x = a[0] + Math.round(m * Math.sin(d) * (long - r)); y = a[1] - Math.round(Math.cos(d) * (long - r)); if (P.get(x, y) === '.') P.set(x, y, t > 0.75 ? '1' : t > 0.5 ? '2' : t > 0.25 ? '3' : '4'); } } };
   }
-  B.trail = trail;
   function both() { var l = arguments; return function (P, g) { for (var i = 0; i < l.length; i++) if (l[i]) l[i](P, g); }; }
   /* Small things that fly: chips, sparks, crumbs of earth. f, u: where from, as far ahead and as high as a grown person would have it. */
   function bits(f, u, colors, n, t, seed) { return function (P, g) { var a = g.at([f * g.z.k, g.side ? 0 : 0, u * g.z.k]), i, x, y; for (i = 0; i < n; i++) { x = a[0] + Math.round((hash(i, seed || 1, 3) - (g.side ? 0.5 + g.m * 0.2 : 0.5)) * (4 + t * 6)); y = a[1] - Math.round(hash(i, seed || 1, 4) * (2 + t * 5) - t * t * 3); P.set(x, y, colors[i % colors.length]); } }; }
-  B.bits = bits;
   /* A thing on the ground before them, drawn from rows of letters; its lower middle stands f ahead. */
   function prop(f, rows, dy) { return function (P, g) { if (g.back) return; var a = g.at([f * (g.z.trunk === 'k' ? 0.75 : 1), 0, 0]), w = rows[0].length, i, j, c; for (j = 0; j < rows.length; j++) for (i = 0; i < w; i++) if ((c = rows[j][i]) !== '.') P.set(a[0] + (g.side && g.m < 0 ? (w >> 1) - i : i - (w >> 1)), a[1] - rows.length + j + (dy || 0) + (g.side ? 0 : 1), c); }; }
-  B.prop = prop;
 
   /* ---- blows ---- */
-  var LANDS = [0, 1, 2, 3, 4, 5, 6, 7];
   /* Hammering on something as high as the belt: hit, bounce, up, wait, down. */
   move('hammer', { n: 8, by: 'blow', ms: 560 }, function (f, v, view) {
     var s = view > 1, J = stance(view, 3, 4); J.lean = [3, 2, 1, 0, -1, -1, 1, 2][f] * (s ? 1 : 0.6); J.hip = [[1, 1, 0.6, 0, -0.6, -0.6, 0, 0.6][f], 0, f === 0 ? -1 : 0]; J.rise = f === 4 || f === 5;

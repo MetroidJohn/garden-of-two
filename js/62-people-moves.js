@@ -29,7 +29,6 @@
   var REST = [0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 2, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], LOOP = 28 * 220;
   function standing(view) { var side = view > 1; return { n: { a: [side ? -1 : 0, side ? undefined : 2, 0] }, f: { a: [side ? 2 : 0, side ? undefined : 2, 0] }, N: { h: [0.6, 1, -8.6] }, F: { h: [1, 1, -8.6] }, hem: [0, 0, 0] }; }
   function seq(s) { return REST.map(function (x, i) { return s[i] === undefined ? x : s[i]; }); }
-  function set(J, o) { for (var k in o) J[k] = o[k]; return J; }
   /* The first three pictures are the same for everybody who stands: still, breathing in, a blink. */
   function living(J, f) { if (f === 1) J.rise = 1; if (f === 2) J.eyes = 'shut'; return J; }
   move('stand', { n: 8, by: 'life', ms: 220, seq: REST.slice(0, 20).concat([3, 3, 3, 3, 0, 0, 2, 0]) }, function (f, v, view, o) {

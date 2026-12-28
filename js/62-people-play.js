@@ -2,7 +2,7 @@
    The same joints as in js/62-people-moves.js. J.view: they turn around, whichever way they stand. */
 (function () {
   'use strict';
-  var B = G._.body, M = G._.MOVES, HOW = B.HOW, hash = G.hash, TAU = Math.PI * 2, AROUND = [0, 3, 1, 2];
+  var B = G._.body, M = G._.MOVES, HOW = B.HOW, TAU = Math.PI * 2, AROUND = [0, 3, 1, 2];
   function move(name, how, fn) { M[name] = how; HOW[name] = fn; }
   function stance(view, back, ahead) { return B.stance(view, back, ahead); }          /* js/62-people-work.js comes later in the alphabet */
   function up(s, u, f) { return { h: [f === undefined ? 1 : f, s, u], e: [-0.2, 1, 0.1], palm: 1 }; }
@@ -68,7 +68,6 @@
   function seated(view, more) {
     var s = view > 1; return Object.assign({ seat: SEAT, sits: 1, hip: [s ? -2 : 0, 0, 0], n: { knee: s ? [4.4, 1, SEAT + 0.6] : [4.4, 2.4, SEAT - 0.6], a: s ? [5, 1, 1.4] : [5, 2.4, 1.4], b: 'flat' }, f: { knee: s ? [5.4, 1, SEAT + 1] : [4.4, 2.4, SEAT - 0.6], a: s ? [6.4, 1, 1.4] : [5, 2.4, 1.4], b: 'flat' }, N: { on: 'knee', h: [-1, 0, 1.6], e: [-1, 0.6, 0] }, F: { on: 'knee', h: [-1, 0, 1.6], e: [-1, 0.6, 0] } }, more);
   }
-  B.seated = seated;
   move('bench', { n: 8, by: 'life', ms: 230, seq: [0, 0, 0, 1, 1, 1, 0, 0, 0, 2, 0, 1, 1, 1, 0, 0, 3, 3, 3, 0, 4, 4, 4, 0, 5, 6, 5, 6, 5, 0] }, function (f, v, view) { var J = seated(view); if (f === 1) J.rise = 1; if (f === 2) J.eyes = 'shut'; if (f === 3) J.look = -1; if (f === 4) J.look = 1; if (f > 4) { J.f.a = [J.f.a[0] + (f - 4), J.f.a[1], 1.4 + (f - 4)]; J.f.b = 'reach'; } return J; });
   move('drive', { n: 8, by: 'life', ms: 180 }, function (f, v, view) { var s = view > 1, t = f & 3, J = seated(view); J.N = { h: s ? [5.4, 0, -4.4 + (t === 1 ? 0.8 : 0)] : [5, -1.6, -4.4 + (t === 1 ? 0.8 : 0)] }; J.F = { h: s ? [6, 0, -4.4 + (t === 3 ? 0.8 : 0)] : [5, -1.6, -4.4 + (t === 3 ? 0.8 : 0)] }; J.lean = s ? 1 : 0; J.rise = t === 2 ? 1 : 0; if (f === 6) J.eyes = 'shut'; J.swing = [0, -1, 0, 0][t]; return J; });
   move('ride', { n: 8, by: 'life', ms: 110 }, function (f, v, view) {

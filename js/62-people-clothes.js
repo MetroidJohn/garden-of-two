@@ -3,8 +3,8 @@
    shoulders is worked out for every picture, because it follows the legs: B.bell for cloth, B.fringe for leaves, reeds and fur. */
 (function () {
   'use strict';
-  var B = G._.body, BR = G._.brush, CUT = B.CUT = {}, five = function (s) { return s.split(''); };
-  var WHITE = five('ww123'), GOLD = five('XxvtV'), CORD = five('Eedcb'), DARK = five('dcbak'), LINEN = five('wwUYZ'), LEAF = five('jihgf'), REED = five('XEedc'), HIDE = five('edcba'), FUR = five('wEedc'), DENIM = five('onmlk'), SNEAKER = five('www13'), SHOE = five('edcba'), BLACK = five('cbakk'), IRON = five('w1234');
+  var B = G._.body, BR = G._.brush, CUT = {}, five = function (s) { return s.split(''); };
+  var WHITE = five('ww123'), GOLD = five('XxvtV'), CORD = five('Eedcb'), DARK = five('dcbak'), LINEN = five('wwUYZ'), LEAF = five('jihgf'), REED = five('XEedc'), HIDE = five('edcba'), FUR = five('wEedc'), DENIM = five('onmlk'), SNEAKER = five('www13'), SHOE = five('edcba');
   /* What goes with each of the eight dyes: a bodice, trousers. */
   var WITH = ['onmlk', 'tWVak', 'HFDfk', 'AzyIk', 'rqpak', 'dcbak', 'tWVak', 'nmlIk'].map(five), HOSE = ['345Ik', 'Eedcb', 'onmlk', '345Ik', 'nmlIk', 'edcba', 'HFDfk', 'edcba'].map(five);
 
