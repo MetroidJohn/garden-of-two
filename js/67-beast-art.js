@@ -293,11 +293,11 @@
     .1222222222
     .122e222222
     .1222222222
-    zZ222222222
-    nZ222222223
-    zZ222222233
-    zZ2222223..
-    .mmm233....`, { ears: [[6.4, 0.6, 130, 4, 3], [8, 0, 100, 3, 2, 1]], tie: [4, 7] });
+    zz122222222
+    zn122222223
+    zz122222233
+    .z2222233..
+    ..mm233....`, { ears: [[6.4, 0.6, 130, 4, 3], [8, 0, 100, 3, 2, 1]], tie: [4, 7] });
   head('pig', 'down', 6, 2, `
     ...2222.
     ..122222
@@ -307,16 +307,16 @@
     .122222.
     122222..
     122223..
-    ZZZZ3...
-    znzz....`, { ears: [[4, 0.6, 170, 4, 3], [6, 0, 140, 3, 2, 1]], tie: [4, 6] });
+    zzzz3...
+    znzn....`, { ears: [[4, 0.6, 170, 4, 3], [6, 0, 140, 3, 2, 1]], tie: [4, 6] });
   head('pig', 'us', 5, 3, `
     ..1222223..
     .122222223.
     .12e222e23.
     .122222223.
-    .12ZZZZZ23.
-    ..2znznz3..
+    .122222223.
     ..2zzzzz3..
+    ..2znznz3..
     ...mmmm3...`, { ears: [[2, 0.6, 118, 4, 3.4], [8, 0.6, 62, 4, 3.4]], tie: [5, 6] });
   head('boar', 'side', 11, 5, `
     .......MM222.
@@ -486,16 +486,16 @@
     ..22222.
     .1222222
     .12eg222
-    zZ2E2222
-    nZ22222.
-    zZ2233..`, { ears: [[4.4, 0.2, 112, 2.6, 2.2], [6, 0, 80, 2, 1.6, 1]], tie: [3, 5] });
+    zz1E2222
+    zn12222.
+    .z2233..`, { ears: [[4.4, 0.2, 112, 2.6, 2.2], [6, 0, 80, 2, 1.6, 1]], tie: [3, 5] });
   head('piglet', 'us', 3, 3, `
     .22222.
     1222223
     1e222e3
-    2EZZZE3
-    .2nzn3.
-    ..zzz..`, { ears: [[1, 0.2, 118, 2.8, 2.4], [5, 0.2, 62, 2.8, 2.4]], tie: [3, 5] });
+    2E222E3
+    .2zzz3.
+    ..nzn..`, { ears: [[1, 0.2, 118, 2.8, 2.4], [5, 0.2, 62, 2.8, 2.4]], tie: [3, 5] });
   head('puppy', 'side', 5, 3, `
     ..2222..
     .1222222
@@ -697,12 +697,12 @@
     }
     if (wild === 'cow') { if (spots === 'wild') { z = 'EeS'; if (S.male) { r = coat = ramp(wild, dark || base === 'brown' ? 'black' : c.base); head = r; } const eel = S.male ? 'Eedcb' : lighter(r); paint = (t, F, U) => U > 0.97 && F < 0.9 ? eel : null; } else z = dark || (white && head !== r) ? '54I' : 'S8W'; if (spots === 'face') { head = W2; y = W2; paint = (t, F, U) => U < 0.14 || (F > 0.98 && U < 0.5) ? W2 : null; } }
     if (wild === 'sheep') {
-      const f = spots === 'face' ? RAMP.black : spots === 'wild' ? r : white ? 'wwUYZ' : r; head = f; legs = [f, f]; S.fleece = spots === 'wild' && !(o.wool > 0 && S.bred > 0) || o.shorn || S.young ? null : r; if (S.fleece === null && o.shorn && spots !== 'wild') coat = white ? 'w6S8b' : lighter(r); z = f === RAMP.black ? '5Ik' : white ? 'S8c' : 'wUY';
+      const f = spots === 'face' ? RAMP.black : spots === 'wild' ? r : white ? 'wwUYZ' : r; head = f; legs = [f, f]; S.fleece = spots === 'wild' && !(o.wool > 0 && S.bred > 0) || o.shorn || S.young ? null : r; if (S.fleece === null && o.shorn && spots !== 'wild') coat = white ? 'w6S8b' : lighter(r); z = f === RAMP.black ? '5Ik' : white ? '6S8' : 'wUY';
       if (spots === 'wild') { paint = (t, F, U) => U < 0.2 ? pale : F > 0.34 && F < 0.6 && U > 0.42 && U < 0.92 && S.male ? 'w12ZZ' : U > 0.96 ? m : null; legs = [null, pale]; } if (spots === 'patches') { head = second; S.fleece = o.shorn ? null : r; legs = [second, second]; y = null; }
     }
     if (wild === 'goat') { z = white ? 'wS8' : r[1] + r[2] + r[3]; if (spots === 'wild') { paint = (t, F, U) => U < 0.12 ? pale : F > 0.72 && F < 0.82 && U > 0.44 ? darker(r) : U > 0.96 ? m : U < 0.2 && F > 0.2 && F < 0.8 ? darker(r) : null; legs = [null, 'edcba']; S.beard = m; z = 'EeS'; } }
-    if (wild === 'pig') { const pink = base === 'pink' || white; z = pink ? '6SC' : dark ? '8W0' : r[1] + r[2] + r[3]; map.n = pink ? 'q' : 'a'; map.m = pink ? 'q' : map.m; map.Z = pink ? 'C' : r[3]; }
-    if (wild === 'boar' || (wild === 'pig' && spots === 'wild')) { z = '890'; map.n = 'k'; paint = S.young ? (t, F, U) => U > 0.28 && ((U * 7) | 0) % 2 === 1 ? 'Eedcb' : null : (t, F, U, x, yy) => hash(Math.round(x * 1.1), Math.round(yy * 0.45), 9) < 0.2 && t < 4 ? darker(r) : hash(Math.round(x * 1.1), Math.round(yy * 0.45), 11) < 0.12 && t > 0 ? lighter(r) : null; legs = [null, 'cbbak']; }
+    if (wild === 'pig') { const pink = base === 'pink' || white; z = pink ? 'CCC' : dark ? '98W' : r[2] + r[3] + r[3]; map.n = pink ? 'p' : 'k'; map.m = pink ? 'q' : map.m; }
+    if (wild === 'boar' || (wild === 'pig' && spots === 'wild')) { z = '890'; map.n = 'k'; paint = S.young ? (t, F, U) => U > 0.28 && ((U * 7) | 0) % 2 === 1 ? 'Eedcb' : null : (t, F, U, x, yy) => hash(Math.round(x * 1.1), Math.round(yy * 0.45), 9) < 0.2 && t < 4 ? darker(r) : hash(Math.round(x * 1.1), Math.round(yy * 0.45), 11) < 0.12 && t > 0 ? lighter(r) : null; legs = [null, 'cbbak']; if (!S.young && /^[cd]/.test(r)) head = 'edcba'; }
     if (wild === 'deer') { const winter = o.season === 3; if (winter) r = coat = head = 'Zdcba'; paint = (t, F, U, x, yy, s) => U < 0.2 ? pale : F < 0.1 && U > 0.3 && U < 0.9 ? W2 : !winter && F > 0.12 && F < 0.8 && U > 0.5 && U < 0.96 && ((Math.round(F * 16.4) + (Math.round(U * 8) >> 1)) % 4 === 0 && Math.round(U * 8) % 2 === 0) ? 'wwEEe' : null; z = 'wUE'; map.n = 'k'; legs = [null, r]; }
     if (wild === 'rabbit') { const winter = o.season === 3; if (winter) { r = coat = head = RAMP.snow; pale = r; map.i = 'S'; S.ears = 'ww123'; } y = pale; z = pale; map.n = winter ? 'C' : 'W'; legs = [null, r]; S.under = pale; paint = (t, F, U, f, u) => U < 0.2 ? pale : null; map.g = winter ? r[2] : 'w'; }
     if (wild === 'wolf') { const back = darker(r); paint = (t, F, U) => U < 0.3 ? pale : U > 0.72 ? back : null; pale = white ? r : 'ww12Z'; y = pale; z = pale.slice(0, 3); legs = [null, pale]; map.g = 'v'; map.E = 'k'; map.m = 'k'; S.under = pale; if (S.young) map.g = 'w'; } if (wild === 'boar') map.g = r[0]; S.night = map.e === '2'; if (S.young) { map.g = 'w'; map.e = 'k'; }
@@ -721,7 +721,7 @@
   };
   const HORN = { cow: 'wEd', goat: 'dcb', sheep: 'Eed' };
   /* Antlers, from the head up: the beam and its points. */
-  const ANTLER = { side: [[[0, 0], [1.4, -3], [3.4, -5.6], [2.6, -9.6], [0.6, -11.6]], [[0.8, -1.8], [-2.4, -3], [-3.6, -5.4]], [[3, -5], [0, -6.2], [-1, -8.6]], [[2.8, -8.6], [5, -10.6]]], us: [[[0, 0], [-2.4, -2.6], [-4.6, -5.6], [-4.4, -9.4], [-2.8, -11.6]], [[-1.2, -1.4], [-0.4, -4.4]], [[-4.2, -5], [-1.8, -7], [-1.6, -8.8]], [[-4.6, -8.4], [-6.8, -10.4]]] };
+  const ANTLER = { side: [[[0, 0], [1.6, -3], [3.4, -5.4], [3, -8.8], [1.4, -11]], [[0.6, -1.4], [-2, -2.6], [-3, -5]], [[3, -5], [0.6, -6.4], [0, -8.4]], [[3.2, -8], [5.4, -9.6]]], us: [[[0, 0], [-2.4, -2.6], [-4.6, -5.6], [-4.4, -9.4], [-2.8, -11.6]], [[-1.2, -1.4], [-0.4, -4.4]], [[-4.2, -5], [-1.8, -7], [-1.6, -8.8]], [[-4.6, -8.4], [-6.8, -10.4]]] };
 
   function figure(k, o) {
     const S = being(k, o), view = o.dir === undefined ? 2 : o.dir & 3, side = view > 1, m = view === 2 ? -1 : 1, z = S.size, P = new G.Px(W, H), J = pose(S, o), cam = seenFrom(view, view ? S.deep * 0.62 : S.deep), r = S.r, wild = S.k, only = o.only === 'face' ? 'head' : o.only, out = {}, peeks = o.only === 'face';
@@ -788,7 +788,9 @@
       const ear = e => { if (!e.w) return; const er = S.ears || hr, t = e.far ? er[2] + er[3] + er[4] : er.slice(1, 4), [x, y] = e.p; bone(P, [[x, y, Math.max(1, e.w * 0.72)], [x + e.dx * 0.5, y + e.dy * 0.5, e.w], [x + e.dx, y + e.dy, 1]], t); if (!e.far && !away && e.w > 2 && (S.k !== 'dog' || S.bred < 2)) { const u = Math.round(x + e.dx * 0.45), v = Math.round(y + e.dy * 0.45); P.set(u, v, S.ear); if (Math.hypot(e.dx, e.dy) > 4) P.set(Math.round(x + e.dx * 0.68), Math.round(y + e.dy * 0.68), S.ear); } };
       const horns = !S.young && q0.horns && hornsOf(S, o), hornTones = HORN[wild], horn = i => {
         if (!horns || (i && horns.one && kind !== 'us')) return; const v = q0.horns[i], p = spot(v[0], v[1]), us = kind === 'us', far = !us && i === 1;
-        if (horns === ANTLER) { const l = us ? ANTLER.us : ANTLER.side; l.forEach((b, n) => { const g = b.map(c => { const e = c[0] * (us && i ? -1 : 1), a2 = kind === 'down' ? -30 * Math.PI / 180 : a, u2 = e * Math.cos(a2) - c[1] * Math.sin(a2), v2 = e * Math.sin(a2) + c[1] * Math.cos(a2); return [p[0] + (flip ? -u2 : u2), p[1] + v2]; }); for (let c = 0; c + 1 < g.length; c++) P.line(g[c][0], g[c][1], g[c + 1][0], g[c + 1][1], far ? (n ? 'c' : 'b') : n || c > 2 ? 'E' : c > 1 ? 'e' : 'd'); }); return; }
+        if (horns === ANTLER) {          /* thin as they are, they get a dark side in place of a line, after everything else */
+          (us ? ANTLER.us : ANTLER.side).forEach((b, n) => { const g = b.map(c => { const e = (c[0] + (far ? 2.4 : 0)) * (us && i ? -1 : 1), a2 = kind === 'down' ? -0.5 : a, u2 = e * Math.cos(a2) - c[1] * Math.sin(a2), v2 = e * Math.sin(a2) + c[1] * Math.cos(a2); return [Math.round(p[0] + (flip ? -u2 : u2)), Math.round(p[1] + v2)]; }); (out.thin = out.thin || []).push([g, far, n]); }); return;
+        }
         const list = us ? horns.us.map(c => i ? [-c[0], c[1], c[2]] : c) : kind === 'down' ? horns.side.map(c => { const g = 0.7; return [c[0] * Math.cos(g) + c[1] * Math.sin(g), c[1] * Math.cos(g) - c[0] * Math.sin(g), c[2]]; }) : horns.side, l = us ? list.map(c => [p[0] + c[0], p[1] + c[1], c[2]]) : path(list, p[0], p[1]), t = far ? hornTones[1] + hornTones[2] + 'b' : hornTones, tip = l[l.length - 1];
         bone(P, l, (j, x, y) => wild === 'cow' && Math.hypot(x - tip[0], y - tip[1]) < 2.2 ? '5' : wild !== 'cow' && (x * 2 + y) % 4 === 0 && j ? SHADE[t[j]] || t[j] : t[j]);
       };
@@ -983,9 +985,10 @@
     const c = new G.Px(Math.max(1, x1 - x0 + 1), Math.max(1, y1 - y0 + 1)); for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) c.d[y * c.w + x] = p.d[(y + y0) * W + x + x0]; const t = q.tie || [X0, Y0 - 6], s = q.seat || [X0, Y0];
     return { px: c, ax: X0 - x0, ay: Y0 - y0, tx: t[0] - x0, ty: t[1] - y0, sx: Math.round(s[0]) - x0, sy: Math.round(s[1]) - y0 };
   }
+  function antlers(P, l) { [1, 0].forEach(far => { const part = l.filter(q => !!q[1] === !!far); part.forEach(q => { for (let c = 0; c + 1 < q[0].length; c++) { const a = q[0][c], b = q[0][c + 1]; P.line(a[0] + 1, a[1], b[0] + 1, b[1], far ? 'a' : 'b'); if (!c && !q[2]) P.line(a[0] - 1, a[1], b[0], b[1], 'b'); } }); part.forEach(q => { for (let c = 0; c + 1 < q[0].length; c++) { const a = q[0][c], b = q[0][c + 1]; P.line(a[0], a[1], b[0], b[1], far ? (c ? 'c' : 'b') : q[2] || c > 1 ? 'E' : c ? 'e' : 'd'); } }); }); }
   G._.beastPic = function (k, o) {
     o = o || {}; const small = G._.WINGED && G._.WINGED[k]; if (small) { const q = small(o), p = q.bare ? q.P : q.P.contour(); return { px: p, ax: q.x, ay: q.y, tx: q.x, ty: q.y, sx: q.x, sy: q.y }; }
-    const q = FOWL[k] ? fowl(k, o) : figure(k, o), p = plugged(q.P).contour(); if (q.over) q.over(p); return cutOut(p, q);
+    const q = FOWL[k] ? fowl(k, o) : figure(k, o), p = plugged(q.P).contour(); if (q.thin) antlers(p, q.thin); if (q.over) q.over(p); return cutOut(p, q);
   };
   G._.beastPx = (k, o) => G._.beastPic(k, o).px;
   /* Somebody on the back of an animal, reins in hand, all in one picture. look: the animal (G._.beastLook), o: pose, frame, dir, tack; stage, ribbon and sit (which picture of the rider) for whoever sits on it; low: the reins hang loose. hx, hy: where the hand with the reins is. */
