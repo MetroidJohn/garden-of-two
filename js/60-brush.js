@@ -273,6 +273,36 @@
   };
   /* A wheel with teeth, for machines. */
   P.cog = function (cx, cy, r, turn, o) { o = o || {}; const n = o.teeth || Math.max(6, Math.round(r * 1.35)), t = o.tones || '12345'; for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { const u = x - cx, v = y - cy, d = Math.hypot(u, v), a = Math.atan2(v, u) / TAU - turn, l = (-u * 0.6 - v * 0.8) / (d || 1), tooth = mod(a * n, 1) < 0.5; if (d > (tooth ? r + 0.4 : r - 1.5)) continue; this.set(x, y, d < r * 0.24 ? t[4] : d < r * 0.42 ? t[l > 0 ? 0 : 1] : d > r - 1.6 ? t[l > 0.4 ? 0 : l > -0.3 ? 2 : 3] : d > r - 2.8 ? t[l > 0.2 ? 3 : 1] : t[l > 0.5 ? 1 : 2]); } return this; };
+  /* ------------------------------------------------------------------------------------------------ films for items, ready to use: G.defIcon('knife', [...], G._.film.shine({star: [11, 3, 3]})). Every one gives {n, ms, film}. two(a, b) puts two together, if they have the same n and ms (12 pictures of 130 ms unless you say otherwise) */
+  const N = 12, MS = 130, turnBack = (f, n) => Math.sin(f / n * TAU), film = (o, draw) => ({ n: (o && o.n) || N, ms: (o && o.ms) || MS, film: draw });
+  /* Every row (or column) of a part of the picture moved on its own: by(j) pixels. box: [x, y, w, h], the whole picture if left out. */
+  function shifted(px, box, by, column) { const [x, y, w, h] = box || [0, 0, px.w, px.h], old = px.clone(); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px.set(x + i, y + j, '.'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = old.get(x + i, y + j); if (c === '.') continue; if (column) px.set(x + i, y + j + by(i), c); else px.set(x + i + by(j), y + j, c); } }
+  G._.film = {
+    /* A shine that runs over metal, glass, polished stone; then a pause. o: on (letters), star [x, y, picture] */
+    shine: o => film(o, function (px, f) { px.glint(f, 8, o); }),
+    /* Lights that flash one after the other: [[x, y, picture], ...], for gems, gold dust, dew, stars. */
+    twinkle: (list, o) => film(o, function (px, f) { list.forEach(q => px.star(q[0], q[1], q[3] ? (f === q[2] ? 1 : 0) : f - q[2] + 1)); }),
+    /* Hangs from its top edge (row `from`) and swings: bell, lamp, pendant, meat on a hook. far: pixels at the lower end. */
+    swing: (from, far, o) => film(o, function (px, f) { const h = px.h - from; shifted(px, [0, from, px.w, h], j => Math.round(turnBack(f, (o && o.n) || N) * far * j / h)); }),
+    /* Stands on its foot (row `foot`) and nods in the wind: flowers, ears of grain, feathers, a flame that must not change its form. */
+    nod: (foot, far, o) => film(o, function (px, f) { shifted(px, [0, 0, px.w, foot + 1], j => Math.round((0.5 - 0.5 * Math.cos(f / ((o && o.n) || N) * TAU)) * far * (1 - j / foot))); }),
+    /* Cloth, paper, a flag, a snake: a wave that runs through the columns of a part of it. */
+    wave: (box, high, o) => film(o, function (px, f) { shifted(px, box, i => Math.round(turnBack(f - i * 1.1, (o && o.n) || N) * high * Math.min(1, (i + 1) / 4)), true); }),
+    /* Set down a moment ago: what is above row y sinks by a pixel and comes back. Baskets, sacks, cushions, loaves, whoever breathes. */
+    settle: (y, o) => film(o, function (px, f) { if (f > 1 && f < 6) shifted(px, [0, 0, px.w, y], () => 1, true); }),
+    /* A thin curl of steam from every [x, y, high]. */
+    steam: (list, o) => film(o, function (px, f) { list.forEach((q, i) => px.steam(q[0], q[1], q[2], f, (o && o.n) || N, i)); }),
+    /* A small fire standing on [x, y], w wide and h high, in place of what is drawn there. */
+    fire: (x, y, w, h, o) => film(Object.assign({ n: 8, ms: 110 }, o), function (px, f) { px.rect(x, y - h - 1, w, h + 2, '.').fire(x, y, w, h, f, 8, (o && o.seed) || 1); }),
+    /* Something that falls from [x, y] down to y1 now and then: a drop, a grain, a leaf. */
+    drop: (x, y, y1, c, o) => film(o, function (px, f) { if (f < 2) return; const v = y + Math.round((f - 2) * (f - 2) * 0.35); if (v < y1) px.set(x, v, c); else if (v < y1 + 5) px.set(x - 1, y1, c).set(x + 1, y1, c); }),
+    /* A round part that turns: everything inside [cx, cy, r]. steps: after how much of a turn it looks the same again (4 spokes: 0.25). */
+    turn: (cx, cy, r, steps, o) => film(o, function (px, f) { const n = (o && o.n) || N, q = new G.Px(px.w, px.h); for (let y = 0; y < px.h; y++) for (let x = 0; x < px.w; x++) if (Math.hypot(x - cx, y - cy) <= r) { q.set(x, y, px.get(x, y)); px.set(x, y, '.'); } px.blit(q.turned(f / n * (steps || 1), cx, cy), 0, 0); }),
+    /* Pixels that change their color in some of the pictures: [[x, y, letter, first, last], ...]. An eye that shuts, a light that comes on. */
+    change: (list, o) => film(o, function (px, f) { list.forEach(q => { if (f >= q[3] && f <= q[4]) px.set(q[0], q[1], q[2]); }); }),
+    two: (a, b) => ({ n: a.n, ms: a.ms, film(px, f) { a.film.call(this, px, f); b.film.call(this, px, f); } })
+  };
+
   /* A lantern on a hook, with light in it when lit. */
   P.lantern = function (x, y, lit) { return this.stamp(x, y, lit ? ['.4I.', '4333', 'IxXI', 'IXxI', 'IvxI', '4555'] : ['.4I.', '4333', 'I2oI', 'IonI', 'InmI', '4555']); };
 })();

@@ -1,7 +1,7 @@
 /* A picture of the view into the ground without a browser.   node tests/mine-picture.js out.png [k=mine depth=18 scale=2 dark=0 season=1 w=448 h=400 y=0 x=0 t=9000 folk=4 water=.. gear=all|none seed=901] */
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), root = path.join(__dirname, '..');
-for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^(00|10|11|6\d|76)-.*\.js$/.test(f)) require(path.join(root, 'js', f));
+for (const f of fs.readdirSync(path.join(root, 'js')).sort()) if (/^(00|10|11|6\d|76)-.*\.js$/.test(f) && !/76-(life|rec)/.test(f)) require(path.join(root, 'js', f));
 require('./mine-stand-in.js');
 function png(file, w, h, px, s) {                               // px: Uint32Array, ABGR
   const W = w * s, H = h * s, raw = Buffer.alloc((W * 3 + 1) * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = px[Math.floor(y / s) * w + Math.floor(x / s)], i = y * (W * 3 + 1) + 1 + x * 3; raw[i] = c & 255; raw[i + 1] = c >> 8 & 255; raw[i + 2] = c >> 16 & 255; }

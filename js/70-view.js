@@ -536,16 +536,13 @@
   }
   function iconOf(id) { return safely(id, 16, 16, function () { return G.icon(id); }); }
 
-  /* A soft pixel shadow: a flat oval whose rim is a chequerboard. */
-  var shades = {};
+  /* A shadow on the ground: a flat oval with a hard edge, cool, never black. */
+  var shades = {}, UMBRA = 'rgba(24,26,72,0.3)';
   function shade(rx, ry) {
-    var key = rx + 'x' + ry, c = shades[key], g, x, y, d;
+    var key = rx + 'x' + ry, c = shades[key], g, x, y;
     if (c) return c;
-    c = shades[key] = paper(rx * 2 + 1, ry * 2 + 1); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,0.3)';
-    for (y = -ry; y <= ry; y++) for (x = -rx; x <= rx; x++) {
-      d = Math.sqrt(x * x / (rx + 0.4) / (rx + 0.4) + y * y / (ry + 0.4) / (ry + 0.4));
-      if (d < 0.78 || (d <= 1 && (x + y) % 2 === 0)) g.fillRect(x + rx, y + ry, 1, 1);
-    }
+    c = shades[key] = paper(rx * 2 + 1, ry * 2 + 1); g = c.getContext('2d'); g.fillStyle = UMBRA;
+    for (y = -ry; y <= ry; y++) for (x = -rx; x <= rx; x++) if (x * x / (rx + 0.35) / (rx + 0.35) + y * y / (ry + 0.35) / (ry + 0.35) <= 1) g.fillRect(x + rx, y + ry, 1, 1);
     return c;
   }
   /* A picture and its shadow on one canvas, so each thing is drawn in one go. Returns {img, ox, oy}: where the picture's own corner is. */
@@ -560,15 +557,19 @@
     got = { img: c, ox: ox, oy: oy }; grounded.set(img, got);
     return got;
   }
-  /* A building throws a short shadow to the right and a thin one at its foot. */
+  /* A building stands in the morning sun: its shadow lies on the ground to the right, slanted, as long as the building is high, and a thin one along its foot. */
   function withWallShade(img, w) {
-    var got = grounded.get(img), c, g, x0, y, i, len;
+    var got = grounded.get(img), c, g, d, x, y, r = 0, l = 0, H = img.height, top = H, far, from, to, m, q;
     if (got) return got;
-    c = paper(img.width + 6, img.height + 2); g = c.getContext('2d'); g.fillStyle = 'rgba(22,18,56,0.26)';
-    x0 = Math.round((img.width - w) / 2) + 2;
-    for (y = 0; y < 12; y++) { len = Math.min(6, 2 + Math.floor((11 - y) / 2)); for (i = 0; i < len; i++) if (i < len - 1 || y % 2) g.fillRect(x0 + w - 4 + i, img.height - 11 + y, 1, 1); }
-    for (i = 0; i < w - 4; i++) { g.fillRect(x0 + i, img.height, 1, 1); if (i % 2) g.fillRect(x0 + i, img.height + 1, 1, 1); }
-    g.drawImage(img, 0, 0);
+    d = img.getContext('2d').getImageData(0, 0, img.width, H).data;
+    for (y = 0; y < H && top === H; y++) for (x = 0; x < img.width; x += 2) if (d[(y * img.width + x) * 4 + 3]) { top = y; break; }
+    l = img.width; for (y = Math.max(0, H - 9); y < H - 1; y++) { for (x = img.width - 1; x > r; x--) if (d[(y * img.width + x) * 4 + 3]) { r = x; break; } for (x = 0; x < l; x++) if (d[(y * img.width + x) * 4 + 3]) { l = x; break; } }          // where it touches the ground, on the right and on the left
+    q = Math.min(1, (H - top) / 76); far = Math.round(3 + 14 * q); m = Math.round((H - top) * 0.4);
+    c = paper(Math.max(img.width, r + far + 2), H + 2); g = c.getContext('2d'); g.fillStyle = UMBRA;
+    for (x = Math.max(l, r - 14); x <= r + far; x++) { to = H - (x <= r ? 2 : 3 + Math.round((x - r) / far * 4 * q)); from = H - m + (x <= r ? 0 : Math.round((x - r) * 0.62)); if (from < to) g.fillRect(x, from, 1, to - from); }
+    if (r - l > 4) { g.fillRect(l + 2, H - 2, r - l - 1, 3); g.fillRect(l + 4, H + 1, r - l - 5, 1); }
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (y = Math.max(0, H - m); y < H; y++) for (x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3]) g.fillRect(x, y, 1, 1);
+    g.globalCompositeOperation = 'source-over'; g.drawImage(img, 0, 0);
     got = { img: c, ox: 0, oy: 0 }; grounded.set(img, got);
     return got;
   }
@@ -701,7 +702,7 @@
     if (e.flat) pic = { img: img, ox: 0, oy: 0 };
     else {
       rx = Math.round(img.width * (n.cut ? 0.3 : img.height > 24 ? 0.42 : 0.4));
-      pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.42 : 0.3))), img.height > 24 ? 2 : 1, -2);
+      pic = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.36 : 0.26))), img.height > 24 ? 4 : 1, -2);
     }
     e.sway = n.cut ? 0 : SWAYS[n.k] || 0; e.gusts = n.cut || !G.art.nodes[look] ? 1 : G.art.nodes[look].gusts || 1; e.winds = null;
     settle(e, img, pic);
@@ -820,7 +821,7 @@
   function windy(e, g) {
     var f = Math.min(e.gusts - 1, 1 + Math.floor(g * (e.gusts - 1))), l = e.winds || (e.winds = []), n = e.o, img, rx; if (l[f]) return l[f]; if (lateNow()) return e.img;
     img = safely(n.k, 16, 16, function () { return G._.nodeArt(e.look, { season: e.season, v: n.v, full: fullness(n), cut: false, wind: f }); }); if (e.flat) return (l[f] = img); rx = Math.round(img.width * (img.height > 24 ? 0.42 : 0.4));
-    return (l[f] = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.42 : 0.3))), img.height > 24 ? 2 : 1, -2).img);
+    return (l[f] = withShade(img, rx, Math.max(2, Math.round(rx * (img.height > 24 ? 0.36 : 0.26))), img.height > 24 ? 4 : 1, -2).img);
   }
   /* Who works in or beside which building: looked at a few times in a second. And whenever somebody goes in or comes out, a door opens and falls shut again. */
   var usedAt = -1e9;
