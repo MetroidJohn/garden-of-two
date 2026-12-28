@@ -442,28 +442,47 @@
     } }
   ] });
 
-  G.defBuild('brick_house', { sw: 48, sh: 50, lights: [[24, 39, 3]], smoke: [36, 1], draw: function (px, o) {
-    var winter = o.season === 3, n = kind(o), flip = n % 2, x, c = ['HFD', 'onm', 'jih', 'xvd'][n];
-    bricks(px, 5, 27, 38, 22, 3 + n);
-    px.rect(5, 47, 38, 2, '3'); for (x = 5; x < 43; x++) if (x % 5 === 0) px.set(x, 47, '4').set(x < 40 ? x + 2 : x, 48, '4');
-    fill(px, [[6, 6], [41, 6], [45, 27], [2, 27]], function (x, y) {
-      var lie = 13 + wave(x, 6, 4) * 7;
-      if (winter && y < lie) return y > lie - 1.5 ? 'O' : 'w';
-      return tone('srqpK', tile(x, y, 35) - (n === 3 && x > 13 && x < 21 && y > 14 && y < 23 ? 1 : 0));       // one roof has a patch of new tiles
+  /* ---- the brick house: one floor and a room under a wide roof, a dormer where bedding hangs out to air, a small roof over the door, a dog on the mat ---- */
+  var BH = { roof: ['slate', 'tile', 'shingle', 'tile'], door: ['srq', 'HFD', 'onm', 'jih'], shutters: ['12Z', 'HFD', 'xvt', 'onm'], brick: ['aVWttJ', 'aVWttJ', 'aVWtJe', 'kaVWWt'], bed: [['p', 'q', 'r', 's', 'S'], ['l', 'm', 'n', 'o', 'O'], ['f', 'D', 'F', 'H', 'O'], ['b', 't', 'v', 'x', 'X']] };
+  /* A gable that looks at us, its tip at (cx, y0), half wide on each side, with its two roof planes: the left one in the light. deep: rows of tiles one sees of them. */
+  function gable(p, cx, y0, half, deep, ramp, slope, winter, seed) {
+    for (var x = -half; x <= half; x++) { var top = y0 + Math.floor(Math.abs(x) * slope), left = x <= 0; for (var d = 0; d < deep + 3; d++) { var y = top - deep + d, r = hash((d + (Math.abs(x) >> 2) * 2) >> 2, Math.abs(x) >> 2, seed); p.set(cx + x, y, d >= deep ? (left ? 'Edb' : 'cba')[d - deep] : winter && d < deep - 1 - hash(x >> 1, 1, seed) * 2 ? (left ? 'w' : '1') : ramp[(left ? 3 : 1) + (Math.abs(x) % 4 === 3 ? 1 : 0) + (r > 0.7 ? 1 : 0) - (Math.abs(x) % 4 === 0 ? 1 : 0)]); } }
+    return p;
+  }
+  var DOG = [['................', '...bb...........', '..dbbcdeeee.....', '.dkdbbdeeeeed...', 'kdddbbddeeeedd..', 'wwwddbdddeeeddd.', '.wwwdddddddddddc', '..ddww.ddwwddccc'], ['................', '................', '...bb.eeeee.....', '..dbbcdeeeeed...', '.dkdbbddeeeedd..', 'kdddbbdddeeeddd.', 'wwwwdddddddddddc', '..ddww.ddwwddccc'], ['..b...b.........', '..bdddb.........', '..dkdkd.........', '..ddddd..eee....', '..wwkwwdeeeeed..', '...wwwddeeeeedd.', '...dddddddddddd.', '..ddww.ddwwdddcc']];
+  G.defBuild('brick_house', { sw: 60, sh: 78, line: false, snow: false, lights: [[17, 58, 2.4], [38, 60, 1.6], [17, 30, 1.4]], smoke: [41, 2], draw: function (px, o) {
+    var n = kind(o), winter = o.season === 3, night = o.night, B = G._.brush, ramp = B.RAMP[BH.roof[n]], x, y, i;
+    function L(y) { return 8 - Math.round((y - 11) * 7 / 32); } function R(y) { return 45 + Math.round((y - 11) * 7 / 32); } function roof(x, y) { return x >= L(y) && x <= R(y); }
+    lay(px, function (p) {
+      p.bricks(4, 42, 49, 70, 5 + n, BH.brick[n]); for (y = 42; y < 70; y += 6) [[4, 4], [46, 3]].forEach(function (q, k) { p.rect(q[0], y, q[1], 3, k ? '3' : '1').rect(q[0], y + 2, q[1], 1, k ? '5' : '3').rect(q[0] + (k ? -1 : 0), y + 3, q[1] - 1, 3, k ? '3' : '2').rect(q[0] + (k ? -1 : 0), y + 5, q[1] - 1, 1, k ? '5' : '4'); });      // corners of cut stone
+      p.stones(3, 70, 50, 76, 4, 62).rect(3, 70, 48, 1, winter ? 'w' : '1');
+      for (x = 8; x < 27; x++) p.set(x, 47, x % 3 ? 'J' : 'V').set(x, 48, x % 3 ? 't' : 'V').set(x, 49, 'V'); p.window(10, 50, 14, 15, { panes: 2, bars: 1, lit: night, frame: 'w12', shutters: BH.shutters[n], sill: false });
+      if (winter) p.rect(9, 65, 16, 1, 'w').rect(9, 66, 16, 1, '2').rect(9, 67, 16, 1, '4'); else p.flowerbox(9, 65, 16, 21 + n, 0);
+      p.door(32, 49, 13, 25, { ramp: BH.door[n], frame: 'w12', lit: night, arch: true, step: false }).shade(4, 44, 46, 4);
+      p.rect(48, 44, 1, 26, '2').rect(49, 44, 1, 26, '4').rect(47, 52, 3, 1, '5').rect(47, 63, 3, 1, '5');
     });
-    for (x = 6; x < 42; x++) px.set(x, 4, winter ? 'w' : x % 4 === 1 ? 'p' : 's').set(x, 5, winter ? 'w' : x % 4 === 1 ? 'p' : 'q');
-    over(px, 'a', function (q) { chimney(q, 1, 9); });
-    x = flip ? 30 : 10;
-    over(px, 'a', function (q) { door(q, x, 37, 'edb'); q.rect(x - 1, 48, 9, 1, '1'); });
-    x = flip ? 11 : 27;
-    over(px, 'a', function (q) {
-      glass(q, x, 35, 7, 6, o.night, 'e', function (a) { return a === 3; });
-      [x - 4, x + 8].forEach(function (i) { q.rect(i, 34, 3, 8, c[1]).rect(i, 34, 1, 8, c[0]).rect(i + 2, 34, 1, 8, c[2]).rect(i, 37, 3, 1, c[2]); });
-      flowerbox(q, x - 1, 41, 9, 5 + n, ['rwx', 'CwB', 'xwr', 'rCw'][n], winter);
+    lay(px, function (p) { p.rect(29, 74, 19, 3, '2').rect(29, 74, 19, 1, winter ? 'w' : '1').rect(29, 76, 19, 1, '4').rect(47, 75, 1, 2, '4').set(36, 75, '3').set(42, 75, '3'); });
+    lay(px, function (p) {
+      p.tiles(1, 11, 52, 42, roof, ramp, 31 + n); for (x = 8; x <= 45; x++) p.set(x, 10, ramp[x % 6 ? 5 : 3]).set(x, 11, ramp[x % 6 ? 3 : 1]); for (y = 12; y <= 42; y++) p.set(L(y), y, ramp[4]).set(R(y), y, ramp[1]).set(R(y) - 1, y, ramp[2]);
+      if (winter) p.snowed(1, 10, 52, 42, roof, 3 + n); else if (n === 2) [[3, 39, 5], [6, 36, 3], [44, 40, 5], [41, 38, 3]].forEach(function (q) { p.rect(q[0], q[1], q[2], 1, 'i').rect(q[0], q[1] + 1, q[2] + 1, 1, 'g'); });
+      for (x = 1; x <= 52; x++) p.set(x, 43, winter ? '1' : '2').set(x, 44, '4');
+      p.shadePoly([[17, 14], [30, 28], [30, 41], [26, 41]]); p.shadePoly([[45, 12], [51, 20], [45, 20]]);
     });
-    if (n === 2) { climber(px, 5, 30, 49, 3, 1, 21); climber(px, 42, 37, 49, 4, -1, 22); }
-    trim(px);
-  } });
+    lay(px, function (p) { p.rect(10, 24, 15, 16, n === 3 ? 'U' : BH.brick[n][3]); p.bricks(10, 24, 24, 39, 9, BH.brick[n]); p.window(12, 26, 11, 11, { panes: 2, lit: night, frame: 'w12', sill: false }).rect(11, 37, 13, 1, winter ? 'w' : '1').rect(11, 38, 13, 1, '3'); gable(p, 17, 17, 10, 6, ramp, 0.9, winter, 7); for (x = 8; x < 27; x++) for (y = 0; y < 2; y++) p.shadeAt(x, 20 + Math.floor(Math.abs(x - 17) * 0.9) + y); });
+    lay(px, function (p) { p.bricks(37, 6, 45, 20, 3, BH.brick[n]); for (y = 6; y < 21; y++) p.shadeAt(44, y).shadeAt(45, y); p.rect(36, 4, 11, 2, '2').rect(36, 4, 11, 1, winter ? 'w' : '1').rect(45, 4, 2, 2, '4').rect(38, 2, 3, 2, 't').rect(42, 2, 3, 2, 'W').set(38, 2, 'J').rect(39, 2, 1, 1, 'k').rect(43, 2, 1, 1, 'k'); });
+    px.shadePoly([[27, 48], [50, 48], [52, 51], [29, 51]]);
+    lay(px, function (p) { gable(p, 38, 41, 11, 5, ramp, 0.55, winter, 17); for (x = -8; x <= 8; x++) for (y = 43 + Math.floor(Math.abs(x) * 0.55) + 1; y < 49; y++) p.set(38 + x, y, y > 46 ? (y === 47 ? 'w' : '2') : 'U'); p.rect(36, 44, 5, 1, 'Y').rect(28, 48, 2, 6, '1').rect(29, 48, 1, 7, '3').rect(47, 48, 2, 6, '2').rect(48, 48, 1, 7, '4'); });
+    if (n % 2 === 0) lay(px, function (p) { p.stamp(48, 63, BARREL); p.rect(50, 64, 6, 1, winter ? 'O' : 'n').rect(51, 64, 2, 1, 'O'); }); else lay(px, function (p) { p.stamp(50, 70, ['.JttWV.', '.JttWV.', 'JJttWVV', '.JttWV.', '.ttWWV.', '..tWV..']); });
+    if (!winter) { px.tuft(3, 76, 0, 0.7); px.posy(27, 75, B.rows([['.C.', 'CxC'], ['.w.', 'wvw'], ['.r.', 'rxr'], ['.A.', 'AxA']][n]), [[-2, 5], [2, 6]], 0); }
+  }, parts: [
+    G._.brush.doorPart(32, 49, 13, 25, function (o) { return { ramp: BH.door[kind(o)], frame: 'w12', arch: true, step: false }; }),
+    { x: 11, y: 51, w: 12, h: 13, n: 16, ms: 280, when: 'home', draw: function (px, f, o) { px.somebody(0, 0, 12, 13, f, 16, o.night, 2).rect(6, 0, 1, 13, '1').rect(0, 6, 12, 1, '1'); } },
+    /* bedding out of the window of the dormer, on dry warm days */
+    { x: 10, y: 35, w: 18, h: 18, n: 12, ms: 190, when: function (q) { return !q.night && q.season !== 3; }, draw: function (px, f, o) { px.cloth(2, 2, Array(9).fill('aawwaaawwaaa').concat(['wwwwwwwwwwww', 'aawwaaawwaaa']), { a: BH.bed[kind(o)], w: ['3', '2', '1', 'w', 'w'] }, f, 12, 0.5); } },
+    /* the dog sleeps by the door; now and then it looks who is coming */
+    { x: 10, y: 66, w: 21, h: 12, n: 24, ms: 260, when: 'day', draw: function (px, f, o) { var k = f < 14 ? (f % 6 < 3 ? 0 : 1) : f < 21 ? 2 : 0, tail = k === 2 ? (f & 1) * 2 : 0; px.rect(1, 9, 19, 2, kind(o) % 2 ? 'W' : 'm').rect(1, 9, 19, 1, kind(o) % 2 ? 't' : 'n').rect(1, 11, 19, 1, 'k'); lay(px, function (p) { p.stamp(2, 1, DOG[k]).set(18, 7 - tail, 'd').set(18, 6 - tail, 'c'); if (kind(o) % 2) p.swap({ d: '1', e: 'w', c: '3' }); }); } },
+    { x: 48, y: 57, w: 10, h: 15, n: 10, ms: 260, when: function (q) { return q.season !== 3; }, draw: function (px, f, o) { if (kind(o) % 2 === 0) return; var by = [0, 0, 0.6, 1, 1.4, 1, 0.6, 0, -0.6, 0][f]; px.line(5, 13, 5 + by, 4, 'h'); [[4, 10, -1], [6, 8, 1]].forEach(function (q) { px.set(q[0], q[1], 'h').set(q[0] + q[2], q[1] - 1, 'i').set(q[0] + q[2] * 2, q[1], 'g'); }); lay(px, function (p) { p.stamp(3 + Math.round(by), 1, ['.vxv.', 'vxxxv', 'xtabx', 'vxbxu', '.uvu.']); }); } }
+  ] });
 
   /* The model for all houses (design/ART.md): a gabled front part that stands forward, a back part with the door, roofs with a whole plane to be seen, and five things that move. */
   var TH = { roof: ['tile', 'slate', 'tile', 'shingle'], door: ['HFD', 'srq', 'onm', 'xvt'], shutters: ['HFD', 'onm', 'jhg', 'srq'] };
@@ -517,46 +536,62 @@
     { x: 35, y: 54, w: 6, h: 9, n: 8, ms: 210, draw: function (px, f, o) { px.set(3, 0, 'I').lantern([1, 1, 1, 1, 0, 0, 1, 1][f], 1, o.night); } }
   ] });
 
-  G.defBuild('modern_house', { sw: 48, sh: 52, lights: [[24, 21, 3], [24, 42, 3]], draw: function (px, o) {
-    var winter = o.season === 3, n = kind(o), flip = n > 1, night = o.night;
-    function X(x, w) { return flip ? 48 - x - w : x; }                 // the same house the other way round, still lit from the left
-    /* A flat roof seen from above: a white rim round a bed of low plants, a wooden deck, or snow. */
-    function roof(x, y, w, h, deck) {
-      px.rect(x, y, w, h, '1').rect(x, y, w, 1, 'w').rect(x, y, 1, h, 'w').rect(x + w - 1, y, 1, h, '2');
-      area(px, x + 2, y + 2, w - 4, h - 3, function (i, j) {
-        if (winter) return j === y + 2 ? 'O' : 'w';
-        if (deck) return j === y + 2 ? 'b' : (i - x) % 3 === 1 ? 'c' : 'd';
-        return j === y + 2 ? 'g' : hash(i, j, 6) < 0.06 ? 'xCw'[Math.floor(hash(j, i, 2) * 3)] : hash(i >> 1, j, 5) < 0.35 ? 'i' : hash(i, j, 9) < 0.2 ? 'g' : 'h';
-      });
-    }
-    roof(X(2, 14), 22, 14, 9, true);
-    over(px, 'f', function (q) { q.stamp(X(4, 8), 16, ['...ih...', '.iihihg.', 'iihhihhg', 'ihihhhgg', '.hhghgg.', '...cb...', '..w112..', '..w112..']); });          // an olive tree in a tub
-    roof(X(14, 32), 2, 32, 11, false);
-    area(px, 2, 31, 44, 19, function (x, y) { return x > 42 ? '2' : 'w'; });
-    px.rect(X(14, 32), 31, 32, 3, '3').rect(X(14, 32), 31, 32, 1, '4');                         // the shade of the upper floor
-    area(px, X(14, 32), 13, 32, 17, function (x, y) { return y > 28 || x > X(14, 32) + 29 ? '2' : 'w'; });
-    area(px, X(38, 6), 13, 6, 17, function (x, y) { return x % 2 ? 'c' : y > 27 ? 'c' : 'd'; });
-    px.rect(X(2, 12), 26, 12, 1, '4');                                 // the glass rail of the terrace
-    area(px, X(2, 12), 27, 12, 4, function (x, y) { return (x - X(2, 12)) % 5 === 0 ? '4' : (x + y) % 5 < 2 ? 'O' : 'o'; });
-    over(px, '3', function (q) {
-      glass(q, X(18, 16), 16, 16, 9, night, '5', function (a) { return a === 7; });
-      q.rect(X(18, 16), 16, 3, 9, '1').rect(X(18, 16) + 1, 16, 1, 9, 'w').rect(X(18, 16) + 14, 16, 2, 9, '1');           // curtains
+  /* ---- the modern house: a white upper floor that juts out over glass, a terrace, a flat roof with a garden, gravel, solar cells or boards on it, a sprinkler on the lawn and a television in the evening ---- */
+  var MH = { door: ['onm', 'srq', 'xvt', 'HFD'], wall: ['vut', 'HFD', 'onm', 'srq'], wood: ['bcde', 'abcd', 'bcde', 'VtJe'] };
+  /* What one sees through the large pane: a sofa, a lamp, a picture on the wall, and in the evening the set. tv: 0 to 1, how bright it is just now. */
+  function parlor(px, x, y, w, h, night, n) {
+    var i, j; px.pane(x, y, w, h, night); if (night) px.rect(x, y, w, h, 'v').rect(x, y, w, 3, 'u').rect(x + 1, y + 3, w - 2, h - 8, 'x').rect(x, y + h - 5, w, 5, 't');
+    var c = night ? 'WVa' : 'lkk'; px.rect(x + 3, y + h - 8, 11, 3, c[0]).rect(x + 2, y + h - 6, 13, 4, c[1]).rect(x + 3, y + h - 2, 1, 2, c[2]).rect(x + 13, y + h - 2, 1, 2, c[2]).rect(x + 4, y + h - 8, 9, 1, night ? 't' : 'm');
+    px.rect(x + 17, y + 5, 5, 1, night ? 'w' : 'n').rect(x + 16, y + 6, 7, 2, night ? 'X' : 'n').rect(x + 19, y + 8, 1, h - 9, c[2]).rect(x + 17, y + h - 1, 5, 1, c[2]); if (night) px.rect(x + 5, y + 4, 6, 5, 'W').rect(x + 6, y + 5, 4, 3, MH.wall[n][1]);
+    for (i = x + 8; i < x + w; i += 9) px.rect(i, y, 1, h, '4'); if (!night) for (j = 0; j < h - 1; j++) for (i = 0; i < w; i++) if ((i + j) % 22 === 6 || (i + j) % 22 === 7 || (i + j) % 22 === 10) px.set(x + i, y + j, px.get(x + i, y + j) === '4' ? '3' : 'o'); return px;
+  }
+  /* A smooth door with a slit of glass and a long handle, open 0 to 3. */
+  function flatdoor(px, x, y, c, open, lit) {
+    var wide = [9, 6, 3, 1][open], j; px.rect(x, y, 13, 25, '3').rect(x, y, 13, 1, '1').rect(x, y, 1, 25, '2').rect(x + 12, y + 1, 1, 24, '4').rect(x + 1, y + 1, 11, 24, '4').rect(x + 2, y + 2, 9, 23, lit ? 'x' : 'k'); if (lit) px.rect(x + 2, y + 2, 9, 3, 'v'); else px.rect(x + 2, y + 16, 9, 9, 'a');
+    px.rect(x + 2, y + 2, wide, 23, open ? c[2] : c[1]).rect(x + 2, y + 2, 1, 23, open ? c[1] : c[0]).rect(x + 1 + wide, y + 2, 1, 23, open ? c[0] : c[2]); if (!open) { px.rect(x + 4, y + 4, 2, 16, 'I').rect(x + 4, y + 4, 1, 16, lit ? 'x' : 'n').set(x + 4, y + 5, lit ? 'w' : 'O').set(x + 4, y + 6, lit ? 'w' : 'O').rect(x + 8, y + 10, 1, 7, 'w').set(x + 8, y + 17, '3'); for (j = 0; j < 3; j++) px.set(x + 7, y + 22 - j * 9, c[0]); }
+    return px;
+  }
+  G.defBuild('modern_house', { sw: 60, sh: 82, line: false, snow: false, lights: [[20, 62, 3], [30, 32, 2.6], [44, 60, 1.4]], draw: function (px, o) {
+    var winter = o.season === 3, n = kind(o), night = o.night, B = G._.brush, x, y, i, w = MH.wood[n], q;
+    /* the lawn and the way to the door */
+    for (y = 73; y < 82; y++) for (x = 2; x < 58; x++) { i = Math.min(x - 2, 57 - x, 81 - y) + (hash(x >> 1, y, 3) - 0.5) * 1.6; if (i < 0) continue; px.set(x, y, winter ? (B.noise(x / 6, y / 3, 4) > 0.6 ? 'O' : 'w') : i < 1 ? 'M' : (y + (x >> 3)) % 4 < 2 ? 'L' : 'G'); }
+    px.rect(38, 74, 14, 3, '1').rect(38, 76, 14, 1, '3').rect(39, 78, 14, 3, '1').rect(39, 80, 14, 1, '3').rect(45, 74, 1, 2, '2').rect(46, 78, 1, 2, '2');
+    /* the lower floor: glass, a wall of color, the door */
+    lay(px, function (p) {
+      p.rect(4, 46, 51, 28, 'w').rect(52, 46, 3, 28, '2').rect(4, 72, 51, 2, '3').rect(4, 71, 51, 1, '2'); p.rect(6, 49, 29, 23, '4').rect(6, 49, 29, 1, '3'); parlor(p, 7, 50, 27, 21, night, n);
+      p.planks(35, 47, 3, 25, { size: 1, ramp: w }); p.rect(51, 47, 1, 26, '1'); flatdoor(p, 38, 48, MH.door[n], 0, night); p.rect(52, 57, 2, 3, 'I').set(52, 58, night ? 'x' : 'n');
+      for (y = 47; y < 52; y++) for (x = 13; x < 55; x++) p.shadeAt(x, y); for (y = 47; y < 73; y++) p.shadeAt(4, y);
     });
-    over(px, '3', function (q) {
-      glass(q, X(20, 22), 36, 22, 13, night, '5', function (a) { return a % 8 === 7; });
-      var dark = night ? 't' : 'l', shade = night ? 'w' : 'l';          // an armchair and a standing lamp inside
-      q.rect(X(21, 6), 45, 5, 1, dark).rect(X(22, 2), 44, 2, 1, dark).rect(X(21, 6), 46, 6, 1, dark).set(X(21, 6), 47, dark).set(X(21, 6) + 5, 47, dark);
-      q.rect(X(38, 2), 38, 2, 1, shade).rect(X(37, 4), 39, 4, 1, shade).rect(X(38, 2), 40, night ? 2 : 1, 8, dark).rect(X(37, 4), 47, 4, 1, dark);
+    /* the terrace on top of it: boards, a rail of glass, a small tree in a tub */
+    lay(px, function (p) { p.rect(3, 34, 13, 12, 'd'); for (y = 34; y < 46; y += 2) p.rect(3, y, 13, 1, 'c'); p.rect(2, 44, 14, 3, 'w').rect(2, 46, 14, 1, '2'); if (winter) p.rect(3, 34, 13, 10, 'w').rect(3, 36, 13, 1, 'O'); });
+    lay(px, function (p) { p.leaves([[8, 25, 4, 3.4, 0], [11, 27, 3, 2.6, -0.06], [6, 28, 3, 2.4, 0.02]], 5, winter ? 'gh12w' : o.season === 2 ? 'ghij' + 'x' : 'fghij').rect(8, 30, 1, 5, 'c').stamp(6, 34, ['2wwww3', '.1112.', '.1123.', '.2234.']); });
+    lay(px, function (p) { p.rect(2, 38, 13, 6, 'o'); for (x = 2; x < 15; x++) for (y = 39; y < 44; y++) p.set(x, y, (x + y) % 7 < 2 ? 'O' : px.get(x, y) === 'd' || px.get(x, y) === 'c' ? 'n' : 'o'); p.rect(2, 37, 13, 1, '1').rect(2, 38, 1, 6, '3').rect(8, 38, 1, 6, '3'); });
+    /* the upper floor stands forward: a white frame around a long window and a wall of boards */
+    lay(px, function (p) {
+      p.rect(14, 18, 44, 28, 'w').rect(55, 18, 3, 28, '2').rect(14, 43, 44, 3, '1').rect(14, 45, 44, 1, '4').rect(16, 21, 39, 21, '3').rect(16, 21, 39, 1, '5').rect(16, 21, 1, 21, '4');
+      p.pane(17, 22, 25, 19, night); if (night) { p.rect(17, 22, 25, 3, 'u').rect(17, 25, 25, 16, 'x').rect(17, 36, 25, 5, 'v').rect(24, 34, 12, 3, 'J').rect(24, 36, 12, 4, 'W').rect(24, 33, 4, 2, 'w'); } p.rect(29, 22, 1, 19, '4').rect(17, 39, 25, 1, '4');
+      for (y = 22; y < 39; y++) for (i = 0; i < 4; i++) p.set(17 + i, y, i === 3 ? '3' : i === 1 ? '2' : night ? 'X' : 'w').set(38 + i, y, i === 0 ? '1' : i === 2 ? '2' : night ? 'X' : 'w');       // curtains
+      p.planks(43, 22, 12, 20, { size: 3, ramp: w, seed: 3 }).rect(43, 22, 1, 20, 'a').shade(16, 22, 39, 2);
     });
-    over(px, '4', function (q) {
-      var c = ['srq', 'HFD', 'xvu', 'onm'][n], d = X(6, 7);
-      q.rect(d, 38, 7, 12, c[1]).rect(d, 38, 1, 12, c[0]).rect(d + 6, 38, 1, 12, c[2]).rect(d + 5, 43, 1, 3, 'w').rect(d + 2, 40, 2, 4, night ? 'x' : 'o');
+    /* the roof: a white rim, and what is on it */
+    lay(px, function (p) {
+      p.rect(13, 7, 46, 12, 'w').rect(13, 7, 46, 1, '1').rect(56, 8, 3, 11, '2').rect(13, 18, 46, 1, '2').rect(15, 9, 41, 7, '4');
+      for (y = 10; y < 16; y++) for (x = 16; x < 56; x++) { i = hash(x >> 1, y, 5 + n); p.set(x, y, winter ? (y === 10 ? 'O' : i < 0.16 ? '1' : 'w') : n === 0 ? (i < 0.3 ? 'i' : i > 0.8 ? 'g' : 'h') : n === 1 ? (i < 0.24 ? '1' : i > 0.8 ? '3' : '2') : n === 2 ? ((x - 16) % 10 === 9 || y === 15 ? '2' : (x + y) % 9 < 2 ? 'n' : (x % 3 === 0 || y === 12 ? 'l' : 'm')) : (x % 4 === 3 ? 'b' : i < 0.3 ? 'c' : 'd')); }
+      if (n === 0 && !winter) [[20, 11, 'C'], [27, 13, 'x'], [33, 11, 'w'], [40, 14, 'C'], [49, 12, 'x'], [52, 14, 'w'], [23, 14, 'w']].forEach(function (f) { p.set(f[0], f[1], f[2]); });
     });
-    px.rect(X(4, 11), 35, 11, 1, '3').rect(X(4, 11), 34, 11, 1, 'w');
-    px.rect(2, 50, 44, 1, '3');
-    if (!winter) blooms(px, X(19, 24), 48, 24, 8 + n, ['wC', 'xw', 'wB', 'rx'][n]);
-    trim(px);
-  } });
+    lay(px, function (p) { p.rect(48, 1, 1, 12, '3'); p.rect(43, 3, 11, 1, '2').rect(45, 5, 7, 1, '3').rect(43, 2, 1, 3, '2').rect(46, 2, 1, 3, '2').rect(51, 2, 1, 3, '3').rect(53, 2, 1, 3, '3'); });       // the aerial
+    if (!winter) { lay(px, function (p) { p.leaves([[6, 74, 5, 3.4, 0], [13, 75.4, 4, 2.8, -0.03]], 9, o.season === 2 ? 'gVWtu' : 'fghij'); }); px.posy(56, 78, B.rows([['.C.', 'CxC'], ['.w.', 'wvw'], ['.x.', 'xux'], ['.B.', 'BxB']][n]), [[-2, 4], [1, 5]], 0); }
+    px.rect(22, 78, 3, 1, '3').rect(23, 76, 1, 2, '2').set(23, 75, 'v');       // the sprinkler
+  }, parts: [
+    { x: 38, y: 48, w: 13, h: 25, n: 4, when: 'door', draw: function (px, f, o) { flatdoor(px, 0, 0, MH.door[kind(o)], f, o.night); } },
+    /* the set in the parlor lights up the room, somebody sits in front of it */
+    { x: 7, y: 50, w: 27, h: 21, n: 14, ms: 230, when: function (q) { return q.night && q.inside > 0; }, draw: function (px, f, o) {
+      var c = ['ooO', 'nno', 'noo', 'AoO', 'nno', 'mnn', 'noO', 'Ooo', 'nnA', 'mno', 'ooO', 'nno', 'HoO', 'nno'][f], x, y; for (y = 3; y < 16; y++) for (x = 14; x < 27; x++) { var d = Math.hypot((x - 24) / 1.2, y - 11); if (d < 8.4 + hash(x, y + f, 4)) px.set(x, y, d < 5 ? c[1] : c[0]); }
+      px.rect(20, 7, 7, 7, 'k').rect(21, 8, 5, 5, c[1]).rect(22, 9, 3, 2, c[2]).set(21 + f % 4, 11, 'w').rect(21, 14, 5, 1, 'I').rect(20, 15, 7, 3, 'b').rect(20, 15, 7, 1, 'c'); px.rect(8, 0, 1, 21, '4').rect(17, 0, 1, 21, '4'); lay(px, function (p) { p.disc(8 + (f > 9 ? 1 : 0), 10.5, 2.3, 'a').rect(5, 13, 7, 3, 'a'); }); } },
+    { x: 21, y: 24, w: 17, h: 15, n: 16, ms: 300, when: 'home', draw: function (px, f, o) { px.somebody(0, 0, 8, 15, f, 16, o.night, 3); } },
+    /* the sprinkler turns: two bows of water, drops that catch the light */
+    { x: 5, y: 60, w: 38, h: 21, n: 12, ms: 115, when: function (q) { return !q.night && q.season === 1; }, draw: function (px, f) { var a = f / 12 * 6.2832; [0, Math.PI].forEach(function (b, k) { var c = Math.cos(a + b), i, t, x, y; for (i = 0; i < 17; i++) { t = i / 16; x = 18 + c * 17 * t; y = 15 - 26 * t * (1 - t) - Math.sin(a + b) * 2.6 * t + t * 3; if ((i + f + k) % 3 === 0 && t > 0.3) continue; px.set(x, y, t < 0.35 ? 'w' : (i + f) % 4 ? 'O' : 'o'); if (t > 0.6 && (i * 7 + f) % 5 === 0) px.set(x, y + 2, 'O'); } }); } }
+  ] });
 
   G.defBuild('painted_rock', { sw: 32, sh: 24, draw: function (px, o) {
     px.poly([[2, 21], [1, 14], [5, 6], [12, 2], [20, 2], [27, 6], [30, 13], [30, 19], [27, 21]], '4').rect(5, 21, 23, 2, '5');
