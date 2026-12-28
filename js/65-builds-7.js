@@ -19,10 +19,10 @@
   const TORCH = [['..x..', '.xXu.', '.xXv.', 'uXXv.', '.uvu.'], ['...x.', '.uXx.', 'uxXv.', '.vXXu', '.uvu.'], ['.x...', '.xXu.', '.vXxu', 'uXXv.', '.uvu.'], ['..u..', '.xXx.', 'uxXv.', 'uvXv.', '.uvu.']];
 
   /* ---- a stretch of palisade: eight trunks to a piece, eight pixels each, so that one piece goes on where the last one ended. No two of the same height ---- */
-  const topOf = (o, i) => 3 + Math.round(hash(i, Math.floor(o.v * 90), 5) * 5);
+  const topOf = (o, i) => 3 + Math.round(hash(i, kind(o) * 7 + 2, 5) * 5);
   G.defBuild('palisade', { sw: 68, sh: 50, line: false, snow: false, lights: [], draw(px, o) {
     const n = kind(o), cold = o.season === 3; let x;
-    lay(px, q => { for (let i = 0; i < 8; i++) trunk(q, o, 2 + i * 8, topOf(o, i), 47, 7, i + Math.floor(o.v * 70)); for (let i = 0; i < 8; i++) for (let y = topOf(o, i) + 5; y < 48; y++) if (q.get(9 + i * 8, y) === '.') q.set(9 + i * 8, y, 'a'); });
+    lay(px, q => { for (let i = 0; i < 8; i++) trunk(q, o, 2 + i * 8, topOf(o, i), 47, 7, i + n * 9); for (let i = 0; i < 8; i++) for (let y = topOf(o, i) + 5; y < 48; y++) if (q.get(9 + i * 8, y) === '.') q.set(9 + i * 8, y, 'a'); });
     /* two split logs in front, bound to every second trunk; they go on into the next piece */
     [17, 35].forEach((y0, k) => { for (x = 2; x < 66; x++) { const y = y0, g = hash(x >> 3, k, 11) < 0.3; px.set(x, y, cold ? 'w' : g ? 'd' : 'e').set(x, y + 1, g ? 'c' : 'd').set(x, y + 2, 'b').set(x, y + 3, 'a'); } for (let i = k; i < 8; i += 2) for (let j = -2; j < 6; j++) { const a = 4 + i * 8; px.set(a, y0 + j, j % 2 ? 'E' : 'e').set(a + 1, y0 + j, 'E').set(a + 2, y0 + j, j % 2 ? 'e' : 'd').set(a + 3, y0 + j, 'c'); } });
     if (n === 0) { lay(px, q => { q.rect(31, 18, 2, 9, 'c').rect(31, 18, 1, 9, 'd').rect(30, 17, 4, 2, 'K').rect(30, 24, 4, 1, '4'); }, 28, 15, 8, 14); } if (n === 3 && !cold) [[50, 44], [51, 40], [49, 36], [52, 33], [50, 30]].forEach(([a, b], i) => px.stamp(a, b, i % 2 ? ['.hi', 'ihg', 'gh.'] : ['ih.', 'ghi', '.g.']));
@@ -31,12 +31,12 @@
     { x: 27, y: 10, w: 9, h: 8, n: 8, ms: 110, when: 'night', draw(px, f, o) { if (kind(o) === 0) px.stamp(2, 2, TORCH[f >> 1]); } },
     /* an end of rope that has come loose, and a visitor on one of the points */
     { x: 18, y: 38, w: 7, h: 9, n: 8, ms: 220, draw(px, f, o) { if (kind(o) === 2) return; const s = [0, 0, 1, 1, 0, 0, -1, -1][f]; for (let j = 0; j < 7; j++) px.set(3 + Math.round(s * j / 6), j, j % 2 ? 'E' : 'd'); px.set(3 + s - 1, 7, 'e').set(3 + s + 1, 7, 'd'); } },
-    { x: 41, y: -7, w: 10, h: 16, n: 24, ms: 200, when: q => !q.night, draw(px, f, o) { if (kind(o) !== 2 || f > 20) return; px.blit(new G.Px(8, 8).stamp(1, 1, BIRD[f < 5 ? 0 : f < 11 ? 2 : f === 14 || f === 16 ? 1 : 0]).contour(), 0, topOf(o, 5) + (f === 0 || f === 20 ? -2 : 0)); } }
+    { x: 41, y: -7, w: 10, h: 16, n: 36, ms: 220, when: q => !q.night, draw(px, f, o) { if (kind(o) !== 2 || f > 12) return; px.blit(new G.Px(8, 8).stamp(1, 1, BIRD[f < 4 ? 0 : f < 8 ? 2 : f === 9 || f === 11 ? 1 : 0]).contour(), 0, topOf(o, 5) + (f === 0 || f === 12 ? -2 : 0)); } }
   ] });
 
   /* The same fence running toward us: one trunk behind the other, eight to a piece as well, only the last one seen down to the ground. */
   G.defBuild('palisade_side', { sw: 22, sh: 104, line: false, snow: false, lights: [], draw(px, o) {
-    const cold = o.season === 3; for (let i = 0; i < 8; i++) { const foot = 47 + i * 8, top = foot - 44 + topOf(o, i) - 3; lay(px, q => { trunk(q, o, 6, top, foot, 10, i + Math.floor(o.v * 70)); for (let j = 0; j < 4; j++) q.rect(5, top + 12 + j, 12, 1, j === 0 ? (cold ? 'w' : 'E') : j === 3 ? 'b' : j === 1 ? 'e' : 'c'); [6, 9, 12, 15].forEach(a => q.set(a, top + 13, 'c').set(a, top + 14, 'b')); }, 3, top - 2, 16, foot - top + 5); }
+    const cold = o.season === 3; for (let i = 0; i < 8; i++) { const foot = 47 + i * 8, top = foot - 44 + topOf(o, i) - 3; lay(px, q => { trunk(q, o, 6, top, foot, 10, i + kind(o) * 9); for (let j = 0; j < 4; j++) q.rect(5, top + 12 + j, 12, 1, j === 0 ? (cold ? 'w' : 'E') : j === 3 ? 'b' : j === 1 ? 'e' : 'c'); [6, 9, 12, 15].forEach(a => q.set(a, top + 13, 'c').set(a, top + 14, 'b')); }, 3, top - 2, 16, foot - top + 5); }
     for (let x = 5; x < 18; x++) if (hash(x >> 1, 3, 4) < 0.7) px.set(x, 103, cold ? 'w' : 'T'); grass(px, o, [[5, 103, 2], [16, 103, 0]]);
   }, parts: [{ x: 15, y: 86, w: 6, h: 9, n: 8, ms: 230, draw(px, f) { const s = [0, 0, 1, 1, 0, 0, -1, -1][f]; for (let j = 0; j < 7; j++) px.set(2 + Math.round(s * j / 6), j, j % 2 ? 'E' : 'd'); px.set(2 + s, 7, 'e'); } }] });
 

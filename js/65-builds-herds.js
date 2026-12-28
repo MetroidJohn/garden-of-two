@@ -113,7 +113,7 @@
 
   /* ================================================================ the fence of a pasture. style 0: split rails, 1: woven hazel, 2: painted boards */
   function fencePost(q, o, x, base, s, seed) {
-    const top = base - 16 - (s === 0 ? Math.floor(hash(x, base, seed) * 3) : 0), t = s === 2 ? ['w', 'w', '1', '2', '3'] : hash(x, base, seed + 1) < 0.3 ? ['d', 'c', 'c', 'b', 'a'] : ['e', 'd', 'c', 'c', 'b'];
+    const top = base - 16 - (s === 0 && x > 1 ? Math.floor(hash(x, base, seed) * 3) : 0), t = s === 2 ? ['w', 'w', '1', '2', '3'] : hash(x, base, seed + 1) < 0.3 ? ['d', 'c', 'c', 'b', 'a'] : ['e', 'd', 'c', 'c', 'b'];
     for (let y = top; y <= base; y++) for (let i = 0; i < 5; i++) { if (y === top && (i === 0 || i === 4)) continue; q.set(x + i, y, y < top + 2 ? (s === 2 ? (i < 3 ? 'w' : '2') : i < 3 ? 'E' : 'e') : i > 0 && i < 4 && hash(x + i, y >> 2, seed + 2) < 0.16 && s !== 2 ? 'b' : t[i]); }
     if (s === 0) q.rect(x, base - 13, 5, 1, 'E').rect(x, base - 12, 5, 1, 'd').set(x + 1, base - 11, 'E').set(x + 3, base - 11, 'E');
     if (o.season === 3) q.rect(x, top, 5, 2, 'w').rect(x + 1, top - 1, 3, 1, 'w').set(x + 4, top + 1, 'O'); else if (s === 0 && hash(x, base, seed + 3) < 0.25) q.set(x, base - 2, 'h').set(x, base - 1, 'g').set(x + 1, base - 1, 'h').set(x + 1, base, 'g').set(x, base, 'g').set(x + 2, base, 'g');
