@@ -1975,7 +1975,10 @@
     for (let k = 3; k > 0; k--) { const low = body.clone(); low.d = low.d.map(c => c === '.' ? '.' : k > 2 ? 'p' : 'q'); out.blit(low, 0, k); }      // the thickness of the letters, in fig flesh
     out.blit(body, 0, 0);
     [[1, 9, 0], [62, 7, 1], [128, 8, 0]].forEach(v => { const l = G.Px.rows(LEAF); out.blit(v[2] ? l : l.flip(), v[0], v[1]); });
-    return out.outline().outline().canvas();
+    const done = out.outline().outline(), c = done.canvas(), film = f => {                       // a gleam runs over the letters, and then for a long time nothing
+      if (f > 15) return c; const p = done.clone(), at = f * 16 - 14; for (let y = 0; y < p.h; y++) for (let i = 0; i < 9; i++) { const u = at - y + i, q = p.get(u, y); if (q === 'e' || q === 'E' || q === 'w') p.set(u, y, i > 1 && i < 6 ? 'w' : 'X'); } return p.canvas();
+    };
+    c.film = { n: 90, ms: 70, at: 0.5, all: [c], draw: film }; return c;
   }
 
   const title = { node: null, box: null, state: '' };

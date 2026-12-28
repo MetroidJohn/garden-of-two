@@ -142,6 +142,7 @@
     p = px(14, 7).rect(0, 0, 14, 7, 'k').rect(3, 1, 8, 5, '.').rect(3, 1, 8, 1, '*').rect(3, 5, 8, 1, '~').stamp(0, 0, ['.k', 'kX', 'kx', 'kd', 'kd', 'kc', '.k']).stamp(12, 0, ['k.', 'xk', 'dk', 'dk', 'dk', 'bk', 'k.']); p.set(0, 0, '.').set(0, 6, '.').set(13, 0, '.').set(13, 6, '.'); F.tube = frame(p, [3, 3, 3, 3], { show: [60, 7], stretch: true });
     /* A window with a carved frame: for the sky, for a face, for something new. Only the frame is seen, the picture lies over its middle. */
     p = rails(24, 24, 'kdbk', 'kack', 'k', 2); F.window = frame(corners(p, 5, 4, 2), 7, { show: [50, 34], stretch: true });
+    p = p.clone(); p.rect(4, 4, 16, 16, 'o').rect(4, 4, 16, 3, 'n').rect(4, 17, 16, 3, 'O'); F.windowsky = frame(p, 7, { show: [50, 40], stretch: true });
     p = rails(30, 30, 'kxvtk', 'kVtxk', S, 3); sunk(p, 5, 1, 'k', '5'); F.goldplate = frame(corners(p, 9, 5, 3, [[3, 3]], 'wXxvt'), 11, { shadow: 3, show: [90, 30], stretch: true });
     p = sunk(slab(24, 16, 'k', 'k', '5', 'k', 1), 1, 1, 'k', null).stamp(14, 6, ['ddddddd', '.ddddd.', '..ddd..', '...d...']); F.pick = frame(p, [6, 12, 6, 4], { show: [60, 20], stretch: true });
     p = slab(20, 20, 'w', 'w', '2', 'k', 3); p.rect(3, 17, 14, 1, '1').rect(17, 3, 1, 14, '1'); F.said = frame(p, 6, { show: [70, 18], stretch: true });
@@ -153,6 +154,8 @@
     F.sign = frame(sign('edcba'), [18, 11, 0, 8], { show: [90, 18], repeat: 'repeat' }); F.signlit = frame(sign('XEdcb'), [18, 11, 0, 8], { show: [90, 18], repeat: 'repeat' });
     /* Pictures without a middle: they are not cut, only laid. */
     const O = (n, p) => { F[n] = { px: p }; };
+    p = plate(px(48, 28), (x, y) => x > 0 && x < 47 && y > 0 && y < 27 && !((x === 1 || x === 46) && (y === 1 || y === 26)), 'edcba', 'k'); [[10, 5, 15], [29, 7, 8], [14, 13, 10], [30, 15, 9], [11, 20, 18], [34, 22, 5], [26, 11, 6]].forEach(q => p.rect(q[0], q[1], q[2], 1, 'b')); [[3, 3], [3, 21], [42, 3], [42, 21]].forEach(q => rivet(p, q[0], q[1], '324')); F.plank = frame(p, [28, 9, 0, 9], { show: [110, 28], repeat: 'repeat' });
+    p = p.clone(); p.d = p.d.map(c => ({ e: 'E', d: 'e', c: 'd', b: 'c', a: 'b' })[c] || c); F.planklit = frame(p, [28, 9, 0, 9], { show: [110, 28], repeat: 'repeat' });
     O('tail', px(7, 7).stamp(0, 0, ['.......', '...kkww', '.kkwwww', 'kwwwwww', '.kk1111', '...kk11', '.......']));
     p = px(26, 48); for (let y = 0; y < 48; y++) { const x = 21 - (y >> 1); if (x > -6) p.rect(x, y, 5, 1, '+').rect(x + 1, y, 3, 1, '*').rect(x - 4, y, 2, 1, '+'); } O('gleam', p);
     /* thinking: two puffs that lead from a head to its cloud */

@@ -60,7 +60,7 @@
       if (own && own.canvas && own.h < 31) return own.canvas(); if (own && !own.canvas) return own;
       if (own) {                                                                             // out in the world it hangs on a long pole; here the upper end is enough, and in a small frame the cloth alone
         const c = new G.Px(own.w, 20).blit(own, 0, 0).canvas(), q = new G.Px(own.w - 5, 20).blit(own, -5, 0); for (let y = 0; y < q.h; y++) q.d[y * q.w] = q.d[y * q.w + 1] === '.' ? '.' : 'k';
-        c._cloth = trimmed(q.canvas()); return c;
+        c._cloth = trimmed(q.canvas()); c._wave = k => new G.Px(own.w, 20).blit(G._.flagArt(f, k), 0, 0).canvas(); return c;
       }
       const p = new G.Px(28, 20), a = f.inks[0], b = f.inks[1] || 'w', c = f.inks[2] || b, x = 1, y = 1, w = 26, h = 18;
       p.rect(x, y, w, h, a);
@@ -70,6 +70,8 @@
       return p.outline().canvas();
     });
   }
+  /* The same flag in the wind, for the few places where it is large. In lists they hang still. */
+  function waving(src) { if (!src._wave) return src; if (!src._blown) { const c = src._blown = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.film = { n: 4, ms: 210, at: 0, all: [c], draw: src._wave }; } return src._blown; }
   UI.flagOf = t => (G.flagOf && t && t.id !== undefined ? flagArt(ask(() => G.flagOf(t))) : null);
   /* The flag of a country, and what is left of it when the country is no more: the same cloth without its colors. */
   const GRAYS = ['5', '5', '4', '3', '2', '1'];
@@ -267,7 +269,7 @@
     const pages = book(v, [todayPage(t), UI.workPage && UI.workPage(t), groupsPage(t), lawsPage(t), thingsPage(t), othersPage(t), pastPage(t)].filter(Boolean));
     v.node = scroller('card town', el('header', 'portrait town-head', el('div', 'pole', el('span', 'frame', art), here), el('div', '', v.title, about, born, ties)), why ? why.node : null, news, fight, pages.nodes);
     const head = every(900, () => {
-      const S = G.S, first = t === K.towns()[0], by = (t.founders || []).map(nameOf).filter(Boolean), n = K.folkOf(t).length, rank = rankOf(t), r = t.rule, from = town(t.from), src = townArt(t), boss = t.under && town(t.under.to);
+      const S = G.S, first = t === K.towns()[0], by = (t.founders || []).map(nameOf).filter(Boolean), n = K.folkOf(t).length, rank = rankOf(t), r = t.rule, from = town(t.from), src = waving(townArt(t)), boss = t.under && town(t.under.to);
       paint(art, src, K.fit(src, 104, 84, 5));
       put(about, rank ? 'A ' + rank + ' of ' + people(n) : plural(n, 'person lives here', 'people live here'));
       put(born, first ? 'Where it all began' : 'Founded in year ' + G.date(t.founded).year + (from ? ', from ' + inText(from.name) : t.fromName ? ', from ' + inText(t.fromName) : by.length ? ' by ' + G.list(by.slice(0, 2)) : ''));
@@ -656,13 +658,13 @@
   function openRealm(id) {
     const r = one('realms', id); if (!r) return;
     if (G.sound && G.sound.tell) G.sound.tell(over(r) ? 'anthem_end' : 'anthem', { how: { seed: id }, g: 0.6 });          // its own eight notes: js/76-life-sounds.js
-    const v = { id: 'realm:' + id, name: r.name, title: cardTitle(G.cap(r.name)) }, flag = realmFlag(r), art = fitted(flag, 200, 130, 6, 'thing'), have = el('p', 'have'), seat = el('div'), ts = el('ul', 'folk-rows'), lawsBox = el('ul', 'got'), laws = part('Laws for all of them', lawsBox), what = el('div', 'scales'), matters = part('What matters to people there', what), blocs = el('ul', 'folk-rows'), friends = part('Who stands with them', blocs), tale = r.story ? ownTale('How it went', r) : taleList('How it went', ['realm', 'bloc'], r.name);
+    const v = { id: 'realm:' + id, name: r.name, title: cardTitle(G.cap(r.name)) }, flag = waving(realmFlag(r)), art = fitted(flag, 200, 130, 6, 'thing'), have = el('p', 'have'), seat = el('div'), ts = el('ul', 'folk-rows'), lawsBox = el('ul', 'got'), laws = part('Laws for all of them', lawsBox), what = el('div', 'scales'), matters = part('What matters to people there', what), blocs = el('ul', 'folk-rows'), friends = part('Who stands with them', blocs), tale = r.story ? ownTale('How it went', r) : taleList('How it went', ['realm', 'bloc'], r.name);
     v.node = scroller('card realm-card', stage([art, stamp(['Since ' + when(r.since)], 2)], 'night'), v.title, have, part('How it came about', el('p', '', began(r) || HOW[r.how] || 'Nobody can say exactly when it began. One day it was there.')), seat, part('Its towns', ts), laws, matters, friends, tale.node);
     if (G.lands && G.lands.card && !over(r)) have.after(G.lands.card(r.id));                  // a small map of it: js/77-lands-view.js
     let sat = '';
     v.tell = every(1200, () => {
       const q = one('realms', id) || r, l = townsOf(q), s = town(q.seat), n = l.reduce((m, t) => m + K.folkOf(t).length, 0), head = s && s.rule && G.byId(G.S.people, s.rule.head);
-      paint(art, realmFlag(q), art._scale); put(have, over(q) ? 'It does not exist anymore. It fell apart in year ' + G.date(q.ended).year + '.' : G.cap(count(l.length)) + (l.length === 1 ? ' town' : ' towns') + ' and ' + people(n) + '.');
+      paint(art, waving(realmFlag(q)), art._scale); put(have, over(q) ? 'It does not exist anymore. It fell apart in year ' + G.date(q.ended).year + '.' : G.cap(count(l.length)) + (l.length === 1 ? ' town' : ' towns') + ' and ' + people(n) + '.');
       const key = [q.seat, s && s.rule && s.rule.kind, head && head.id].join(); show(seat, !!s && !over(q));
       if (s && key !== sat) { sat = key; swap(seat, part('Where it is decided', el('ul', 'folk-rows', el('li', '', button('person rich', () => openTown(s.id), el('span', 'badge', pic(s.rule ? ruleArt(s.rule.kind) : townArt(s), 2)), el('span', 'words', el('b', 'name', s.name), el('span', 'dim', s.rule ? G.RULE[s.rule.kind].name + (head ? ': ' + head.name : '') : 'Everybody asks everybody.')))), head ? el('li', '', button('person rich', () => K.openPerson(head.id), face(head, 2), el('span', 'words', el('b', 'name', head.name), el('span', 'dim', G.ruleTitle ? G.cap(G.ruleTitle(s)) : '')))) : null))); }
       rows(ts, l.slice().sort((a, b) => (b === s) - (a === s) || K.folkOf(b).length - K.folkOf(a).length).map(t => {
