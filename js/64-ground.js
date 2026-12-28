@@ -430,7 +430,7 @@ G._.makeGround = function () {
     }
   }
   /* What reaches out in tongues where drift is high, and what where it is low. */
-  var SWAY = []; SWAY[GRASS] = -0.0017; SWAY[GARDEN] = -0.0012; SWAY[MEADOW] = 0.0012; SWAY[WOODS] = 0.002; SWAY[JUNGLE] = 0.002; SWAY[SAND] = -0.0008; SWAY[GRAVEL] = 0.0008; SWAY[DRY] = 0.0004; SWAY[ICE] = 0;
+  var SWAY = []; SWAY[GRASS] = -0.0044; SWAY[GARDEN] = -0.003; SWAY[MEADOW] = 0.003; SWAY[WOODS] = 0.005; SWAY[JUNGLE] = 0.005; SWAY[SAND] = -0.0022; SWAY[GRAVEL] = 0.0026; SWAY[DRY] = 0.0016; SWAY[ICE] = 0;
   function kindAt(x, y) {                                 // also for a pixel up to R - 2 tiles past the edge
     var n = spot(x, y), u = (x - 7.5 + bendX[n] * BEND) / 16 + R, v = (y - 7.5 + bendY[n] * BEND) / 16 + R, cx = u | 0, cy = v | 0, q = cy * P + cx, a = soil[q], b = soil[q + 1], c = soil[q + P], d = soil[q + P + 1], half = 0.5, k, best, fx, fy, w0, w1, w2, w3;
     if (a !== NONE && a === b && b === c && c === d) return a;
