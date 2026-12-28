@@ -248,9 +248,9 @@
     if (air.rain > 0.06 && air.big > 0.3) { strokes(Math.round(150 * room * air.rain * air.big), 9, 1, 250, 90, G.PAL.O, null, 0.7); c.globalAlpha = 1; fat(Math.round(80 * room * air.rain * air.big)); c.globalAlpha = 0.9; splashes(Math.round(60 * room * air.rain), 420); }          // the big slow drops of the warm rain
     if (air.rain > 0.06 && air.big < 0.8) {
       f = air.rain * (1 - Math.min(1, air.big * 1.2));
-      if (air.storm > 0.3) { strokes(Math.round(420 * room * f), 3, 3, 430, 5, G.PAL.n, G.PAL.n, 0.7); strokes(Math.round(360 * room * f), 2, 6, 520, 333, G.PAL.o, G.PAL.O, 0.8); }
+      if (air.storm > 0.3) { strokes(Math.round(380 * room * f), 4, 2, 430, 5, G.PAL.n, G.PAL.n, 0.7); strokes(Math.round(330 * room * f), 3, 4, 520, 333, G.PAL.o, G.PAL.O, 0.8); }
       else { strokes(Math.round(320 * room * f), 4, 2, 300, 5, G.PAL.n, G.PAL.n, 0.62); strokes(Math.round(250 * room * f), 4, 3, 390, 333, G.PAL.o, G.PAL.O, 0.78); }
-      c.globalAlpha = 0.9; splashes(Math.round((air.storm > 0.3 ? 120 : 80) * room * f), air.storm > 0.3 ? 300 : 380); c.globalAlpha = 1; if (air.storm > 0.3 && !K.calm()) gusts(0.7 * air.storm, 3);
+      c.globalAlpha = 0.9; splashes(Math.round((air.storm > 0.3 ? 96 : 70) * room * f), air.storm > 0.3 ? 300 : 380); c.globalAlpha = 1; if (air.storm > 0.3 && !K.calm()) gusts(0.7 * air.storm, 3);
     }
     if (air.rain > 0.3 || air.pools > 0.55) { c.globalAlpha = 1; drips(air.rain > 0.3 ? 1 : 0.7); }
     if (s !== 3 && air.snow < 0.06 && air.rain < 0.5 && w < 0.4 && !K.fading()) { if (s === 0 && sky.dark < 0.6) fly([pics.petal, pics.petalWhite, pics.petal], Math.round(18 * room), 13, 15, 7, 500, 1); if (s === 2) fly([pics.leafGold, pics.leafRed, pics.leafBrown, pics.leafNear], Math.round(18 * room), 17, 19, 9, 500, 1); }          // blossoms in spring, leaves in autumn
@@ -271,9 +271,9 @@
     if (air.hail > 0.05) hail(air.hail * far, Math.round(170 * room));
     if (K.season() === 3 || air.snow > 0.06) { c.globalAlpha = far; flakes(room * (0.05 + air.snow), 9, 26); c.globalAlpha = 1; }
     if (air.blizzard > 0.06) {                                                 // snow on snow, and hail, are only seen because they are brighter than the day they fall through
-      n = room * air.blizzard; c.globalAlpha = 0.55 * far; c.fillStyle = G.PAL.O; g = fall(Math.round(420 * n), 330, 118, 7, 77); for (i = 0; i < g; i++) c.fillRect(X[i], Y[i], s * 2, s);
-      c.globalAlpha = 0.95 * far; g = fall(Math.round(700 * n), 420, 104, 7, 177); c.fillStyle = G.PAL.o; for (i = 0; i < g; i++) c.fillRect(X[i] - s * 3, Y[i] - s, s * 2, s); c.fillStyle = G.PAL.w; for (i = 0; i < g; i++) { c.fillRect(X[i] - s, Y[i], s * (i & 3 ? 2 : 3), s); if (!(i & 3)) c.fillRect(X[i], Y[i] + s, s * 2, s); }
-      c.globalAlpha = 1; if (!K.calm()) gusts(0.9 * far * air.blizzard, 12);
+      n = room * air.blizzard; c.globalAlpha = 0.55 * far; c.fillStyle = G.PAL.O; g = fall(Math.round(330 * n), 330, 118, 7, 77); for (i = 0; i < g; i++) c.fillRect(X[i], Y[i], s * 2, s);
+      c.globalAlpha = 0.95 * far; g = fall(Math.round(560 * n), 420, 104, 7, 177); c.fillStyle = G.PAL.o; for (i = 0; i < g; i++) c.fillRect(X[i] - s * 3, Y[i] - s, s * 2, s); c.fillStyle = G.PAL.w; for (i = 0; i < g; i++) { c.fillRect(X[i] - s, Y[i], s * (i & 3 ? 2 : 3), s); if (!(i & 3)) c.fillRect(X[i], Y[i] + s, s * 2, s); }
+      c.globalAlpha = 1; if (!K.calm()) gusts(0.9 * far * air.blizzard, 8);
     }
     if (k < 0.02) return; c.globalCompositeOperation = 'lighter';
     if (b && K.clock.now < b.till + 260 && !K.calm()) for (g = 3; g > 0; g--) { c.fillStyle = 'rgb(' + Math.round(20 * k) + ',' + Math.round(22 * k) + ',' + Math.round(27 * k) + ')'; ring(b.x, b.y, g * 40 * P.Z); }
@@ -283,14 +283,15 @@
 
   /* ================================================================ the clock's little picture (js/90-ui.js): what its sky needs beyond clouds, rain and snow */
   G._.skyDial = function (px, W, H, kind, step, dark) {
-    var zone = G.climateOf ? G.climateOf(G.hereTown()).zone : '', i, x, y, c = kind === 'storm' ? '4' : kind === 'blizzard' ? '1' : '2', lit = kind === 'storm' ? '3' : 'w', right = Math.round(W * 0.74);
+    var zone = G.climateOf ? G.climateOf(G.hereTown()).zone : '', i, x, y, k, right = Math.round(W * 0.74);
+    function heap(x, y, r, t) { px.disc(x - r * 1.1, y + r * 0.3, r * 0.62, t[1]).disc(x + r * 1.1, y + r * 0.35, r * 0.58, t[1]).disc(x, y, r, t[1]).rect(Math.round(x - r * 1.5), Math.round(y + r * 0.4), Math.round(r * 3), Math.round(r * 0.55), t[1]).disc(x - r * 0.35, y - r * 0.35, r * 0.5, t[0]).disc(x - r * 1.25, y + r * 0.1, r * 0.3, t[0]).rect(Math.round(x - r * 1.4), Math.round(y + r * 0.95), Math.round(r * 2.8), 1, t[2]); }
     if (kind === 'storm' || kind === 'blizzard') {
-      px.oval(9, 6, 7, 3, c).oval(15, 5, 6, 3, c).oval(8, 5, 4, 2, lit).oval(14, 4, 3, 1, lit); if (W > 40) px.oval(right, 10, 8, 3, c).oval(right - 5, 8, 5, 3, c).oval(right - 1, 9, 4, 2, lit);
-      for (i = 0; i < W / (kind === 'storm' ? 3 : 2); i++) { y = 9 + (i * 5 + step * (kind === 'storm' ? 3 : 1)) % (H - 14); x = kind === 'storm' ? 3 + mod(i * 7 - step, W - 6) : 2 + mod(i * 7 - step * 3, W - 4); px.set(x, y, kind === 'storm' ? 'O' : 'w'); px.set(kind === 'storm' ? x - 1 : x + 1, kind === 'storm' ? y + 1 : y, kind === 'storm' ? 'o' : 'O'); }
-      if (kind === 'storm' && step % 12 < 3) { x = Math.round(W * 0.36); y = 9; [[1, 0], [0, 1], [-1, 2], [1, 3], [0, 4], [-1, 5], [-2, 6]].forEach(function (q) { px.rect(x + q[0], y + q[1], 2, 1, 'X'); }); }
-    } else if (kind === 'fog') for (i = 0; i < 4; i++) { y = 6 + i * 4; for (x = 0; x < W; x++) if ((x + i * 9 + Math.floor(step / 3) * (i % 2 ? 1 : -1) + 200) % 23 < 16) px.set(x, y, i % 2 ? '1' : 'w').set(x, y + 1, (x + y) % 2 ? '1' : px.get(x, y + 1)); }
-    else if (kind === 'heat') for (i = 0; i < 5; i++) { x = 5 + i * Math.floor((W - 8) / 5); for (y = 0; y < 5; y++) px.set(x + ((y + step) % 4 < 2 ? 0 : 1), H - 14 + y, 'x'); }
-    else if (kind === 'wind') for (i = 0; i < 4; i++) { y = 6 + i * 4; x = mod(i * 17 + step * 2, W + 14) - 12; px.rect(x, y, 9, 1, 'w').rect(x + 9, y - 1, 2, 1, 'w'); if (i % 2) px.rect(mod(i * 23 + step * 2, W), y + 2, 2, 1, 'i'); }
+      for (i = 0; i < W / (kind === 'storm' ? 2.4 : 2); i++) { y = 9 + (Math.floor(hash(i, 2, 7) * (H - 15)) + step * (kind === 'storm' ? 3 : 1)) % (H - 15); x = mod(Math.floor(hash(i, 1, 7) * W) + step * (kind === 'storm' ? 1 : 3), W - 5) + 2; if (kind === 'storm') px.set(x, y, 'n').set(x, y + 1, 'o').set(x + 1, y + 2, 'O'); else px.set(x, y, 'o').set(x + 1, y, 'w').set(x + 2, y, 'w'); }
+      k = kind === 'storm' ? '345' : 'w12'; heap(11, 6, 4.6, k); if (W > 40) heap(right, 8, 5, k);
+      if (kind === 'storm' && step % 12 < 3) { x = Math.round(W * 0.42); y = 9; [[1, 0], [0, 1], [-1, 2], [1, 3], [0, 4], [-1, 5], [-2, 6], [-2, 7]].forEach(function (q) { px.rect(x + q[0], y + q[1], 2, 1, q[1] < 4 ? 'w' : 'X'); }); }
+    } else if (kind === 'fog') for (i = 0; i < 4; i++) { y = 8 + i * 5; k = i % 2 ? 1 : -1; x = mod(i * 19 + Math.floor(step / 4) * k, W + 34) - 17; [0, W + 34].forEach(function (d) { [[-9, 0, 2], [-4, -1, 2.6], [2, -1, 3], [8, 0, 2.2]].forEach(function (q) { px.disc(x - d + q[0], y + q[1], q[2], 'w'); }); px.rect(x - d - 12, y, 25, 2, 'w').rect(x - d - 10, y + 2, 21, 1, '1'); }); }
+    else if (kind === 'heat') for (i = 0; i < 5; i++) { x = 5 + i * Math.floor((W - 8) / 5); for (y = 0; y < 7; y++) px.set(x + Math.round(Math.sin((y + step + i * 2) * 0.9)), H - 13 - y, y < 2 || y > 5 ? 'v' : 'x'); }
+    else if (kind === 'wind') for (i = 0; i < 3; i++) { y = 9 + i * 6; x = mod(i * 23 + step * 2, W + 26) - 18; px.rect(x, y, 5, 1, '1').rect(x + 4, y, 9, 1, 'w'); if (i !== 1) px.set(x + 13, y - 1, 'w').set(x + 14, y - 2, 'w').set(x + 13, y - 3, 'w').set(x + 12, y - 3, 'w').set(x + 11, y - 2, 'w'); k = mod(i * 29 + step * 2, W); px.rect(k, y + 3 - (step >> 1 & 1), 2, 1, i % 2 ? 'i' : 'v'); }
     if (zone === 'equator') {                                                  // no old tree here, but something with a lot of leaves on top
       x = Math.round(W * 0.7); y = H - 14; i = dark ? 'g' : 'h'; px.rect(x, y, 1, 4, 'b').rect(x + 1, y + 4, 1, 6, 'b').rect(x - 5, y - 1, 5, 1, i).rect(x + 1, y - 1, 5, 1, i).rect(x - 6, y, 2, 2, i).rect(x + 5, y, 2, 2, i).rect(x - 3, y - 3, 3, 2, dark ? 'h' : 'i').rect(x + 1, y - 3, 3, 2, dark ? 'h' : 'i').rect(x, y - 4, 1, 3, i); return true;
     }
