@@ -1,5 +1,123 @@
-/* World sprites: the later ages. School, library, bridge, canoe, sailboat, windmill, clock tower, star tower,
-   printing press, steam engine and hot-air balloon. */
+/* Garden of Two — buildings, part 3: what a town adds when it begins to think and to calculate: school and library, the bridge, boats, the windmill, clock and star tower, the printing press, the steam engine, the balloon.
+   The rules are in design/ART.md and design/MOVING.md, the brushes in js/60-brush.js. What js/65-builds-4.js and js/65-builds-6.js use as well stands on G._.town. */
+(function () {
+  'use strict';
+  const hash = G.hash, lay = G._.lay, B = G._.brush, { TAU, clamp, lerp, noise, SHADE, LIT, RAMP } = B;
+  const kind = o => Math.min(3, Math.floor((o.v || 0) * 4)), build = (id, def) => G.defBuild(id, Object.assign({ line: false, snow: false }, def));
+
+  /* ================================================================ what several pictures are made of */
+  /* Every pixel of a box gets the letter that f(x, y) gives, or stays as it is. */
+  function each(p, x0, y0, x1, y1, f) { for (let y = Math.ceil(y0); y <= y1; y++) for (let x = Math.ceil(x0); x <= x1; x++) { const c = f(x, y); if (c) p.set(x, y, c); } return p; }
+  /* Bricks, stones and boards come as rectangles: here they are cut to a shape. */
+  function clad(p, x0, y0, x1, y1, inside, paint) { const q = new G.Px(p.w, p.h); paint(q); return each(p, x0, y0, x1, y1, (x, y) => { const c = q.get(x, y); return c !== '.' && inside(x, y) ? c : null; }); }
+  /* The moving parts of a building in their first picture, for whoever shows it without them (js/60-art.js, o.live). */
+  function whole(px, id, o, list) { if (!o.live) G.art.builds[id].parts.forEach((q, i) => { if (list.includes(q.name)) px.blit(G._.partPx(id, i, 0, o), q.x, q.y); }); return px; }
+  G._.town = { each, clad, whole, kind, build };
+
+  /* ---- windmill: eight walls on a stone foot, a gallery around it, a cap that turns, four great sails; sacks go up on a rope ---- */
+  const MILL = { door: ['HFD', 'onm', 'srq', 'xvt'], cap: ['teal', 'slate', 'shingle', 'tile'], cloth: ['w123', 'srqp', 'XEed', 'wOon'], turns: [2 / 5, 4 / 7, 3 / 4, 1, 4 / 3, 7 / 4, 5 / 2, 4, 8, 0, 1 / 8, 1 / 4].map((t, i) => (Math.atan(t) + (i > 8 ? Math.PI / 2 : 0)) / TAU) };
+  /* Four sails around (cx, cy), R long, turned by `turn`. Lines in them are counted in rows of pixels, so that they stay clean at every angle. cloth: lit, plain, fold, shade. */
+  function sails(p, cx, cy, R, turn, cloth, wide) {
+    for (let k = 0; k < 4; k++) {
+      const a = (turn + k / 4) * TAU, dx = Math.sin(a), dy = -Math.cos(a), m = Math.max(Math.abs(dx), Math.abs(dy)), up = -dx * 0.6 - dy * 0.8, side = -dy * -0.6 + dx * -0.8 > 0 ? 1 : -1, far = Math.round(R / m), near = Math.round(8 / m), W = Math.round(wide / m), step = Math.round(5 / m), end = near + Math.floor((far - 1 - near) / step) * step;
+      each(p, cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1, (x, y) => {
+        const u = x - cx, v = y - cy, s = Math.round((u * dx + v * dy) / m), t = Math.round((u * -dy + v * dx) / m); if (s < 0 || s > far) return null;
+        if (Math.abs(t) < 2) return t * side > 0 ? 'e' : t ? 'b' : s % 9 === 4 ? 'b' : 'c';                                       // the beam it hangs on
+        if (s < near || s > end) return null; if (t < 0) return t < -3 ? null : t === -2 ? 'c' : side < 0 ? 'e' : 'd';             // the board that cuts the wind
+        if (t > W) return null; if (t === W) return side > 0 ? 'e' : 'b'; const q = (s - near) % step; if (q === 0) return t > 1 && t < W && s !== near && s !== end ? cloth[3 - (up > 0.3 ? 1 : 0)] : side > 0 ? 'd' : 'b';
+        const l = up * 0.9 + (q < step / 2 ? 0.2 : -0.2) + (t < 4 ? -0.7 : t > W - 3 ? 0.25 : 0) + (hash(k * 9 + Math.floor((s - near) / step), 1, 4) - 0.5) * 0.3; return cloth[l > 0.25 ? 0 : l > -0.75 ? 1 : 2];
+      });
+    }
+    return p.disc(cx, cy, 3.6, 'b').disc(cx - 0.3, cy - 0.3, 2.9, 'd').disc(cx, cy, 2, '4').set(cx - 1, cy - 1, '1').set(cx, cy - 1, '2').set(cx - 1, cy, '2');
+  }
+
+  const MILLSTONE = ['...2112....', '..1w1122...', '.1w113223..', '.1113k3223.', '211bkkk3334', '21k3bkk3k34', '2133kbk3334', '.2k333333k.', '.322k33k34.', '..3333334..', '...34444...'];
+  const FLOUR = ['..qE...', '..EUe..', '...r...', '..wUY..', '.wUUYe.', 'wUUUUYe', 'wUwUUYe', 'UUUUYYe', 'UUUUYee', '.YYYee.'];
+  build('windmill', { sw: 72, sh: 104, lights: [[36, 58, 1.4], [36, 84, 1.6]], draw(px, o) {
+    const n = kind(o), winter = o.season === 3, half = y => 12.4 + (y - 40) * 0.112, face = (x, y) => { const s = (x - 35.5) / half(y); return s < -1 || s > 1 ? -1 : s < -0.44 ? 0 : s < 0.46 ? 1 : 2; };
+    /* the eight walls, of which one sees three: in the light, straight on, in the shade */
+    lay(px, p => {
+      const wall = [
+        [q => q.bricks(16, 40, 55, 71, 5, 'VWtJJe'), q => q.bricks(16, 40, 55, 71, 6, 'aVWttJ'), q => q.bricks(16, 40, 55, 71, 7, 'kaVVWt')],
+        [q => q.rect(16, 40, 40, 32, 'w'), q => q.plaster(16, 40, 40, 32, 0, 4), q => q.rect(16, 40, 40, 32, 'Z')],
+        [q => q.planks(16, 40, 40, 32, { dir: 'h', ramp: 'bdde', seed: 2 }), q => q.planks(16, 40, 40, 32, { dir: 'h', ramp: 'acdd', seed: 3 }), q => q.planks(16, 40, 40, 32, { dir: 'h', ramp: 'abbc', seed: 4 })],
+        [q => q.rubble(16, 40, 55, 71, 5, '11223'), q => q.rubble(16, 40, 55, 71, 6, '12334'), q => q.rubble(16, 40, 55, 71, 7, '3445I')]][n];
+      wall.forEach((paint, i) => clad(p, 16, 40, 55, 71, (x, y) => face(x, y) === i, paint));
+      for (let y = 40; y < 72; y++) { const l = Math.ceil(35.5 - half(y) * 0.44), r = Math.floor(35.5 + half(y) * 0.46); p.set(l, y, n === 2 ? 'e' : LIT[p.get(l, y)] || 'w').set(r, y, SHADE[p.get(r, y)] || 'a'); }
+      p.window(31, 50, 10, 12, { panes: 2, bars: 1, lit: o.night, frame: n === 1 ? 'dcb' : 'w12', sill: false }).rect(30, 62, 12, 1, winter ? 'w' : n === 1 ? 'e' : '1').rect(30, 63, 12, 1, n === 1 ? 'b' : '3');
+      p.shade(16, 42, 40, 4);
+    });
+    /* the foot: cut stone, the door in the middle */
+    const low = y => 18.4 + (y - 72) * 0.05, at = (x, y) => { const s = (x - 35.5) / low(y); return s < -1 || s > 1 ? -1 : s < -0.46 ? 0 : s < 0.48 ? 1 : 2; };
+    lay(px, p => {
+      ['w1123', '12234', '3445I'].forEach((t, i) => clad(p, 15, 70, 56, 101, (x, y) => at(x, y) === i, q => q.stones(15, 70, 56, 101, 4, 8 + i, t)));
+      p.rect(15, 100, 41, 2, '3').rect(15, 100, 41, 1, winter ? 'w' : '2').rect(45, 100, 11, 2, '4'); p.door(29, 75, 13, 25, { ramp: MILL.door[n], lit: o.night, arch: true, step: false }); p.rect(28, 99, 15, 1, winter ? 'w' : '1').rect(28, 100, 15, 1, '2').rect(28, 101, 15, 1, '4'); p.shade(15, 70, 41, 6);
+    });
+    /* the gallery: its floor seen from above, brackets below, a rail in front */
+    lay(px, p => { [[19, -1], [27, 0], [44, 0], [52, 1]].forEach(q => p.line(q[0] - q[1] * 5, 77, q[0] + q[1] * 2, 70, 'b').line(q[0] - q[1] * 5 + 1, 77, q[0] + q[1] * 2 + 1, 70, 'c')); });
+    lay(px, p => { p.poly([[15, 64], [56, 64], [61, 67], [54, 70], [17, 70], [10, 67]], 'd'); for (let x = 10; x < 62; x += 4) p.line(x, 64, 35 + (x - 35) * 1.12, 70, 'c'); each(p, 9, 66, 62, 72, (x, y) => p.get(x, y - 2) !== '.' && p.get(x, y) === '.' ? (p.get(x, y - 1) !== '.' ? 'E' : 'b') : null); if (winter) each(p, 9, 63, 62, 69, (x, y) => p.get(x, y) !== '.' && hash(x >> 1, y, 3) < 0.86 ? (y > 68 ? 'O' : 'w') : null); });
+    for (let y = 60; y < 66; y++) for (let x = 20; x < 56; x++) if (face(x, y) >= 0 && y > 62) px.shadeAt(x, y);
+    lay(px, p => {
+      const post = [[10, 66, 56], [17, 70, 59], [29, 70, 59], [41, 70, 59], [53, 70, 59], [60, 66, 56]]; p.line(10, 57, 17, 60, 'e').rect(17, 60, 37, 1, 'E').line(54, 60, 61, 57, 'd').line(10, 62, 17, 65, 'c').rect(17, 65, 37, 1, 'd').line(54, 65, 61, 62, 'b');
+      post.forEach(q => p.rect(q[0], q[2], 2, q[1] - q[2] + 1, 'd').rect(q[0] + 1, q[2] + 1, 1, q[1] - q[2], 'b').rect(q[0], q[2], 2, 1, winter ? 'w' : 'E')); if (winter) p.rect(19, 60, 10, 1, 'w').rect(31, 60, 10, 1, 'w').rect(43, 60, 10, 1, 'w');
+    });
+    /* the cap: a round hood of shingles, open in front, where the shaft comes out */
+    lay(px, p => {
+      const hood = (x, y) => { const v = (y - 15) / 25, w = 18.5 * Math.pow(Math.max(0, 1 - Math.pow(1 - v, 2.2)), 0.54); return y >= 15 && y < 41 && Math.abs(x - 35.5) <= w; };
+      p.tiles(16, 13, 56, 40, hood, MILL.cap[n], 7); each(p, 16, 14, 56, 40, (x, y) => hood(x, y) ? (!hood(x - 2, y - 1) ? LIT[p.get(x, y)] : x > 45 + (y - 40) * 0.12 ? SHADE[p.get(x, y)] : null) : null); if (winter) p.snowed(16, 14, 56, 35, hood, 4 + n);
+      const mouth = (x, y, g) => y < 41 && Math.hypot((x - 35.5) / (9 + g), (y - 41) / (15 + g)) <= 1; each(p, 20, 22, 52, 40, (x, y) => mouth(x, y, 2) ? (mouth(x, y, 0) ? (y % 3 === 0 ? 'a' : 'b') : x < 36 ? (winter ? 'w' : 'E') : 'd') : null);
+      p.rect(16, 40, 40, 1, 'E').rect(16, 41, 40, 1, 'd').rect(16, 42, 40, 1, 'b').rect(46, 40, 10, 1, 'd').rect(46, 41, 10, 1, 'c').rect(35, 11, 2, 4, 'c').set(35, 11, 'e').rect(34, 8, 4, 3, 'v').rect(34, 8, 3, 1, 'x').set(34, 9, 'X').rect(37, 9, 1, 2, 'u');
+    });
+    /* what stands in front of it */
+    if (n % 2 === 0) lay(px, p => { p.stamp(9, 91, MILLSTONE); if (winter) p.rect(12, 91, 4, 1, 'w'); }); else lay(px, p => { p.rect(8, 92, 9, 9, 'c').rect(8, 92, 1, 9, 'd').rect(16, 92, 1, 9, 'b').rect(7, 91, 11, 1, 'e').rect(8, 95, 9, 1, '3').rect(8, 99, 9, 1, '4').rect(9, 89, 7, 2, winter ? 'w' : 'x').rect(10, 88, 5, 1, winter ? 'w' : 'X').rect(14, 90, 2, 1, 'v').rect(11, 92, 1, 3, 'b').rect(13, 96, 1, 3, 'b'); });
+    lay(px, p => { p.stamp(53, 88, FLOUR).stamp(48, 92, FLOUR); if (winter) p.rect(50, 91, 4, 1, 'w'); }); if (!winter) px.tuft(20, 102, 0, 0.6).tuft(60, 101, 0, 0.7);
+    whole(px, 'windmill', o, ['sails']);
+  }, parts: [
+    G._.brush.doorPart(29, 75, 13, 25, o => ({ ramp: MILL.door[kind(o)], arch: true, step: false })),
+    /* the miller looks out */
+    { x: 32, y: 51, w: 8, h: 10, n: 14, ms: 290, when: 'home', draw(px, f, o) { px.somebody(0, 0, 8, 10, f, 14, o.night, 2).rect(4, 0, 1, 10, kind(o) === 1 ? 'c' : '1').rect(0, 5, 8, 1, kind(o) === 1 ? 'c' : '1'); } },
+    /* a sack of flour goes up on a rope, and the rope comes down again */
+    { x: 57, y: 64, w: 15, h: 38, n: 18, ms: 170, when: 'use', draw(px, f) { const y = [26, 26, 25, 23, 20, 17, 14, 11, 8, 6, 6, 6, 8, 12, 17, 22, 25, 26][f], up = f < 11; lay(px, p => p.rect(1, 3, 9, 2, 'c').rect(1, 3, 9, 1, 'e').rect(8, 5, 2, 1, '4')); px.rect(8, 5, 1, y - 4, 'e'); if (up) lay(px, p => p.stamp(5, y, FLOUR)); else px.set(8, y + 1, '4').set(9, y + 2, '4').set(8, y + 3, '3'); } },
+    { name: 'sails', x: 0, y: -1, w: 72, h: 72, n: 12, ms: 110, fast: true, line: true, draw(px, f, o) { sails(px, 35.5, 35.5, 34, -MILL.turns[f], MILL.cloth[kind(o)], 9); } }
+  ] });
+
+  /* ---- bridge: planks laid over two long trees, bowed a little; posts and ropes behind, stubs in front. People walk over it, so nothing in front may stand higher than an ankle. Between the planks one sees the river ---- */
+  const DECK = [['bcdeE', 'E'], ['aTRPQ', 'Q'], ['bcdeE', 'E'], ['aVtJe', 'e']], bow = x => Math.round(3 * (1 - Math.pow((x - 37.5) / 37.5, 2)));
+  /* A rope that hangs from (x0, y0) to (x1, y1), two pixels thick and twisted. */
+  function rope(p, x0, y0, x1, y1, sag, snow) { for (let x = x0; x <= x1; x++) { const u = (x - x0) / (x1 - x0), y = Math.round(lerp(y0, y1, u) + sag * 4 * u * (1 - u)); p.set(x, y, snow ? 'w' : (x + y) % 3 ? 'E' : 'd').set(x, y + 1, (x + y) % 3 === 1 ? 'b' : 'd'); } return p; }
+  build('bridge', { sw: 76, sh: 54, draw(px, o) {
+    const n = kind(o), winter = o.season === 3, [wood, pale] = DECK[n], posts = [3, 19, 36, 53, 69], stubs = [7, 27, 45, 64];
+    /* the piles in the river, and the two trees everything lies on */
+    lay(px, p => { [27, 45].forEach(x => p.rect(x, 46, 5, 8, 'b').rect(x, 46, 1, 8, 'c').rect(x + 3, 46, 2, 8, 'a')); each(p, 1, 40, 74, 53, (x, y) => { const t = y + bow(x) - 50; return t < 0 || t > 4 ? null : t === 0 ? 'c' : t < 3 ? ((x >> 2) % 5 === 0 ? 'a' : 'b') : 'a'; }); });
+    /* the planks: each has its own tone, its nails, its grain; where everybody walks they are worn */
+    lay(px, p => each(p, 1, 15, 74, 53, (x, y) => {
+      const t = y + bow(x), k = Math.floor((x + 1) / 6), i = (x + 1) % 6, own = hash(k, 3, 7 + n), end = 50 + (own > 0.8 ? 1 : own < 0.25 ? -1 : 0), hole = k === 8 && t > 41 && (i > 2 || t > 44); if (t < 21 || t > end + 1 || (hole && t > end - 1)) return null;
+      if (i === 5 || hole) return t < 25 || t > 48 ? 'k' : t < 29 ? 'l' : hash(k, t >> 2, 9) < 0.3 ? 'n' : 'm'; if (t > end) return wood[0];
+      if (winter && Math.abs(t - 36) + hash(x >> 1, t >> 1, 6) * 9 > 13) return t === end ? '1' : hash(x >> 2, t >> 1, 4) < 0.2 ? 'O' : 'w';
+      if ((t === 26 || t === 46) && (i === 1 || i === 3)) return wood[0]; const worn = Math.abs(t - 36) < 6 + own * 4, l = (own < 0.22 ? 1.6 : own > 0.72 ? 2.9 : 2.2) + (i === 0 ? 0.9 : i === 4 ? -1 : 0) + (worn ? 0.5 : 0) - (t < 25 ? 1.4 : 0) - (hash(k * 7 + i, (t + Math.floor(own * 9)) >> 2, 5) > 0.84 ? 1 : 0);
+      if (n === 2 && !winter && (t < 27 || t > 43) && noise(x / 4, t / 3, 8) > 0.62) return 'gghi'[clamp(Math.round(l), 0, 3)];          // moss where nobody walks
+      return wood[clamp(Math.round(l), 0, 4)];
+    }));
+    /* behind: a kerb, the posts, two ropes */
+    lay(px, p => { for (let x = 1; x < 75; x++) { const y = 20 - bow(x); p.set(x, y, winter ? 'w' : x < 50 ? 'e' : 'd').set(x, y + 1, 'c').set(x, y + 2, x % 9 ? 'b' : 'a'); } });
+    lay(px, p => { for (let i = 0; i < 4; i++) { const a = posts[i] + 2, b = posts[i + 1] + 2; rope(p, a, 7 - bow(a), b, 7 - bow(b), 3, winter); rope(p, a, 14 - bow(a), b, 14 - bow(b), 2); } });
+    lay(px, p => posts.forEach(x => { const y = 4 - bow(x + 2); p.rect(x, y, 5, 18, 'c').rect(x, y, 1, 18, 'd').rect(x + 1, y + 1, 1, 17, 'd').rect(x + 3, y, 2, 18, 'b').rect(x + 4, y + 2, 1, 16, 'a').rect(x, y - 1, 5, 2, winter ? 'w' : pale).rect(x + 1, y - 2, 3, 1, winter ? 'w' : pale).rect(x + 4, y, 1, 1, 'c'); [3, 10].forEach(d => p.stamp(x, y + d, ['EeEed', 'dbdcb', 'EeEed'])); }));
+    /* in front: stubs of the piles, and a rope that hangs over the side */
+    for (let i = 0; i < 3; i++) lay(px, p => { const a = stubs[i] + 2, b = stubs[i + 1] + 2; rope(p, a, 47 - bow(a), b, 47 - bow(b), 3); });
+    lay(px, p => stubs.forEach((x, i) => { const y = 44 - bow(x + 2), low = i % 3 ? 53 : 52; p.rect(x, y, 5, low - y, 'c').rect(x, y, 1, low - y, 'd').rect(x + 3, y, 2, low - y, 'b').rect(x, y - 1, 5, 2, winter ? 'w' : 'E').rect(x + 1, y, 3, 1, winter ? '1' : 'e').stamp(x, y + 3, ['EeEed', 'dbdcb']); }));
+    /* the banks: stones that hold the ends */
+    lay(px, p => { p.stamp(1, 47, ['.112..', '11223.', '122334', '.3344.']).stamp(69, 48, ['.1122.', '112234', '.3444.']).stamp(0, 17, ['.12.', '1223', '2334']).stamp(72, 18, ['.12.', '1223', '2334']); if (winter) p.snow(1); });
+  }, parts: [
+    /* light on the river, seen through the gaps */
+    { x: 1, y: 22, w: 74, h: 26, n: 8, ms: 150, draw(px, f) { for (let k = 0; k < 12; k++) for (let i = 0; i < 2; i++) { const x = 6 * k + 4, y = Math.floor((hash(k, i, 3) + f / 8) % 1 * 22) + 3 - bow(x + 1), on = hash(k, i + (f >> 2), 5) < 0.7; if (on) px.set(x, y, 'O').set(x, y + 1, 'o'); } } },
+    /* and where it runs around the piles */
+    { x: 21, y: 48, w: 36, h: 12, n: 8, ms: 170, draw(px, f) { [6, 24].forEach((x, i) => { const g = (f + i * 3) % 8; px.rect(x, 5, 5, 1, 'O').set(x - 1, 4, 'o').set(x + 5, 4, 'o'); for (let q = 0; q < 2; q++) { const d = (g / 8 + q / 2) % 1, w = Math.round(d * 5), y = 5 + Math.round(d * 5); if (d < 0.86) { px.set(x - 1 - w, y, d < 0.4 ? 'w' : 'o').set(x + 5 + w, y, d < 0.4 ? 'w' : 'o').set(x - w, y, 'o').set(x + 4 + w, y, 'o'); } } }); } },
+    /* ribbons somebody has tied to the rope, one for every wish */
+    { x: 5, y: 5, w: 66, h: 14, n: 10, ms: 160, when: q => q.season !== 3, draw(px, f, o) { const n = kind(o); if (n % 2 === 0) return; [[5, 0], [11, 1], [22, 2], [27, 3], [43, 1], [57, 2], [61, 0]].forEach(([x, c], i) => { const r = [['s', 'r', 'q'], ['O', 'o', 'n'], ['X', 'x', 'v'], ['B', 'A', 'z']][(c + n) % 4], y = 6 - bow(x + 5) - (i % 2 ? 0 : 1); for (let j = 0; j < 6; j++) { const by = Math.round(Math.sin((f / 10 - j / 9 + i * 0.17) * TAU) * j * 0.3); px.set(x + by, y + j, r[j ? 1 : 0]).set(x + 1 + by, y + j, r[j > 3 ? 2 : 1]); if (j === 5 && i % 2) px.set(x + by, y + 6, r[1]); } }); } },
+    /* a wagtail on the rail: it bobs, looks around, hops a post further */
+    { x: 15, y: -9, w: 32, h: 12, n: 24, ms: 210, when: q => !q.night && q.season !== 3, draw(px, f) { const far = f > 8 && f < 20, hop = f === 8 || f === 9 || f === 19 || f === 20, x = hop ? (f === 8 || f === 20 ? 8 : 15) : far ? 22 : 3, y = hop ? 1 : far ? 4 : 5, up = f % 3 === 1, look = f % 7 > 4; lay(px, p => p.stamp(x, y, hop ? ['.k1......', 'vkw33322.', '.www3.32.', '..w1.....'] : up ? ['.k1....k.', 'vkw3333..', '.www33...', '..v.v....'] : look ? ['.1k......', '.wkv33...', '.www3333k', '..v.v....'] : ['.k1......', 'vkw33....', '.www3333k', '..v.v....'])); } }
+  ] });
+})();
 (function () {
   'use strict';
   var H = G.hash;
@@ -232,32 +350,6 @@
     bush(px, 4, 48, 3.4, 4.6, o.season, 3); bush(px, 45, 48, 3.4, 4.6, o.season, 4);
   } });
 
-  /* ---- bridge: pale planks laid across long beams, bowed in the middle, log posts and a lashed rail ---- */
-  G.defBuild('bridge', { sw: 68, sh: 44, snow: false, line: false, draw: function (px, o) {
-    var posts = [4, 18, 32, 46, 60], snow = o.season === 3;
-    /* Everything is measured from the bowed line of the deck: t is the height as it would be on a flat bridge. */
-    function arch(x) { var u = (x - 33.5) / 33; return Math.round(3.4 * (1 - u * u)); }
-    function bowed(t0, t1, f) { each(px, 1, 1, 66, 42, function (x, y) { var t = y + arch(x); return t < t0 || t > t1 ? null : f(x, t); }); }
-    function top(x) { return snow ? 'w' : x < 40 ? 'e' : 'd'; }             // the upper side of a log
-    [17, 46].forEach(function (x) { post(px, x, 36, 5, 7, 'cbaa'); });      // piles
-    bowed(16, 42, function (x, t) {
-      var n = Math.floor((x + 1) / 4), i = (x + 1) % 4, far = t < 19;
-      if (t > 36) return t === 37 ? top(x) : 'cbacb'.charAt(t - 38);        // the kerb log and the beam under it
-      if (i === 3) return far || x > 50 ? 'b' : 'c';
-      if (snow && H(x >> 1, t >> 1, 6) < (Math.abs(t - 28) - 3) * 0.09) return far ? 'O' : 'w';
-      if (i === 1 && (t === 21 || t === 34)) return 'b';                    // pegs
-      return tone('Eedc', H(n, 1, 2) * 0.9 + (x - 26) / 45 + (far ? 1.6 : 0) + (H(x, t >> 2, 7) < 0.1 ? 1 : 0) - (i === 0 ? 0.6 : 0));   // the bow turns its left half to the light
-    });
-    // far posts, short near posts, the hand rail, and cord round every joint
-    posts.forEach(function (x) {
-      var a = arch(x + 2);
-      post(px, x, 7 - a, 4, 12, 'dcba'); post(px, x, 32 - a, 4, 11, 'dcba');
-      px.rect(x, 32 - a, 4, 1, top(x)).rect(x, 19 - a, 4, 1, 'b');
-    });
-    bowed(8, 10, function (x, t) { return t === 8 ? top(x) : t === 9 ? 'c' : 'a'; });
-    posts.forEach(function (x) { px.rect(x, 6 - arch(x + 2), 4, 1, top(x)).stamp(x, 7 - arch(x + 2), ['EaEa', 'aEaE', 'EaEa', 'aaaa']); });
-    px.outline();
-  } });
 
   /* ---- canoe: one log, hollowed by fire and adze, with its paddle ---- */
   G.defBuild('canoe', { sw: 34, sh: 22, frames: 2, line: false, snow: false, draw: function (px, o) {
@@ -300,46 +392,6 @@
     for (i = 0; i < rope.d.length; i++) if (px.d[i] === '.') px.d[i] = rope.d[i];
   } });
 
-  /* ---- windmill: a whitewashed tower on a stone foot, a wooden gallery, four canvas sails ---- */
-  G.defBuild('windmill', { sw: 52, sh: 80, frames: 4, line: false, snow: false, lights: [[26, 52, 1.5], [26, 68, 1.2]], draw: function (px, o) {
-    var cx = 25.5, cy = 25.5, winter = o.season === 3, s, i;
-    function side(u) { return u < -0.5 ? 0 : u < 0.2 ? 1 : u < 0.68 ? 2 : 3; }
-    each(px, 6, 26, 46, 62, function (x, y) { var u = (x - cx) / (8.6 + 4 * (y - 26) / 36); return Math.abs(u) > 1 ? null : limewash(x, y, side(u) - 0.3); });
-    each(px, 6, 60, 46, 78, function (x, y) { var u = (x - cx) / (y > 76 ? 15.6 : 14.6); return Math.abs(u) > 1 ? null : blocks('123455', 7, 4)(x, y, y < 62 ? 3 : side(u)); });
-    // cap: boards bent over a frame, on a stone ring
-    each(px, 10, 10, 41, 27, function (x, y) {
-      var u = (x - cx) / 12.4, v = (y - 26) / 15.5;
-      if (u * u + v * v > 1) return null;
-      if (winter && v < -0.5 + 0.25 * wave(x, 5)) return u > 0.3 ? 'O' : 'w';
-      return tone('sutba', 2.3 + u * 1.5 + v * 0.9 + ((x + (y > 19 ? 1 : 0)) % 4 === 0 ? 1 : 0));
-    });
-    px.rect(14, 27, 24, 1, 'd').rect(14, 28, 24, 1, 'b').rect(16, 29, 20, 1, '3').rect(16, 29, 6, 1, '2').rect(30, 29, 6, 1, '4');
-    // a glazed door on to the gallery
-    px.rect(21, 45, 9, 12, '3').rect(22, 44, 7, 1, '2').rect(21, 45, 1, 12, '1'); pane(px, 22, 45, 7, 12, o.night, true); px.rect(25, 45, 1, 12, 'a').rect(22, 50, 7, 1, 'a');
-    px.rect(8, 51, 36, 1, 'e').rect(32, 51, 12, 1, 'd').rect(8, 52, 36, 1, 'd').rect(32, 52, 12, 1, 'c').rect(8, 57, 36, 1, 'e').rect(8, 58, 36, 1, 'c').rect(8, 59, 36, 1, 'a');
-    for (i = 0; i < 8; i++) px.rect(8 + i * 5, 53, 1, 4, i < 5 ? 'd' : 'b');
-    if (winter) { ledge(px, 8, 51, 36); ledge(px, 8, 57, 13); ledge(px, 31, 57, 13); }
-    // the way in, two sacks of flour, a worn millstone
-    px.rect(20, 65, 12, 14, '1').rect(21, 64, 10, 1, '1').rect(30, 65, 2, 14, '3'); door(px, 22, 65, 8, 14, PAINT[kind(o)], 1);
-    [[32, 72], [37, 71]].forEach(function (p) { px.stamp(p[0], p[1], ['..Ed..', '..cb..', '.EEed.', 'EwEEed', 'EEEEec', 'EEEeed', '.eeddc']); });
-    px.stamp(9, 68, [
-      '...5555....',
-      '..5w1123...',
-      '.5w1122335.',
-      '5w11222333.',
-      '51122k2334.',
-      '5112kkk334.',
-      '51222k2344.',
-      '.5222233445',
-      '.533333445.',
-      '..53334455.',
-      '...55555...']);
-    // the sails throw a soft shadow on the tower, and turn against the clock
-    s = sails(px.w, px.h, cx, cy, 24, -o.frame * Math.PI / 8);
-    each(px, 0, 26, px.w - 1, 50, function (x, y) { i = 'w1234'.indexOf(px.get(x, y)); return i >= 0 && s.get(x - 2, y - 3) !== '.' ? 'w12345'.charAt(i + 1) : null; });
-    if (winter) s.snow(1);
-    px.outline().blit(s.outline(), 0, 0).disc(cx, cy, 2.6, 'a').disc(cx, cy, 1.8, 'c').set(25, 25, 'e').set(26, 26, 'b');
-  } });
 
   /* ---- clock tower: red brick with pale corners, a bell, a big white face and a green copper spire ---- */
   G.defBuild('clock_tower', { sw: 36, sh: 88, snow: false, lights: [[18, 50, 2.4], [18, 68, 1]], draw: function (px, o) {

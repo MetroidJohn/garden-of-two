@@ -740,7 +740,7 @@
   }
 
   function drawBuild(e, frame) {
-    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0 };
+    var b = e.o, o = { frame: frame, season: e.season, night: e.lit, state: e.state, v: b.v || 0, live: !!e.parts };          // live: its parts are drawn in front of it, so sails and wheels are not in the still picture
     if (e.look && !b.look) o.look = e.look;
     if (b.look || e.look) return G._.placePx(b, o).canvas();
     if (b.k !== 'site' && b.k !== 'car' && e.kind === b.k && !b.wreck && !b.hurt) return G._.buildArt(e.kind, o);

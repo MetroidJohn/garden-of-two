@@ -201,6 +201,7 @@ G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
 /* ---- buildings: G.defBuild('hut', {sw, sh, frames, lights, smoke, draw(px, o)})
    sw, sh  size of the picture in pixels; its bottom edge sits on the bottom edge of the footprint, centred
    draw    paints into px. o = {frame, season, night, state, v}: v is 0..1, fixed per building, for small variety
+           o.live: whoever asks draws the moving parts in front of it. Without it (in lists, on cards, on the horizon) the picture has to be whole, with sails, wheels and hands of clocks in it
    lights  [[x, y, radius in tiles], ...] glowing at night, in picture pixels
    smoke   [x, y] where smoke rises, or null
    ms      how long each of the frames lasts
@@ -251,7 +252,7 @@ G._.placePx = function (b, o) {
 };
 G._.buildArt = function (id, o) {
   o = Object.assign({ frame: 0, season: 1, night: false, state: 0, v: 0.5 }, o);
-  var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4)].join();
+  var key = 'b:' + id + ':' + [o.frame, o.season, o.night ? 1 : 0, o.state, Math.floor(o.v * 4), o.live ? 1 : 0].join();
   return G.art._c[key] || (G.art._c[key] = G._.buildPx(id, o).canvas());
 };
 
