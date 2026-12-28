@@ -23,10 +23,10 @@
     }
   }
 
-  /* ================================================================ one bee: two dots, a wing that comes and goes */
+  /* ================================================================ one bee: gold with a dark band, wings that blur, and now and then the sun in them */
   function bee(x, y, i) {
-    var cx = K.ctx(), f = Math.floor(clock.life / 70 + i) % 2; if (!inView(x, y, 2)) return; shown++;
-    cx.fillStyle = GOLD; K.dot(x, y, 2, 1); cx.fillStyle = DARK; K.dot(x + (i & 1), y, 1, 1); if (f) { cx.fillStyle = WING; K.dot(x + ((i + 1) & 1), y - 1, 1, 1); }
+    var cx = K.ctx(), f = Math.floor(clock.life / 60 + i) % 3; if (!inView(x, y, 3)) return; shown++; x = Math.round(x); y = Math.round(y);
+    cx.fillStyle = GOLD; K.dot(x, y, 3, 1); cx.fillStyle = DARK; K.dot(x + 1, y, 1, 1); K.dot(x + (i & 1 ? 3 : -1), y, 1, 1); cx.fillStyle = f === 2 ? G.PAL.w : WING; if (f) K.dot(x + 1, y - 1, f === 2 ? 1 : 2, 1); else K.dot(x + (i & 1), y - 1, 2, 1);
   }
   function flight(q, i, life) {
     var key = q.h.id * 7 + i, lap = 6200 + hash(key, 1, 90) * 5200, at = life + hash(key, 2, 90) * lap, no = Math.floor(at / lap), u = at / lap - no, to = q.to[Math.floor(hash(key, no, 91) * q.to.length)], v, x, y, dx = to[0] - q.d.x, dy = to[1] - q.d.y, len = Math.sqrt(dx * dx + dy * dy) || 1, s;

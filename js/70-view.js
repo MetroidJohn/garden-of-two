@@ -159,7 +159,7 @@
     for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) if (!M.seen[y * M.w + x]) ctx.fillRect(x * T, y * T, T, T);
   }
   /* Something plain to stand on until js/64-ground.js is there. */
-  var PLAIN = ['iheO', 'jjew', 'hgcO', 'EEEw', '222O', 'nnnn', 'mmmm', '333O', 'gggf', 'iiiO', 'OwOO', 'eedw', 'hhhh'];
+  var PLAIN = ['GGM1', 'LLQ1', 'NNN1', 'QQQ1', 'ZZZ1', 'nnnn', 'mmmm', '3331', 'ggWg', 'GGM1', '1111', 'PPP1', 'hhhh'];
   function plainLand(ctx, season, x0, y0, x1, y1) {
     var x, y, k, n;
     for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
