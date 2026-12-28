@@ -324,7 +324,7 @@
     { x: 27, y: 44, w: 21, h: 27, when: q => !q.use, draw(px) { const q = new G.Px(21, 27); bellows(q, 0, true); px.blit(q.contour(), 0, 4); } },
     { x: 27, y: 44, w: 21, h: 27, n: 10, ms: 110, when: 'use', draw(px, f) { const q = new G.Px(21, 27); bellows(q, [0, 0, 1, 2, 4, 5, 5, 3, 1, 0][f], true); px.blit(q.contour(), 0, 4); } },
     /* the heat shows between the stones */
-    { x: 5, y: 42, w: 24, h: 20, n: 8, ms: 180, when: 'use', draw(px, f) { [[5, 9], [13, 13], [9, 3], [2, 15], [16, 6], [18, 16]].forEach(([a, b], i) => { const l = Math.sin(TAU * f / 8 + i * 2); px.rect(a, b, 3, 1, l > 0.3 ? 'v' : l > -0.5 ? 'u' : 'r').set(a + 3, b + 1, 'r').set(a - 1, b, 'q'); }); } },
+    { x: 5, y: 42, w: 24, h: 20, n: 8, ms: 180, when: 'use', draw(px, f) { [[7, 13], [14, 12], [3, 17], [19, 16]].forEach(([a, b], i) => { const l = Math.sin(TAU * f / 8 + i * 2); px.rect(a, b, 2, 1, l > 0.3 ? 'v' : l > -0.5 ? 'u' : 'r').set(a + 2, b, 'r').set(a - 1, b, 'q').set(a + 3, b + 1, 'q'); }); } },
     /* metal runs into the molds, sets, and is taken away */
     { x: 14, y: 70, w: 21, h: 8, n: 12, ms: 260, when: 'use', draw(px, f, o) { const m = METAL[kind(o)], hot = ['Xxv', 'xvu', 'vur', m][f < 7 ? 0 : f < 8 ? 1 : f < 10 ? 2 : 3]; if (f < 7) px.line(4, 4, 8, 5, 'X').line(4, 5, 8, 6, 'x'); [0, 1].forEach(i => { const w = Math.max(0, Math.min(5, f - i * 2)); if (w) px.rect(8 + i * 6, 4, w, 2, hot[1]).rect(8 + i * 6, 4, w, 1, hot[0]); if (w > 4) px.set(12 + i * 6, 5, hot[2]); }); } }
   ] });
@@ -349,6 +349,92 @@
     /* a bird on the electric one, by day */
     { x: 9, y: -5, w: 9, h: 9, n: 14, ms: 240, when: q => !q.night && q.season !== 3, draw(px, f, o) { if (!o.state || kind(o) > 1) return; bird(px, 0, 0, f === 5 || f === 6 || f === 9); } }
   ] });
+
+  /* The fish trap: a wicker funnel in the shallows, tied to two stakes. It brings its own patch of water with rings on it. In front of its mouth a fish thinks about it, round after round. */
+  const pond = (x, y) => (x - 16) * (x - 16) / 210 + (y - 19) * (y - 19) / 56 <= 1, SWIM = [['..mm..m', '.mnnnmm', 'mknnnm.', '.mnnnmm', '..mm..m']];
+  function trap(px) {
+    for (let i = 0; i < 20; i++) { const r = 6.4 - i * 0.24, cy = 15.5 + i * 0.1, hoop = i % 5 === 4; for (let y = Math.ceil(cy - r); y <= cy + r; y++) { const s = (y - cy) / r, up = (y + (i >> 1)) % 2; px.set(9 + i, y, hoop ? (s < -0.4 ? 'E' : s < 0.45 ? 'e' : 'c') : s < -0.5 ? (up ? 'E' : 'd') : s < 0.4 ? (up ? 'e' : 'c') : up ? 'c' : 'b'); } }
+    for (let y = 9; y <= 22; y++) for (let x = 4; x < 15; x++) { const d = Math.hypot((x - 9) / 4.2, (y - 15.5) / 6.9), a = Math.atan2(y - 15.5, (x - 9) * 1.6); if (d > 1) continue; px.set(x, y, d > 0.78 ? (a < -0.4 || Math.abs(a) > 2.2 ? 'E' : a > 1 ? 'c' : 'e') : d < 0.26 ? 'k' : ((a / TAU * 9) % 1 + 1) % 1 < 0.3 ? 'b' : 'a'); }
+    return px.rect(28, 15, 2, 5, 'd').rect(28, 15, 2, 1, 'E').set(30, 16, 'c').set(30, 17, 'c').set(30, 18, 'c');
+  }
+  G.defBuild('fish_trap', { sw: 34, sh: 30, line: false, snow: false, draw(px, o) {
+    const cold = o.season === 3, q = new G.Px(34, 30); for (let y = 0; y < 30; y++) for (let x = 0; x < 34; x++) if (pond(x, y)) px.set(x, y, pond(x, y - 2) && pond(x - 1, y - 1) ? 'n' : 'o');
+    px.water(0, 0, 34, 30, 0, 8, { inside: (x, y) => pond(x, y - 1) && pond(x, y + 1) && pond(x - 1, y) && pond(x + 1, y), deep: 0, seed: 3, tones: 'mmnoO' }).shadeOval(20, 22, 11, 3);
+    upright(q, 15, 2, 18, 2); q.rect(14, 7, 4, 1, 'E').rect(14, 8, 4, 1, 'd'); px.blit(q.contour(), 0, 0); q.clear(); trap(q); px.blit(q.contour(), 0, 0); q.clear(); upright(q, 25, 6, 25, 2); q.rect(24, 13, 4, 1, 'E').rect(24, 14, 4, 1, 'd').rect(24, 15, 4, 1, 'E'); px.blit(q.contour(), 0, 0); px.line(18, 7, 24, 12, 'e');
+    for (let x = 6; x < 30; x++) { const y = x < 12 ? 22 : 21; if (!'no'.includes(px.get(x, y - 1))) px.set(x, y, x % 5 ? 'O' : 'o'); } px.rect(23, 26, 6, 1, 'O').set(22, 25, 'O'); if (cold) px.rect(15, 1, 2, 1, 'w').rect(25, 5, 2, 1, 'w').rect(11, 9, 12, 1, 'w').rect(1, 18, 3, 2, 'w').rect(2, 20, 3, 1, 'O');
+  }, parts: [
+    { x: 0, y: 8, w: 34, h: 22, n: 10, ms: 190, draw(px, f) { [[12, 17, 0], [28, 13, 0.5], [6, 11, 0.3]].forEach(([a, b, p]) => { const t = (f / 10 + p) % 1, r = 2 + t * 6; if (t > 0.86) return; for (let i = 0; i < 40; i++) { const u = TAU * i / 40, x = Math.round(a + r * Math.cos(u)), y = Math.round(b + r * 0.36 * Math.sin(u)); if (pond(x, y + 8) && pond(x, y + 10) && y > 5 && !(x > 4 && x < 30 && y < 14) && (t < 0.5 || i % 5 < 3)) px.set(x, y, t < 0.4 ? 'O' : 'o'); } }); } },
+    { x: 0, y: 11, w: 12, h: 10, n: 16, ms: 170, draw(px, f) { const t = TAU * f / 16, x = Math.round(3 + 2.4 * Math.cos(t)), y = Math.round(3 + 1.6 * Math.sin(t)), q = new G.Px(9, 7).stamp(1, 1, Math.sin(t) > 0 ? SWIM[0] : SWIM[0].map(l => l.split('').reverse().join(''))); if (f % 4 > 1) q.swap({ n: 'm', m: 'l' }); px.blit(q.swap({ n: 'm', m: 'l' }), x - 1, y - 1); } },
+    /* caught: a splash, and a tail that does not agree */
+    { x: 2, y: 2, w: 14, h: 18, n: 8, ms: 110, when: 'use', draw(px, f) { px.sparks(7, 15, f, { many: 9, wide: 3, high: 3, fall: 4 }).swap({ X: 'w', x: 'O', v: 'O', u: 'o' }); const q = new G.Px(14, 18).stamp(4 + [0, 1, 0, -1][f % 4], 8 + (f % 4 === 1 ? -1 : 0), ['.oo..', 'oOo.o', '.onno', '..nnn', '..onm']); px.blit(q.contour(), 0, 0); } }
+  ] });
+
+  /* The water channel: a ditch between field stones, dug by hand. The water comes out from under a slab, is held back by a small gate, and spreads into a hollow with cresses in it. People step over it. */
+  const CX0 = 8, CX1 = 47;
+  function stream(px, o, f) { px.water(CX0 + 2, 10, CX1 - CX0 - 4, 8, f, 12, { seed: 7, deep: 2, tones: o.season === 3 ? 'lmmno' : 'lmnoO' }); return px.falling(35, 11, 17, 3, f, 6).rect(38, 16, 2, 2, f % 2 ? 'w' : 'O').set(40, 15 + f % 3, 'w').set(41, 17 - f % 2, 'O'); }
+  G.defBuild('water_channel', { sw: 58, sh: 28, line: false, snow: false, draw(px, o) {
+    const k = kind(o), cold = o.season === 3, q = new G.Px(58, 28); let x, y;
+    for (x = 40; x < 57; x++) for (y = 3; y < 26; y++) { const d = Math.hypot((x - 46) / 10, (y - 14.5) / 10.5) + (B.noise(x / 3, y / 3, k + 5) - 0.5) * 0.2; if (d < 1) q.set(x, y, d > 0.86 ? '@' : d > 0.7 ? 'T' : d > 0.62 ? '@' : 'n'); } q.contour(); px.blit(q, 0, 0); px.water(40, 8, 14, 13, 0, 12, { inside: (a, b) => px.get(a, b) === 'n', deep: 0, seed: 9 });
+    q.clear().rect(CX0, 8, CX1 - CX0 - 6, 12, 'a'); stream(q, o, 0); px.blit(q, 0, 0);
+    /* the bank on the far side shows its face, the near one only its back */
+    [[3, 7, 11], [18, 6, 12]].forEach(([y0, h, s], n) => { q.clear(); for (let u = CX0 - 1, i = 0; u < CX1 - 7; i++) { const w = 6 + Math.floor(hash(i, n, s + k) * 4), t = hash(i, n, s + 1), up = t < 0.3 ? 1 : 0; for (let b = 0; b < h; b++) for (let a = 0; a < w && u + a < CX1 - 5; a++) { if ((b === 0 || b === h - 1) && (a === 0 || a === w - 1)) continue; const l = a / w + b / h; q.set(u + a, y0 - up + b, a === w - 1 || b === h - 1 ? '5' : l < 0.4 ? '1' : l < 0.85 ? '2' : l < 1.3 ? '3' : '4'); }
+      if (cold) q.rect(u + 1, y0 - up, w - 2, 2, 'w').rect(u + 1, y0 - up + 1, w - 3, 1, 'O'); else if (t > 0.55) q.stamp(u + 1, y0 - up, ['ihh.', '.hhg', '..g.']); u += w; } px.blit(q.contour(), 0, 0); });
+    q.clear().rect(1, 4, 9, 18, '3'); for (y = 4; y < 22; y++) for (x = 1; x < 10; x++) { const l = x / 9 + (y - 4) / 12; q.set(x, y, (y === 4 || y === 21) && (x === 1 || x === 9) ? '.' : x === 9 || y > 19 ? '5' : y < 6 ? '1' : l < 0.7 ? '2' : l < 1.4 ? '3' : '4'); } q.line(4, 8, 6, 14, '5').set(5, 8, '1').rect(8, 11, 2, 6, 'l'); if (cold) q.rect(2, 4, 7, 2, 'w').rect(2, 6, 5, 1, 'O'); px.blit(q.contour(), 0, 0);
+    /* the gate */
+    q.clear(); upright(q, 32, 1, 11, 3); upright(q, 32, 15, 23, 3); q.rect(33, 7, 2, 10, 'd').rect(33, 7, 1, 10, 'e').rect(34, 7, 1, 10, 'c').rect(31, 3, 6, 2, 'e').rect(31, 4, 6, 1, 'c'); if (cold) q.rect(31, 2, 6, 1, 'w'); px.blit(q.contour(), 0, 0);
+    if (!cold) [[43, 9], [50, 12], [47, 18], [41, 19]].forEach(([a, b], i) => px.stamp(a, b, i % 2 ? ['hi', 'gh'] : ['.i.', 'ihi', '.g.'])); grass(px, o, 15 + k * 3, 27, 0); grass(px, o, 28, 27, 2); grass(px, o, 54, 26, 1); grass(px, o, 44, 5, 2);
+  }, parts: [
+    { x: 9, y: 10, w: 35, h: 8, n: 12, ms: 110, draw(px, f, o) { const q = new G.Px(58, 28); stream(q, o, f); for (let y = 0; y < 8; y++) for (let x = 0; x < 35; x++) if (x < 22 || x > 26) px.set(x, y, q.get(x + 9, y + 10)); } },
+    /* light on the hollow, and a leaf that has come all the way */
+    { x: 38, y: 7, w: 18, h: 16, n: 14, ms: 180, draw(px, f, o) { const a = TAU * f / 14, x = Math.round(8 + 4 * Math.cos(a)), y = Math.round(7 + 2.6 * Math.sin(a)); px.set(x, y, o.season === 2 ? 'u' : 'i').set(x + 1, y, o.season === 2 ? 't' : 'h').set(x + (f % 4 > 1 ? 1 : 0), y - 1, o.season === 2 ? 'v' : 'j'); for (let i = 0; i < 3; i++) if ((f + i * 5) % 14 < 6) px.rect(5 + i * 3, 4 + i * 3, 2 + (f + i * 5) % 3, 1, 'O'); } }
+  ] });
+
+  /* The standing stones: a gateway of three great slabs, others in a ring around it, and a flat one in front on which there is always something somebody has left there. Lichen in two colors grows on them, slower than people. */
+  /* A slab between a left and a right edge, each given as x positions spread evenly from its top to its foot. facets: where the light breaks. */
+  function slab(q, y0, y1, left, right, seed, o) {
+    const at = (l, t) => { const f = t * (l.length - 1), i = Math.min(l.length - 2, Math.floor(f)); return l[i] + (l[i + 1] - l[i]) * (f - i); };
+    for (let y = y0; y <= y1; y++) {
+      const t = (y - y0) / (y1 - y0), a = Math.round(at(left, t) + (B.noise(y / 4, 1, seed) - 0.5) * 1.4), b = Math.round(at(right, t) + (B.noise(y / 5, 2, seed) - 0.5) * 1.4);
+      for (let x = a; x <= b; x++) { const u = (x - a) / (b - a) + (B.noise(x / 5, y / 7, seed + 2) - 0.5) * 0.3, d = y - y0; q.set(x, y, x === b ? '5' : d < 1 ? (u < 0.7 ? 'w' : '2') : d < 2 && u < 0.6 ? '1' : u < 0.17 ? '1' : u < 0.48 ? '2' : u < 0.76 ? '3' : '4'); }
+    }
+    for (let i = 0; i < 8; i++) {                                               // chips, and lichen in patches
+      const x = Math.round(Math.min(...left) + 1 + hash(i, 1, seed) * (Math.max(...right) - Math.min(...left) - 3)), y = Math.round(y0 + 3 + hash(i, 2, seed) * (y1 - y0 - 8)), old = c => c !== '.' && c !== '5'; if (!old(q.get(x, y)) || !old(q.get(x + 2, y + 1))) continue;
+      if (i < 4) q.set(x, y, '4').set(x + 1, y + 1, '4').set(x, y + 1, '1'); else if (y1 - y0 > 24 || i < 6) (i % 2 ? [[0, 0, 'e'], [1, 0, 'e'], [2, 1, 'd'], [0, 1, 'v'], [1, 1, 'e'], [1, 2, 'd']] : [[0, 0, 'M'], [1, 0, 'N'], [2, 0, 'N'], [1, 1, 'M'], [2, 1, 'N'], [3, 1, 'N'], [2, 2, 'N']]).forEach(([u, v, c]) => { if (old(q.get(x + u, y + v))) q.set(x + u, y + v, c); });
+    }
+    if (o.season === 3) for (let x = 0; x < q.w; x++) for (let y = Math.max(0, y0 - 3); y < y0 + 6; y++) if (q.get(x, y) !== '.') { const d = 2 + Math.round(B.noise(x / 4, 3, seed) * 2); for (let j = -1; j < d; j++) q.set(x, y + j, j === d - 1 ? 'O' : 'w'); break; }
+    for (let x = Math.min(...left) | 0; x <= Math.max(...right); x++) { const h = Math.round(B.noise(x / 2.4, 5, seed) * 7 - 1); for (let j = 0; j < h; j++) if (q.get(x, y1 - j) !== '.') q.set(x, y1 - j, j > h - 2 ? 'i' : j > 1 ? 'h' : 'g'); }
+    return q;
+  }
+  const SPIRAL = ['..444..', '.4..14.', '4..4.14', '4.41414', '4..4414', '.4..14.', '..444..'], GIFTS = [['.C.x..A.', 'CxCvxABA', '.CgxgAg.', '..ghgg..'], ['..rs.Yv.', '.rrqvxvu', 'eJtJtJtW', '.tWWWWV.'], ['.xXx.rs.', 'xvxvrrqq', '.vdvsrtr', '.dcdrqtq'], ['..g..x..', '.ghg.v..', 'ghrhgU..', '.grg.UZ.']];
+  const RAVEN = [['.....55....', '....5kII44.', '...55II....', '..5I5II....', '.5I5II.....', '5IIII......', 'I..4.4.....'], ['.....55....', '..445Ik....', '....5II5...', '....5I55I..', '.....5IIII.', '......IIII5', '.....4.4..I'], ['....554....', '...5kI44...', '...55I.44..', '..5I5II....', '.5I5II.....', '5IIII......', 'I..4.4.....']];
+  G.defBuild('standing_stones', { sw: 78, sh: 76, line: false, snow: false, lights: [[39, 58, 1.3]], draw(px, o) {
+    const n = kind(o), q = new G.Px(78, 76), lay = () => { px.blit(q.contour(), 0, 0); q.clear(); }, foot = (a, b, y) => { grass(px, o, a, y); grass(px, o, b, y); };
+    slab(q, 24, 44, [16, 14, 14], [22, 24, 24], 3, o).shade(10, 20, 20, 30); q.dim = null; lay(); slab(q, 22, 44, [55, 53, 53], [61, 63, 64], 4, o).shade(48, 18, 20, 30); q.dim = null; lay();
+    slab(q, 25, 57, [6, 4, 3, 3], [11, 13, 14, 15], 5, o).line(9, 32, 7, 39, '4').line(10, 32, 8, 39, '1'); lay(); foot(4, 14, 58); slab(q, 22, 58, [68, 65, 64, 63], [72, 74, 75, 75], 6, o).line(70, 30, 72, 37, '5'); lay(); foot(65, 74, 59);
+    slab(q, 14, 61, [21, 20, 20, 19], [31, 32, 32, 34], 7, o); if (n % 2) q.stamp(22, 32, SPIRAL); else q.stamp(21, 31, ['4..4.....', '.44.4....', '..44.....', '..444444.', '...4111.4', '...4..4..', '...4..4..']); lay();
+    slab(q, 14, 61, [46, 45, 45, 44], [56, 57, 58, 59], 8, o).line(50, 24, 48, 31, '4').line(48, 31, 51, 37, '4').line(51, 24, 49, 31, '1'); lay(); px.shade(19, 17, 41, 5); foot(21, 33, 62); foot(46, 58, 62);
+    /* the stone on top: one sees a little of its upper side */
+    for (let y = 3; y < 18; y++) { const a = 13 + Math.round((y < 5 ? 5 - y : y > 14 ? (y - 14) * 0.8 : 0) + B.noise(y / 3, 1, 9) * 1.4), b = 65 - Math.round((y < 5 ? 6 - y : y > 14 ? (y - 14) * 1.2 : 0) + B.noise(y / 3, 2, 9) * 1.4); for (let x = a; x <= b; x++) { const u = B.noise(x / 8, y / 5, 10), top = y < 8; q.set(x, y, x === b || y === 17 ? '5' : top ? (u < 0.4 && y > 4 ? '2' : x > 58 ? '2' : '1') : y === 8 ? '3' : x < a + 2 ? '2' : u < 0.34 ? '3' : u < 0.72 || x < 34 ? (y < 13 ? '2' : '3') : x > 56 ? '4' : '3'); } }
+    q.line(38, 9, 41, 14, '5').line(39, 9, 42, 14, '1').line(41, 14, 40, 16, '5'); [[20, 5], [21, 5], [20, 6], [21, 6], [22, 6], [51, 12], [52, 12], [52, 13], [53, 13]].forEach(([a, b], i) => q.set(a, b, i % 3 ? 'e' : 'v')); [[27, 12], [28, 12], [28, 13], [29, 13], [30, 13], [29, 14]].forEach(([a, b], i) => q.set(a, b, i % 2 ? 'M' : 'N'));
+    if (o.season === 3) for (let x = 14; x < 65; x++) { const d = 4 + Math.round(B.noise(x / 6, 3, 12) * 2.4); for (let j = -1; j < d; j++) if (j > 1 || q.get(x, 4) !== '.') q.set(x, 3 + j, j === d - 1 ? 'O' : 'w'); } else [[45, 3], [46, 3], [47, 3], [48, 3], [44, 4], [45, 4], [46, 4], [47, 4], [48, 4], [49, 4], [45, 5], [47, 5], [48, 5], [48, 6], [45, 6], [48, 7]].forEach(([a, b], i) => q.set(a, b, i < 4 ? 'i' : i < 10 ? 'h' : 'g')); lay();
+    /* the flat stone and what lies on it */
+    q.rect(29, 66, 4, 5, '4').rect(46, 66, 4, 5, '5'); lay(); for (let y = 61; y < 68; y++) { const a = 25 + (y === 61 ? 2 : y === 67 ? 1 : 0), b = 53 - (y === 61 ? 1 : y === 67 ? 2 : 0); for (let x = a; x <= b; x++) q.set(x, y, y < 64 ? (B.noise(x / 5, y / 2, 13) < 0.36 ? '2' : '1') : y === 64 ? '3' : x > 46 || y === 67 ? '5' : '4'); } if (o.season === 3) q.rect(26, 60, 26, 2, 'w').rect(25, 62, 10, 1, 'w'); lay();
+    px.blit(new G.Px(10, 6).stamp(1, 1, GIFTS[o.season]).contour(), 31, 57); foot(27, 51, 72);
+    slab(q, 47, 72, [9, 7, 6], [15, 18, 19], 14, o).line(12, 52, 11, 58, '4'); lay(); foot(7, 19, 73); slab(q, 55, 72, [62, 61, 60], [68, 71, 72], 15, o).line(66, 60, 68, 64, '5'); lay(); foot(61, 72, 73);
+  }, parts: [
+    /* somebody has tied their wishes to a stone */
+    { x: 5, y: 51, w: 26, h: 20, n: 10, ms: 170, draw(px, f) { const q = new G.Px(26, 20); q.rect(3, 3, 11, 1, 'E').rect(3, 4, 11, 1, 'c').set(13, 5, 'e').set(12, 6, 'd'); [['r', 'q', 0], ['w', '2', 0.33], ['n', 'm', 0.66]].forEach(([a, b, p], i) => { for (let j = 0; j < 9 - i; j++) { const s = Math.round(j / 8 * (1.6 + 1.6 * Math.sin(TAU * (f / 10 + p) - j / 4))); q.set(10 + i * 2 + s, 4 + j, a).set(11 + i * 2 + s, 4 + j, b); } }); px.blit(q.contour(), 0, 0); } },
+    { x: 24, y: -5, w: 14, h: 10, n: 20, ms: 220, when: q => !q.night, draw(px, f) { px.blit(new G.Px(13, 9).stamp(1, 1, RAVEN[f < 7 ? 0 : f < 9 ? 2 : f < 11 ? 0 : f < 17 ? 1 : 0]).contour(), 0, 0); } },
+    { x: 34, y: 42, w: 18, h: 20, n: 12, ms: 150, when: 'use', draw(px, f) { px.fire(7, 18, 5, 5, f, 12, 3).smoke(9, 14, f, 12, { puffs: 5, high: 13, far: 5, size: 1.8, tones: 'w12' }); } },
+    /* a small light at night, and in summer those that fly */
+    { x: 20, y: 44, w: 40, h: 22, n: 14, ms: 170, when: 'night', draw(px, f, o) { px.set(24, 14, 'x').set(24, 13, f % 3 ? 'v' : 'X').set(24, 12, f % 4 ? 'u' : 'v').set(23, 14, 'v').set(25, 14, 'v').rect(23, 15, 3, 1, 'E'); if (o.season === 1) for (let i = 0; i < 6; i++) { const t = (f / 14 + i * 0.37) % 1; if (t < 0.55) px.set(3 + i * 6 + Math.round(2 * Math.sin(TAU * t + i)), 5 + (i * 7) % 13 - Math.round(t * 4), t > 0.15 && t < 0.4 ? 'j' : 'i'); } } }
+  ] });
+
+  /* The pen: a fence with sheep and a goat in it. In a world with animals of its own nobody sees these painted ones (js/65-builds-herds.js): there the pen is a small pasture. */
+  G.defBuild('pen', { sw: 68, sh: 58, line: false, snow: false, draw(px, o) {
+    const P = G._.paddock, put = (k, x, y, l) => { const a = G._.beastPic && G._.beastPic(k, Object.assign({ dir: 2, frame: 0, pose: 'stand', coat: {}, bred: 1 }, l)); if (a) { px.shadeOval(x + 1, y, 9, 2).blit(a.px, x - a.ax, y - a.ay); } };
+    if (!P) return; px.w = P.size(4, 3).w; px.h = P.size(4, 3).h; px.d = new Array(px.w * px.h).fill('.'); px.blit(P.back(4, 3, o), 0, 0); put('sheep', 22, 36, {}); put('goat', 48, 38, { dir: 3 }); put('sheep', 38, 46, { pose: 'graze', v: 1 }); px.blit(P.front(4, 3, o), 0, 0);
+  } });
 
   /* The model for all workshops (design/ART.md): open in front, so that one sees who works there and at what. Coals always glow; the fire only blazes, the bellows only breathe and sparks only fly while somebody is at work. */
   var ANVIL = ['..111111112..', '2211222222233', '.443333333334', '...44333345..', '.....23345...', '.....23345...', '...22333445..', '..2233334445.', '..edddddddc..', '..bcdccbcba..', '..55455555I..', '..bcdccbcba..', '..bcdcbbcba..', '...bcccbba...'];
@@ -384,350 +470,4 @@
     /* a horseshoe on the beam that swings in the draft */
     { x: 26, y: 33, w: 5, h: 6, n: 8, ms: 230, draw: function (px, f) { px.set(2, 0, 'I').stamp([1, 1, 1, 2, 2, 2, 1, 1][f] - 1, 1, ['3.4', '3.4', '4.5', '.4.']); } }
   ] });
-})();
-(function () {
-  /* ==== shared helpers ==== */
-
-  /* One piece of a picture on its own sheet, with its own snow and its own ink line, laid over what is already there.
-     Things in front stay crisp against things behind them, and winter reaches every ledge, not only the topmost.
-     That is why build() switches the paint box's own line and snow off. */
-  function part(px, o, snow, draw) {
-    var p = new G.Px(px.w, px.h);
-    draw(p);
-    if (snow && o.season === 3) p.snow(snow);
-    px.blit(p.outline(), 0, 0);
-  }
-  function build(id, def) { G.defBuild(id, Object.assign({ line: false, snow: false }, def)); }
-
-  var hash = G.hash;
-  function kind(o) { return Math.min(3, Math.floor(o.v * 4)); }                 // four looks of each building, as the cache keeps them
-  function tone(ramp, i) { return ramp[G.clamp(Math.round(i), 0, ramp.length - 1)]; }
-  function mirror(rows) { return rows.map(function (r) { return r.split('').reverse().join(''); }); }
-  function recolor(rows, map) { return rows.map(function (r) { return r.replace(/[^.]/g, function (c) { return map[c] || c; }); }); }
-
-  /* ---- wood ---- */
-
-  var LOG_END = ['.dd.', 'deec', 'decc', '.cb.'], CORD = ['EeE', 'eEd', 'EdE'];     // a small log end-on; cord wound round a crossing
-  /* An upright timber, lit from the left, with a pale sawn top. */
-  function post(p, x, y, w, h) {
-    p.rect(x, y, w, h, 'c').rect(x, y, 1, h, 'd').rect(x + w - 1, y, 1, h, 'b').rect(x, y, w - 1, 1, 'E').set(x + w - 1, y, 'e');
-  }
-  /* A round timber lying across, its cut end to the left. */
-  function pole(p, x, y, w) { p.rect(x, y, w, 1, 'e').rect(x, y + 1, w, 1, 'd').rect(x, y + 2, w, 1, 'b').stamp(x, y, ['EE', 'Ee', 'dd']); }
-
-  /* ---- clay ---- */
-
-  /* A round thing (dome, tower) from its half width in every row, lit from the top left. The slope of its outline tells how much
-     each row faces the sky. ramp runs from dark to light. */
-  function turned(p, cx, y, half, ramp) {
-    for (var j = 0; j < half.length; j++) {
-      var a = Math.max(0, j - 2), b = Math.min(half.length - 1, j + 2), up = Math.atan((half[b] - half[a]) / (b - a));
-      for (var x = Math.ceil(cx - half[j]); x <= cx + half[j]; x++) {
-        var s = G.clamp((x - cx) / (half[j] + 0.5), -1, 1);
-        p.set(x, y + j, tone(ramp, (Math.cos(up) * (0.6 * Math.sqrt(1 - s * s) - 0.5 * s) + 0.62 * Math.sin(up)) * ramp.length - 0.5));
-      }
-    }
-  }
-  /* Half widths of a dome: from r0 at the top out to r over the first `round` rows, then straight down. */
-  function domeRows(r0, r, round, rows) {
-    for (var h = [], i = 0; i < rows; i++) h.push(r0 + (r - r0) * Math.pow(1 - Math.pow(1 - Math.min(1, (i + 0.7) / round), 2.3), 1 / 2.3));
-    return h;
-  }
-  /* A faint seam where one coil of clay meets the next, sagging a little toward the viewer. */
-  var DARKER = { S: 's', s: 't', t: 'b', b: 'a' };
-  function seam(p, cx, y, half) {
-    for (var x = Math.ceil(cx - half) + 1; x < cx + half; x++) {
-      var s = (x - cx) / half, yy = y + Math.round(1.7 * Math.sqrt(1 - s * s)), c = DARKER[p.get(x, yy)];
-      if (c && hash(x >> 1, y, y) < 0.62) p.set(x, yy, c);
-    }
-  }
-
-  /* ---- stone and brick ---- */
-
-  /* A field stone: light on its top left, dark at its bottom right, corners knocked off. */
-  function rock(p, x, y, w, h) {
-    p.rect(x + 1, y, w - 2, h, '3').rect(x, y + 1, w, h - 2, '3').rect(x + 1, y, w - 2, 1, '2').set(x, y + 1, '2');
-    p.rect(x + 1, y + h - 1, w - 2, 1, '4').rect(x + w - 1, y + 1, 1, h - 2, '4');
-  }
-  /* Rubble masonry wrapped round a tower: courses of stones that narrow toward the sides, each with a light top edge. */
-  function masonry(p, cx, y, half, course, seed) {
-    for (var j = 0; j < half.length; j++) for (var x = Math.ceil(cx - half[j]); x <= cx + half[j]; x++) {
-      var row = Math.floor(j / course), v = j % course, s = G.clamp((x - cx) / (half[j] + 0.5), -1, 1), joint = 1.75 / Math.max(3, half[j] * Math.sqrt(1 - s * s));
-      var round = Math.asin(s) * 1.75 + (row % 2 ? 0.5 : 0) + hash(row, 1, seed) * 0.4 + 9, cell = Math.floor(round);
-      if (v === course - 1 || round - cell < joint) p.set(x, y + j, s > 0.35 ? '5' : '4');
-      else p.set(x, y + j, tone('54321', 2.35 - s * 1.35 + (hash(cell, row, seed) - 0.5) * 0.9 + (v ? 0 : 0.8)));
-    }
-  }
-  /* Courses of brick in pale mortar, here and there a darker one, in shade at the right. */
-  function bricks(p, x, y, w, h, seed) {
-    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
-      var row = Math.floor(j / 3), a = i + (row & 1) * 2, shade = i > w - 5 ? 1 : 0;
-      p.set(x + i, y + j, j % 3 === 2 || a % 5 === 4 ? 'dc'[shade] : 'tba'[(hash(Math.floor(a / 5), row, seed) < 0.24 ? 1 : 0) + shade]);
-    }
-  }
-
-  /* ---- roofs and snow ---- */
-
-  /* A cone of straw: strands run from the tip to the eaves, in layers whose ragged ends stick out and shade the layer below.
-     In winter snow lies on every layer and only the ends show. */
-  function thatch(p, cx, top, eave, wide, sag, layers, seed, winter) {
-    var strands = Math.round(wide * 0.55);
-    for (var y = top; y <= eave + sag; y++) for (var x = Math.floor(cx - wide - 1); x <= cx + wide + 1; x++) {
-      var u = 0, t, k = 0, row = y - top + 1, i, s, h, d, light;
-      for (i = 0; i < 7; i++) {                                                 // find how far round (u) and how far down (t) this pixel lies
-        h = eave + sag * Math.sqrt(Math.max(0, 1 - u * u)) - top + 1; t = row / h;
-        u = G.clamp((x - cx) / (wide * (t * 0.94 + 0.06 * ((t * layers) % 1.0001))), -1.3, 1.3);
-      }
-      if (Math.abs(u) > 1.02) continue;
-      s = Math.round(u * strands);
-      var end = function (k) { return k < 0 ? -9 : (k + 1) * h / layers - (hash(s, k, seed) < 0.45 ? 1 : 0); };
-      while (k < layers && row > end(k)) k++;
-      if (k === layers) continue;
-      i = hash(s, k + 9, seed);
-      light = (u < -0.25 ? 4 : u < 0.42 ? 3 : 2) + (i < 0.25 ? -1 : i > 0.7 ? 1 : 0) + (end(k) - row < 1 ? 1 : 0);
-      if (k && row - end(k - 1) <= 1) light = u < -0.2 ? 2 : 1;
-      d = end(k) - row - 1.6 - i * 1.6;
-      p.set(x, y, winter && d > 0 ? (d < 1 || u > 0.55 ? 'O' : 'w') : tone('abcdeE', light));
-    }
-  }
-  /* A slope of overlapping slates between a top edge (x0..x1 at y) and a longer bottom edge (x2..x3 at y2), under a pale ridge. */
-  function slates(p, x0, x1, y, x2, x3, y2, seed) {
-    for (var j = y; j <= y2; j++) {
-      var t = (j - y) / (y2 - y), a = Math.round(x0 + (x2 - x0) * t), b = Math.round(x1 + (x3 - x1) * t), row = Math.floor((j - y) / 3), v = (j - y) % 3;
-      for (var i = a; i <= b; i++) {
-        var c = i + (row % 2 ? 2 : 0), light = 2.4 - (i - a) / (b - a) * 1.2 + (hash(Math.floor(c / 4), row, seed) - 0.5) * 1.3;
-        p.set(i, j, j === y ? (i % 5 === 3 ? '4' : i < 22 ? '1' : '2') : c % 4 === 0 ? '5' : v === 2 ? '4' : tone('54321', light + v / 2));
-      }
-    }
-  }
-  /* Deep snow, down to an uneven edge with a cool line of shade along it. reach: how far below the very top it still settles. */
-  function drift(p, deep, seed, reach) {
-    var x, y, i, d, tops = [], high = p.h;
-    for (x = 0; x < p.w; x++) { for (y = 0; y < p.h && p.get(x, y) === '.'; y++); tops.push(y); high = Math.min(high, y); }
-    tops.forEach(function (top, x) {
-      if (top >= p.h || top > high + (reach || 99)) return;
-      d = Math.round(deep + deep * 0.36 * Math.sin(x * 0.45 + seed) * Math.cos(x * 0.19) + (hash(x >> 1, 0, seed) - 0.5) * 1.6);
-      for (i = 0; i < d; i++) if (p.get(x, top + i) !== '.') p.set(x, top + i, i === d - 1 ? 'O' : 'w');
-    });
-  }
-
-  /* ---- fire ---- */
-
-  /* Is pixel (i, j) inside an opening w wide and h high with a round top? */
-  function inArch(i, j, w, h) { var r = w / 2, dx = i + 0.5 - r, dy = r - j - 0.5; return i >= 0 && i < w && j < h && (dy <= 0 || dx * dx + dy * dy <= r * r + 0.3); }
-  /* Flames that flicker column by column over four frames, palest at the heart. In an arch the rest of the opening is filled with dark. */
-  function fire(p, x, y, w, h, high, frame, seed, arch) {
-    for (var i = 0; i < w; i++) {
-      var mid = 1 - Math.abs((i + 0.5) / w * 2 - 1), flick = 0.775 + 0.225 * Math.sin(i * 1.7 + seed + frame * Math.PI / 2), tall = 1.6 + high * (0.35 + 0.65 * mid) * flick;
-      for (var j = 0; j < h; j++) {
-        var up = h - 1 - j;
-        if (arch ? !inArch(i, j, w, h) : up >= tall) continue;
-        p.set(x + i, y + j, up >= tall ? 'a' : tone('ruvxX', (1 - up / tall) * 3.2 + mid * 1.9 - 0.8));
-      }
-    }
-  }
-  /* A round-topped mouth with fire in it and a ring of wedge stones about it. ramp: joint, shade, base, light. By night the inner edge
-     of the ring catches the fire. */
-  function mouth(p, o, x, y, w, h, high, seed, ramp) {
-    var r = w / 2, legs = h - r, i, j, dx, dy, at, turn;
-    fire(p, x, y, w, h, high, o.frame, seed, true);
-    for (j = -2; j < h; j++) for (i = -2; i < w + 2; i++) {
-      if (inArch(i, j, w, h) || !inArch(i + 2, j + 2, w + 4, h + 2)) continue;
-      dx = i + 0.5 - r; dy = r - j - 0.5;
-      if (dy > 0) { at = Math.atan2(dy, dx) / Math.PI * 7; turn = dx / r - dy / r * 0.8; }         // which wedge, and which way it faces
-      else { at = 20 - dy / (legs / Math.max(1, Math.round(legs / 3))); turn = dx; }
-      p.set(x + i, y + j, at % 1 < (dy > 0 ? 0.22 : 0.3) ? ramp[0] : turn < -0.55 ? ramp[3] : turn > 0.55 ? ramp[1] : ramp[2]);
-      if (o.night && (inArch(i - 1, j, w, h) || inArch(i + 1, j, w, h) || inArch(i, j + 1, w, h))) p.set(x + i, y + j, j > h * 0.4 ? 'v' : 'u');
-    }
-  }
-
-  /* ---- what gathers at the foot of things ---- */
-
-  var TUFT = ['i..j.i', '.ihi.i', 'hhghhg'], DRY = { i: 'e', j: 'E', h: 'd', g: 'c' }, HEAP = ['..ww..', '.wwwO.', 'wwwwOO'];
-  /* A tuft of grass: with a flower in spring, green in summer, straw in autumn, a little heap of snow in winter. It has no ink line,
-     because it belongs to the ground. */
-  function tuft(px, o, x, foot, flip) {
-    var rows = o.season === 3 ? HEAP : o.season === 2 ? recolor(TUFT, DRY) : o.season ? TUFT : recolor(TUFT, { j: 'xCw'[x % 3] });
-    px.stamp(x, foot - 2, flip ? mirror(rows) : rows);
-  }
-
-  /* ==== food ==== */
-
-  /* Fish trap: a woven funnel staked down in the shallows, a tail wagging in its mouth. It brings its own patch of rippled water, so it
-     also looks right on the last tile of the shore. */
-  var RIPPLES = [[
-    '.........OOO..........', '...OO..........oo.....', '..o................O..', '.O..................o.', 'O....................o',
-    'o....................O', '.O..................O.', '...OO............oo...', '.....ooo......OOO.....', '.........OOoo.........'
-  ], [
-    '......OOO.............', '..oo..................', '.o..................o.', 'O....................O', 'o....................O',
-    'O....................o', '.o..................o.', '..oo..............OO..', '....OOO.......ooo.....', '........oOOOo.........'
-  ]];
-  var TAIL = [
-    ['OO......', 'oOO.....', '.ooO....', '..ooOoo.', '..oooooo', '..oonnnn', '.onn....', 'onn.....', 'nn......'],
-    ['..OO....', '.ooO....', '.oooO...', '..ooOoo.', '..oooooo', '.oonnnnn', '.onn....', 'onn.....', '........']
-  ];
-  build('fish_trap', { sw: 22, sh: 16, frames: 2, draw: function (px, o) {
-    var f = o.frame % 2;
-    px.oval(10.5, 10, 10.5, 5, 'n').oval(12, 11.5, 7, 2.6, 'm').stamp(0, 5, RIPPLES[f]);
-    part(px, o, 1, function (p) { post(p, 19, 2, 2, 11); });
-    part(px, o, 0, function (p) {
-      p.stamp(8, 3, ['..eEe.......', '.EaaEede....', 'EaaaaEdecee.', 'eaaaaecedecE', 'EaaaaEdecedE', 'eaaaaecedecb', 'EaaaaEdecbb.', '.eaaEcdbb...', '..eeeb......']);
-    });
-    part(px, o, 0, function (p) { p.stamp(2, 3, TAIL[f]); });
-  } });
-
-  /* Pen: a log fence round two sheep and a goat, with hay and a trough. Frame 1 is a nibble, a chew and a flick of the tail. */
-  var SHEEP = [
-    '.....wwwww......',
-    '...wwwwwwwwE....',
-    '..wwwEEwwwwwEE..',
-    '..wwwwwwwEEwwE..',
-    '..wEEwwwwwwwwEe.',
-    '..wwwwEEwwEEwEe.',
-    '..wwwwwwwwwwEEe.',
-    '..EwEEwwEEwEEee.',
-    '...EwwwEwwEEeed.',
-    '....eEEeEEeedd..',
-    '.....b..b.b..b..',
-    '.....b..b.b..b..'
-  ], FACE = ['..wwE..', '.eeddE.', 'eeedddc', 'ekeddcb', 'eeddc..', '.Cdd...'], GRAY_WOOL = { w: '2', E: '3', e: '3', d: '4' };
-  var GOAT = [
-    '.....eeee........',
-    '....eddddde......',
-    '...eed...dd......',
-    '...edcb...d......',
-    '..cebbbaa........',
-    '.cekcbbbaa.......',
-    '.Eecbbba.........',
-    'EEebbbbb.........',
-    '.eebbbbbbbbbbb...',
-    '..E.cbbbbbEEEEe..',
-    '..E.cbbbbEEEEEEe.',
-    '....cbbbbEEEEEEd.',
-    '....bbbbbbEEEEed.',
-    '.....baabbeeeedd.',
-    '.....ba.a...ed.d.',
-    '.....ba.a...ed.d.',
-    '.....aa.a...aa.a.'
-  ];
-  var HAY = ['.....xEe......', '...xExxeE.d...', '..ExdxEedexd..', '.xeExvdxevede.', 'exvdexedvdevdd', '.dvdcvdcddvcd.'];
-  var TROUGH = ['.eeeeeeeeeeeee.', 'eonnnonnnnnonmd', 'edmnnnnonnnmmcb', '.dddccccccccbb.', '..cbbbbbbbbbb..'];
-  function fencePost(p, x, y, h) { post(p, x, y, 4, h); p.stamp(x, y, ['eEEe', 'eeed']).rect(x + 1, y + 6, 1, 2, 'b'); }
-  /* A stretch of fence: two rails of split logs, a little uneven from post to post, and the posts in front of them. */
-  function fence(p, base, posts, seed) {
-    for (var i = 0; i + 1 < posts.length; i++) [10, 4].forEach(function (up, k) {
-      var y = base - up - (hash(i, k, seed) < 0.35 ? 1 : 0), n = i + k * 9;
-      for (var x = posts[i]; x < posts[i + 1]; x++) {
-        p.set(x, y, hash(x >> 2, n, seed) < 0.2 ? 'd' : 'e').set(x, y + 1, hash(x >> 2, n, seed + 2) < 0.3 ? 'c' : 'd').set(x, y + 2, 'b');
-      }
-    });
-    posts.forEach(function (x) { fencePost(p, x, base - 12, 13); });
-  }
-  build('pen', { sw: 64, sh: 50, frames: 2, draw: function (px, o) {
-    var f = o.frame % 2, POSTS = [2, 16, 30, 44, 58];
-    function sheep(x, y, hx, hy, gray) {
-      part(px, o, 0, function (p) { p.stamp(x, y, gray ? recolor(SHEEP, GRAY_WOOL) : SHEEP); });
-      part(px, o, 0, function (p) { p.stamp(hx, hy, FACE); });
-    }
-    part(px, o, 1, function (p) { fence(p, 15, POSTS, 3); });
-    [2, 58].forEach(function (x) { part(px, o, 1, function (p) { p.rect(x + 1, 16, 1, 20, 'd').rect(x + 2, 16, 1, 20, 'b'); fencePost(p, x, 20, 12); }); });
-    sheep(9, 13, 8, 15);
-    part(px, o, 0, function (p) {
-      p.stamp(40, 13, GOAT);
-      if (f) p.stamp(51, 18, ['.b.', '.bb', '.bb']).set(40, 20, '.').set(41, 21, 'E').set(42, 21, 'e'); else p.stamp(52, 18, ['..b', '.bb', 'bb.']);
-    });
-    sheep(22, 21, 20, 27 + f, kind(o) === 3);                                   // now and then a gray one
-    part(px, o, 1, function (p) { p.stamp(8, 30, HAY); });
-    part(px, o, 1, function (p) { p.stamp(41, 31, TROUGH); });
-    part(px, o, 1, function (p) {
-      fence(p, 48, POSTS, 6);
-      p.line(34, 44, 42, 39, 'e').line(34, 45, 42, 40, 'c').line(34, 46, 43, 40, 'b');       // the brace marks the gate
-    });
-    tuft(px, o, 5 + kind(o), 49); tuft(px, o, 19, 49, true); tuft(px, o, 48 - kind(o), 49);
-  } });
-
-  /* Water channel: a ditch lined with field stones. Water comes out from under a slab on the left, passes a small wooden gate and spreads
-     into a muddy hollow on the right. People step over it. */
-  var SLAB = ['.111122.', '11222223', '12222233', '12224233', '12242333', '12222333', '12223333', '22233334', '33333344', '34443444', '34444445', '44444455', '.445555.'];
-  var HOLLOW = [
-    '....aaaaa...', '..aabbbbbaa.', '.abbbcbbbbba', '.bbbmmmmbbba', 'lllmmmmmmbba', 'mmmmnnnnnnba', 'nnnnnnnnnnba',
-    'nnnnnnnnnnba', 'nnnnnnnnnnba', 'nnnnnnnnnbba', '.bnnnnnnnbba', '.bbnnnnnbbba', '.abbbcbbbba.', '..aaaaaaaa..'
-  ];
-  build('water_channel', { sw: 48, sh: 16, frames: 2, draw: function (px, o) {
-    var k = kind(o), f = o.frame % 2, x, w, i, row, dash;
-    part(px, o, 0, function (p) {
-      p.rect(3, 2, 33, 12, '5').rect(6, 5, 30, 6, 'n').rect(6, 6, 30, 1, 'm').rect(6, 5, 30, 1, 'l').rect(8, 5, 2, 6, 'l').rect(10, 6, 1, 5, 'm');
-      for (row = 0; row < 3; row++) for (i = 0; i < 5; i++) {                   // a glint every 8 pixels that slides on by 4: two frames make a steady flow
-        dash = i * 8 + row * 3 + f * 4 + Math.round(hash(i, row, k) * 2) - 1; w = 2 + Math.floor(hash(i, row, k + 4) * 3);
-        for (x = dash; x < dash + w; x++) if (x > 10 && x < 36) p.set(x, [7, 8, 10][row], row === 1 ? 'O' : 'o');
-      }
-      [1, 11].forEach(function (y) {
-        for (x = 8, i = 0; x < 36; x += w + (i++ % 3 ? 0 : 1)) {
-          w = 5 + Math.floor(hash(i, y, 12 + k) * 4); if (x + w > 32) w = 36 - x;
-          rock(p, x, y, w, 4);
-          if (o.season === 3) p.rect(x + 1, y, w - 2, 1, 'w').rect(x + 1, y + 1, w - 2, 1, 'O');
-          else if (w > 5 && (x < 20 || x > 29) && hash(x, y, k) < 0.4) p.stamp(x + 1, y, ['ihi.', '.hhg', '..g.']);      // moss, clear of the gate
-        }
-      });
-    });
-    px.stamp(36, 1, HOLLOW);                                                    // mud has a soft edge, and no line may cross the water
-    px.stamp(37, 7, f ? ['..OO....', '.....oo.', 'oo......', '....OO..'] : ['OO...o..', '...oo...', '......O.', '..oo....']);
-    part(px, o, 2, function (p) { p.stamp(1, 1, SLAB); });
-    tuft(px, o, 11 + k * 3, 15); tuft(px, o, 37, 15, true); tuft(px, o, 42, 3);
-    part(px, o, 1, function (p) { post(p, 26, 1, 3, 4); post(p, 26, 10, 3, 4); });
-    part(px, o, 1, function (p) { p.rect(27, 3, 1, 8, 'e').rect(28, 3, 1, 8, 'd').set(28, 5, 'c').rect(28, 8, 1, 2, 'c'); });
-    px.stamp(30, 6, f ? ['w.', 'Ow', 'w.', 'OO'] : ['O.', 'wO', 'Ow', 'w.']);      // foam below the gate
-  } });
-
-  /* ==== craft ==== */
-
-  /* ==== places that mark the time ==== */
-
-  /* Standing stones: a gateway of three great slabs, others in a ring round it, flowers left on the flat one. */
-  var CLIMB = ['.i....', '.hi...', 'ihh.i.', 'hghihi'], HANG = ['ihihhih', 'hhghhgh', '.hg.hg.', '..g....'];      // moss from below, moss from above
-  /* A rough slab between a left and a right edge, each given as x positions spread evenly from its top to its foot. */
-  function slab(p, y0, y1, left, right, seed) {
-    function at(list, t) { var f = t * (list.length - 1), i = Math.min(list.length - 2, Math.floor(f)); return Math.round(list[i] + (list[i + 1] - list[i]) * (f - i)); }
-    for (var y = y0; y <= y1; y++) {
-      var a = at(left, (y - y0) / (y1 - y0)), w = at(right, (y - y0) / (y1 - y0)) - a, i, s;
-      for (i = 0; i <= w; i++) { s = i / w + (hash((a + i) >> 1, y >> 1, seed) - 0.5) * 0.16; p.set(a + i, y, s < 0.2 ? '2' : s < 0.62 ? '3' : s < 0.86 ? '4' : '5'); }
-      if (y < y0 + 2) p.rect(a, y, Math.round(w * 0.7), 1, y === y0 ? '1' : '2');
-    }
-  }
-  build('standing_stones', { sw: 64, sh: 46, draw: function (px, o) {
-    var winter = o.season === 3;
-    function stone(x0, x1, foot, open, draw) {                                  // open: nothing above keeps the snow off
-      part(px, o, 0, function (p) { draw(p); if (winter && open) drift(p, 3, x0, 5); });
-      tuft(px, o, x0, foot); tuft(px, o, x1 - 5, foot, true);
-    }
-    stone(2, 13, 27, true, function (p) { slab(p, 9, 27, [6, 4, 4, 3], [9, 11, 11, 12], 1); p.line(9, 14, 7, 18, '4').stamp(3, 22, CLIMB); });
-    stone(50, 62, 28, true, function (p) {
-      slab(p, 7, 28, [54, 52, 52, 51], [58, 59, 61, 61], 2);
-      p.line(55, 16, 57, 20, '5').set(54, 24, '4').stamp(53, 8, ['.ihih.', 'ihhghh', 'hg.hg.', '.g....']);
-    });
-    stone(16, 29, 33, false, function (p) {                                     // this one has a carved spiral
-      slab(p, 9, 33, [19, 18, 18, 17], [27, 27, 28, 28], 3);
-      p.stamp(20, 17, ['.444.', '4...4', '4.4.4', '4.44.', '.4...']).line(24, 27, 26, 30, '5');
-    });
-    stone(34, 47, 33, false, function (p) {
-      slab(p, 9, 33, [37, 36, 36, 35], [44, 45, 45, 46], 4);
-      p.line(40, 13, 39, 17, '4').line(39, 17, 41, 20, '4').stamp(41, 28, mirror(CLIMB));
-    });
-    part(px, o, 0, function (p) {                                               // the lintel
-      [[19, 44], [17, 46], [16, 47], [16, 48], [16, 48], [16, 48], [16, 48], [16, 48], [17, 47], [19, 45]].forEach(function (r, j) {
-        p.rect(r[0], j + 1, r[1] - r[0] + 1, 1, '1223333445'[j]);
-        if (j > 2) p.set(r[0], j + 1, '2').rect(r[1] - 3, j + 1, 2, 1, '4').rect(r[1] - 1, j + 1, 2, 1, '5');
-      });
-      p.rect(17, 2, 16, 1, '1').line(32, 5, 34, 8, '4').rect(22, 6, 4, 1, '4').rect(40, 5, 2, 1, '4').rect(20, 8, 3, 1, '5').stamp(37, 1, HANG);
-      if (winter) drift(p, 3, 1);
-    });
-    part(px, o, 1, function (p) {
-      p.rect(25, 37, 15, 1, '2').rect(24, 38, 17, 2, '2').rect(26, 37, 9, 1, '1').rect(23, 40, 19, 2, '3').rect(37, 40, 5, 2, '4');
-      p.rect(29, 41, 3, 1, '4').rect(23, 42, 19, 1, '4').rect(24, 43, 17, 1, '5');
-    });
-    if (!winter) part(px, o, 0, function (p) { p.stamp(28, 35, ['.C.x.A.', 'CXCxuxA', '.CgxgA.']); });
-    stone(6, 18, 43, true, function (p) { slab(p, 24, 43, [10, 8, 8, 7], [14, 16, 17, 17], 5); p.line(12, 29, 11, 33, '4').rect(14, 35, 1, 2, '5').stamp(7, 38, CLIMB); });
-    stone(46, 58, 43, true, function (p) { slab(p, 29, 43, [50, 48, 47, 47], [54, 56, 56, 57], 6); p.line(52, 34, 54, 37, '5'); });
-  } });
-
 })();
