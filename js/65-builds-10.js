@@ -8,63 +8,122 @@
   function each(px, x0, y0, w, h, paint) { for (var y = y0; y < y0 + h; y++) for (var x = x0; x < x0 + w; x++) { var c = paint(x, y); if (c) px.set(x, y, c); } return px; }
   function soft(x, s) { var i = Math.floor(x), u = x - i; u = u * u * (3 - 2 * u); return hash(i, s, 41) * (1 - u) + hash(i + 1, s, 41) * u; }
 
-  /* ================================================================ signs, 16 x 16 */
-  function pic(id, draw) { var p = new G.Px(16, 16), rows = [], y; draw(p); for (y = 0; y < 16; y++) rows.push(p.d.slice(y * 16, y * 16 + 16).join('')); G.defIcon(id, rows); }
-  function bolt(p, x, y) { p.rect(x + 2, y, 3, 2, 'x').rect(x + 1, y + 2, 3, 2, 'v').rect(x + 1, y + 4, 4, 1, 'x').rect(x + 2, y + 5, 2, 1, 'v').rect(x + 1, y + 6, 2, 1, 'v').set(x + 1, y + 7, 'u'); }
-  function cloud(p, x, y, c, d) { p.disc(x + 3, y + 3, 2.4, c).disc(x + 7, y + 2, 2.9, c).disc(x + 10, y + 4, 2, c).rect(x + 2, y + 4, 10, 2, c).rect(x + 2, y + 5, 10, 1, d); }
-  pic('wo_quake', function (p) {
-    p.rect(1, 10, 14, 5, 'c').rect(1, 10, 14, 1, 'i').rect(1, 11, 14, 1, 'd'); p.rect(3, 5, 6, 5, 'E').poly([[2, 5], [6, 1], [10, 5]], 'q').rect(5, 7, 2, 3, 'a').rect(9, 6, 1, 4, 'e');
-    [[9, 3], [8, 4], [8, 5], [9, 6], [9, 7], [8, 8], [8, 9], [9, 10], [10, 11], [9, 12], [9, 13], [10, 14]].forEach(function (q) { p.set(q[0], q[1], 'k'); }); p.rect(9, 11, 2, 1, 'k').rect(10, 12, 1, 2, 'k'); p.set(12, 4, 'x').set(13, 6, 'x').set(1, 7, 'x').set(13, 8, 'v');
+  function lay(px, draw) { return G._.lay(px, draw); }                 // a piece with its own colored line (js/65-builds-1.js)
+  /* ================================================================ signs, 16 x 16: draw(p, f) paints picture f of n; what shakes, runs, falls or burns does so in the picture as well */
+  function pic(id, n, ms, draw) { var p = new G.Px(16, 16), rows = [], y; draw(p, 0); for (y = 0; y < 16; y++) rows.push(p.d.slice(y * 16, y * 16 + 16).join('')); G.defIcon(id, rows, { n: n, ms: ms, film: function (px, f) { px.clear(); draw(px, f); } }); }
+  /* A billow of cloud, 13 wide: three heads, lit from the left. tones light to dark. */
+  function cloud(p, x, y, t) { p.disc(x + 3, y + 4, 2.6, t[1]).disc(x + 7, y + 3, 3.2, t[1]).disc(x + 10.4, y + 4.4, 2.3, t[2]).rect(x + 1, y + 5, 12, 2, t[2]).disc(x + 2.6, y + 3.4, 1.6, t[0]).disc(x + 6.2, y + 2, 1.9, t[0]).rect(x + 2, y + 6, 10, 1, t[3]); return p; }
+  pic('wo_quake', 8, 80, function (p, f) {                             // a house torn in two
+    var j = [0, 1, 0, -1, 0, 1, 0, 0][f], k = f < 6 ? 1 : 0; p.rect(1, 11, 7, 3, 'R').rect(1, 11, 7, 1, 'i').rect(1, 13, 7, 1, 'T').rect(9, 12, 6, 3, 'T').rect(9, 12, 6, 1, 'h').rect(9, 14, 6, 1, '@');
+    p.stamp(2, 3 + (j < 0 ? 1 : 0), ['....tJ', '...ttJ', '..tJtt', '.tttJt', 'JtttWt', '.UUUYU', '.UoUYU', '.UnUYY']); p.stamp(9 + (j > 0 ? 1 : 0), 4 + k, ['tW...', 'tWW..', 'WtWW.', 'WWWVV', 'YZYZ.', 'Yk4Z.', 'YkZZ.']); p.set(8, 10 + k, 'k').set(8, 13, 'k'); if (f % 3 === 1) p.set(1, 9, 'Q').set(14, 6, 'Q');
   });
-  pic('wo_tremor', function (p) { p.rect(4, 6, 8, 6, 's').rect(4, 6, 8, 1, 'S').rect(10, 7, 2, 5, 't').rect(5, 12, 6, 1, 't').rect(12, 7, 2, 1, 's').rect(13, 8, 1, 2, 's').rect(12, 10, 1, 1, 's').rect(5, 6, 6, 1, 'o').set(6, 4, 'o').set(9, 3, 'o'); p.rect(1, 6, 1, 3, 'x').rect(2, 9, 1, 3, 'x').rect(14, 3, 1, 3, 'x').rect(2, 14, 12, 1, 'c'); });
-  pic('wo_eruption', function (p) {
-    p.poly([[1, 14], [6, 6], [9, 6], [14, 14]], '4').poly([[1, 14], [6, 6], [7, 6], [5, 14]], '3').rect(1, 14, 14, 1, '5'); p.rect(6, 6, 4, 1, 'x').rect(7, 7, 2, 2, 'v').rect(7, 9, 1, 2, 'u').rect(8, 9, 1, 4, 'u').set(6, 10, 'u').set(9, 12, 't');
-    p.disc(7, 3, 2, '2').disc(10, 2, 1.8, '3').disc(4, 3, 1.4, '3').rect(7, 4, 2, 2, 'v').set(5, 5, 'x').set(11, 5, 'u').set(12, 7, 'v');
+  pic('wo_tremor', 8, 90, function (p, f) {                            // a bowl that rattles on its shelf, the water in rings
+    var j = [0, 1, 0, -1, 0, 1, 0, 0][f]; p.rect(1, 12, 14, 2, 'c').rect(1, 12, 14, 1, 'd').rect(1, 14, 14, 1, 'a'); p.stamp(3 + j, 5, ['JJttttttWV', 'JnnooonnmV', '.JttttWWV.', '.JtxtxtWV.', '..JttWWV..', '...tWWV...', '...JtWV...']); if (f % 4 < 2) p.set(6 + j, 6, 'O').set(9 + j, 6, 'O'); else p.rect(6 + j, 6, 4, 1, 'O'); if (f < 6) p.set(1, 7, 'x').set(1, 9, 'x').set(14, 7, 'x').set(14, 9, 'x'); if (f % 2 && f < 6) p.set(5, 3, 'O').set(10, 4, 'o');
   });
-  pic('wo_twister', function (p) { [[2, 12, 0], [3, 11, 1], [3, 10, 1], [4, 9, 2], [5, 8, 1], [6, 6, 2], [6, 5, 2], [6, 5, 3], [7, 4, 2], [7, 3, 3], [7, 2, 3], [6, 2, 3], [6, 2, 4]].forEach(function (r, y) { p.rect(r[0], y + 1, r[1], 1, y % 3 === 1 ? '1' : '2').rect(r[0] + Math.floor(r[1] * 0.6), y + 1, Math.ceil(r[1] * 0.4), 1, y % 3 === 2 ? '4' : '3'); }); p.rect(3, 14, 9, 1, 'd').set(2, 13, 'e').set(12, 13, 'e').rect(11, 9, 2, 1, 'c').set(3, 8, 'i').set(13, 11, 'q'); });
-  pic('wo_flood', function (p) { p.poly([[2, 7], [7, 2], [12, 7]], 'q').rect(3, 7, 9, 4, 'E').rect(6, 8, 3, 3, 'a').rect(11, 7, 1, 4, 'e').rect(10, 2, 2, 3, 'c'); p.rect(1, 10, 14, 5, 'n').rect(1, 12, 14, 3, 'm'); [1, 2, 6, 7, 8, 12, 13].forEach(function (x) { p.set(x, 10, 'O'); }); [4, 5, 10, 11].forEach(function (x) { p.set(x, 9, 'O'); p.set(x, 10, 'o'); }); p.rect(3, 13, 3, 1, 'n').rect(9, 14, 4, 1, 'n'); });
-  pic('wo_wave', function (p) { p.poly([[1, 14], [1, 11], [4, 6], [8, 3], [11, 3], [9, 6], [9, 9], [12, 12], [14, 13], [14, 14]], 'm').poly([[2, 13], [3, 9], [6, 5], [9, 4], [7, 7], [7, 10], [9, 13]], 'n'); p.rect(8, 2, 4, 1, 'O').rect(11, 3, 2, 1, 'w').rect(12, 4, 2, 1, 'O').set(13, 5, 'w').set(12, 6, 'O').rect(6, 3, 2, 1, 'O').rect(4, 5, 2, 1, 'o').set(3, 7, 'o').set(10, 5, 'w').set(14, 8, 'O').rect(1, 14, 14, 1, 'l').rect(11, 13, 3, 1, 'O'); });
-  pic('wo_storm', function (p) { cloud(p, 1, 1, '3', '4'); bolt(p, 6, 7); [[2, 9], [4, 11], [2, 13], [12, 8], [13, 11], [11, 13]].forEach(function (q) { p.rect(q[0], q[1], 1, 2, 'o'); }); });
-  pic('wo_fire', function (p) { p.poly([[8, 1], [12, 7], [13, 10], [11, 14], [5, 14], [3, 10], [5, 6], [6, 8]], 'u').poly([[8, 5], [10, 9], [10, 13], [6, 13], [5, 10], [7, 9]], 'v').poly([[8, 8], [9, 11], [8, 13], [7, 13], [6, 11]], 'x').set(3, 4, 'v').set(12, 3, 'u').rect(4, 14, 8, 1, 'a').set(7, 12, 'X'); });
-  pic('wo_drought', function (p) { p.disc(11, 4, 2.6, 'v').disc(10.6, 3.6, 1.4, 'x').set(11, 0, 'v').set(15, 4, 'v').set(7, 4, 'v').set(8, 1, 'v').set(14, 1, 'v').set(14, 7, 'v'); p.rect(1, 9, 14, 6, 'd').rect(1, 9, 14, 1, 'e'); [[4, 9], [4, 10], [5, 11], [5, 12], [4, 13], [4, 14], [6, 11], [7, 11], [8, 12], [9, 12], [10, 11], [10, 10], [10, 9], [11, 13], [10, 13], [12, 14], [2, 12], [3, 12], [13, 11], [12, 12]].forEach(function (q) { p.set(q[0], q[1], 'b'); }); p.rect(2, 5, 1, 4, 'c').set(1, 5, 'c').set(3, 6, 'c'); });
-  pic('wo_blizzard', function (p) { cloud(p, 1, 0, '1', '2'); [[3, 8], [8, 7], [12, 9], [5, 11], [10, 12], [2, 13], [13, 13], [7, 14]].forEach(function (q, i) { p.set(q[0], q[1], 'w'); if (i % 2 === 0) { p.set(q[0] - 1, q[1], 'O').set(q[0] + 1, q[1], 'O').set(q[0], q[1] - 1, 'O').set(q[0], q[1] + 1, 'O'); } }); });
-  pic('wo_slide', function (p) { p.poly([[1, 1], [6, 2], [14, 14], [1, 14]], 'c').poly([[1, 1], [3, 1], [6, 14], [1, 14]], 'd').rect(1, 14, 14, 1, 'b').rect(1, 1, 5, 1, 'i'); p.disc(9, 5, 1.9, '2').disc(12, 9, 1.6, '3').disc(7, 10, 1.4, '3').set(8, 4, '1').set(11, 8, '1').set(12, 4, 'e').set(13, 6, 'e').set(6, 7, '4').rect(8, 6, 3, 1, '3'); });
-
-  pic('warnbell', function (p) { p.poly([[2, 4], [7, 0], [8, 0], [13, 4]], 'e').rect(2, 4, 12, 1, 'c').rect(3, 5, 1, 10, 'd').rect(12, 5, 1, 10, 'c').rect(6, 6, 4, 4, 'v').rect(5, 10, 6, 2, 'v').rect(6, 6, 1, 5, 'x').rect(9, 7, 1, 4, 'u').rect(5, 11, 6, 1, 'u').rect(7, 12, 2, 1, '5').rect(2, 15, 3, 1, '3').rect(11, 15, 3, 1, '3'); });
-  pic('lookout', function (p) { p.poly([[2, 4], [7, 0], [8, 0], [13, 4]], 'e').rect(2, 4, 12, 1, 'c').rect(3, 7, 10, 2, 'd').rect(3, 7, 10, 1, 'E').rect(4, 5, 1, 2, 'c').rect(11, 5, 1, 2, 'c').rect(7, 5, 2, 2, '3').line(4, 9, 2, 15, 'c').line(11, 9, 13, 15, 'b').line(4, 11, 12, 14, 'b').rect(7, 9, 1, 7, 'd').rect(9, 9, 1, 7, 'c').rect(7, 11, 3, 1, 'e').rect(7, 13, 3, 1, 'e'); });
+  pic('wo_eruption', 8, 130, function (p, f) {
+    var y, h, x; for (y = 0; y < 8; y++) { h = 2 + y * 0.7; for (x = Math.ceil(7.5 - h); x <= 7.5 + h; x++) p.set(x, 7 + y, x < 7.5 - h * 0.2 ? (hash(x, y, 3) < 0.25 ? '4' : '3') : x < 7.5 + h * 0.5 ? '5' : 'I'); }
+    [[4, 0], [9, 3], [6, 5]].forEach(function (q) { var a = (f / 8 + q[1] / 8) % 1; p.puff(q[0] + a * 3, 5 - a * 3.4, 1.4 + a * 1.4, '345'); }); p.rect(5, 6, 5, 1, 'v').rect(6, 6, 3, 1, 'X').rect(6, 7, 3, 1, 'x'); [[7, 8], [7, 9], [8, 10], [8, 11], [7, 12], [7, 13], [9, 8], [10, 9], [10, 10]].forEach(function (q, i) { p.set(q[0], q[1], (i + f) % 4 === 0 ? 'x' : i > 4 ? 'u' : 'v'); }); if (f % 4 === 1) p.set(3, 4, 'x').set(12, 3, 'v'); if (f % 4 === 2) p.set(2, 6, 'v').set(13, 6, 'u');
+  });
+  pic('wo_twister', 6, 90, function (p, f) {
+    for (var y = 0; y < 13; y++) { var u = y / 12, half = 1 + 5.4 * Math.pow(1 - u, 1.3), c = 7.5 + Math.sin(u * 4.4 + 0.4) * 1.9; for (var x = Math.ceil(c - half); x <= c + half; x++) { var v = (x - c) / half, b = Math.sin(y * 1.25 + v * 1.7 - f / 6 * TAU); p.set(x, y + 1, tone('w1234', 1.6 + v * 1.5 + (b > 0.45 ? -1.3 : b < -0.5 ? 1 : 0))); } }
+    p.rect(3, 14, 9, 1, 'R').set(4 + f % 3, 13, 'Q').set(11 - f % 3, 13, 'P'); [[2, 7, 'c'], [13, 5, 'q'], [12, 10, 'i']].forEach(function (q, i) { var a = f / 6 * TAU + i * 2; p.set(q[0] + Math.round(Math.cos(a)), q[1] + Math.round(Math.sin(a)), q[2]); });
+  });
+  pic('wo_flood', 8, 120, function (p, f) {
+    p.stamp(2, 1, ['.......32..', '...tt..32..', '..tJtt.32..', '.tJttttWV..', 'tJtttWtWWV.', 'JttttWWtWVV', '.UUUUUYYZ..', '.UnoUUYYZ..', '.UmnUUYYZ..']); for (var x = 1; x < 15; x++) { var up = Math.sin(x * 1.1 - f / 8 * TAU); p.rect(x, 9, 1, 6, 'm').set(x, 9 + (up > 0.3 ? 0 : 1), 'O').set(x, 10 + (up > 0.3 ? 0 : 1), 'n'); if (up > 0.3) p.set(x, 9, 'O'); else p.set(x, 9, x > 2 && x < 13 ? p.get(x, 8) : '.'); if ((x * 3 + f) % 8 < 3) p.set(x, 12, 'n'); p.set(x, 14, 'l'); }
+  });
+  pic('wo_wave', 8, 130, function (p, f) {
+    p.stamp(1, 2, ['.....wOw......', '...wOoonOw....', '..Oonnnn.wO...', '.Oonnmm...ow..', '.onnmm.....O..', 'Oonmm.......w.', 'onnmm.........', 'onnmml........', 'onnnmml.......', 'onnnnmmll...oO', 'oonnnnmmmlmnno', 'nnnnnnnnnnnnnn', 'mmmmmmmmmmmmmm']); [[3, 6], [5, 9], [7, 12], [10, 13], [2, 11]].forEach(function (q, i) { var k = (f + i * 2) % 8; if (k < 3) p.set(q[0] + k, q[1], 'O'); }); if (f % 4 < 2) p.set(12, 4, 'w').set(14, 8, 'O'); else p.set(13, 5, 'w').set(13, 9, 'O');
+  });
+  pic('wo_storm', 8, 110, function (p, f) {
+    var hit = f === 1 || f === 3; [[2, 0], [4, 5], [12, 3], [13, 7], [10, 6]].forEach(function (q) { var y = 8 + (q[1] + f) % 7; p.set(q[0], y, 'o').set(q[0], y - 1, 'n'); }); cloud(p, 1, 1, hit ? '1223' : '2345'); p.stamp(6, 7, ['..xx.', '.xx..', '.xxx.', '..xv.', '.xv..', '.v...', '.u...'].map(function (r) { return hit ? r.replace(/[xvu]/g, 'X') : f === 0 || f > 3 ? r : r.replace(/[xvu]/g, 'v'); }));
+  });
+  pic('wo_fire', 8, 110, function (p, f) { p.limb([[3, 13], [12, 14]], 2, 'cba').limb([[12, 13], [4, 14]], 2, 'dcb'); G._.blaze(p, 7.5, 13, 10, 12, f + 2, 8, 3, 1); });
+  pic('wo_drought', 8, 170, function (p, f) {
+    var on = f % 8 < 4; p.disc(10.5, 4.5, 2.8, 'v').disc(10, 4, 1.8, 'x').set(9, 3, 'X'); [[10, 0], [14, 2], [15, 5], [13, 8], [6, 5], [7, 1]].forEach(function (q, i) { if ((i % 2 === 0) === on) p.set(Math.min(14, q[0]), Math.max(1, q[1]), 'v'); }); p.rect(1, 9, 14, 5, 'P').rect(1, 9, 14, 1, 'Q').rect(1, 14, 14, 1, 'R'); [[4, 9], [4, 10], [5, 11], [5, 12], [4, 13], [6, 11], [7, 11], [8, 12], [9, 12], [10, 11], [10, 10], [10, 9], [9, 13], [2, 12], [3, 12], [13, 11], [12, 12], [11, 12]].forEach(function (q) { p.set(q[0], q[1], '@'); }); p.set(3, 5, 'c').set(3, 6, 'c').set(3, 7, 'c').set(3, 8, 'b').set(2, 5, 'c').set(4, 6, 'c').set(5, 5, 'b').set(1, 4, 'b');
+  });
+  pic('wo_blizzard', 8, 120, function (p, f) { [[2, 0], [5, 4], [8, 1], [11, 5], [13, 2], [3, 6], [10, 3]].forEach(function (q, i) { var y = 8 + (q[1] + f) % 7, x = 1 + (q[0] + 13 - (f >> 1)) % 13; if (i % 3 === 0) p.set(x, y, 'w').set(x - 1, y, 'O').set(x + 1, y, 'O').set(x, y - 1, 'O').set(x, y + 1, 'O'); else p.set(x, y, 'w'); }); cloud(p, 1, 1, 'w123'); });
+  pic('wo_slide', 8, 100, function (p, f) {
+    for (var x = 1; x < 15; x++) { var top = x < 6 ? 2 + x * 0.3 : 3.8 + (x - 6) * 1.15; for (var y = Math.round(top); y < 15; y++) { var d = y - top; p.set(x, y, d < 1 && x < 7 ? 'i' : d < 1 ? 'Q' : hash(x, y, 4) < 0.1 ? 'T' : d < 4 ? 'P' : d < 8 ? 'R' : 'T'); } } [[0, 1.9, '2'], [3, 1.6, '3'], [6, 1.4, '2']].forEach(function (q) { var a = ((f + q[0]) % 8) / 8, x = 7 + a * 6, y = 3 + a * 8.4 - Math.abs(Math.sin(a * 9)) * 2.4; p.disc(x, y, q[1], '4').disc(x - 0.4, y - 0.4, q[1] - 0.7, q[2]).set(x - 1, y - 1, '1'); }); p.set(13, 13 - f % 2, 'Q');
+  });
+  pic('warnbell', 10, 100, function (p, f) {
+    var by = [0, 1, 1, 0, -1, -1, 0, 0, 0, 0][f]; p.rect(2, 5, 2, 9, 'c').rect(2, 5, 1, 9, 'd').rect(12, 5, 2, 9, 'b').rect(12, 5, 1, 9, 'c'); p.stamp(5 + by, 5, ['..45..', '.xvut.', '.Xvut.', '.Xvut.', 'xxvuut', 'XxvuuW']); p.set(7 - by, 11, '5').set(8 - by, 11, '5'); p.stamp(1, 1, ['.....de.......', '...deeedc.....'.replace(/\.$/, '.'), '.deeeddcccb...', 'eeeedddcccbbb.', 'abbbbbbbbbbaaa']); if (f > 0 && f < 7) p.set(4, 8, 'x').set(11, 8, 'x');
+  });
+  pic('lookout', 12, 170, function (p, f) {
+    p.line(4, 8, 2, 14, 'd').line(11, 8, 13, 14, 'b').line(4, 10, 12, 13, 'b').line(11, 10, 3, 13, 'c').rect(7, 9, 1, 6, 'e').rect(9, 9, 1, 6, 'd').rect(7, 10, 3, 1, 'e').rect(7, 12, 3, 1, 'e').rect(7, 14, 3, 1, 'e'); p.rect(2, 7, 12, 2, 'c').rect(2, 7, 12, 1, 'e'); p.rect(3, 4, 1, 3, 'c').rect(12, 4, 1, 3, 'b'); var x = f < 6 ? 7 : 8; p.rect(x - 1, 4, 3, 1, 'b').rect(x - 1, 5, 3, 1, '7').rect(x - 1, 6, 3, 1, 'r').set(f < 6 ? x - 1 : x + 1, 5, 'k'); p.stamp(1, 0, ['......ee......', '....eeeddc....', '..eeeeddccbb..', 'eeeeedddcccbbb']);
+  });
 
   /* ================================================================ a bell for bad days, and a seat on four long legs */
-  G.defBuild('warnbell', { sw: 22, sh: 40, draw: function (px, o) {
-    px.rect(3, 12, 2, 26, 'c').rect(3, 12, 1, 26, 'd').rect(17, 12, 2, 26, 'b').rect(17, 12, 1, 26, 'c').rect(3, 12, 16, 2, 'd').rect(3, 13, 16, 1, 'b').rect(5, 30, 12, 1, 'b');
-    px.poly([[1, 11], [10, 3], [12, 3], [20, 11]], 'c'); each(px, 1, 3, 20, 9, function (x, y) { return px.get(x, y) === 'c' ? (y % 3 === 0 ? 'b' : x < 11 ? (hash(x >> 1, y, 3) < 0.3 ? 'E' : 'e') : hash(x >> 1, y, 4) < 0.3 ? 'c' : 'd') : null; });
-    px.rect(10, 14, 2, 2, '5').disc(11, 19, 3.4, 'v').rect(7, 21, 8, 3, 'v').rect(6, 24, 10, 2, 'u').rect(8, 17, 2, 6, 'x').rect(8, 18, 1, 3, 'X').rect(13, 18, 2, 6, 't').rect(6, 24, 4, 1, 'x').rect(10, 26, 2, 2, '5').rect(11, 27, 1, 7, 'e').set(11, 34, 'r').set(10, 34, 'q'); px.rect(1, 37, 6, 2, '3').rect(15, 37, 6, 2, '3').rect(1, 37, 3, 1, '1').rect(15, 37, 3, 1, '2');
-  } });
-  G.defBuild('lookout', { sw: 30, sh: 62, lights: [[14, 14, 2.6]], draw: function (px, o) {
-    px.line(6, 26, 3, 59, 'c').line(7, 26, 4, 59, 'd').line(22, 26, 25, 59, 'b').line(23, 26, 26, 59, 'a').line(11, 26, 10, 57, 'b').line(18, 26, 19, 57, 'b'); px.line(6, 36, 23, 46, 'b').line(23, 36, 5, 46, 'c').line(5, 46, 24, 57, 'b').line(24, 46, 4, 57, 'c');
-    px.rect(13, 27, 1, 32, 'd').rect(16, 27, 1, 32, 'c'); for (var y = 29; y < 59; y += 4) px.rect(13, y, 4, 1, 'e'); px.rect(3, 23, 24, 3, 'd').rect(3, 23, 24, 1, 'E').rect(3, 25, 24, 1, 'b'); px.rect(4, 15, 1, 8, 'd').rect(25, 15, 1, 8, 'c').rect(4, 17, 22, 1, 'e').rect(4, 20, 22, 1, 'c').rect(8, 5, 1, 10, 'c').rect(21, 5, 1, 10, 'b');
-    px.poly([[2, 10], [14, 1], [15, 1], [27, 10]], 'e'); each(px, 2, 1, 26, 10, function (x, y) { return px.get(x, y) === 'e' ? tone('EEedcc', (x - 2) / 5 + (y % 3 === 0 ? 1.4 : 0) + (hash(x >> 1, y, 5) - 0.5)) : null; }); if (o.night) px.rect(13, 13, 3, 3, 'x').set(14, 12, 'v'); else px.rect(13, 13, 3, 3, '3').set(13, 13, '1');
-  } });
+  /* Snow on a small pointed roof: thick on the side of the light, its lower edge round. */
+  function cap(p, x0, y0, x1, y1, inside, seed) { for (var x = x0; x <= x1; x++) { var end = y1; while (end > y0 && !inside(x, end)) end--; end -= 1 + Math.round(G._.brush.noise(x / 3.4, 1, seed) * 2.6); for (var y = y0; y <= end; y++) if (inside(x, y)) p.set(x, y, y === end ? 'O' : x > (x0 + x1) / 2 + 2 + (y - y0) * 0.3 ? '1' : 'w'); } return p; }
+  /* The bell itself, hanging from (x, y), turned by `turn` around the place where it hangs. */
+  function bell(px, x, y, turn) {
+    var q = new G.Px(25, 25), r = [2, 2.6, 3, 3.3, 3.5, 3.6, 3.8, 4.1, 4.6, 5.4, 6], j, i; r.forEach(function (h, j) { for (i = -Math.floor(h); i <= h; i++) { var u = i / h; q.set(12 + i, 13 + j, j === 2 || j === 8 ? (u < -0.3 ? 'v' : u < 0.4 ? 'u' : 'W') : u < -0.62 ? 'x' : u < -0.2 ? 'X' : u < 0.24 ? 'x' : u < 0.62 ? 'v' : 'u'); } }); q.rect(6, 23, 13, 1, 'v').rect(6, 23, 5, 1, 'X').rect(15, 23, 4, 1, 't').rect(11, 12, 3, 1, '4');
+    if (turn) q = q.turned(turn, 12, 12); return px.blit(q, x - 12, y - 12);
+  }
+  /* What stands behind it: boards in the shade, so that the bell can swing in front of them. Everything of the niche, 14 wide and 23 high. */
+  function niche(px, x, y, turn, tongue, pull) {
+    px.planks(x, y, 14, 23, { size: 3, ramp: 'kaab', seed: 4 }).rect(x, y, 14, 4, 'k'); px.rect(x, y + 1, 14, 2, 'b').rect(x, y + 1, 14, 1, 'c'); var a = tongue * 6.2832; px.disc(Math.round(x + 7 - Math.sin(a) * 13), Math.round(y + 2 + Math.cos(a) * 13), 1.2, '4'); bell(px, x + 7, y + 2, turn);
+    px.rect(x + 7, y + 15, 1, 5 + pull, 'E').rect(x + 6, y + 19 + pull, 3, 2, 'r').rect(x + 8, y + 19 + pull, 1, 2, 'q').rect(x + 6, y + 21 + pull, 3, 1, 'q'); return px;
+  }
+  var LID = ['shingle', 'tile', 'shingle', 'slate'];
+  G.defBuild('warnbell', { sw: 28, sh: 50, line: false, snow: false, draw: function (px, o) {
+    var n = Math.min(3, Math.floor(o.v * 4)), winter = o.season === 3, B = G._.brush, ramp = B.RAMP[LID[n]], x, y;
+    lay(px, function (p) { niche(p, 7, 14, 0, 0, 0); p.rect(7, 37, 14, 6, 'b').rect(7, 37, 14, 1, 'd').rect(7, 38, 14, 1, 'c').rect(7, 42, 14, 1, 'a'); [10, 14, 18].forEach(function (x) { p.set(x, 40, 'a').set(x, 39, 'c'); }); });
+    lay(px, function (p) { [[4, 'dcb'], [21, 'cba']].forEach(function (q) { for (y = 12; y < 47; y++) p.set(q[0], y, q[1][0]).set(q[0] + 1, y, q[1][1]).set(q[0] + 2, y, q[1][2]); p.set(q[0] + 1, 24, 'a').set(q[0] + 1, 33, 'a').rect(q[0], 28, 3, 1, 'E').rect(q[0], 29, 3, 1, 'e'); }); });
+    for (y = 15; y < 37; y++) px.shadeAt(20, y).shadeAt(19, y); lay(px, function (p) { [[2, 44], [19, 44]].forEach(function (q, k) { p.rect(q[0], q[1], 7, 4, '2').rect(q[0], q[1], 7, 1, winter ? 'w' : '1').rect(q[0], q[1] + 3, 7, 1, '4').rect(q[0] + 5, q[1] + 1, 2, 3, k ? '4' : '3'); }); });
+    lay(px, function (p) { function inside(x, y) { return Math.abs(x - 13.5) <= 4 + (y - 2) * 0.92; } p.tiles(1, 2, 26, 11, inside, ramp, 5 + n); for (x = 10; x < 18; x++) p.set(x, 2, ramp[x % 5 ? 5 : 3]); for (y = 3; y < 12; y++) for (x = 14; x < 27; x++) if (inside(x, y) && x - 13.5 > 2 + (y - 2) * 0.62) p.shadeAt(x, y); if (winter) cap(p, 1, 1, 26, 11, inside, 3 + n); for (x = 1; x < 27; x++) p.set(x, 12, winter ? '1' : 'd').set(x, 13, 'a'); p.rect(13, 0, 2, 2, 'v').set(13, 0, 'X'); });
+    px.shade(7, 14, 14, 3); if (!winter) { px.tuft(12, 48, 0, 0.7); if (n % 2) px.posy(17, 48, B.rows('.w.\nwvw'), [[0, 4]], 0); }
+  }, parts: [
+    /* rung by somebody it swings with all its weight, the tongue comes after it; otherwise the wind moves the rope and a light runs over the bronze */
+    { x: 7, y: 14, w: 14, h: 23, n: 14, ms: 62, when: 'use', draw: function (px, f) { var a = f / 14 * TAU; niche(px, 0, 0, 0.082 * Math.sin(a), 0.1 * Math.sin(a - 0.9), Math.round(1.4 + 1.4 * Math.sin(a + 1))); px.shade(0, 0, 14, 3); for (var y = 1; y < 23; y++) px.shadeAt(13, y).shadeAt(12, y); } },
+    { x: 7, y: 14, w: 14, h: 23, n: 16, ms: 190, when: function (q) { return !q.use; }, draw: function (px, f) { niche(px, 0, 0, 0, 0, 0); if (f < 6) for (var y = 2; y < 14; y++) for (var x = 0; x < 14; x++) if (x + y === 4 + f * 3 && 'xXvu'.includes(px.get(x, y))) px.set(x, y, 'w'); px.shade(0, 0, 14, 3); for (y = 1; y < 23; y++) px.shadeAt(13, y).shadeAt(12, y); } }
+  ] });
+  /* Whoever is up there: from the belt upward, a hand over the eyes, looking left or right. */
+  function watcher(px, x, y, right, n) { lay(px, function (p) { var c = ['rqp', 'nml', 'HFD', 'vut'][n], h = ['ab', 'cd', 'ka', 'bc'][n], s = [['7', '8'], ['6', '7'], ['9', '0'], ['8', '9']][n], q = new G.Px(13, 16).stamp(1, 1, ['..hhhh...', '.hhhHhh..', '.ssssHh..', 'zksskH...', '.ssssS...', '..sssS...', '..123....', '.111223..', '.1112233.', '.11222.3.', '.11222.3.', '.112223..']).swap({ h: h[0], H: h[1], s: s[0], S: s[1], 1: c[0], 2: c[1], 3: c[2] }); q.set(1, 3, s[0]).set(2, 3, s[0]).set(0, 4, '.').set(1, 4, '.').set(1, 5, c[0]).set(1, 6, c[1]).set(1, 7, c[1]).set(2, 8, c[1]); p.blit(right ? q.flip() : q, x, y); }); return px; }
+  G.defBuild('lookout', { sw: 30, sh: 96, line: false, snow: false, lights: [[14, 27, 2.6]], draw: function (px, o) {
+    var n = Math.min(3, Math.floor(o.v * 4)), winter = o.season === 3, B = G._.brush, ramp = B.RAMP[LID[n]], x, y;
+    /* the two legs behind, the braces, the ladder, the two legs in front */
+    lay(px, function (p) { p.limb([[10, 46], [8, 88]], 2, 'bba').limb([[19, 46], [21, 88]], 2, 'baa'); }); [[56, 70], [72, 86]].forEach(function (r) { lay(px, function (p) { p.limb([[7, r[0]], [23, r[1]]], 2, 'cba').limb([[22, r[0]], [6, r[1]]], 2, 'dcb').rect(6, r[0] - 3, 18, 2, 'c').rect(6, r[0] - 3, 18, 1, 'd'); }); });
+    lay(px, function (p) { p.rect(12, 46, 1, 47, 'e').rect(17, 46, 1, 47, 'd'); for (y = 49; y < 92; y += 4) p.rect(13, y, 4, 1, 'E').rect(13, y + 1, 4, 1, 'b'); });
+    lay(px, function (p) { p.limb([[6, 46], [3, 93]], 3, 'dcb').limb([[23, 46], [26, 93]], 3, 'cba'); [[4, 62], [24, 62], [4, 80], [25, 80]].forEach(function (q) { p.rect(q[0], q[1], 3, 1, 'E').rect(q[0], q[1] + 1, 3, 1, 'e'); }); }); lay(px, function (p) { [[1, 92], [24, 92]].forEach(function (q) { p.rect(q[0], q[1], 5, 3, '2').rect(q[0], q[1], 5, 1, winter ? 'w' : '1').rect(q[0] + 3, q[1] + 1, 2, 2, '4'); }); });
+    /* up there: the back rail, a horn on its peg, the floor, the front rail */
+    lay(px, function (p) { p.rect(5, 14, 2, 30, 'c').rect(5, 14, 1, 30, 'd').rect(23, 14, 2, 30, 'b').rect(23, 14, 1, 30, 'c').rect(6, 33, 18, 1, 'c').rect(6, 34, 18, 1, 'a'); }); px.rect(20, 16, 1, 4, 'e'); lay(px, function (p) { p.disc(20, 22, 2.6, 'u').disc(19.6, 21.6, 1.8, 'v').set(19, 21, 'X').set(18, 21, 'x').set(20, 22, 't'); });       // a gong
+   
+    lay(px, function (p) { p.rect(1, 43, 28, 1, 'E').rect(1, 44, 28, 2, 'd').rect(1, 46, 28, 1, 'b'); for (x = 4; x < 29; x += 5) p.rect(x, 44, 1, 2, 'b'); for (x = 3; x < 28; x += 6) p.rect(x, 35, 2, 8, 'c').rect(x, 35, 1, 8, 'd'); p.rect(2, 34, 26, 1, 'E').rect(2, 35, 26, 1, 'c').rect(2, 39, 26, 1, 'd').rect(2, 40, 26, 1, 'b'); if (winter) p.rect(2, 34, 26, 1, 'w'); }); px.shade(4, 47, 22, 4);
+    lay(px, function (p) { function inside(x, y) { return Math.abs(x - 14.5) <= 1.5 + (y - 3) * 1.12; } p.thatch(0, 3, 29, 14, inside, 6 + n); if (n % 2) p.tiles(0, 3, 29, 13, inside, ramp, 7); for (y = 3; y < 15; y++) for (x = 15; x < 30; x++) if (inside(x, y) && x - 14.5 > 1 + (y - 3) * 0.6) p.shadeAt(x, y); if (winter) cap(p, 0, 3, 29, 14, inside, 4); p.rect(14, 0, 2, 4, 'd').set(14, 0, 'E'); });
+    px.shade(5, 15, 20, 3); if (o.night) { lay(px, function (p) { p.lantern(12, 19, true); }); px.set(14, 18, 'I').set(14, 17, 'I').set(14, 16, 'I'); } if (!winter) px.tuft(14, 95, 0, 0.7);
+  }, parts: [
+    { x: 6, y: 18, w: 18, h: 17, n: 16, ms: 340, when: function (q) { return q.use || q.inside; }, draw: function (px, f, o) { watcher(px, f < 7 ? 1 : f < 9 ? 2 : f < 15 ? 4 : 2, f === 8 || f === 15 ? 2 : 1, f > 7, Math.min(3, Math.floor(o.v * 4))); } },
+    { x: 15, y: 0, w: 15, h: 9, n: 8, ms: 140, draw: function (px, f, o) { px.flag(1, 1, 12, 5, f, 8, ['pqrsS', 'lmnoO', 'btvxX', 'fDFHO'][Math.min(3, Math.floor(o.v * 4))]); } }
+  ] });
 
   /* ================================================================ what a house looks like afterward
-     G.Px.batter (js/60-art.js) knocks charred holes into it: that is right for fire and fighting. The ground, the wind, the water and a heavy sky each leave a mark of their own. */
+     G.Px.batter (js/60-art.js) knocks sooty holes into it: that is right for fire and fighting. The ground, the wind, the water, ash and a heavy sky each leave a mark of their own. */
   G._.woeBatter = function (px, n, id) {
-    var b = G.S && G.byId(G.S.builds, id), k = b && b.hurtBy, first, i, x, y, c, w = px.w, h = px.h, len, cx, cy, r, d; if (!k || k === 'fire') return false;
-    first = px.d.findIndex(function (c) { return c !== '.'; }); if (first < 0) return true; first = Math.floor(first / w);
-    if (k === 'flood' || k === 'wave') {                                       // a line on the wall, and mud below it
-      len = 5 + n * 3; for (x = 0; x < w; x++) for (y = h - 1 - len + Math.round(hash(x >> 2, id, 3)); y < h; y++) { c = px.get(x, y); if (c === '.' || c === 'k') continue; if (y < h - len + 1) px.set(x, y, 'd'); else if ((x + y) % 2 || hash(x, y, 5) < 0.45) px.set(x, y, hash(x >> 1, y, 6) < 0.3 ? 'b' : 'c'); } return true;
+    var b = G.S && G.byId(G.S.builds, id), k = b && b.hurtBy, B = G._.brush, SH = B.SHADE, w = px.w, h = px.h, first, left = w, right = 0, i, j, x, y, c, d, len, was, lined, cx; if (!k || k === 'fire') return false;
+    first = px.d.findIndex(function (c) { return c !== '.'; }); if (first < 0) return true; first = Math.floor(first / w); for (i = 0; i < px.d.length; i++) if (px.d[i] !== '.') { left = Math.min(left, i % w); right = Math.max(right, i % w); }
+    if (k === 'flood' || k === 'wave') {                                       // how high it stood: a pale line, below it mud, above it the damp; weeds that stayed behind
+      len = 7 + n * 5; for (x = 0; x < w; x++) { j = h - 1 - len + Math.round(B.noise(x / 6, 1, id % 50) * 3); for (y = j - 3; y < h; y++) { c = px.get(x, y); if (c === '.') continue; if (y < j) { if (c !== 'k') px.set(x, y, SH[c] || c); } else if (y === j) px.set(x, y, 'Q'); else if (c !== 'k' && c !== 'I') { d = B.noise(x / 4, y / 4, 5); px.set(x, y, d > 0.66 ? SH[c] || c : d < 0.24 ? '@' : d < 0.44 ? 'R' : 'T'); } } }
+      for (i = 0; i < 2 + n; i++) { x = Math.round(left + 3 + hash(i, id, 39) * (right - left - 6)); y = h - len + 1 + Math.floor(hash(i, id, 40) * 3); for (d = 0; d < 4 + i % 3; d++) if (px.get(x, y + d) !== '.') px.set(x + (d >> 1) % 2, y + d, d % 3 ? 'g' : 'h'); } return true;
     }
     if (k === 'quake' || k === 'tremor' || k === 'slide') {
-      if (n > 1) px.crumble(0.05 * n, id); for (i = 0; i < 1 + n; i++) {
-        x = Math.round(w * (0.18 + 0.64 * hash(i, id, 31))); for (y = first; y < h && px.get(x, y) === '.'; y++); len = (h - first) * (0.28 + 0.16 * n + 0.2 * hash(i, id, 32));
-        for (d = 0; d < len && y + d < h - 1; d++) { c = px.get(x, y + d); if (c !== '.') { px.set(x, y + d, 'k'); if (n > 1 && hash(x, d, 33) < 0.6 && px.get(x + 1, y + d) !== '.') px.set(x + 1, y + d, 'K'); if (px.get(x - 1, y + d) !== '.' && px.get(x - 1, y + d) !== 'k' && hash(d, x, 34) < 0.5) px.set(x - 1, y + d, 'e'); } if (hash(d, i + id, 35) < 0.55) x += hash(d, i + id, 36) < 0.5 ? -1 : 1; }
+      lined = px.inked(id); if (n > 1) px.crumble(0.04 * n, id);
+      for (i = 0; i < Math.min(n, 2) + (w > 44 ? 1 : 0); i++) {
+        x = Math.round(left + (right - left) * (0.24 + 0.52 * ((hash(0, id, 31) + i * 0.37) % 1))); cx = x; for (y = first; y < h && px.get(x, y) === '.'; y++); len = h - y; var way = [], full = i === 0 && n > 1; for (d = 0; d < len * (full ? 1 : 0.34 + 0.16 * n); d++) { way.push([x, y + d]); if (d % 3 === 2) x += hash(d, i + id, 36) < 0.5 ? -1 : 1; else if (hash(d, i + id, 35) < 0.3) x += hash(d, i + id, 37) < 0.5 ? -1 : 1; }
+        if (full) { was = px.d.slice(); for (d = 0; d < way.length; d++) for (x = way[d][0]; x < w; x++) { y = way[d][1]; px.d[y * w + x] = '.'; } j = n - 1; for (d = 0; d < way.length; d++) for (x = way[d][0] + 1; x < w; x++) { y = way[d][1]; if (y + j < h) px.d[(y + j) * w + x] = was[y * w + x]; } if (lined) px.ragged(was, true); }        // one half of it has sunk
+        way.forEach(function (q, d) { var wide = full ? 1 + (d < way.length * 0.6 ? 1 : 0) : d < way.length * 0.5 ? 1 : 0; for (var u = 0; u <= wide; u++) if (px.get(q[0] + u, q[1]) !== '.') px.set(q[0] + u, q[1], u && u === wide ? 'I' : 'k'); c = px.get(q[0] - 1, q[1]); if (c !== '.' && c !== 'k' && d % 4 !== 1) px.set(q[0] - 1, q[1], B.LIT[c] || c); });
       }
-      for (i = 0; i < 2 + n * 3; i++) { x = Math.round(w * hash(i, id, 37)); y = h - 2 - Math.floor(hash(i, id, 38) * 2); px.rect(x, y, 2, 1, '3').set(x, y, i % 2 ? '1' : 'd'); } return true;
+      if (n > 1) lay(px, function (p) { x = left + 1; p.limb([[x, h - 3], [x + Math.round((right - left) * 0.2), h - 3 - Math.round((h - first) * 0.34)]], 2, 'edb'); if (n > 2) p.limb([[right - 1, h - 3], [right - Math.round((right - left) * 0.18), h - 3 - Math.round((h - first) * 0.3)]], 2, 'dcb'); });        // propped up with beams
+      for (i = 0; i < 2 + n * 2; i++) { x = Math.round(left + 1 + hash(i, id, 37) * (right - left - 5)); y = h - 2 - Math.floor(hash(i, id, 38) * 2); px.rect(x, y - 1, 3, 2, i % 3 ? '3' : 't').rect(x, y - 1, 2, 1, i % 3 ? '1' : 'J').rect(x, y + 1, 4, 1, 'I'); } return true;
     }
-    /* a piece of the roof is missing, and one can see the beams */
-    for (i = 0; i < n; i++) {
-      cx = w * (i === 0 ? 0.34 + 0.3 * hash(i, id, 41) : 0.16 + 0.68 * hash(i, id, 41)); cy = first + (h - first) * (0.12 + 0.24 * hash(i, id, 42)); r = 4 + n * 1.4 + 3 * hash(i, id, 43);
-      for (y = Math.floor(cy - r); y <= cy + r * 0.8; y++) for (x = Math.floor(cx - r * 1.5); x <= cx + r * 1.5; x++) { c = px.get(x, y); if (c === '.' || c === 'k') continue; d = Math.sqrt((x - cx) * (x - cx) / 2.25 + (y - cy) * (y - cy)) / r + (hash(x >> 1, y >> 1, 44) - 0.5) * 0.36; if (d < 0.74) px.set(x, y, (x - Math.round(cx)) % 5 === 0 ? 'c' : y === Math.round(cy) ? 'b' : (x + y) % 5 === 0 ? 'K' : 'k'); else if (d < 1) px.set(x, y, k === 'eruption' ? '3' : k === 'blizzard' ? 'w' : (x + y) % 2 ? 'E' : 'c'); }
+    if (k === 'eruption' || k === 'blizzard') {                                // a load on everything that faces the sky, and where it broke through a hole
+      for (x = 0; x < w; x++) { for (y = first; y < h && (px.get(x, y) === '.' || 'kIa5'.includes(px.get(x, y))); y++); if (y > h - 6) continue; len = 2 + n + Math.round(B.noise(x / 4, 2, id % 40) * 3); for (d = 0; d < len; d++) if (px.get(x, y + d) !== '.' && px.get(x, y + d) !== 'k') px.set(x, y + d, k === 'eruption' ? (d === 0 ? '3' : d === len - 1 ? 'I' : hash(x, d, 6) < 0.3 ? '5' : '4') : d === len - 1 ? '2' : d === len - 2 ? 'O' : hash(x >> 1, d, 6) < 0.2 ? '1' : 'w'); }
+      for (i = 0; i < px.d.length; i++) if (hash(i % w, Math.floor(i / w), 45) < 0.01 * n && px.d[i] !== '.' && px.d[i] !== 'k' && px.d[i] !== 'I') px.d[i] = k === 'eruption' ? '4' : 'w';
+      if (n > 1) px.hole(Math.round(left + (right - left) * (0.34 + 0.3 * hash(1, id, 41))), Math.round(first + (h - first) * 0.24), 2.6 + n, id, { edge: k === 'eruption' ? '35' : 'w2' }); return true;
     }
+    /* the wind: pieces of the roof are missing and one can see the beams; what they were lies about */
+    for (i = 0; i < n; i++) px.hole(Math.round(left + (right - left) * (i === 0 ? 0.36 + 0.28 * hash(i, id, 41) : 0.18 + 0.64 * hash(i, id, 41))), Math.round(first + (h - first) * (0.16 + 0.2 * hash(i, id, 42))), Math.min((right - left) * 0.2, 3 + n * 1.2 + 2.4 * hash(i, id, 43)), id + i, {});
+    for (i = 0; i < 2 + n * 2; i++) { x = Math.round(left + hash(i, id, 47) * (right - left - 6)); y = h - 2 - (i % 3); if (i % 2) px.rect(x, y - 1, 7, 1, 'e').rect(x, y, 7, 1, 'b').set(x + 3, y - 1, 'c'); else px.rect(x, y - 1, 4, 1, 'E').rect(x + 1, y, 4, 1, 'd').rect(x + 1, y + 1, 4, 1, 'a'); }
     return true;
   };
 
