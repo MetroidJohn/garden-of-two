@@ -55,7 +55,7 @@
   }
 
   /* ---- unfinished: what stands so far, the earth dug up where the rest will come, poles and planks to stand on, and what is going to be used next ---- */
-  const LOGS = ['...EEEEEEEEEEEE.', '..EddddcddddddEe', '..ecccccbcccccec', '.EEEEEEEEEEEEbbb', 'EddcdddddddddEe.', 'eccccccbcccccec.', '.bbbbbbbbbbbbbb.'], CUBES = ['....1111111.....', '....1222223.....', '....1222234.....', '....4444445.....', '1111111.1111111.', '12222231122222 3'.replace(' ', '3'), '1222234.1222234.', '1222234.1222234.', '4444445.4444445.'];
+  const LOGS = ['...EEEEEEEEEEEE.', '..EddddcddddddEe', '..ecccccbcccccec', '.EEEEEEEEEEEEbbb', 'EddcdddddddddEe.', 'eccccccbcccccec.', '.bbbbbbbbbbbbbb.'], CUBES = ['....1111111.....', '....1222223.....', '....1222234.....', '....4444445.....', '1111111.1111111.', '1222223112222233', '1222234.1222234.', '1222234.1222234.', '4444445.4444445.'];
   function trench(px, o, x0, w, base) { const cold = o.season === 3; for (let x = x0; x < x0 + w; x++) for (let j = -4; j <= 1; j++) { const r = noise((x + (o.b ? o.b.x * 16 : 0)) / 5, j / 2, 13), e = Math.min(x - x0, x0 + w - 1 - x); if (j === -4 && r < 0.6 || j === 1 && r < 0.4 || e < 2 && w < px.w && r < 0.5) continue; px.set(x, base + j, r > 0.72 ? (cold ? 'w' : 'P') : j < -2 ? 'R' : j < 0 ? 'T' : '@'); } return px; }
   function pegs(px, x0, x1, base) { px.rect(x0, base - 6, 2, 7, 'd').rect(x0 + 1, base - 5, 1, 6, 'b').rect(x1, base - 6, 2, 7, 'd').rect(x1 + 1, base - 5, 1, 6, 'b'); for (let x = x0 + 2; x < x1; x++) px.set(x, base - 5 + Math.round(Math.sin((x - x0) / (x1 - x0) * Math.PI) * 1.4), x % 3 ? 'E' : 'e'); return px; }
   function pile(px, o, x, base) { return lay(px, q => q.stamp(x, base - (o.wood ? 6 : 8), o.wood ? LOGS : CUBES)); }
@@ -186,7 +186,7 @@
     for (x = Math.ceil(mid - r) + 3; x < mid + r - 1; x += 4) { let y0 = 20; while (px.get(x, y0) !== 'k' && y0 < 50) y0++; for (y = y0; px.get(x, y) === 'k'; y++) px.set(x, y, '4'); px.set(x, y, '3').set(x, y + 1, '2'); }
     /* both doors, folded back behind the arch */
     [[mid - r + 1, 0], [mid + r - 5, 1]].forEach(([a, k]) => { a = Math.round(a) + (k ? -1 : 1); for (y = spring - 3; y < base - 1; y++) for (x = 0; x < 4; x++) if (px.get(a + x, y) === '.') px.set(a + x, y, (y - spring) % 9 === 1 ? '4' : (y - spring) % 9 === 2 ? 'I' : (k ? 'cbcb' : 'babb')[x]); });
-    px.stamp(Math.round(mid) - 4, 18, SUN.map(l => l)); if (o.night) shine(px, mid - 0.5, 21, 6);
+    px.stamp(Math.round(mid) - 4, 18, SUN); if (o.night) shine(px, mid - 0.5, 21, 6);
     for (y = 0; y < H; y++) for (x = 0; x < left; x++) px.set(x, y, '.'); if (left) px.shade(3, 9, 4, spring - 14);
     sod(px, o, X, 7, H - 1, 0.5, 3);
   }
@@ -201,7 +201,6 @@
   }
 
   /* ================================================================ a wall of wood: whole trunks, sharpened, three to a tile, held by a rail and a rope that weaves between them */
-  const FOREST = { 0: 'jihg', 1: 'jihg', 2: 'xvut', 3: 'w1O2' };
   /* One trunk from its point at top down to foot, w wide: pale where the ax went, bark below, light from the left. new: put in last week, instead of one that had rotted. */
   function stake(q, x, top, foot, w, seed, cold, fresh) {
     const mid = (w - 1) / 2, r = hash(seed, 1, 5), bark = fresh ? 'Eeedc' : r < 0.3 ? 'dccba' : r > 0.8 ? 'eddcb' : 'edccb', tip = Math.max(4, Math.round(w * 0.9));
@@ -248,7 +247,7 @@
     y = L + 17; lash(px, 4, y, 11, 3); for (i = 3; i < 16; i++) px.set(i, L + 26, cold ? 'w' : i % 3 ? 'T' : '@'); sod(px, o, 3, 16, L + 27, 0.8, 9);
   }
   /* ---- where two stretches meet: the thickest trunk of all. how 1: one of the two beside a gate, carved into two animals, one standing on the other, with a basket of fire on top; 2: a low one beside a gate that leads to the side ---- */
-  const OWL = ['.cb......cb.', '.edc....dcb.', '.EeddccddcB.'.replace('B', 'b'), 'eEEedccdEedb', 'eEkEedcEkEcb', 'eEEEeuvEEedb', '.eeedvudddcb', '.edEdEdcdccb', 'edEdEdedcdcb', 'eeEdEdEdcdca', '.edEdedcdcb.'], BEAR = ['.dd......cc.', 'ecbd....cabb', 'edddccccccbb', 'ewkddddcwkbb', 'ekkddddckkbb', 'eddEEEEEccbb', 'edEEkkkEEcbb', 'edEEEkEEEcbb', '.dEEVVVEecb.', 'edUcEEEcUcbb', 'eddccccccbbb'];
+  const OWL = ['.cb......cb.', '.edc....dcb.', '.Eeddccddcb.', 'eEEedccdEedb', 'eEkEedcEkEcb', 'eEEEeuvEEedb', '.eeedvudddcb', '.edEdEdcdccb', 'edEdEdedcdcb', 'eeEdEdEdcdca', '.edEdedcdcb.'], BEAR = ['.dd......cc.', 'ecbd....cabb', 'edddccccccbb', 'ewkddddcwkbb', 'ekkddddckkbb', 'eddEEEEEccbb', 'edEEkkkEEcbb', 'edEEEkEEEcbb', '.dEEVVVEecb.', 'edUcEEEcUcbb', 'eddccccccbbb'];
   function woodPost(px, o, how) {
     const cold = o.season === 3, H = how === 1 ? 66 : how === 2 ? 48 : 52, base = H - 2, b = o.b, seed = b ? b.x * 5 + b.y : 3; size(px, 18, H); let j;
     if (!how) {
@@ -279,7 +278,7 @@
   /* ================================================================ things in the middle of a town */
   /* Flat stones in rings around the fire, a star of light and dark ones in the middle. The pattern is measured from the middle of the square; a stone is drawn whole by the piece its lower end lies in, so that the pieces join and the
      square has an edge of stones and not of tiles. Every fourth ring is of sandstone, and one stone in thirty has the paw of a dog in it that came by when the clay was wet. */
-  const PAVE = { g: 'w1234', s: 'EQPRT', d: '234 5'.replace(' ', '5') };
+  const PAVE = { g: 'w1234', s: 'EQPRT', d: '23455' };
   function paving(px, o) {
     const w = (o.w || 2) * 16, h = (o.h || 2) * 16, at = (o.b && o.b.o) || [0, 0], done = o.raw ? o.done : 1, cold = o.season === 3, M = 8, W = w + 2 * M, H = h + M, X0 = at[0] * 16 - 8 - M, Y0 = at[1] * 16 - 8 - M; size(px, W, H);
     const all = (G.S && G.S.builds || []).filter(q => q.o && /^pave_/.test(q.k === 'site' ? q.what : q.k) && (!o.b || q.town === o.b.town)), R = all.length ? Math.min(...[0, 1].map(k => (Math.max(...all.map(q => q.o[k] + (k ? q.h : q.w))) - 0.5) * 16 * (k ? 1.18 : 1))) + 5 : 999;      // beyond this the stones lie farther apart, until there is only meadow
@@ -334,7 +333,7 @@
     storey(2, p => { for (let y = 16; y < 27; y++) for (let x = -2; x <= 2; x++) p.set(cx + x + 0.5, y, st(2 + x * 0.7 + (y % 4 === 3 ? 1 : 0))); bowlOf(p, cx, 16, 6, 2, 3, f, q); });
     if (at >= 3) lay(px, p => p.stamp(19, 6, FISH));
     if (whole && !cold) {
-      const land = []; [-0.97, -0.72, -0.42, -0.1, 0.24, 0.55, 0.8, 0.98].forEach((u, k) => { const r = Math.sqrt(1 - u * u), x = Math.round(cx + 12 * u - (u > 0 ? 0.5 : 0)), y0 = Math.round(27 + 3.8 * r), y1 = Math.round(46 + 5.6 * r); if (k !== 3 && k !== 4 || true) run(px, x, y0, y1, f, k % 3 === 1 ? 2 : 1, k); land.push([x, y1]); });
+      const land = []; [-0.97, -0.72, -0.42, -0.1, 0.24, 0.55, 0.8, 0.98].forEach((u, k) => { const r = Math.sqrt(1 - u * u), x = Math.round(cx + 12 * u - (u > 0 ? 0.5 : 0)), y0 = Math.round(27 + 3.8 * r), y1 = Math.round(46 + 5.6 * r); run(px, x, y0, y1, f, k % 3 === 1 ? 2 : 1, k); land.push([x, y1]); });
       [-0.9, -0.3, 0.4, 0.95].forEach((u, k) => run(px, Math.round(cx + 6 * u), Math.round(16 + 2 * Math.sqrt(1 - u * u)), 26 + (k & 1), f, 1, k + 3));
       land.forEach(([x, y], k) => { const a = (f + k * 3) % 8; px.set(x - 1, y + 1, 'w').set(x, y + 1, 'O').set(x + 1, y + 1, a < 4 ? 'w' : 'O'); if (a < 3) px.set(x - 2 - (a >> 1), y - a, 'w').set(x + 2 + (a >> 1), y - 1 - a, 'O'); });
       if (leap) { const up = [0, 1, 1, 2, 1, 1, 0, 0][f]; for (i = 0; i < 6 + up; i++) px.set(21, 6 - i + 1, i > 4 + up ? 'O' : (i + f) % 4 < 2 ? 'w' : 'O').set(22, 6 - i + 2, (i + f) % 3 ? 'O' : 'o'); [-1, 1].forEach(d => { for (i = 0; i < 15; i++) { const k = i / 14, x = cx + d * (0.6 + k * 10), y = 1 - up + 1.4 * Math.abs(k * 4 - 1) * (k < 0.25 ? 0.4 : 1) + k * k * 20; if (B.mod(i * 2 - f, 8) < 6) px.set(x, y, B.mod(i * 2 - f, 8) < 2 ? 'w' : 'O').set(x, y + 1, 'o'); } }); if (f % 4 < 2) px.set(16 + f, 2 + (f >> 1), 'w').set(28 - f, 3 - (f >> 2), 'O'); }
@@ -439,7 +438,7 @@
     for (let y = y0; y <= y1; y++) for (let x = Math.ceil(cx - half(y)); x <= cx + half(y); x++) { const u = (x - cx) / half(y), face = u < -0.46 ? 0 : u < 0.46 ? 1 : 2, row = Math.floor((y1 - y) / 4), v = (y1 - y) % 4, k = B.mod(x + (row & 1) * 2 + face, 4), r = hash(Math.floor((x + (row & 1) * 2 + face) / 4), row, seed + face); let i = [4, 3, 2][face]; if (v === 3) i -= 2; else if (k === 3) i -= 1; else if (v === 0) i += 1; else if (r < 0.2) i -= 1; if (Math.abs(Math.abs(u) - 0.46) * half(y) < 0.5) i = u < 0 ? 5 : i - 1; const lie = cold && y < y1 - 3 - noise(x / 4, 2, seed) * 5; px.set(x, y, lie ? (face === 2 ? '2' : face ? (r < 0.3 ? 'O' : 'w') : 'w') : ramp[clamp(i, 0, 5)]); }
     return px;
   }
-  const STOREY = 18, GROUND = 27, TOP = 50, halfAt = f => 15 - Math.min(3, f) * 0.9;
+  const STOREY = 18, GROUND = 27, halfAt = f => 15 - Math.min(3, f) * 0.9;
   function stoneFloor(p, o, f, base) {
     const cx = 22, hw = Math.round(halfAt(f)), h = f ? STOREY : GROUND, y0 = base - h, night = o.night, cold = o.season === 3, L = x => x < cx - hw + 7 ? 1.5 : x < cx + hw - 7 ? 2 : 3.4;
     masonry(p, cx - hw, y0, hw * 2, h, 40 + f * 7 - hw, { seed: 9 + f, row: f * 4, ch: f ? 4 : 5, lev: L }); for (let y = y0; y < base; y++) { p.set(cx - hw + 7, y, y % 4 ? '1' : '2').set(cx + hw - 7, y, y % 4 ? '3' : '4'); }
@@ -551,7 +550,7 @@
       if (!wood && (left || right)) lay(px, q => { const a = left ? 8 : 16; q.bricks(a, 5, a + 7, 20, 3).rect(a + 6, 5, 2, 16, 'V').rect(a - 1, 3, 10, 3, '2').rect(a - 1, 3, 10, 1, cold ? 'w' : '1').rect(a + 7, 4, 2, 2, '4').rect(a + 1, 3, 6, 1, 'I'); });
       if (wood && (left || right)) lay(px, q => { const h = HORSE.map(r => left ? r : r.split('').reverse().join('')); q.stamp(left ? 0 : W - 8, 4, right ? h.map(r => r.replace(/[eEd]/g, m => ({ E: 'd', e: 'c', d: 'c' })[m])) : h); });
       if (door) {
-        const a = 9, cx = 15.5; for (y = 0; y < 14; y++) for (x = Math.ceil(cx - 14 + 0); x <= cx + 14; x++) if (Math.abs(x - cx) < 13) px.shadeAt(x + 3, y1 - 6 + y);
+        const a = 9, cx = 15.5; for (y = 0; y < 14; y++) for (x = Math.ceil(cx - 14); x <= cx + 14; x++) if (Math.abs(x - cx) < 13) px.shadeAt(x + 3, y1 - 6 + y);
         lay(px, q => { for (y = 34; y < base; y++) for (x = 4; x < 28; x++) { if (Math.abs(x - cx) > (y - 32) * 0.92) continue; if (wood) q.set(x, y, x % 4 === 3 ? 'b' : x % 4 === 0 ? 'e' : 'd'); else q.set(x, y, y % 4 === 3 ? '4' : B.mod(x + (Math.floor(y / 4) & 1) * 3, 7) === 0 ? '4' : x > 24 ? '3' : y % 4 === 0 ? '1' : '2'); } if (wood) q.shade(5, 46, 23, 3); });
         if (wood) { [[5, 'edc'], [24, 'dcb']].forEach(([b, t]) => { for (y = 52; y < base; y++) for (i = 0; i < 3; i++) px.set(b + i, y, (y - 52) % 9 === 4 ? c[i] : (y - 52) % 9 === 5 ? c[Math.min(2, i + 1)] : t[i]); }); }
         px.door(a, base - 28, 14, 27, { arch: 1, ramp: wood ? 'dcb' : ['srq', 'onm', 'HFD', 'xvt'][(o.b && o.b.town || 0) % 4], frame: wood ? 'edb' : '134', lit: night, step: false }); px.rect(a - 2, base - 1, 18, 1, '1').rect(a - 3, base, 20, 2, '2').rect(a - 3, base + 1, 20, 1, '4');
@@ -579,10 +578,10 @@
   /* ================================================================ all of them. Their names begin with w_, so that every one is drawn for its own building and in its own size */
   const flag = (x, y) => ({ x, y, w: 14, h: 13, n: 8, ms: 150, draw(px, f) { px.flag(0, 4, 11, 6, f, 8, FLAG); } }), torch = (x, y) => ({ x, y, w: 5, h: 8, n: 4, ms: 110, when: 'night', draw(px, f) { px.stamp(0, 2, TORCH[f]); } });
   const bowl = (x, y) => ({ x, y, w: 14, h: 15, n: 8, ms: 105, when: 'night', draw(px, f) { G._.blaze(px, 6, 13, 9, 9, f, 8, 3, 1); } });
-  /* Somebody small with wings comes by, looks around, pecks at something and is gone again. t: back, wing, breast, belly. One piece in four has such a friend. */
+  /* Somebody small with wings comes by, looks around, pecks at something and is gone again. t: 1 a jackdaw, 0 a robin. One piece in four has such a friend. */
   const PERCH = [['...aa.', '..akav', '.bacc.', 'bbad..', 'a.d...', '..i.i.'], ['......', '......', 'a.aaa.', 'bbadka', '.bdccv', '..i.i.'], ['..aa..', '.vkaa.', '..ccab', '...dbb', '....da', '..i.i.'], ['b....b', 'bb..bb', '.baab.', '.aakav', '..dc..', '......']];
   const guest = (x, y, t) => ({ x, y, w: 10, h: 11, n: 24, ms: 300, when: q => !q.night, draw(px, f, o) {
-    if (kind(o) !== 1 || f > 10) return; const c = t[0] === 'w' ? { a: '1', b: '2', c: 'w', d: 'w', v: 'u', i: 's', k: 'k' } : { a: 'c', b: 'b', c: 'r', d: 'E', v: 'v', i: 'b', k: 'k' }, l = PERCH[f === 0 || f === 10 ? 3 : f === 3 || f === 7 ? 2 : f === 5 || f === 6 ? 1 : 0].map(r => r.replace(/[abcdvik]/g, q => c[q])); lay(px, q => q.stamp(2, f === 0 || f === 10 ? 1 : 4, l)); } });
+    if (kind(o) !== 1 || f > 10) return; const c = t ? { a: 'I', b: 'k', c: '4', d: '5', v: '3', i: 'I', k: 'O' } : { a: 'c', b: 'b', c: 'r', d: 'E', v: 'v', i: 'b', k: 'k' }, l = PERCH[f === 0 || f === 10 ? 3 : f === 3 || f === 7 ? 2 : f === 5 || f === 6 ? 1 : 0].map(r => r.replace(/[abcdvik]/g, q => c[q])); lay(px, q => q.stamp(2, f === 0 || f === 10 ? 1 : 4, l)); } });
   const topFlag = (x, y) => ({ x, y, w: 16, h: 14, n: 8, ms: 150, draw(px, f, o) { if (o.state >= 8) px.flag(0, 4, 13, 7, f, 8, ['pqrsS', 'aVuvx', 'lmnoO', 'fDFHO'][kind(o)]); } });
   /* Whoever keeps watch up there: walks to one side, looks out for a long time, and back. Only what is seen above the rail, h high, and between the columns. */
   const watcher = (h, columns) => ({ x: 9, y: 32, w: 27, h, n: 24, ms: 260, draw(px, f, o) {
@@ -597,7 +596,7 @@
     { x: 0, y: -16, w: 32, h: 24, n: 12, ms: 190, when: 'home', draw(px, f, o) { if ((o.state & 3) === 2) px.smoke(wood ? 10 : 19, 20, f, 12, { puffs: 4, high: 18, far: 9, size: 2.4 }); } }
   ] });
   const ART = {
-    w_stone: { draw: stoneWall, parts: [guest(4, -4, 'wwOO')] }, w_stoneside: { draw: stoneSide, rise: { side: 1 } }, w_stonepost: { draw: stonePost }, w_way: { draw: sideGate, rise: 0 },
+    w_stone: { draw: stoneWall, parts: [guest(4, -4, 1)] }, w_stoneside: { draw: stoneSide, rise: { side: 1 } }, w_stonepost: { draw: stonePost }, w_way: { draw: sideGate, rise: 0 },
     w_gatepost: { draw: (px, o) => stonePost(px, o, 1), lights: [[13, 76, 2]], parts: [flag(14, 0), torch(11, 71)] }, w_gatelow: { draw: (px, o) => stonePost(px, o, 2), lights: [[13, 38, 2]], parts: [flag(14, 0), torch(11, 33)] },
     w_paving: { draw: paving, rise: 0 },
     w_fountain: { sw: 44, sh: 68, draw: (px, o) => fountain(px, o, 0), rise: 0, parts: [{ x: 0, y: 0, w: 44, h: 68, n: 8, ms: 95, when: q => q.season !== 3, draw(px, f, o) { if (o.state >= 8) fountain(px, o, f, true); } }] },
@@ -609,9 +608,9 @@
     w_milestone: { sw: 20, sh: 32, draw: milestone, rise: { free: 1 }, parts: [{ x: 1, y: 1, w: 18, h: 28, n: 24, ms: 900, when: q => q.season !== 3, draw(px, f, o) { const k = kind(o); if (k === 2) return; if (f < 9) lay(px, q => q.stamp(1 + f, 20, SNAIL)); } }] },
     w_basin: { sw: 42, sh: 44, draw: (px, o) => basin(px, o, 0), rise: 0, parts: [{ x: 0, y: 0, w: 42, h: 44, n: 8, ms: 150, when: q => q.season !== 3, draw(px, f, o) { if (o.state >= 8) basin(px, o, f, !o.night); } }, { x: 6, y: 8, w: 14, h: 12, n: 8, ms: 150, when: q => q.season !== 3 && !q.night, draw(px, f) { const up = f % 4 < 2; lay(px, q => q.stamp(3, 4, up ? ['.b.nn.b', '.bnkn..', 'vnnnbb.', '.wwnnb.'] : ['..nn...', '.nkn..b', 'vnnnnb.', '.wwnnb.'])); [[1, 3], [11, 2], [0, 6], [12, 5]].forEach(([x, y], i) => { const a = (f + i * 2) % 8; if (a < 4) px.set(x + (i & 1 ? a >> 1 : -(a >> 1)) + 1, y + a - 1, a < 2 ? 'w' : 'O'); }); } }] },
     w_towers: { sw: 44, sh: 110, draw: tower(false), rise: 0, lights: [[22, 45, 2]], parts: [topFlag(23, 0), watcher(12, [8, 31])] }, w_towerw: { sw: 44, sh: 110, draw: tower(true), rise: 0, lights: [[22, 42, 2]], parts: [topFlag(23, 0), watcher(10, [])] },
-    w_monument: { sw: 42, sh: 90, draw: monument, rise: 0, parts: [{ x: 9, y: 0, w: 22, h: 18, n: 24, ms: 120, draw(px, f, o) { if (!(o.state >= 8)) return; px.star(10, 8, f - 2).star(6, 12, f - 13); if (f > 4 && f < 9) px.set(9 + f - 5, 6 + f - 5, 'w').set(8 + f - 5, 7 + f - 5, 'X'); } }] }, w_figurew: { sw: 40, sh: 56, draw: figure('w'), rise: 0, parts: [guest(17, 2, 'ccrr')] }, w_figures: { sw: 40, sh: 56, draw: figure('s'), rise: 0, parts: [guest(17, 2, 'wwOO')] },
+    w_monument: { sw: 42, sh: 90, draw: monument, rise: 0, parts: [{ x: 9, y: 0, w: 22, h: 18, n: 24, ms: 120, draw(px, f, o) { if (!(o.state >= 8)) return; px.star(10, 8, f - 2).star(6, 12, f - 13); if (f > 4 && f < 9) px.set(9 + f - 5, 6 + f - 5, 'w').set(8 + f - 5, 7 + f - 5, 'X'); } }] }, w_figurew: { sw: 40, sh: 56, draw: figure('w'), rise: 0, parts: [guest(17, 2, 0)] }, w_figures: { sw: 40, sh: 56, draw: figure('s'), rise: 0, parts: [guest(17, 2, 0)] },
     w_hallw: bay(true, false), w_halls: bay(false, false), w_halldoorw: bay(true, true), w_halldoors: bay(false, true), w_steps: { sw: 32, sh: 32, draw: (px, o) => steps(px, o), rise: 0, parts: [{ x: 0, y: 0, w: 32, h: 32, n: 8, ms: 210, draw(px, f, o) { const d = (o.state || 0) & 3; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const a = d === 0 ? y : d === 1 ? 31 - y : d === 2 ? 31 - x : x; if (a < 20) continue; if (d < 2 && ((o.state & 4 && x < 8) || (o.state & 8 && x > 23)) || d > 1 && ((o.state & 4 && y < 12) || (o.state & 8 && y > 19))) continue; const c = stepAt(o, x, y, f); if (c) px.set(x, y, c); } } }] },
-    w_stonegate: { draw: stoneGate }, w_wood: { draw: woodWall, rise: 0, parts: [guest(6, 5, 'ccrr')] }, w_woodside: { draw: woodSide, rise: 0 }, w_woodpost: { draw: woodPost, rise: { free: 1 } },
+    w_stonegate: { draw: stoneGate }, w_wood: { draw: woodWall, rise: 0, parts: [guest(6, 5, 0)] }, w_woodside: { draw: woodSide, rise: 0 }, w_woodpost: { draw: woodPost, rise: { free: 1 } },
     w_carved: { draw: (px, o) => woodPost(px, o, 1), rise: 0, lights: [[8, 5, 2.4]], parts: [bowl(2, -8)] }, w_carvedlow: { draw: (px, o) => woodPost(px, o, 2), rise: 0, lights: [[8, 3, 2]], parts: [bowl(2, -10)] },
     w_woodgate: { draw: woodGate, lights: [[20, 38, 2.2]], parts: [{ x: 15, y: 31, w: 10, h: 12, n: 8, ms: 220, draw(px, f, o) { const s = [0, 0, 1, 1, 1, 0, 0, -1][f]; px.set(4, 0, 'I').set(5, 0, 'I').set(4 + (s > 0 ? 1 : 0), 1, 'I'); lay(px, q => q.stamp(3 + s, 2, o.night ? ['.44.', '4333', 'IxXI', 'IXwI', 'IvxI', '4555'] : ['.44.', '4333', 'I2oI', 'IonI', 'InmI', '4555'])); } }] }
   };
