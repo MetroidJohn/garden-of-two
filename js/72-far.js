@@ -183,7 +183,7 @@
       if (q.x < -60 || q.y < -60 || q.x > W + 60 || q.y > H + 60) continue; W0 = Math.max(1, Math.round(w / DOT)); H0 = Math.max(1, Math.round(h / DOT));
       home = G.item(b.k); home = home && home.beds;
       if (b.k === 'field') { show(mini('f' + [W0, H0, b.state > 1 ? 2 : b.state ? 1 : 0, season === 3], function () { return field(W0, H0, b.state > 1 ? 2 : b.state ? 1 : 0, season); }), q.x, q.y); continue; }
-      if (G.PART && G.PART[b.k]) { c = G.PART[b.k].wall ? u * 0.4 : 0; if (c) box(q.x, q.y + h - c, w, c, G.PAL['4']); box(q.x, q.y - c, w, h, G.PAL[G._.liesFlat && G._.liesFlat(b) ? '2' : /_w\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
+      if (G.PART && G.PART[b.k]) { c = G.PART[b.k].wall ? u * 0.4 : 0; if (c) box(q.x, q.y + h - c, w, c, G.PAL['4']); box(q.x, q.y - c, w, h, G.PAL[G._.liesFlat && G._.liesFlat(b) ? '2' : /_[wb]\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
       if (b.k === 'campfire' && b.state) { box(q.x + u * 0.2, q.y + u * 0.3, u * 0.6, u * 0.5, G.PAL[b.state === 1 ? '4' : 'q']); continue; }
       if (b.k === 'campfire') { c = calm ? 0 : Math.floor(clock / 160 + i) % 2; show(mini('fire' + c, function () { return G.Px.rows(c ? ['..u..', '.uv..', '.vxu.', 'uvxvu', '.bcb.'] : ['..u..', '..vu.', '.uxv.', 'uvxvu', '.bcb.']); }), q.x + u / 2, q.y + u, true); continue; }
       if (b.w * b.h < 2 && !home) { if (u > 5) { box(q.x + u * 0.25, q.y, u * 0.5, u, G.PAL.K); box(q.x + u * 0.25, q.y, u * 0.5, u * 0.5, G.PAL[sortOf(b.k)[1][0]]); } continue; }

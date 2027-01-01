@@ -7,6 +7,7 @@
                want: 0..100, friends: [ids], refused: n, parts: [{k, x, y, w, h, done: 0..1, build: id | null, ...}], began, finished, note, ...}]
              ripe: 0..100, how far the wish has come before anybody is asked; next: when to look at it again, on the calendar; what: for "one more house", what to build; m: 'w' wood, 's' stone;
              who: whom a statue shows; to: where a road goes; heir: who goes on with it; alone: nobody else said yes; hands: {person id: pieces finished}; odd: what the note really said
+             vow: 1 if whoever dreamed it takes the voice for the word of something very large (js/49-voice.js). Then nobody is asked, nothing waits for better times, and it is begun the same morning, out of what there is
    A piece is an ordinary project in S.projects with work: work id and part: its number, so the stores, the gatherers and the builders treat it like everything else that is built
    (js/40-mind.js), only last. The pieces are in G.PART, and G.item knows them; their pictures are in js/65-builds-9.js.
    Trees are planted as a building ('sapling') and are a real tree after a while: part.node. A road lies on the ground: part.tiles, and the building is the milestone beside it. */
@@ -33,6 +34,9 @@
     part('wall_w' + n, 'Wooden wall', { log: Math.ceil(n / 2), stick: n, cord: 1 }, 'hand_axe', { w: n, want: 'safe', wall: 1, does: 'Whole trunks, sharpened and tied together. People sleep better behind it.' });
     part('wall_s' + n, 'Stone wall', { stone: n * 2, clay: Math.ceil(n / 2) }, 'hand_axe', { w: n, want: 'safe', wall: 1, does: 'Stone upon stone, as high as anybody could lift them. People sleep better behind it.' });
   });
+  [1, 2, 3, 4].forEach(function (n) { part('wall_b' + n, 'Brushwood wall', { stick: n + 1, stone: Math.ceil(n / 2) }, null, { w: n, want: 'safe', wall: 1, does: 'Branches, stuck into the ground and woven into each other, with stones at the foot. It is a wall because everybody says so.' }); });
+  part('post_b', 'Stone heap', { stone: 2, stick: 1 }, null, { want: 'safe', wall: 1, does: 'It marks the corner. Somebody has put a branch on top, so that one can see it from far away.' });
+  part('gate_b', 'Branch gate', { stick: 4, stone: 1 }, null, { w: 2, want: 'safe', gate: 1, flat: 0, does: 'Two crooked branches and one across. The way in and the way out.' });
   part('post_w', 'Corner post', { log: 1, stick: 1 }, 'hand_axe', { want: 'safe', wall: 1, does: 'A thick trunk that holds two stretches of wall together.' });
   part('post_s', 'Corner tower', { stone: 4, clay: 1 }, 'hand_axe', { want: 'safe', wall: 1, does: 'Holds two stretches of wall together, and somebody can stand on it.' });
   part('gate_w', 'Wooden gate', { log: 3, stick: 2, cord: 2 }, 'hand_axe', { w: 2, want: 'safe', gate: 1, flat: 0, does: 'The way in and the way out. By day it stands open.' });
@@ -56,7 +60,10 @@
   part('fountain', 'Fountain', { stone: 8, brick: 4, copper: 1 }, 'bronze_tools', { w: 2, h: 2, want: 'joy', water: 1, does: 'Water that jumps by itself. Children stand in front of it for an hour.' });
   part('milestone', 'Milestone', { stone: 6, sand: 1 }, 'hand_axe', { want: 'travel', thin: 1, does: 'It stands beside the road and tells how far it still is.' });
   function isWall(k) { return /^(wall|post)_/.test(k); }
-  function stony(k) { return k.replace(/^(wall|post|gate)_w/, '$1_s'); }
+  function stony(k) { return k.replace(/^(wall|post|gate)_[wb]/, '$1_s'); }
+  /* What they do it with when they have been told to and know of nothing better. */
+  var CRUDE = { wall: { m: 'b', needs: [] } };
+  function means(w) { return wayOf(w.k) || (w.vow && CRUDE[w.k]) || null; }
 
   /* ================================================================ what can be wished for
      a: with its article, as it stands in a sentence; the: when everybody knows which one. want: the bother it answers. it: which ideals speak for it, -1..1 (js/49-ideals.js).
@@ -413,7 +420,7 @@
     q = lieOf(T.GRAVEL) || lieOf(T.WOODS) || lieOf(T.MEADOW); return q;
   }
   /* The plan for a work, or [] if there is no room for it. */
-  function planFor(w) { var way = wayOf(w.k); return way && PLAN[w.k] ? PLAN[w.k](w, way) : []; }
+  function planFor(w) { var way = means(w); return way && PLAN[w.k] ? PLAN[w.k](w, way) : []; }
 
   /* ================================================================ understanding a note
      The player writes as people write: short, long, with typos, as a command, a wish or half a thought. What counts is the thing that is meant, where it should go, how big, and for whom.
@@ -618,6 +625,10 @@
   var LATER = ['Not before the stores are full, they said, and nobody could say when that would be.', 'Everybody liked it and nobody had time. They will talk about it again.', 'They agreed that it was a very good idea for next year.', 'It is not a no, they said. {p} has heard that before.', 'Somebody asked who was going to carry all that, and then it was late.', 'They said that they would think about it. Some of them really did.'];
   var BEGUN = ['{p} set down the first {bit} for {the}. It looked very small.', 'They have begun with {work} in {town}. {p} had been standing there since before it was light.', 'The first {bit} for {the} is in its place. {p} walked around it twice.', 'In {town} there is a string between two sticks now, and beside it lies the first {bit}. That is how {the} begin{s}.'];
   var BIT = { wall: ['post', 'stone'], square: ['stone', 'stone'], avenue: ['tree', 'tree'], orchard: ['tree', 'tree'], garden: ['flower', 'flower'], lamps: ['post', 'post'], tower: ['beam', 'stone'], monument: ['stone', 'stone'], statue: ['log', 'block of stone'], hall: ['beam', 'brick'], steps: ['stone', 'stone'], road: ['stone', 'stone'], fountain: ['stone', 'stone'], more: ['stone', 'stone'] };
+  /* When it was not a wish, but the word of somebody very large. */
+  var OBEYS = ['{p} was up before it was light and did not ask whether it was possible. Somebody had said so, so there will be {work}.', '“It was said to me,” said {p}, and that was all there was to say about it. There will be {work}.', '{p} told everybody at breakfast what the voice had said: {work}. Nobody asked what it was for.', '{p} looked up for a long time this morning, and nodded. There will be {work}.'];
+  var HEEDS = ['Looked up after the last stone, in case somebody was watching {the}.', 'Is not tired. Somebody said that there should be a {noun}, and it is nearly this long already.', 'Slept badly. What if it was meant to be higher.', 'Said good night to the sky, and waited a little for an answer.', 'Has never been asked for anything before. It is a good feeling, and it weighs something.'];
+  var BEGAN = ['{p} set down the first {bit} for {the}, looked up at the sky and waited for a moment. Then {she} fetched the second one.', 'The first {bit} for {the} is in its place. {p} asked the sky whether it was all right like that, and took the silence for a yes.', '{p} has begun with {the}, because the voice said so. It looks small, and {she} talks to it.'];
   var HALF = ['{The} in {town} {is} half done. From one side {it} look{s} finished, and most people walk around on that side.', 'Half of {the} {is} there. {p} only ever talks about the other half.', '{n} pieces of {the} are in their place, and as many are missing. Nobody asks anymore whether, only when.', 'People in {town} have begun to say \u201cby {the}\u201d when they tell somebody the way. {it} {is} only half there.'];
   var DONE = {
     wall: ['The wall around {town} is closed. That night people went out to look at it from the inside.', 'There is a wall around {town} now, with a gate wherever a path wants to go out. The boars have already been to look at it.', 'The last gap in the wall of {town} is gone. Somebody small ran along it all the way around and came back out of breath.'],
@@ -648,7 +659,7 @@
     shy: ['{p} never told anybody about {work}. One can see it in the way {she} looks at that place.', '{p} had the sentence ready for months. Then the moment was over, and with it {work}.', 'There is a drawing of {work} under the bed of {p}. Nobody has ever been shown it.'],
     never: ['{p} waited for years for somebody to find out how one makes such a thing. Nobody did.', 'What {p} dreamed of has no name yet. Perhaps it will have one some day.', '{work}, that was the wish. The time for it has not come, and {p} has stopped looking out for it.']
   };
-  var OUTGROWN = ['{town} has grown right through its wall. They are going to build a wider one.', 'There are houses outside the wall of {town} now, and whoever lives in them has asked a question. The wall will be moved.', 'The wall of {town} has become too small, like a shirt. They are measuring for a new one.'], RENEWED = ['The posts have gone soft at the feet. {town} is putting up its wall again, in stone this time.', 'Somebody leaned against the wall of {town}, and it leaned back. They are going to build it in stone.', 'Wood has had its turn. The wall of {town} will be made of stone from now on, one piece after the other.'], SAFE = ['The new wall of {town} is closed, and the old one has begun to come down inside it.', '{town} fits inside its wall again.', 'The wall of {town} is whole again, and this time it will last.'];
+  var OUTGROWN = ['{town} has grown right through its wall. They are going to build a wider one.', 'There are houses outside the wall of {town} now, and whoever lives in them has asked a question. The wall will be moved.', 'The wall of {town} has become too small, like a shirt. They are measuring for a new one.'], RENEWED = ['The posts have gone soft at the feet. {town} is putting up its wall again, in stone this time.', 'Somebody leaned against the wall of {town}, and it leaned back. They are going to build it in stone.', 'Wood has had its turn. The wall of {town} will be made of stone from now on, one piece after the other.'], STURDIER = ['A goat has eaten a piece of the wall of {town}. The next one will be made of something else.', 'The wall of {town} has begun to put out leaves. It was a good wall for people who had nothing. Now they know better ones.', 'One can look through the wall of {town}, and walk through it with some patience. They are putting up a real one in its place.'], SAFE = ['The new wall of {town} is closed, and the old one has begun to come down inside it.', '{town} fits inside its wall again.', 'The wall of {town} is whole again, and this time it will last.'];
   /* They wished for something that needs water, and there is none that would do. It becomes the nearest thing. */
   var DRY = ['There is no place for {odd} anywhere around {town}. {p} lay awake until it had turned into {work}.', '{p} went out before breakfast to find a place for {odd}, and came back with wet shoes and another idea: {work}.', 'For {odd} you need the right kind of water, and {town} does not have it. {p} thinks {work} come{s} closest.'];
   var FLATLAND = ['{p} looked all around {town} for a mountain. There is none. {p} thinks {work} comes closest.', 'For a {odd} one needs something to go through. The land around {town} is flat and has nothing against anybody walking on it. So it will be {work}.', '{p} wanted to dig a {odd} and found nothing that stood in the way. {work} then.'];
@@ -664,7 +675,7 @@
   function leader(w) { return person(w.heir || w.by); }
   function words(w, more) {
     var t = G.byId(G.S.towns, w.town), p = leader(w) || G.person(w.heir || w.by) || { name: w.byName }, l = the(w), h = t && t.rule && person(t.rule.head);
-    return Object.assign({ p: p.name, she: she(p), her: her(p), work: w.name, the: l, The: G.cap(l), noun: w.k === 'more' ? lower(G.nameOf(w.what || 'house')).replace(/^the /, '') : WORK[w.k].noun, town: t ? low(t.name) : 'the town', h: h ? h.name : 'Somebody', old: w.byName, odd: w.odd || '', bit: BIT[w.k][w.m === 'w' ? 0 : 1], n: count(w.parts.length >> 1), q: 'Somebody', it: many(w) ? 'they' : 'it', is: many(w) ? 'are' : 'is', was: many(w) ? 'were' : 'was', s: many(w) ? '' : 's' }, more);
+    return Object.assign({ p: p.name, she: she(p), her: her(p), work: w.name, the: l, The: G.cap(l), noun: w.k === 'more' ? lower(G.nameOf(w.what || 'house')).replace(/^the /, '') : WORK[w.k].noun, town: t ? low(t.name) : 'the town', h: h ? h.name : 'Somebody', old: w.byName, odd: w.odd || '', bit: w.m === 'b' ? 'branch' : BIT[w.k][w.m === 'w' ? 0 : 1], n: count(w.parts.length >> 1), q: 'Somebody', it: many(w) ? 'they' : 'it', is: many(w) ? 'are' : 'is', was: many(w) ? 'were' : 'was', s: many(w) ? '' : 's' }, more);
   }
   function tell(w, list, more, big) { var s = words(w, more), p = leader(w), text = fill(Array.isArray(list) ? G.pick(list) : list, s).trim(); G.log('work', text, { who: p ? [p.id] : [], what: icon(w), big: !!big }); return text; }
   /* The picture that stands for a work in lists. */
@@ -700,10 +711,10 @@
   G._.wishFromDream = function (p, text, seen) {
     seen = seen || G.readWish(text, p); if (!seen || !p || G.age(p) < 6) return null;
     return inTown(G.townOf(p), function () {
-      var S = G.S, t = town(), w = G.workOf(p), k = seen.k, o, n, q;
+      var S = G.S, t = town(), w = G.workOf(p), k = seen.k, o, n, q, sway = G._.sway ? G._.sway(p) : 0;
       if (seen.stop || seen.on) {                                              // "stop it", or "go on": about something they are at already
         w = w && (w.k === k || k === 'any' || !k) ? w : all().filter(function (q) { return q.town === t.id && !OVER[q.state] && q.k === k; })[0]; if (!w) return null;
-        w.want = G.clamp(w.want + (seen.stop ? -45 : 30), 0, 100); if (!seen.stop) w.ripe = Math.min(100, w.ripe + 25);
+        if (seen.stop) delete w.vow; else if (sway >= 0.5) w.vow = 1; w.want = G.clamp(w.want + (seen.stop ? -45 : 30), 0, 100); if (!seen.stop) w.ripe = Math.min(100, w.ripe + 25);
         G.note(p, 'dream', icon(w), seen.stop ? 'Woke up and was not so sure anymore about ' + w.name + '.' : 'Woke up and wanted to go on at once: ' + w.name + '.', '', null); return seen.stop ? null : w;
       }
       if (k === 'any') k = favorite(p, seen.big > 0);
@@ -715,11 +726,12 @@
       /* Somebody here has been thinking about the very same thing. */
       n = all().filter(function (q) { return q.town === t.id && !OVER[q.state] && q.k === k && q.what === o.what && (k !== 'road' || q.to.name === o.to.name) && (k !== 'statue' || (q.who || {}).id === (o.who || {}).id); })[0];
       if (n) {
-        if ((n.heir || n.by) !== p.id && n.friends.indexOf(p.id) < 0) n.friends.push(p.id); n.want = Math.min(100, n.want + 14); n.ripe = Math.min(100, n.ripe + 15); if (seen.big) n.big = n.parts.length ? n.big : seen.big;
+        if ((n.heir || n.by) !== p.id && n.friends.indexOf(p.id) < 0) n.friends.push(p.id); n.want = Math.min(100, n.want + 14); n.ripe = Math.min(100, n.ripe + 15); if (sway >= 0.5 && !digs(n)) n.vow = 1; if (seen.big) n.big = n.parts.length ? n.big : seen.big;
         G.note(p, 'dream', icon(n), (n.heir || n.by) === p.id ? 'The same dream again: ' + n.name + '. It has grown.' : 'Woke up sure that ' + (leader(n) || { name: n.byName }).name + ' is right about ' + the(n) + '.', '', null); return n;
       }
       if (w && (w.state === 'wish' || w.state === 'talked about')) end(w, 'faded', true);                       // a new dream lies down on top of the old one
-      o.id = G.id(); o.name = christen(o); o.want = Math.round(G.clamp(52 + suits(p, k) * 34 + (p.need.joy - 60) * 0.1 + G.range(-9, 13), 22, 96)); all().push(o);
+      o.id = G.id(); o.name = christen(o); o.want = Math.round(G.clamp(52 + sway * 30 + suits(p, k) * 34 + (p.need.joy - 60) * 0.1 + G.range(-9, 13), 22, 96)); all().push(o);
+      if (G._.devoted && G._.devoted(p) && G.age(p) >= 12) { o.vow = 1; o.want = 100; } else o.ripe = Math.round(sway * 70);
       if (o.odd) G.note(p, 'dream', icon(o), fill(G.pick(o.dry === 2 ? FLATLAND : o.dry ? DRY : ODD), words(o)), '', null);
       say(o, 'wish'); return o;
     });
@@ -727,7 +739,8 @@
   /* The end of a dream that was about building: js/50-sim.js asks before anything else is made of it. True if all has been said. it: an invention the note points to, or null. */
   G.wishDreamt = function (p, d, it) {
     var w = G._.wishFromDream(p, d.text, d.work); if (!w || it) return false;     // what nobody can build yet is still an idea to be had
-    if (d.want) G.bother(p, d.want, 30); if (G.wonder) G.wonder(p, 'dream', 26); G.note(p, 'dream', 'ui_sleep', 'Dreamed of ' + d.saw + '. ' + G.cap(w.name) + ', then. One day.', '', null);
+    if (d.want) G.bother(p, d.want, 30); if (G.wonder) G.wonder(p, 'dream', 26); G.note(p, 'dream', 'ui_sleep', 'Dreamed of ' + d.saw + '. ' + G.cap(w.name) + (w.vow ? ', then. Today.' : ', then. One day.'), '', null);
+    if (w.vow) { inTown(G.town(w.town), function () { vowed(w, town(), p); }); tell(w, OBEYS); G.emit('dream', { p: p }); return true; }
     G.log('note', p.name + ' dreamed of ' + d.saw + ', and woke with a wish: ' + w.name + '.', { who: [p.id] }); G.emit('dream', { p: p }); return true;
   };
   function pickOut(o, keys) { var r = {}; keys.forEach(function (k) { if (o[k]) r[k] = o[k]; }); return r; }
@@ -747,7 +760,21 @@
   function room(t, w) { var n = grown().length; return WORK[w.k].heavy > 1 ? load(t, w, true) < 1 + Math.floor(n / 26) : load(t, w, false) < 1 + Math.floor(n / 12) && (n > 4 || !load(t, w)); }
   function grown() { return G.folk().filter(function (p) { return G.age(p) >= 16 && !p.guest; }); }
 
+  /* Somebody very large has said so. Nobody is asked and nothing is put off: they look at the place, think of a way if they know none, and begin. */
+  function vowed(w, t, p) {
+    var q; w.note = ''; if (p.at) { w.note = 'away'; return; } if (G.age(p) < 12) { w.note = 'young'; return; } w.want = 100; w.ripe = 100;
+    if (w.k === 'more' && !known(w.what)) { w.note = 'idea'; q = G.item(w.what); if (!p.dreamIdea && (q.era <= G.era().id + 1 || G.rare(0.35))) {          // what belongs to another age does not come any sooner
+      p.dreamIdea = { id: w.what, want: q.want, until: G.S.tick + DAY * 30 }; } if (G.since(w.since) > 12) end(w, 'never'); return; }
+    if (!means(w)) { w.note = 'knowledge'; if (G.since(w.since) > 14) { end(w, 'never'); return; } q = lacking(w.k).filter(function (x) { return G.INV[x]; })[0]; if (q && !p.dreamIdea) p.dreamIdea = { id: q, want: G.INV[q].want, until: G.S.tick + DAY * 30 }; return; }
+    if (!w.spots) { lookAt(w, t); if (w.k === 'wall') around(w, t); }
+    if (!w.spots.length) { w.note = 'room'; w.spots = null; w.tries = (w.tries || 0) + 1; if (w.tries > 20) end(w, 'room'); return; }
+    if (!w.paced && G.S.tick - w.since < DAY * 3) { w.state = 'talked about'; return; }          // they go and look at the place first: G.workUrge
+    w.state = 'agreed'; w.agreed = G.S.tick; w.next = 0; say(w, 'agreed'); agreed(w, t, p);
+  }
+  /* Where they walk when the land out there has not been seen yet. */
+  function around(w, t) { var R = ring(t, w.big > 0), l = line(R), i, q; w.spots = []; for (i = 0; i < 4; i++) { q = l[Math.floor((i + 0.5) * l.length / 4)]; if (onMap(q.x, q.y)) w.spots.push([q.x, q.y]); } }
   function ripen(w, t, p) {
+    if (w.vow) { vowed(w, t, p); return; }
     var d = G.today().passed, share = G.share() * (w.note === 'queue' ? 0.3 : w.note === 'idea' || w.note === 'knowledge' ? 0.5 : 1), way = wayOf(w.k), q, pop = G.ownFolk().length, bad = hard(t), it;          // whoever has to wait for others is patient
     w.note = ''; if (p.at) { w.note = 'away'; return; }
     w.want = G.clamp(w.want - 1.6 * share - (bad ? 2.5 * share : 0) + (p.need.joy > 70 ? 0.8 * share : 0), 0, 100);
@@ -816,9 +843,9 @@
   function projectsOf(w) { return G.S.projects.filter(function (q) { return q.work === w.id; }); }
   function left(w) { return w.parts.filter(function (q) { return q.done < 1; }); }
   function agreed(w, t, p) {
-    var way = wayOf(w.k), d = G.date(); w.note = ''; if (G.cal() < w.next) return;
-    if (hard(t)) { w.note = 'hard'; return; } if (d.season === 3 && w.k !== 'more' && w.k !== 'statue') { w.note = 'winter'; return; }
-    if (!w.alone && !room(t, w)) { w.note = 'queue'; return; }
+    var way = means(w), d = G.date(); w.note = ''; if (G.cal() < w.next) return;
+    if (hard(t) && !w.vow) { w.note = 'hard'; return; } if (d.season === 3 && !w.vow && w.k !== 'more' && w.k !== 'statue') { w.note = 'winter'; return; }
+    if (!w.alone && !w.vow && !room(t, w)) { w.note = 'queue'; return; }
     if (w.k !== 'more' && !way) { w.note = 'knowledge'; return; }
     w.m = way.m; w.parts = w.k === 'more' ? [{ k: w.what, x: null, y: null, w: G.item(w.what).w, h: G.item(w.what).h, done: 0, build: null }] : planFor(w); delete w.spots;
     if (w.k === 'more' && G.item(w.what).on && !/^(palisade|watchtower|cannon)$/.test(w.what)) { d = berthFor(w.what); if (d) { w.parts[0].x = d.x; w.parts[0].y = d.y; } else w.parts = []; }
@@ -829,9 +856,9 @@
   function building(w, t, p) {
     var S = G.S, list = projectsOf(w), bad = hard(t), danger = w.k === 'wall' ? wallNeed() : 0, u, sum = 0; w.note = '';
     list.forEach(function (q) { var b = build(q.site), k; for (k in q.have) sum += q.have[k]; if (b) sum += 1 + Math.floor((b.done || 0) * 9); }); if (sum !== w.sum) { w.sum = sum; w.moved = S.tick; }          // every stone counts, also at night
-    if (!w.alone && bad && !danger) { w.note = 'hard'; list.forEach(function (q) { q.rest = true; }); return; }
+    if (!w.alone && bad && !danger && !w.vow) { w.note = 'hard'; list.forEach(function (q) { q.rest = true; }); return; }
     if (S.tick - Math.max(w.moved || 0, w.began) > DAY * 9 && G.since(Math.max(w.moved || 0, w.began)) > 3.5) { end(w, 'stopped'); return; }
-    u = urgency(w); list.forEach(function (q) { delete q.rest; q.u = Math.round(u * 10) / 10; q.by = p.id; if (w.alone) q.lone = p.id; else delete q.lone; });
+    u = urgency(w); list.forEach(function (q) { delete q.rest; q.u = Math.round(u * 10) / 10; q.by = p.id; if (w.vow) q.vow = 1; else delete q.vow; if (w.alone) q.lone = p.id; else delete q.lone; });
     if (!left(w).length && !list.length) { finish(w, t, p); return; }
     if (G.cal() < w.next) { if (!list.length && WORK[w.k].slow) w.note = 'year'; return; }
     if (digs(w)) { if (w.sum !== undefined && !w.told) w.told = w.half = 1; G.digDaily(w, t, p); }       // js/25-passes.js: the digging itself is not done piece by piece like the rest
@@ -844,11 +871,11 @@
     while (n-- > 0 && (q = nextPiece(w))) begin(w, q, p, urgency(w)); G.S.projects.sort(function (a, b) { return (a.work ? 1 : 0) - (b.work ? 1 : 0); });
   }
   /* Last in line, but not forgotten. Whoever is afraid builds faster. */
-  function urgency(w) { return 28 + (w.want - 50) * 0.06 + Math.min(4, w.friends.length * 0.5) + (w.k === 'wall' ? wallNeed() * 34 : 0); }
+  function urgency(w) { return (w.vow ? 46 : 28) + (w.want - 50) * 0.06 + Math.min(4, w.friends.length * 0.5) + (w.k === 'wall' ? wallNeed() * 34 : 0); }
   var PLANTS = { avenue: 1, orchard: 1, garden: 1 };
   function begin(w, q, p, u) {
     var S = G.S, pr = { id: G.id(), what: q.k, by: p.id, first: false, since: S.tick, moved: S.tick, have: {}, stage: 'gather', site: null, spark: '', why: p.name + ' dreamed of ' + w.name + '.', toward: null, work: w.id, part: w.parts.indexOf(q), u: Math.round(u * 10) / 10 };
-    if (w.heir) pr.why = w.byName + ' began ' + the(w) + ', and ' + p.name + ' goes on with it.'; if (w.alone) pr.lone = p.id; S.projects.push(pr);
+    if (w.heir) pr.why = w.byName + ' began ' + the(w) + ', and ' + p.name + ' goes on with it.'; if (w.alone) pr.lone = p.id; if (w.vow) pr.vow = 1; S.projects.push(pr);
   }
   /* The next piece that is not being worked on and that can still stand where it was meant to. */
   function nextPiece(w) {
@@ -871,7 +898,7 @@
   function free(q, map) { for (var y = q.y; y < q.y + q.h; y++) for (var x = q.x; x < q.x + q.w; x++) if (map[x + ',' + y]) return false; return true; }
 
   /* What js/40-mind.js asks while it goes over the jobs. */
-  G.workSpare = function (id, pr) { return pr && pr.lone ? 0 : id === 'stick' ? 7 : G.RAW[id] && G.RAW[id].food ? 6 : 2; };          // what stays in the stores for everything else
+  G.workSpare = function (id, pr) { return pr && pr.lone ? 0 : pr && pr.vow ? (id === 'stick' ? 3 : 0) : id === 'stick' ? 7 : G.RAW[id] && G.RAW[id].food ? 6 : 2; };          // what stays in the stores for everything else
   /* Marking out: for a piece the place is known. Gives an act, null if it cannot be done now, or undefined for "one more of something", which finds its own place. */
   G.workStart = function (p, pr, j) {
     var w = work(pr.work), q = w && w.parts[pr.part], map, s, b; if (!q) return null;
@@ -915,11 +942,12 @@
     G.buildsChanged(); G.fx('star', b.x + b.w / 2, b.y + b.h - 0.6); p.need.joy = Math.min(100, p.need.joy + 6);
     G.folk().forEach(function (o) { if (o !== p && o.act && o.act.project === pr.id) G.release(o); });
     l = leader(w); if (l && l !== p) G.bond(l, p, 2);
-    if (first && !w.told) { w.told = 1; tell(w, w.alone ? '{p} has set down the first {bit}, alone, in the dark.' : BEGUN, { bit: BIT[w.k][/_w/.test(q.k) ? 0 : 1] }); say(w, 'begun'); }
+    if (w.vow && G.chance(0.16)) G.note(p, 'feeling', icon(w), fill(G.pick(HEEDS), words(w)), '', null);
+    if (first && !w.told) { w.told = 1; tell(w, w.alone ? '{p} has set down the first {bit}, alone, in the dark.' : w.vow ? BEGAN : BEGUN, { bit: /_b/.test(q.k) ? 'branch' : BIT[w.k][/_w/.test(q.k) ? 0 : 1] }); say(w, 'begun'); }
     if (!w.half && w.parts.length > 9 && left(w).length <= w.parts.length / 2) { w.half = 1; tell(w, HALF, { n: G.cap(count(w.parts.length - left(w).length)) }); }
-    if (GAP[w.k]) w.next = years(GAP[w.k] * G.range(0.7, 1.3));
+    if (GAP[w.k]) w.next = years(GAP[w.k] * G.range(0.7, 1.3) * (w.vow ? 0.12 : 1));
     if (w.alone && w.parts.filter(function (x) { return x.done >= 1; }).length >= Math.min(3, Math.ceil(w.parts.length / 3)) && left(w).length) join(w, p);
-    say(w, 'part'); if (!left(w).length && !projectsOf(w).length) finish(w, t, l || p); else if (w.state === 'building' && !w.alone && G.cal() >= w.next && !hard(t)) more(w, l || p); return true;
+    say(w, 'part'); if (!left(w).length && !projectsOf(w).length) finish(w, t, l || p); else if (w.state === 'building' && !w.alone && G.cal() >= w.next && (w.vow || !hard(t))) more(w, l || p); return true;
   };
   /* Years between one piece and the next. When every day of a year is lived there are hands enough for a wall in two weeks, but nothing great is built in two weeks. */
   var GAP = { wall: 0.012, square: 0.016, avenue: 0.02, orchard: 0.02, garden: 0.03, lamps: 0.022, tower: 0.2, monument: 0.45, statue: 0.08, hall: 0.12, steps: 0.05, road: 0.05, fountain: 0.07 };
@@ -955,7 +983,7 @@
     var was = w.heir || w.by, folk = grown().filter(function (p) { return p.id !== was && !p.sick && !G.workOf(p); }), some = w.state === 'building' || w.state === 'agreed', best, r = G.person(was);
     best = folk.map(function (p) { return [(w.friends.indexOf(p.id) >= 0 ? 34 : 0) + (w.hands[p.id] || 0) * 6 + (p.bond[was] || 0) * 0.4 + (p.mom === was || p.dad === was || (r && r.mate === p.id) ? 26 : 0) + suits(p, w.k) * 24 + G.rnd() * 14, p]; }).sort(function (a, b) { return b[0] - a[0]; })[0];
     if (!best || (!some && (best[0] < 34 || !G.chance(0.5)))) { end(w, 'gone'); return; }
-    w.heir = best[1].id; w.want = Math.max(w.want, 46); if (w.by === w.heir) delete w.heir; projectsOf(w).forEach(function (q) { q.by = best[1].id; }); tell(w, some ? HEIR : KEEPS, null, some); say(w, some ? 'agreed' : 'wish');
+    w.heir = best[1].id; if (w.vow && !(G._.devoted && G._.devoted(best[1]))) delete w.vow; w.want = Math.max(w.want, 46); if (w.by === w.heir) delete w.heir; projectsOf(w).forEach(function (q) { q.by = best[1].id; }); tell(w, some ? HEIR : KEEPS, null, some); say(w, some ? 'agreed' : 'wish');
   }
 
   /* ================================================================ once a day, at dawn: js/50-sim.js calls this after the laws */
@@ -984,12 +1012,16 @@
   /* A town that has outgrown its wall builds a wider one, and one that has learned to lay stone does not trust in wood forever. */
   function overhaul(w, t) {
     var p, out, R, m, keep, now, parts; if (load(t, w) || hard(t) || G.since(w.finished) < 2) return; p = person(w.heir || w.by) || K.headOf(t); if (!p) return;
-    out = builtHere().filter(function (b) { return belongs(b) && !within(w, b.x + b.w / 2, b.y + b.h / 2) && G.dist(b.x, b.y, t.camp.x, t.camp.y) < 34 && (G.item(b.k) || {}).kind; }); m = wayOf('wall'); m = m ? m.m : 'w';
+    out = builtHere().filter(function (b) { return belongs(b) && !within(w, b.x + b.w / 2, b.y + b.h / 2) && G.dist(b.x, b.y, t.camp.x, t.camp.y) < 34 && (G.item(b.k) || {}).kind; }); m = wayOf('wall'); m = m ? m.m : w.m === 'b' ? 'b' : 'w';
     if (out.filter(function (b) { return G.item(b.k).beds; }).length > 1 && G.since(w.finished) > 4 && G.chance(0.5)) {
       R = ring(t, true); if (R.price > 1e5) return; now = {}; w.parts.forEach(function (q) { var b = build(q.build); if (b) now[q.x + ',' + q.y + ',' + q.w + ',' + q.h] = q; }); parts = wallParts(t, R, m);
       if (parts.length < 6) return; keep = []; parts = parts.map(function (q) { var o = now[q.x + ',' + q.y + ',' + q.w + ',' + q.h]; if (o && stony(o.k) === stony(q.k)) { keep.push(o); return o; } return q; }); if (keep.length > parts.length - 4) return;
       w.after = w.parts.filter(function (q) { return keep.indexOf(q) < 0; }).map(function (q) { return q.build; }).filter(Boolean);
       w.parts = parts; w.heir = p.id === w.by ? undefined : p.id; w.state = 'building'; w.moved = G.S.tick; w.told = 1; w.half = 1; w.m = m; tell(w, OUTGROWN, null, true); say(w, 'agreed'); return;
+    }
+    if (w.m === 'b' && m !== 'b' && w.parts.some(function (q) { return /_b/.test(q.k); })) {          // a wall of branches was only the beginning
+      w.parts.forEach(function (q) { if (!/^(wall|post|gate)_b/.test(q.k)) return; q.k = q.k.replace('_b', '_' + m); q.done = 0; q.old = q.build; q.build = null; });
+      w.m = m; w.heir = p.id === w.by ? undefined : p.id; w.state = 'building'; w.moved = G.S.tick; w.told = 1; w.half = 1; delete w.vow; tell(w, STURDIER, null, true); say(w, 'agreed'); return;
     }
     if (m === 's' && G.since(w.finished) > 3 && w.parts.some(function (q) { return /_w/.test(q.k); }) && G.chance(0.4)) {
       w.parts.forEach(function (q) { if (!/^(wall|post|gate)_w/.test(q.k)) return; q.k = stony(q.k); q.done = 0; q.old = q.build; q.build = null; });
@@ -1004,7 +1036,7 @@
   function act(type, label, steps, more) { return Object.assign({ type: type, label: label, steps: steps, i: 0, n: 0 }, more); }
   function stop(x, y, r) { for (var i = 0; i < 12; i++) { var u = Math.floor(x + G.range(-r, r + 1)), v = Math.floor(y + G.range(-r, r + 1)); if (G.canStand(u, v)) return ['go', u, v, 1, 1, 0]; } return null; }
   G.workUrge = function (p, evening, night) {
-    var l = all(), i, w, lead, day, t, seen = [], o; if (!l.length || p.guest || p.sick || p.need.food < 30 || p.need.water < 25) return null; day = G.date().days; t = G.date().t;
+    var l = all(), i, w, lead, day, t, seen = [], o; if (!l.length || p.guest || p.sick) return null; if (!night && (o = devotion(p, l))) return o; if (p.need.food < 30 || p.need.water < 25) return null; day = G.date().days; t = G.date().t;
     for (i = 0; i < l.length; i++) {
       w = l[i]; if (w.town !== p.town) { if (w.state === 'building' && w.pass && !night && (o = G.digUrge(p, w, true))) return o; continue; } lead = (w.heir || w.by) === p.id;
       if (lead && !w.paced && w.spots && w.spots.length && !evening && !night && G.age(p) >= 12 && (w.state === 'wish' || w.state === 'talked about')) return { u: 66, act: pacing(w) };
@@ -1015,6 +1047,20 @@
     if (!seen.length || G.age(p) < 5) return null; w = seen[(p.id + day) % seen.length]; if (!GOOD[w.k] || (!GOOD[w.k].any && G.hash(p.id, day, 9) > 0.6)) return null;
     return { u: (evening ? 34 : 20) + (100 - p.need[GOOD[w.k].need]) * 0.4 + (w.k === 'hall' && G.date().season === 3 ? 10 : 0), act: function (p) { return enjoy(p, w, day); } };
   };
+  /* Whoever has been told to by the voice at night goes before everything that can wait. Not before food, water, sleep, warmth and small children. */
+  function devotion(p, l) {
+    var n = p.need, i, j, w, jobs, q, ids, what, a, mine, late; for (i = l.length - 1; i >= 0 && !(l[i].vow && l[i].town === p.town && !OVER[l[i].state]); i--); if (i < 0) return null;
+    if (n.food < 46 || n.water < 42 || n.warm < 45 || n.rest < 34 || G.age(p) < 14 || !G._.devoted || !G._.devoted(p)) return null; late = G.date().t > C.DUSK - 20;
+    if (late || (p.preg && p.preg.due - G.cal() < DAY * 70) || G.folk().some(function (q) { return G.age(q) < 4 && q.need.food < 62; })) return null;
+    for (; i >= 0; i--) {                                                    // what was said last comes first
+      w = l[i]; if (!w.vow || w.town !== p.town || OVER[w.state]) continue; mine = (w.heir || w.by) === p.id;
+      if (w.state !== 'building') { if (mine && !w.paced && w.spots && w.spots.length) return { u: 92, act: pacing(w) }; continue; }
+      ids = {}; what = {}; projectsOf(w).forEach(function (q) { ids[q.id] = 1; what[q.what] = 1; }); jobs = G.jobs();
+      for (j = 0; j < jobs.length; j++) { q = jobs[j]; if (q.done || !(ids[q.project] || what[q.goal]) || (q.k === 'make' && G.canMake && !G.canMake(p, q.id))) continue; a = G.acts.job(p, q); if (a) return { u: mine ? 90 : 74, act: kept(a) }; }
+    }
+    return null;
+  }
+  function kept(a) { return function () { return a; }; }
   function pacing(w) {
     return function (p) { var steps = []; w.spots.forEach(function (q) { var s = stop(q[0], q[1] + 1, 1); if (s) steps.push(s, ['pose', 'think', 22]); }); if (!steps.length) { w.paced = 1; return null; } steps.push(['do', 'work', 'paced', w.id]); return act('pace', 'Counting steps for ' + the(w), steps); };
   }
@@ -1044,8 +1090,8 @@
   G.workDo = function (p, a, s) {
     var w = work(s[3]), g, n; if (!w) return 1; if (/^dig/.test(s[2]) && G.digDo) return G.digDo(p, a, s, w);
     if (s[2] === 'paced') {
-      w.paced = 1; w.ripe = Math.min(100, w.ripe + 14); if (w.state === 'wish' && w.ripe > 30) w.state = 'talked about'; p.need.joy = Math.min(100, p.need.joy + 10); n = Math.round(30 + G.hash(w.id, 5, 5) * 190);
-      G.note(p, 'feeling', icon(w), G.pick(['Has counted the steps for {the}: {n}. Counted again: {m}.', 'Walked around the place for {the} with a stick, and drew something, and rubbed it out again.', 'Stood where {the} should be and tried to see it. It worked for a moment.']).replace('{the}', the(w)).replace('{n}', n).replace('{m}', n + 3), '', null);
+      w.paced = 1; if (w.vow && w.k === 'wall') inTown(G.town(w.town), function () { line(ring(town(), w.big > 0)).forEach(function (q, i) { if (i % 4 === 0) G.reveal(q.x, q.y, 5); }); }); w.ripe = Math.min(100, w.ripe + 14); if (w.state === 'wish' && w.ripe > 30) w.state = 'talked about'; p.need.joy = Math.min(100, p.need.joy + 10); n = Math.round(30 + G.hash(w.id, 5, 5) * 190);
+      G.note(p, 'feeling', icon(w), G.pick(['Has counted the steps for {the}: {n}. Counted again: {m}.', 'Walked around the place for {the} with a stick, and drew something, and rubbed it out again.', 'Stood where {the} should be and tried to see it. It worked for a moment.']).replace('{the}', the(w)).replace('{n}', n).replace('{m}', n + 3), '', null); if (w.vow && w.state === 'talked about') inTown(G.town(w.town), function () { vowed(w, town(), p); });
     } else if (s[2] === 'late') { p.need.rest = Math.max(20, p.need.rest - 8); p.need.joy = Math.min(100, p.need.joy + 12); }
     else if (s[2] === 'was') {
       g = GOOD[w.k]; p.need[g.need] = Math.min(100, p.need[g.need] + g.n); p.need.joy = Math.min(100, p.need.joy + 8); if (w.k === 'steps') p.health = Math.min(100, p.health + 4); if (w.k === 'wall' && p.bother.safe) p.bother.safe *= 0.6; if (w.k === 'monument' && G.wonder) G.wonder(p, 'stars', 3);
@@ -1089,7 +1135,7 @@
   function wallIn(t) { return (G.S.works || []).filter(function (w) { return w.town === t.id && w.k === 'wall' && w.parts.length; })[0] || null; }
   /* How much a wall helps those behind it, 0 to 8, for js/49-war.js, which counts palisades the same way. */
   G.wallOf = function (t) {
-    var w = wallIn(t), n = 0, s = 0; if (!w) return 0; w.parts.forEach(function (q) { var b = q.done >= 1 && build(q.build); if (b && !(b.hurt > 1)) { n++; if (/_s/.test(q.k)) s++; } });
+    var w = wallIn(t), n = 0, s = 0; if (!w) return 0; w.parts.forEach(function (q) { var b = q.done >= 1 && build(q.build); if (b && !(b.hurt > 1)) { n += /_b/.test(q.k) ? 0.4 : 1; if (/_s/.test(q.k)) s++; } });          // branches hold nobody up for long
     n /= w.parts.length; return n < 0.5 ? Math.round(n * 4) : Math.round(n * (5.4 + 2.6 * s / Math.max(1, w.parts.length)));
   };
   /* The gate through which somebody comes who is standing at e, and the place behind it to wait for them: {x, y}, or null. */
@@ -1116,7 +1162,8 @@
       line = w.state === 'done' ? 'It stands.' : w.state === 'given up' ? 'Nothing came of it.' : w.note && WAITS[w.note] ? WAITS[w.note].replace('{x}', lacking(w.k).map(function (k) { return G.an(k); })[0] || 'it')
         : w.state === 'building' ? (w.alone ? 'They said no, so it is done at night, alone.' : 'Being built, between all other work.') : w.state === 'agreed' ? (w.alone ? 'They said no. That is not the end of it.' : 'Agreed. It begins soon.') : w.ripe > 70 ? 'Will bring it up soon.' : w.paced ? 'Has paced it out and talks about it.' : w.ripe > 18 ? 'Goes and looks at the place.' : 'Only a thought so far.';
       if (digs(w) && w.pass && w.state !== 'wish' && G.passAbout) { q0 = G.passAbout(w.pass); if (q0) { line = w.note && w.state === 'building' && WAITS[w.note] ? line : q0; n = 1; } }
-      return { id: w.id, name: w.title ? G.cap(w.title) : w.name, text: w.text, own: !w.heir || w.by === p.id, from: w.byName, say: SAYS[w.k][w.id % SAYS[w.k].length], state: w.state, line: line, share: w.state === 'building' && n ? G.clamp(done / n, 0, 1) : w.state === 'done' ? 1 : null, icon: icon(w), left: Math.round((n - done) * 10) / 10, pieces: n, friends: w.friends.length };
+      if (w.vow && !OVER[w.state] && !w.note) line = w.state === 'building' ? 'The voice has asked for it, so it comes before everything that can wait.' : 'The voice has asked for it. ' + (w.paced ? 'It begins today.' : 'Is going to look at the place.');
+      return { id: w.id, vow: !!w.vow, able: !!means(w) && !(w.k === 'more' && !known(w.what)), name: w.title ? G.cap(w.title) : w.name, text: w.text, own: !w.heir || w.by === p.id, from: w.byName, say: SAYS[w.k][w.id % SAYS[w.k].length], state: w.state, line: line, share: w.state === 'building' && n ? G.clamp(done / n, 0, 1) : w.state === 'done' ? 1 : null, icon: icon(w), left: Math.round((n - done) * 10) / 10, pieces: n, friends: w.friends.length };
     });
   };
   /* For the link to Claude (js/80-claude.js): a note that it reads as a building. */

@@ -1411,8 +1411,8 @@
     } };
   }
   function dreamPart(p) {
-    const cause = el('p', 'cause'), box = el('section', 'part night'), out = el('div', 'dream'), left = el('span', 'left'), input = el('input'), send = button('main small', () => {}, 'Send');
-    const id = 'whisper-' + p.id, form = el('form', '', attr(el('label', '', 'Whisper something into ' + p.name + (/s$/.test(p.name) ? '\u2019' : '\u2019s') + ' dreams'), 'for', id), el('div', 'say', input, send), left);
+    const cause = el('p', 'cause'), box = el('section', 'part night'), out = el('div', 'dream'), left = el('span', 'left'), weight = el('p', 'dim'), input = el('input'), send = button('main small', () => {}, 'Send');
+    const id = 'whisper-' + p.id, form = el('form', '', attr(el('label', '', 'Whisper something into ' + p.name + (/s$/.test(p.name) ? '\u2019' : '\u2019s') + ' dreams'), 'for', id), weight, el('div', 'say', input, send), left);
     const ideas = el('div', 'whisper-ideas'), past = el('ul', 'whispers'); let offered = '';
     input.id = id; input.type = 'text'; input.maxLength = 140; input.autocomplete = 'off'; input.placeholder = G.workOf && p.id % 2 ? 'Build a wall around the town' : 'What if a log carried you?';
     const hint = G.hintOf ? 'Say it in plain words, one thing at a time.' : ''; put(left, hint);
@@ -1438,7 +1438,7 @@
     let state = '';
     return { node: box, tell() {
       const w = G.causeWords ? G.causeWords(p) : null; show(cause, !!w); put(cause, w ? w.text : '');
-      const d = p.dream, on = !!G.sendDream && G.stage(p) !== 'baby', s = !d ? 'none' : [d.sent, d.state, d.saw, d.became, d.reply, d.did, d.st].join('|'); if (on) offer();
+      const d = p.dream, on = !!G.sendDream && G.stage(p) !== 'baby', s = !d ? 'none' : [d.sent, d.state, d.saw, d.became, d.reply, d.did, d.st].join('|'); if (on) { offer(); put(weight, G._.swayWords ? G._.swayWords(p) : ''); }
       show(box, on);
       if (!on || s === state) return;
       const typing = doc.activeElement === input;
