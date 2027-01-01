@@ -1268,7 +1268,7 @@
 
   /* One tick of one person's life. */
   G.live = function (p) {
-    if (p.boat && G.boats) { G.boats.sit(p); return; }                         // on the water: js/42-boats.js
+    if (p.boat && G.boats) { for (var row = G._.strides(); row > 0 && p.boat; row--) G.boats.sit(p); return; }                         // on the water: js/42-boats.js
     p.px = p.x; p.py = p.y;
     G.feel(p);
     if (p.say && G.S.tick > p.say.until) p.say = null;

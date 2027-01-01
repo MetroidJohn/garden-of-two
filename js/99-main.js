@@ -25,13 +25,13 @@
   G.C.STEPS = DAYS[G._.dayLength()];
 
   var game = G.game = {
-    speed: 1, flow: 1, state: 'title', hasSave: null, suggested: names(), savedAt: 0, trip: null,
+    speed: 1, flow: 1, pace: 7, state: 'title', hasSave: null, suggested: names(), savedAt: 0, trip: null,
 
-    /* flow: how many days of the calendar pass with every day that is lived. More than one and time flies: js/00-core.js turns the pages at midnight. */
+    /* flow: 1, or 7 for Weeks. On a journey S.flow says how many days of the calendar pass with every day that is lived: js/00-core.js turns the pages at midnight. */
     setSpeed: function (n, flow) {
       if (game.trip) game.stay();
       n = [0, 1, 3, 10, 30].indexOf(n) >= 0 ? n : 1; flow = n ? flow || 1 : game.flow; if (n === game.speed && flow === game.flow) return;
-      if (n === 0) saveWhole(); owed = Math.min(owed, 1.5); game.speed = n; game.flow = flow; if (G.S) G.S.flow = flow; G.emit('game');
+      if (n === 0) saveWhole(); owed = Math.min(owed, 1.5); game.speed = n; game.flow = flow; flows(); G.emit('game');
     },
 
     /* Off to another year: time runs as fast as this computer can live it, slows down before the end and stops on the first day of that year. Nobody is skipped or put
@@ -50,6 +50,7 @@
       return Math.max(3, d * C.DAY * cost / 1000 / share * more + 3);
     },
     /* How fast the calendar really runs just now, in days a second, measured over the last few seconds; 0 while it stands still or nobody knows yet. */
+    wanted: function () { return C.TPS * speed() * (game.flow > 2 ? 1 : 1 / G.steps()) / C.DAY; },
     rate: function () { return game.state === 'playing' && (game.speed > 0 || game.trip) ? meter.rate : 0; },
 
     /* Another land behind the title: the one that belongs to this number or word, or any other. Only before a world has begun. */
@@ -108,8 +109,11 @@
   function keepHere(text, s) { try { localStorage.setItem('garden-of-two', JSON.stringify({ text: text, summary: s, savedAt: Date.now() })); return true; } catch (e) { return false; } }
   function findHere() { try { return JSON.parse(localStorage.getItem('garden-of-two')) || false; } catch (e) { return false; } }
 
+  /* Weeks (game.flow is 7): no day is passed over, all of them go by game.pace times as fast as at 30x. */
+  function flows() { var S = G.S; if (!S) return; S.flow = 1; if (game.flow > 2) S.brisk = 2; else S.brisk = undefined; }
+  function speed() { return game.flow > 2 && game.speed ? Math.min(90, game.speed * game.pace / Math.max(1, C.STEPS)) : game.speed; }
   function enter() {
-    game.state = 'playing'; owed = 0; if (!game.speed) game.speed = 1; G.S.flow = game.flow;
+    game.state = 'playing'; owed = 0; if (!game.speed) game.speed = 1; flows();
     if (G.claude) {
       if (G.claude.claim) G.claude.claim();
       if (G.claude.dream && (!G.claude.enabled || G.claude.enabled())) Promise.resolve(G.claude.dream()).catch(function () { });     // straight from the click, once
@@ -146,7 +150,7 @@
     if (game.state === 'playing' && game.speed > 0 && keepOn()) owed = Math.min(owed + dt / 1000 * C.TPS * Math.min(game.speed, 3), 1.9);
     else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000 && !G._.halfway()) keepSoon(); }
     else if (game.state === 'playing' && game.speed > 0) {
-      owed += dt / 1000 * C.TPS * game.speed;
+      owed += dt / 1000 * C.TPS * speed();
       owed = Math.min(owed, most()); start = performance.now(); n = 0; until = start + budget(dt);                          // the speeds keep their word as long as the computer can, and at 30x four fifths of its time go into that; a slow one gets a slower world, never a stuttering one
       n = live(until);
       spent = spent * 0.995 + performance.now() - start; lived = lived * 0.995 + n; if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
@@ -163,7 +167,7 @@
   var drawn = 8, spent = 10, lived = 20;                                         // what a picture costs; and the steps of the last few seconds with the ms that went into them: a whole day at Weeks, its busy morning and its quiet night
   function most() { return G.cores && G.cores.on() ? 240 : game.speed >= 30 ? 300 : game.speed >= 10 ? 100 : 60; }
   function budget(dt) {
-    if (game.speed < 10) return 9; var full = game.speed >= 30 ? Math.max(24, Math.min(46, dt * 0.8)) : Math.max(13, Math.min(42, dt * 0.7)), need = C.TPS * game.speed / 1000 * spent / Math.max(1, lived) * 1.2;
+    if (game.speed < 10) return 9; var full = game.speed >= 30 ? Math.max(24, Math.min(46, dt * 0.8)) : Math.max(13, Math.min(42, dt * 0.7)), need = C.TPS * speed() / 1000 * spent / Math.max(1, lived) * 1.2;
     var calm = Math.min(full, need > 0.75 ? full : Math.max(7, Math.max(16.7, drawn / (1 - need)) * need + 2)); return calm + (full - calm) * G.clamp((owed / most() - 0.5) / 0.4, 0, 1);
   }
   function measure(now) {
