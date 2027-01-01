@@ -1113,7 +1113,7 @@
 
   function travel(e, dt) {
     var b = e.o, t = e.trip;
-    if (!LAP[b.k]) return;
+    if (!LAP[b.k]) return; if (gone(b)) { if (t) { t.on = false; t.x = t.y = t.up = 0; } return; }
     if (!t) t = e.trip = { on: false, t: 0, n: 0, ms: 1, x: 0, y: 0, up: 0, right: false, path: null, far: 0, ride: { type: 'vehicle', e: e, foot: 0 } };
     if (!t.on) {
       if (b.state !== 1) return;
@@ -1846,7 +1846,8 @@
     while (a < b) { m = (a + b) >> 1; if (list[m].foot < y) a = m + 1; else b = m; }
     return a;
   }
-  function away(e) { return e.trip && e.trip.on; }
+  function gone(b) { return b.state === 1 && b.until > 1e11 && b.k !== 'rocket'; }          // on a journey: js/48-travel.js
+  function away(e) { return (e.trip && e.trip.on) || gone(e.o); }
   /* One thing after the other. If one of them cannot be drawn it is missing from the picture, and all others are there: js/05-faults.js */
   function layer(f, a) { try { f(a); } catch (e) { mend(e, 'the picture'); } }
   function apart(f, no) { try { return f(); } catch (e) { mend(e, 'another view'); return no; } }          // the sky, the map: a view of its own, which says whether it has drawn everything
@@ -1884,7 +1885,7 @@
     if (V.more) V.more.move(dt);                       // what living together adds: js/71-society-view.js
   }
   function drawAloft() {
-    for (var i = 0; i < works.length; i++) if (away(works[i]) && works[i].trip.up >= 2) drawVehicle(works[i]);
+    for (var i = 0; i < works.length; i++) if (away(works[i]) && works[i].trip && works[i].trip.up >= 2) drawVehicle(works[i]); if (V.aloft) V.aloft();          // whoever flies to another town: js/79-travel-view.js
   }
   function drawAir() {
     var i, e, late = sky.dark > 0.5;

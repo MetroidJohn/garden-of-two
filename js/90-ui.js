@@ -346,7 +346,7 @@
   function townOf(p) { return (G.townOf && G.townOf(p)) || towns().find(t => t.id === p.town) || towns()[0] || null; }
   /* The ship somebody is away with, or null. */
   /* What somebody on a journey is doing: "At sea, on the way to Goldmead". */
-  function onTheWay(q) { const say = shipDoing(q).replace(/\.$/, ''); return !say ? 'On a journey' : q.k !== 'walk' && !q.camp && (q.st === 'out' || q.st === 'back') ? 'At sea, ' + lower(say) : say; }
+  function onTheWay(q) { const say = shipDoing(q).replace(/\.$/, ''); return !say ? 'On a journey' : q.sea && !q.camp && (q.st === 'out' || q.st === 'back') && G._.travel.where(q) ? G._.travel.where(q) + ', ' + lower(say) : say; }
   function shipOf(p) { return ships().find(q => q.st !== 'docked' && (q.crew || []).indexOf(p.id) >= 0) || null; }
   function atHome(t) { return G.S.people.filter(p => !shipOf(p) && (townOf(p) || {}).id === t.id); }
   /* Everybody who belongs to a town, also those who are away for a while. Nobody who is only a guest there, or worse. */
@@ -1700,6 +1700,7 @@
     const great = G.workOfBuild && G.workOfBuild(b); if (great && b.k !== 'site') return (great.text ? great.byName + ' dreamed of it in year ' + G.date(Math.max(0, great.since)).year + ': \u201c' + great.text + '\u201d.' : great.byName + ' thought of it in year ' + G.date(Math.max(0, great.since)).year + '.') + (great.pass && G.passAbout && G.passAbout(great.pass) ? ' ' + G.passAbout(great.pass) : '');
     if (b.k === 'skep' && G.hiveWords) return G.hiveWords(b).join(' ');
     if (G.overgrown && G.overgrown(b)) return ['', 'Nobody lives here. Something green has come up through the floor.', 'Nobody has lived here for years. There is a birch in the kitchen.', 'Nobody has lived here for a long time, but for a birch. It has gone out through the roof.'][G.overgrown(b)];
+    const out = G._.travel && G._.travel.card(b); if (out) return out;                // on a journey
     if (b.k === 'field') return ['The ground is bare.', 'It has been sown.', 'The grain is growing.', 'The grain is ripe.'][b.state] || '';
     if (G.fireWords) { const burns = G.fireWords(b); if (burns) return burns; }          // how long the wood will last, or what it needs: js/49-fire.js
     if (b.k === 'pole') return 'It carries wires across the village.';
@@ -1771,7 +1772,7 @@
     const q = G.byId(ships(), id);
     if (!q) return;
     const v = { id: 'ship:' + id, name: shipName(q), title: cardTitle(shipName(q)), follow: id, mark: { type: 'ship', id } }, src = shipPicture(q), act = el('p', 'doing'), crew = tiles([], 'small'), none = el('p', 'dim', 'Nobody is aboard just now.');
-    v.node = scroller('card', stage([scene(pic(src, large(src), 'thing'), !!G.art.builds[q.k])], 'night'), v.title, act, part('Aboard', crew, none), G.item(q.k) ? part('The invention', tiles(tile(q.k, { when: known(q.k) ? known(q.k).tick : undefined }), 'dated')) : null);
+    v.node = scroller('card', stage([scene(pic(src, large(src), 'thing'), !!G.art.builds[q.k] && q.k !== 'airplane')], 'night'), v.title, act, part('Aboard', crew, none), G.item(q.k) ? part('The invention', tiles(tile(q.k, { when: known(q.k) ? known(q.k).tick : undefined }), 'dated')) : null);
     v.tell = function () {
       const now = G.byId(ships(), id) || q, who = (now.crew || []).map(k => G.byId(G.S.people, k)).filter(Boolean);
       put(act, shipDoing(now)); show(crew, who.length > 0); show(none, !who.length);
@@ -2149,7 +2150,7 @@
       const q = e.ship; stale();
       if (!playing() || q.why === 'trade' || q.why === 'war' || (q.why === 'explore' && e.what === 'home' && !q.news.length)) return;
       if (!told('voyage', '') && e.what !== 'land') return;                                // nobody had anything to say about it
-      note(told('voyage', e.what === 'leave' ? shipName(q) + '.' : e.what === 'land' ? shipName(q) + ': they have reached land.' : G.list(q.crew.map(id => (G.person(id) || {}).name).filter(Boolean)) + ' came home' + (q.news.length ? ' and told of ' + G.list(q.news.slice(0, 2)) + '.' : '.')), { kind: q.left ? 'apart' : 'voyage', pic: q.k === 'walk' ? 'ui_traveler' : ANCHOR(), act: () => (G.byId(ships(), q.id) ? openShip(q.id) : openPerson(q.crew[0])) });
+      note(told('voyage', e.what === 'leave' ? shipName(q) + '.' : e.what === 'land' ? shipName(q) + (q.k === 'airplane' ? ': they have come down, and everybody is well.' : ': they have reached land.') : G.list(q.crew.map(id => (G.person(id) || {}).name).filter(Boolean)) + ' came home' + (q.news.length ? ' and told of ' + G.list(q.news.slice(0, 2)) + '.' : '.')), { kind: q.left ? 'apart' : 'voyage', pic: q.k === 'walk' ? 'ui_traveler' : q.k === 'airplane' ? 'airplane' : ANCHOR(), act: () => (G.byId(ships(), q.id) ? openShip(q.id) : openPerson(q.crew[0])) });
     });
     G.on('discover', e => { stale(); if (playing()) note(told('discover', G.list(e.land.by || []) + ' gave a place its name: ' + e.land.name + '.'), { pic: LAND(), gold: true, act: () => flyTo(e.land) }); });
     G.on('town', e => { stale(); if (playing()) note(told('town', 'A new town: ' + e.town.name + '.'), { pic: TOWN(), gold: true, ms: 9000, act: () => flyTo(e.town, e.town) }); });

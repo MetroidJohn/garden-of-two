@@ -32,6 +32,7 @@ heist|node tests/heist-test.js from=$W/w5.txt
 ways|node tests/ways-test.js part=bend,straight,flow,days,lost,save,wish
 ways-old|node tests/ways-test.js part=old,trips
 boats|node tests/boats-test.js part=over,choice,two,bridge,cut,save,trips,again,words
+trips|node tests/trips-test.js
 boats-left|node tests/boats-test.js part=left,years
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
 lands-new|node tests/world-check.js 120 1
