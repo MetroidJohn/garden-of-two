@@ -29,48 +29,60 @@
   var cost = [1, 1, 1.3, 1.25, 1.2, 1.6, 2.6, 4.5, 1.2, 1, 3, 1.1, 1.6, 9];
   /* The same ways are asked for again and again: from one town to another, from a pass to a town. The planet does not change, so a way that was found stays as it is. */
   var ways = new Map(), waysOf = null;
-  function way(x0, y0, x1, y1, sea) {
+  function way(x0, y0, x1, y1, sea) { return G._.atOnce(wayOn(x0, y0, x1, y1, sea)); }
+  function* wayOn(x0, y0, x1, y1, sea) {                                     // the same in pieces
     var name = x0 + ',' + y0 + ',' + x1 + ',' + y1 + (sea ? 's' : ''), w; if (waysOf !== P.home.map) { ways.clear(); waysOf = P.home.map; }
-    if (ways.has(name)) { w = ways.get(name); ways.delete(name); } else w = findWay(x0, y0, x1, y1, sea);
+    if (ways.has(name)) { w = ways.get(name); ways.delete(name); } else w = yield* findWay(x0, y0, x1, y1, sea);
     ways.set(name, w); if (ways.size > 600) ways.delete(ways.keys().next().value);          // the one that nobody has asked for the longest
     return w && { pts: w.pts.slice(), len: w.len, sea: w.sea };
   }
-  function findWay(x0, y0, x1, y1, sea) {
-    var gap = sea ? 44 : 18, tx = P.dx(x0, x1), ty = y1 - y0, most = sea ? 9000 : 5200, seen = new Map(), heap = [], best = new Map(), from = new Map(), q, k, i, j, d, a, b, c, g, n = 0, end = null, pts, u, v, last;
+  var EAST = [1, -1, 0, 0, 1, 1, -1, -1], SOUTH = [0, 0, 1, -1, 1, -1, 1, -1];
+  /* Whoever looks for a way from a place looks over the same country as the one before who set out from there: what has been looked at is kept for a while, and so is how far one can get at all from there. It only saves work: the way that is found is the same to the last digit. */
+  var nets = new Map(), netsOf = null;
+  function netOf(x0, y0, sea) {
+    var name = x0 + ',' + y0 + (sea ? 's' : ''), n; if (netsOf !== P.home.map) { nets.clear(); netsOf = P.home.map; }
+    if ((n = nets.get(name))) nets.delete(name); else n = { seen: new Map(), half: new Map(), all: null }; nets.set(name, n); if (nets.size > 40) nets.delete(nets.keys().next().value); return n;
+  }
+  function* findWay(x0, y0, x1, y1, sea) {
+    var gap = sea ? 44 : 18, tx = P.dx(x0, x1), ty = y1 - y0, most = sea ? 9000 : 5200, net = netOf(x0, y0, sea), seen = net.seen, half = net.half, hf = [], hk = [], best = new Map(), from = new Map(), k, i, j, d, a, b, c, g, n = 0, end = null, pts, u, v, last, o;
     function key(i, j) { return (i + 2048) * 4096 + j + 2048; }
     function open(i, j) {                                                    // what it costs to be at a point, 0 if one cannot
-      var k = key(i, j), v = seen.get(k), x, y, kind;
-      if (v !== undefined) return v;
-      x = x0 + i * gap; y = y0 + j * gap;
+      var x = x0 + i * gap, y = y0 + j * gap, k, v, kind;
+      if (Math.abs(x - x0 - tx) < gap * 1.6 && Math.abs(y - y0 - ty) < gap * 1.6) return y < P.TOP + 30 || y > P.TOP + P.H - 30 ? 0 : sea ? 1.5 : 2;
+      k = key(i, j); v = seen.get(k); if (v !== undefined) return v;
       if (y < P.TOP + 30 || y > P.TOP + P.H - 30) v = 0;
-      else if ((Math.abs(i) < 2 && Math.abs(j) < 2) || (Math.abs(x - x0 - tx) < gap * 1.6 && Math.abs(y - y0 - ty) < gap * 1.6)) v = sea ? 1.5 : 2;
+      else if (Math.abs(i) < 2 && Math.abs(j) < 2) v = sea ? 1.5 : 2;
       else if (sea) v = P.sea(x, y) ? 1 : 0;
       else { kind = G.landAt(x, y, 9); v = kind === 6 && P.sea(x, y) ? 0 : cost[kind] || 1; }
       seen.set(k, v); return v;
     }
+    function between(i, j) { var k = (i + 4096) * 8192 + j + 4096, v = half.get(k); if (v === undefined) half.set(k, v = P.sea(x0 + i / 2 * gap, y0 + j / 2 * gap)); return v; }          // half way from one point to the next
     function far(i, j) { var a = i * gap - tx, b = j * gap - ty; return Math.sqrt(a * a + b * b) / gap; }
-    function push(f, k) { var i = heap.length, p; heap.push([f, k]); while (i > 0) { p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; q = heap[p]; heap[p] = heap[i]; heap[i] = q; i = p; } }
-    function pop() { var top = heap[0], e = heap.pop(), i = 0, c; if (heap.length) { heap[0] = e; for (;;) { c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; q = heap[i]; heap[i] = heap[c]; heap[c] = q; i = c; } } return top; }
+    function push(f, k) { var i = hf.length, p; while (i > 0) { p = (i - 1) >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hk[i] = hk[p]; i = p; } hf[i] = f; hk[i] = k; }
+    function pop() { var top = hk[0], f = hf.pop(), k = hk.pop(), n = hf.length, i = 0, c; if (n) { for (;;) { c = i * 2 + 1; if (c >= n) break; if (c + 1 < n && hf[c + 1] < hf[c]) c++; if (f <= hf[c]) break; hf[i] = hf[c]; hk[i] = hk[c]; i = c; } hf[i] = f; hk[i] = k; } return top; }
+    /* Somebody has been everywhere one can get to from here, and the goal is not even beside it. */
+    if (net.all) { u = Math.round(tx / gap); v = Math.round(ty / gap); for (c = false, a = -4; a <= 4 && !c; a++) for (b = -4; b <= 4; b++) if (net.all.has(key(u + a, v + b))) { c = true; break; } if (!c) return null; }
     best.set(key(0, 0), 0); push(far(0, 0), key(0, 0));
-    while (heap.length && n++ < most) {
-      k = pop()[1]; i = Math.floor(k / 4096) - 2048; j = k % 4096 - 2048; g = best.get(k);
+    while (hk.length && n++ < most) {
+      if (n % 400 === 399) yield; k = pop(); i = Math.floor(k / 4096) - 2048; j = k % 4096 - 2048; g = best.get(k);
       if (far(i, j) < 0.9) { end = k; break; }
+      o = open(i, j);
       for (d = 0; d < 8; d++) {
-        a = i + [1, -1, 0, 0, 1, 1, -1, -1][d]; b = j + [0, 0, 1, -1, 1, -1, 1, -1][d]; c = open(a, b);
-        if (!c || (sea && c === 1 && !P.sea(x0 + (i + a) / 2 * gap, y0 + (j + b) / 2 * gap))) continue;
-        c = g + (d < 4 ? 1 : 1.414) * (c + open(i, j)) / 2; v = key(a, b);
-        if (best.has(v) && best.get(v) <= c) continue;
+        a = i + EAST[d]; b = j + SOUTH[d]; c = open(a, b);
+        if (!c || (sea && c === 1 && !between(i + a, j + b))) continue;
+        c = g + (d < 4 ? 1 : 1.414) * (c + o) / 2; v = key(a, b); u = best.get(v);
+        if (u !== undefined && u <= c) continue;
         best.set(v, c); from.set(v, k); push(c + far(a, b), v);
       }
     }
-    if (end === null) return null;
+    if (end === null) { if (!hk.length && n <= most) net.all = best; return null; }
     pts = [P.wrap(x1), y1];
     for (k = from.get(end), last = null; k !== undefined && k !== key(0, 0); k = from.get(k)) { i = Math.floor(k / 4096) - 2048; j = k % 4096 - 2048; u = from.get(k); if (last && u !== undefined && last - k === k - u) { last = k; continue; } last = k; pts.unshift(P.wrap(x0 + i * gap), y0 + j * gap); }
     pts.unshift(P.wrap(x0), y0);
     for (i = 2, u = 0; i < pts.length; i += 2) u += P.dist(pts[i - 2], pts[i - 1], pts[i], pts[i + 1]);
     return { pts: pts, len: u, sea: !!sea };
   }
-  G.wayOver = way;
+  G.wayOver = way; G._.wayOn = wayOn;
   /* The open water nearest to a place, within r tiles, or null. */
   function waterBy(x, y, r) {
     for (var d = 12; d <= r; d += 12) for (var a = 0, n = Math.max(8, Math.round(d / 9)); a < n; a++) { var u = x + Math.cos(a / n * 6.2832) * d, v = y + Math.sin(a / n * 6.2832) * d; if (P.sea(u, v) && P.sea(u + (u - x) / d * 20, v + (v - y) / d * 20)) return { x: u, y: v }; }
@@ -97,6 +109,11 @@
     }
     if (foot && (!o || foot.len < 240)) return foot; b = shipHere(town, foot ? o.n : 0);
     r = (b && byShip(town, b, x, y, foot, o)) || foot; return G._.travel ? G._.travel.better(town, x, y, foot, o, r) : r;
+  }
+  /* What route() is going to ask for, looked up in pieces. route() itself finds it all ready. */
+  function* ahead(town, x, y, most) {
+    var c = campOf(town), dx = P.dx(c.x, x), dy = y - c.y, exit, at, w; if (!(Math.sqrt(dx * dx + dy * dy) < most)) return; exit = inTown(town, function () { return G.exitTo(dx, dy); }); if (!exit) return; yield;
+    at = planet(town, exit.x + 0.5, exit.y + 0.5); w = yield* wayOn(at.x, at.y, x, y, false); if (G._.viaPassOn) yield* G._.viaPassOn(town, x, y, w, exit);
   }
   /* By boat along the coast, ashore where sailing and walking together take the fewest days, and on by foot. That may be the water nearest to the goal, or the other side of the headland, or any place along the way one would walk.
      The three that look best from afar are worked out. from: where the sea begins for a boat that comes down a river, {x, y, pts: the way to there}. foot: the way without a boat, if there is one; then the boat has to save more than a tenth; with goods it only has to be as quick, because it carries more. */
@@ -433,14 +450,15 @@
   /* A first glance from a hill: is it green at all? */
   function green(cx, cy) { for (var i = 0, n = 0, k; i < 15; i++) { k = G.landAt((cx + (i % 5 + 0.5) / 5) * P.CW, (cy + (Math.floor(i / 5) + 0.5) / 3) * P.CH, 8); if (k < 3 || k === 11 || k === 12) n++; } return n >= 7; }
   /* A few times a year somebody thinks about a place that explorers have seen: could one live there? The best ones are remembered in S.sites. */
-  function scout(t) {
+  function scout(t) { G._.atOnce(scouting(t)); }
+  function* scouting(t) {
     var S = G.S, keys = Object.keys(S.trod || {}), i, k, c, q, lat, most = Math.min(70, 12 + S.towns.length * 2);
     if (t) keys = keys.filter(function (k) { c = k.split(','); return Math.abs(P.dx((t.cx || 0) * P.CW, c[0] * P.CW)) < P.CW * 6 && Math.abs((t.cy || 0) - c[1]) < 8; });          // in the country around one town
     S.sites = (S.sites || []).filter(function (s) { return clear(s.cx, s.cy); });
     for (i = 0; i < 40 && keys.length; i++) {
       k = G.pick(keys); c = k.split(',').map(Number); if (!clear(c[0], c[1]) || S.sites.some(function (s) { return s.cx === c[0] && s.cy === c[1]; }) || (S.nosite || {})[k]) continue;
       lat = Math.abs(P.lat(c[1] * P.CH)); if (lat > 1.05 || !green(c[0], c[1])) { S.nosite = S.nosite || {}; S.nosite[k] = 1; continue; }
-      q = placeIn(c[0], c[1]);
+      yield* P.pieceOn(c[0], c[1]); q = placeIn(c[0], c[1]);
       if (!q) { S.nosite = S.nosite || {}; S.nosite[k] = 1; return; }
       q = { cx: c[0], cy: c[1], x: q.x, y: q.y, score: Math.round(q.score * 10) / 10 }; if (G.whoSaw && (i = G.whoSaw(c[0], c[1]))) q.by = i;          // whose idea it is: js/49-yonder.js
       S.sites.push(q); S.sites.sort(function (a, b) { return b.score - a.score; }); S.sites.length = Math.min(S.sites.length, most);
@@ -559,7 +577,7 @@
     return out;
   }
   G.goodsFor = goods;
-  function trade() {
+  function* trade() {
     var S = G.S, i, j, a, b, tie, crew, road, swap, c, list = [], N = S.towns.length, k, near, ports = {}, cargo;
     if (S.trips.length > 6 + N / 2) return; if (N > 9) S.builds.forEach(function (b) { if (b.k === 'harbor' || b.k === 'ship') ports[b.town] = ports[b.town] || 1; else if (b.k === 'airplane') ports[b.town] = 2; });
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
@@ -574,7 +592,7 @@
       if (S.trips.some(function (t) { return t.to && ((t.home === a.id && t.to === b.id) || (t.home === b.id && t.to === a.id)); })) continue;
       if (G.chance(0.5)) { swap = a; a = b; b = swap; }
       crew = wanderers(a, G.chance(0.4) ? 2 : 1); if (!crew.length || inTown(a, function () { return G.ownFolk().length; }) < 6) continue;
-      c = campOf(b); road = route(a, c.x, c.y, 2600, { n: crew.length, to: b.id, trade: 1 }); if (!road) { if (tie) tie.next = S.tick + C.DAY * 12; if (N > 9) return; continue; }
+      c = campOf(b); yield* ahead(a, c.x, c.y, 2600); road = route(a, c.x, c.y, 2600, { n: crew.length, to: b.id, trade: 1 }); if (!road) { if (tie) tie.next = S.tick + C.DAY * 12; if (N > 9) return; continue; }
       cargo = goods(a, b, hold(road)); if (road.k === 'airplane' && !Object.keys(cargo).length) { road = route(a, c.x, c.y, 2600, { n: crew.length, to: b.id, trade: 1, noair: 1 }); if (!road) return; }          // nobody flies there with nothing
       if (tie) tie.next = S.tick + Math.round((C.DAY * G.range(6, 11) * (road.k === 'walk' ? 1 : 0.7) + (road.k === 'walk' ? road.len / P.STEP : daysOf(a, road, null)) * C.DAY) / Math.pow(many(), 0.7));
       if (tie && G.nearer) tie.next = S.tick + Math.round((tie.next - S.tick) * G.nearer(a, b));       // one country, or friends for good
@@ -605,15 +623,19 @@
   };
 
   /* ================================================================ once a day, at dawn */
-  G.voyagesDaily = function (step) {
+  /* Step by step, and each of them in pieces if somebody asks for ahead(step) first (js/50-sim.js): then it is done when its turn comes. */
+  var did = '';
+  G.voyagesDaily = function (step) { if (did === step + ':' + G.S.tick) { did = ''; return; } G._.atOnce(dawn(step)); };
+  G.voyagesDaily.ahead = function* (step) { did = step + ':' + G.S.tick; yield* dawn(step); };
+  function* dawn(step) {
     var S = G.S, d = G.date(), N = S.towns.length, t = S.towns[step - 1], n;
     function size(t) { return inTown(t, function () { return G.ownFolk().length; }); }
     if (step === 0) { if (G._.travel && S.trips) G._.travel.daily(); S.trips = S.trips || []; S.lands = S.lands || []; S.people.forEach(function (p) { if (p.at) { p.need = { food: 72, water: 72, rest: 74, warm: 72, company: 70, joy: 76 }; if (p.sick) p.sick = 0; } }); }
-    else if (step <= N) { if (!t) return; if (G.partings) { G.partings(t); if (S.towns[step - 1] !== t || t.over) return; } if ((G.seasonOf ? G.seasonOf(t) : d.season) === 3) return; if (N > 9 && (step + d.days) % 7 === 0) scout(t); n = inTown(t, function () { return G.ownFolk().filter(function (p) { return G.age(p) >= 16; }).length; }); if (n >= 6 && G.chance(1 - Math.pow(1 - (0.05 + Math.min(0.09, n * 0.006)) * 0.45, Math.pow(many(), 0.7)))) explore(t); }
-    else if (step === N + 1) scout();
+    else if (step <= N) { if (!t) return; if (G.partings) { G.partings(t); if (S.towns[step - 1] !== t || t.over) return; } if ((G.seasonOf ? G.seasonOf(t) : d.season) === 3) return; if (N > 9 && (step + d.days) % 7 === 0) yield* scouting(t); n = inTown(t, function () { return G.ownFolk().filter(function (p) { return G.age(p) >= 16; }).length; }); if (n >= 6 && G.chance(1 - Math.pow(1 - (0.05 + Math.min(0.09, n * 0.006)) * 0.45, Math.pow(many(), 0.7)))) explore(t); }
+    else if (step === N + 1) yield* scouting();
     else if (step === N + 2) { if (G.partings) return; t = S.towns.slice().sort(function (a, b) { return size(b) - size(a); }); t = t[G.chance(0.6) ? 0 : G.int(0, Math.min(t.length, 6) - 1)]; if ((G.seasonOf ? G.seasonOf(t) : d.season) !== 3) leave(t); }          // mostly the largest, now and then another one that has seen a good place
-    else if (N > 1) for (n = Math.ceil(Math.pow(many(), 0.7) / 4); n > 0; n--) trade();
-  };
+    else if (N > 1) for (n = Math.ceil(Math.pow(many(), 0.7) / 4); n > 0; n--) yield* trade();
+  }
   G._voyage = { campOf: campOf, goalOf: goalOf, pace: pace, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle, notice: notice, said: SAID, why: WHY, byShip: byShip, ashore: ashore, daysOf: daysOf, swift: swift, again: again, move: move };          // for js/49-yonder.js, js/49-meeting.js and tests
   /* Words for the panels. */
   G.tripName = function (t) { return t.title; };
