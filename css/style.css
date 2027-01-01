@@ -117,6 +117,9 @@ p.first-words { margin-top: 24px; font-size: 16px; }
 .journey-say { color: var(--dim); font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
 .journey + .sign { top: calc(var(--gap) + var(--clock) + 75px); }
 .journey.tall + .sign { top: calc(var(--gap) + var(--clock) + 97px); }
+.journey.dialed { z-index: 30; }
+.journey-row.pacer { padding: 0 2px; } .journey-row.pacer[hidden] { display: none; } .pacer-say { min-width: 40px; text-align: center; font-size: 18px; color: var(--c-v); }
+.journey.dialed + .sign { top: calc(var(--gap) + var(--clock) + 115px); } .journey.dialed.tall + .sign { top: calc(var(--gap) + var(--clock) + 137px); }
 .journey[hidden] + .sign { top: calc(var(--gap) + var(--clock) + 9px); }
 .trip-story .name { font-size: 14px; }
 .zoom { position: absolute; right: calc(var(--side) + var(--gap) * 2 + 4px); bottom: calc(var(--gap) + 4px); display: grid; gap: 3px; }
