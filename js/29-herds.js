@@ -597,9 +597,9 @@
   }
   /* The journey is over, or nobody is left of those who went on it. */
   function over(r, crew) {
-    var p = crew.filter(function (q) { return !q.at; })[0], place = p ? p.town : 0, h = town(r.home), i = 0; r.ids.map(G.beast).forEach(function (b) {
+    var p = crew.filter(function (q) { return !q.at; })[0], place = p ? p.town : 0, h = town(r.home) || G.S.towns[0], i = 0; r.ids.map(G.beast).forEach(function (b) {
       var q; if (!b) return; free(b); delete b.tied; if ((r.stolen || NONE).indexOf(b.id) >= 0) { b.town = r.home; b.own = 0; storyOf(b, fill(one('taken'), slots(h, p, b))); emit('stolen', b, p, h); } else if (r.good && place) { b.town = place; }
-      q = town(b.town) || h; b.land = q.id; if (p && place === q.id) { b.x = r2(p.x + (i % 3) * 0.6 - 0.6); b.y = r2(p.y + 0.5); } else { b.x = q.camp.x + 1; b.y = q.camp.y + 2; if (!crew.length && !i) { storyOf(b, fill(one('alone_s'), slots(q, null, b))); tell('alone', slots(q, null, b), 3); } } i++;
+      q = town(b.town) || h || G.S.towns[0]; b.land = q.id; if (p && place === q.id) { b.x = r2(p.x + (i % 3) * 0.6 - 0.6); b.y = r2(p.y + 0.5); } else { b.x = q.camp.x + 1; b.y = q.camp.y + 2; if (!crew.length && !i) { storyOf(b, fill(one('alone_s'), slots(q, null, b))); tell('alone', slots(q, null, b), 3); } } i++;
     }); touch(); if (r.good && place && i && place !== r.home && !r.told) { r.told = 1; tell('along', slots(town(place), p, G.beast(r.ids[0]), { n: num(i) }), 4); }
   }
 

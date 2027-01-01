@@ -424,6 +424,6 @@
   G._.fireLook = function (b, use) { return b.k === 'campfire' ? (b.state ? b.state : b.fuel !== undefined && b.fuel < LOW * pace() ? 3 : 0) : DARK[b.k] && G._.unlit(b) && !(use && !b.dim) ? 9 : b.state || 0; };
 
   /* An old world: what runs there has run for years, and does not stop at once. */
-  G.on('loaded', function () { var S = G.S, i, b, q; if (!S || !S.builds) return; for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.fuel !== undefined) continue; q = placeOf(b); if (q) b.fuel = cents(Math.min(q.most * 0.7, 640)); } });
+  G.on('loaded', function () { var S = G.S, i, b, q; if (!S || !S.builds || S.burns) return; S.burns = 1; for (i = 0; i < S.builds.length; i++) { b = S.builds[i]; if (b.fuel !== undefined) continue; q = placeOf(b); if (q) b.fuel = cents(Math.min(q.most * 0.7, 640)); } });
   G._.fire = { GIVES: GIVES, PLACE: PLACE, MOST: MOST, GLOW: GLOW, wish: wish, lack: lack, rate: rate, pace: pace, burn: burn, feed: feed, kindle: kindle, forest: forest, pickFuel: pickFuel, fuelFor: fuelFor, stoke: stoke, rounds: rounds, carried: carried, power: power, uses: uses, full: full, heatOf: heatOf, alight: alight, flameFor: flameFor, tend: tend, wet: wet };
 })();

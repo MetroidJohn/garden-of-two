@@ -246,7 +246,7 @@
   }
   function plant(t, p, k, x, y) {
     var come, i, a, b, d, now = Math.max(1, Math.round(G.S.tick)); if (!suits(k, x, y)) return false; come = [{ k: k, x: x, y: y, young: now, planted: p.id }]; for (i = 0; i < 6 && come.length < 2; i++) { a = x + G.int(-1, 1); b = y + G.int(-1, 1); if ((a !== x || b !== y) && suits(k, a, b)) come.push({ k: k, x: a, y: b, young: now, planted: p.id }); }          // a handful is more than one
-    G.changeNodes(come, []); G._.torn(t, k, x, y, -1.5); d = t.tend || begin(t); d.sown += come.length; if (Math.abs(x - t.camp.x) <= NEAR && Math.abs(y - t.camp.y) <= NEAR) d.now[k] = (d.now[k] || 0) + come.length * YOUNG; G.fx('leaf', x + 0.5, y + 0.5); return true;
+    G.changeNodes(come, []); G._.torn(t, k, x, y, -1.5); d = t.tend || begin(t); d.sown += come.length; if (Math.abs(x - t.camp.x) <= NEAR && Math.abs(y - t.camp.y) <= NEAR) d.now[k] = Math.round(((d.now[k] || 0) + come.length * YOUNG) * 100) / 100; G.fx('leaf', x + 0.5, y + 0.5); return true;
   }
   G.replantAct = function (p, j, make) { var t = G.hereTown(), steps; if (!j.sow) return replantAct ? replantAct(p, j, make) : null; if ((p.tends || 0) < (G.custom && G.custom('back', t) ? 30 : 48)) return null; steps = sowSteps(t, p, j.sow, j.n || 1); j.done = true; return steps && make('plant', KIND[j.sow].sow, steps, { skill: 'farm' }); };
   G.replanted = function (p, k, x, y) {
