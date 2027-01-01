@@ -50,7 +50,6 @@
       return Math.max(3, d * C.DAY * cost / 1000 / share * more + 3);
     },
     /* How fast the calendar really runs just now, in days a second, measured over the last few seconds; 0 while it stands still or nobody knows yet. */
-    wanted: function () { return C.TPS * speed() * (game.flow > 2 ? 1 : 1 / G.steps()) / C.DAY; },
     rate: function () { return game.state === 'playing' && (game.speed > 0 || game.trip) ? meter.rate : 0; },
 
     /* Another land behind the title: the one that belongs to this number or word, or any other. Only before a world has begun. */

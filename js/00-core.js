@@ -56,7 +56,7 @@ G.back = function (years) {                                           // the liv
    whoever plays. */
 G.C.STEPS = 1;
 G.steps = function () { var S = G.S; return !S || S.flow > 2 || S.brisk ? 1 : G.C.STEPS; };
-/* At "Weeks" (S.brisk is 2) every day is lived and counted, one after the other, as at 30x, only several times as fast: how many times, the player's dial says (js/99-main.js). To save work the clock takes whole ticks there, and feet and hands, of people
+/* At "Weeks" (S.brisk is 2) every day is lived and counted, one after the other, as at 30x, only seven times as fast (game.pace in js/99-main.js). To save work the clock takes whole ticks there, and feet and hands, of people
    and of animals, all the steps of a tick at once. S.brisk is 1 on a journey to another year. */
 G._.strides = function () { var S = G.S; return S && S.brisk === 2 ? Math.max(1, G.C.STEPS) : 1; };
 G.soon = function (n) { return G.S.tick + n / G.steps(); };                        // the moment in n steps: for whatever a person watches happen, such as how long words hang in the air
