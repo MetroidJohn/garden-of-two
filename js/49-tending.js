@@ -121,7 +121,7 @@
   function begin(t) { var d = t.tend = { was: null, now: {}, gone: [], took: 0, bare: 0, left: 0, sown: 0, stage: 0, share: 0, keen: 0, since: G.S.tick, first: {}, next: 0, miss: {} }; count(t, d); return d; }
   var YOUNG = 0.8;                                                           // how much a young one counts: enough for somebody to think that there are enough
   function count(t, d) {
-    var a = t.nodes, c = t.camp, i, n, m = {}, k; for (k in KIND) m[k] = 0; for (i = 0; i < a.length; i++) { n = a[i]; if (m[n.k] === undefined || n.cut || n.empty) continue; if (Math.abs(n.x - c.x) > NEAR || Math.abs(n.y - c.y) > NEAR) continue; m[n.k] += n.young ? YOUNG : 1; }
+    var a = t.nodes, c = t.camp, i, n, m = {}, k; for (k in KIND) m[k] = 0; for (i = 0; i < a.length; i++) { n = a[i]; if (m[n.k] === undefined || n.cut || n.empty) continue; if (Math.abs(n.x - c.x) > NEAR || Math.abs(n.y - c.y) > NEAR) continue; m[n.k] += n.young ? YOUNG : 1; } for (k in m) m[k] = Math.round(m[k] * 100) / 100;
     d.now = m; if (!d.was) d.was = Object.assign({}, m);
   }
   /* 0: there is as much of it near the houses as there ever was. 1: nothing. Whatever was never there is not missed. */
