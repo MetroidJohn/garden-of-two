@@ -93,13 +93,13 @@
   };
   /* Does it take root? A dream is no order: it depends on who they are, and on how often it comes back. */
   G.takeToHeart = function (p, r, text) {
-    var S = G.S, t = G.townOf(p), v = G.idealsOf(p), old = G.causeOf(p), c, yes, m = p.trait; if (!r || G.age(p) < 14) return null;
+    var S = G.S, t = G.townOf(p), v = G.idealsOf(p), old = G.causeOf(p), c, yes, m = p.trait, sway = G._.sway ? G._.sway(p) : 0; if (!r || G.age(p) < 14) return null;
     if (old && old.k === r.k && old.to === r.to) { old.zeal = Math.min(100, old.zeal + 32); old.text = text; G.note(p, 'dream', ICON[old.k], fill(G.pick(['The same dream again. It must mean something.', 'Dreamed of {goal} once more, and got up before the others.']), { goal: goal(old) }), '', null); return old; }
-    c = { id: G.id(), k: r.k, by: p.id, byName: p.name, town: t.id, to: r.to, toName: r.toName, text: text, since: S.tick, zeal: 52 + Math.round(m.hardy * 16 + m.curious * 8 + G.rnd() * 14), with: [], tried: 0, asked: S.tick }; if (r.item) c.item = r.item;
-    yes = 0.66 + G.like(v, spirit(c)) * 0.4 + (r.k === 'war' ? (0.5 - m.kind) * 0.7 + (m.hardy - 0.5) * 0.4 - (p.fought ? 0.12 : 0) : r.k === 'lead' && r.to === p.id ? (m.hardy + m.playful - 1) * 0.3 : r.k === 'topple' ? (50 - G.approves(p, t)) / 90 : r.k === 'peace' ? 0.15 : 0) + (p.dreamt && p.dreamt.k === r.k && p.dreamt.to === r.to ? 0.3 * p.dreamt.n : 0);
+    c = { id: G.id(), k: r.k, by: p.id, byName: p.name, town: t.id, to: r.to, toName: r.toName, text: text, since: S.tick, zeal: 52 + Math.round(sway * 30 + m.hardy * 16 + m.curious * 8 + G.rnd() * (sway > 0.4 ? 8 : 14)), with: [], tried: 0, asked: S.tick }; if (r.item) c.item = r.item;
+    yes = 0.66 + sway * 0.75 + G.like(v, spirit(c)) * 0.4 + (r.k === 'war' ? (0.5 - m.kind) * 0.7 + (m.hardy - 0.5) * 0.4 - (p.fought ? 0.12 : 0) : r.k === 'lead' && r.to === p.id ? (m.hardy + m.playful - 1) * 0.3 : r.k === 'topple' ? (50 - G.approves(p, t)) / 90 : r.k === 'peace' ? 0.15 : 0) + (p.dreamt && p.dreamt.k === r.k && p.dreamt.to === r.to ? 0.3 * p.dreamt.n : 0);
     p.dreamt = p.dreamt && p.dreamt.k === r.k && p.dreamt.to === r.to ? { k: r.k, to: r.to, n: p.dreamt.n + 1 } : { k: r.k, to: r.to, n: 1 };
     if (r.k === 'war' && S.noWar) { G.note(p, 'dream', 'ui_war', 'Dreamed of a war with ' + c.toName + '. But there are no wars in this world, and in the morning nobody would have known how to begin one.', '', null); return null; }
-    if (!G.chance(G.clamp(yes, 0.08, 0.94))) { G.note(p, 'dream', ICON[r.k], fill(G.pick(NOT[r.k] || NOT.other), { x: c.toName, goal: goal(c) }), '', null); return null; }
+    if (!G.chance(G.clamp(yes, 0.08, 0.94 + sway * 0.06))) { G.note(p, 'dream', ICON[r.k], fill(G.pick(NOT[r.k] || NOT.other), { x: c.toName, goal: goal(c) }), '', null); return null; }
     if (old) end(old, 'let go');
     list().push(c); if (S.causes.length > 60) S.causes = S.causes.filter(function (q, i) { return active(q) || i > S.causes.length - 40; });
     G.log('cause', fill(G.pick(['{p} woke up and could think of nothing else: {goal}.', '{p} was quiet all morning. Around noon it came out: {goal}. That is what it should be.', 'Something has got into {p}\u2019s head and will not leave: {goal}.']), { p: p.name, goal: goal(c) }), { who: [p.id] }); G.emit('cause', { cause: c, what: 'begins' });

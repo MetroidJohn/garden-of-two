@@ -90,6 +90,7 @@ usedup|node tests/usedup-test.js part=last,trees,banks,water,birds,old,learn,sow
 usedup2|node tests/usedup-test.js part=towns,travel,moves,save,cores,first
 y30|node tests/old-live.js $W/y30.txt
 dream|node tests/dream-test.js
+voice|node tests/voice-test.js
 under|node tests/under-test.js
 talk|node tools/talk-check.js
 sense|node tests/sense-test.js

@@ -488,7 +488,7 @@
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
     if (!text || !p) return null;
     var back = G.hereTown(), r; G.enterTown(G.townOf(p)); r = readNote(text); G.enterTown(back);          // what is new to them, not to the town in view
-    if (G.hintNext) G.hintNext(p);
+    if (G.hintNext) G.hintNext(p); if (G._.spoken) G._.spoken();          // the voice has not fallen silent: js/49-voice.js
     p.dream = { text: text, state: 'waiting', saw: '', want: r.want, id: r.id, became: null, sent: G.S.tick, heart: heartOf(text) };
     p.dream.hint = G.hintOf ? G.hintOf(text, p) : null; if (p.dream.hint && p.dream.hint.only) { p.dream.heart = null; if (p.dream.hint.want) p.dream.want = p.dream.hint.want; p.dream.id = p.dream.hint.item && G.INV[p.dream.hint.item] && !G.knows(G.townOf(p), p.dream.hint.item) ? p.dream.hint.item : null; }          // something they can simply do: js/44-hints.js
     else if (G.readWish) p.dream.work = G.readWish(text, p); if (p.dream.work && p.dream.work.k) aboutBuilding(p);
@@ -536,6 +536,7 @@
       p.dreamIdea = { id: d.id, want: d.want || it.want, until: G.S.tick + C.DAY * 6 };
       st = dreamStep(p); if (st) d.became = st;
     }
+    if (p.dreamIdea && G._.devoted && G._.devoted(p)) p.dreamIdea.until = G.S.tick + C.DAY * 40;          // they do not let go of it after a week
     if (G.note) G.note(p, 'dream', 'ui_sleep', 'Dreamed of ' + d.saw + (d.became ? ', and woke thinking of ' + G.an(d.became) + '.' : '.'), '', d.became);
     if (G.wonder) G.wonder(p, 'dream', 26);
     G.log('note', p.name + ' dreamed of ' + d.saw + (d.became ? ', and woke with an idea.' : d.cause ? ', and could not shake it off.' : d.cause === 0 ? '. By noon it was forgotten.' : d.heart === 'peace' ? ', and woke wanting peace.' : d.heart === 'war' ? ', and woke with clenched hands.' : '.'), { who: [p.id], what: d.became });
@@ -583,7 +584,8 @@
       var q = p.dreamIdea, st = dreamStep(p);
       if (known(q.id) || G.S.tick > q.until) p.dreamIdea = null;
       else if (st) {
-        p.dreamIdea = null; if (p.dream && p.dream.id === q.id) { p.dream.became = st; p.dream.woke = G.S.tick; G.emit('dream', { p: p }); }
+        if (st === q.id || !G._.devoted || !G._.devoted(p) || G.item(q.id).era > G.era().id + 1) p.dreamIdea = null;          // the first two go on from one step to the next
+        if (p.dream && p.dream.id === q.id) { p.dream.became = st; p.dream.woke = G.S.tick; G.emit('dream', { p: p }); }
         G.release(p);
         p.act = { type: 'think', label: 'Thinking about a dream', steps: [['pose', 'think', 30], ['do', 'inspired', st, q.want, st === q.id ? null : q.id]], i: 0, n: 0, busy: true };
         p.say = { icon: 'ui_idea', until: G.soon(60), kind: 'think' };
