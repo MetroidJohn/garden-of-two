@@ -382,7 +382,7 @@
     toiled: { by: [0, 0, 0, 0, 0.1, 0.05, 1], hour: 'day',
       find: function () { return {}; },
       act: function (p) { var b = house(p); return act('Working for ' + (p.sex === 'f' ? 'her' : 'him') + 'self', [b ? at(b) : stores(), work(60, 'hand_axe'), end()]); },
-      done: function (p) { var b = house(p); if (b) b.mended = G.S.tick; } }
+      done: function (p) { var b = house(p); if (b && b.low !== undefined) G._.mended(b); } }
   };
   /* Nobody gets more to do only because there are more ways of doing it. */
   (function () { var sum = [0, 0, 0, 0, 0, 0, 0], k; for (k in WILL) if (k !== 'tookin') WILL[k].by.forEach(function (w, i) { sum[i] += w; }); for (k in WILL) WILL[k].by = WILL[k].by.map(function (w, i) { return w * 2.6 / sum[i]; }); })();

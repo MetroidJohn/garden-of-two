@@ -510,13 +510,13 @@
   r("watchtower", { log: 6, stone: 4, cord: 3 }, ["stone_axe"], null, ["palisade"], 1,
     "From the top of that tree I could have seen them an hour earlier. I cannot sit in a tree every day.",
     "Shows who is coming while they are still far away.", "Long legs, a ladder and a floor to stand on. The stone tower of Jericho is 28 feet high with stairs inside, and nobody is sure what it was for.", "a tower at Jericho, 10,000 years ago");
-  r("sword", { bronze: 2, leather: 1 }, ["stone"], "smelter", ["bronze_knife"], 1,
+  r("sword", { "bronze|iron": 2, leather: 1 }, ["stone"], "smelter", ["rock_knife"], 1,
     "Every tool we have is for wood or grain or animals. This one would only be for people.",
     "Good for one thing, and nobody likes to say which.", "Copper with a little arsenic in it was poured into a mold, blade and grip in one piece. Nine swords and daggers lay together in a palace at Arslantepe.", "about 5,300 years ago, in Turkey");
   r("helmet", { bronze: 1, leather: 1 }, ["stone"], "smelter", ["shield"], 1,
     "The stone hit my hat and not my head. A better hat would have let me keep standing.",
     "Keeps a head whole when the day goes badly.", "A cap of hammered copper worn over one of leather or wool. Six soldiers in such helmets were found at the foot of the ramp to a tomb in the city of Ur.", "about 4,500 years ago, at Ur");
-  r("gunpowder", { charcoal: 1, ash: 2, iron_ore: 1 }, ["quern"], null, ["iron_tools"], 3,
+  r("gunpowder", { charcoal: 1, ash: 2, iron_ore: 1 }, ["quern"], null, ["iron_tools", "sword"], 3,
     "The dust beside the forge flashed and took my eyebrows with it. I keep thinking about that flash.",
     "Burns all at once, with a bang.", "Alchemists in China mixed charcoal, sulfur and saltpeter. The first mixtures only burned fiercely. The bang came later.", "about 1,200 years ago, in China");
   r("musket", { iron: 2, plank: 1, gunpowder: 1 }, ["iron_tools"], "forge", ["bow"], 1,

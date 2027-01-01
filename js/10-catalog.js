@@ -322,7 +322,7 @@ G.GAME = {
   inv('shield', 'Shield', 'tool', 2, 'safe', { uses: { bark: 3, stick: 2, cord: 1 }, with: ['rock_knife'], war: true });
   inv('palisade', 'Palisade', 'place', 2, 'safe', { uses: { log: 5, cord: 2 }, with: ['stone_axe'], w: 4, h: 1, on: 'edge', multi: true, war: true });
   inv('watchtower', 'Watchtower', 'place', 3, 'safe', { uses: { log: 6, stone: 4, cord: 3 }, with: ['stone_axe'], needs: ['palisade'], w: 2, h: 2, on: 'edge', multi: true, war: true, fx: { learn: 1 } });
-  inv('sword', 'Sword', 'tool', 4, 'safe', { uses: { bronze: 2, leather: 1 }, with: ['stone'], at: 'smelter', needs: ['bronze_knife'], tool: { fight: 3 }, war: true });
+  inv('sword', 'Sword', 'tool', 4, 'safe', { uses: { 'bronze|iron': 2, leather: 1 }, with: ['stone'], at: 'smelter', needs: ['rock_knife'], tool: { fight: 3 }, war: true });
   inv('helmet', 'Helmet', 'tool', 4, 'safe', { uses: { bronze: 1, leather: 1 }, with: ['stone'], at: 'smelter', needs: ['shield'], war: true });
   inv('gunpowder', 'Gunpowder', 'part', 6, 'safe', { uses: { charcoal: 1, ash: 2, iron_ore: 1 }, with: ['quern'], needs: ['iron_tools'], makes: 3, war: true });
   inv('musket', 'Musket', 'tool', 6, 'safe', { uses: { iron: 2, plank: 1, gunpowder: 1 }, with: ['iron_tools'], at: 'forge', needs: ['bow'], tool: { fight: 4 }, war: true });

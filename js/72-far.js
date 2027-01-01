@@ -348,7 +348,7 @@
   function drawSpace() {
     var ox, oy, x, y, i, b, u = DOT * dpr, on, z;
     if (!sky) lightStars();
-    ox = mod(-P.wrap(eye.x) / P.W * SKYW * 2, SKYW); oy = mod((eye.y - 40) / P.H * SKYH * 0.8, SKYH);
+    ox = mod(P.wrap(eye.x) / P.W * SKYW * 3, SKYW); oy = mod((40 - eye.y) / P.H * SKYH * 0.8, SKYH);          // the stars lie behind the planet: they pass the other way, as its far side does
     for (y = -oy; y * DOT < H; y += SKYH) for (x = -SKYW + ox; x * DOT < W; x += SKYW) cx.drawImage(sky, Math.round(x * u), Math.round(y * u), Math.round(SKYW * u), Math.round(SKYH * u));
     for (i = 0; i < bright.length; i++) {
       b = bright[i]; x = mod(b.x + ox, SKYW); y = mod(b.y - oy, SKYH); on = calm ? 0.5 : Math.sin(clock / 700 + b.t * 7); z = b.big + (on > 0.75 ? 1 : 0);
@@ -358,10 +358,13 @@
       }
     }
   }
-  /* The moon goes around once in a month, sometimes in front, sometimes behind. */
-  var moon = null;
+  /* Where something stands that is overhead at lon, lat, seen from here: x to the right, y up, z toward whoever is looking. The sun, the moon and the stars stay where they are, and it is the looking that goes around. */
+  function seenFrom(lon, lat) { var a = lon - P.lon(eye.x), v = P.lat(eye.y), c = Math.cos(lat), s = Math.sin(lat); return { x: c * Math.sin(a), y: s * Math.cos(v) - c * Math.sin(v) * Math.cos(a), z: s * Math.sin(v) + c * Math.cos(v) * Math.cos(a) }; }
+  /* The moon goes around once in a month: new when it stands before the sun, full on the other side of the planet, the same as in the sky over the towns. */
+  var lune = null; function moonAt() { var p = G.skyNow ? G.skyNow().moon : 0, d; if (!(p >= 0)) p = (G.S.tick / G.C.DAY / 29.5) % 1; if (lune === null) lune = p; d = mod(p - lune + 0.5, 1) - 0.5; lune = mod(lune + G.clamp(d, -0.004, 0.004), 1); return seenFrom(sunAt().lon + lune * TAU, 0.09 * Math.sin(lune * TAU)); }
+  var moon = null, moonSeen = null;
   function drawMoon(front) {
-    var R = radius(), a = ((G.S.tick / G.C.DAY) % 29.5) / 29.5 * TAU + 0.8, z = Math.cos(a), k = Math.min(1, ballSize() / R), far = R * (1.45 + 0.35 * k), x = midX + Math.sin(a) * far, y = midY - Math.sin(a) * far * 0.32 - R * 0.35, r = Math.max(4, Math.round(R * 0.13 / DOT)), i, j, d, u, e, l;
+    var R = radius(), q = front ? moonSeen : moonSeen = moonAt(), z = q.z, k = Math.min(1, ballSize() / R), far = R * (1.45 + 0.35 * k), x = midX + q.x * far, y = midY - q.y * far, r = Math.max(4, Math.round(R * 0.13 / DOT)), i, j, d, u, e, l;
     if ((z > 0) !== front || R > ballSize() * 1.3) return;
     if (!moon || moon.r !== r) { moon = { r: r, cv: paper(r * 2 + 1, r * 2 + 1) }; }
     var g = moon.cv.getContext('2d'), sunLon = sunAt().lon - P.lon(eye.x), lx = Math.sin(sunLon), lz = Math.cos(sunLon);
@@ -375,9 +378,9 @@
   }
   /* The sun, when it is on the far side; otherwise it stands behind whoever is looking. */
   function drawSun() {
-    var e = sunAt(), a = e.lon - P.lon(eye.x), z = Math.cos(a) * Math.cos(e.lat), R = Math.max(radius(), ballSize() * 0.45), x, y, i, s = DOT * dpr, r;
+    var e = sunAt(), q = seenFrom(e.lon, e.lat), z = q.z, R = Math.max(radius(), ballSize() * 0.45), x, y, i, s = DOT * dpr, r;
     if (z > 0.35) return;
-    x = midX + Math.sin(a) * R * 2.1; y = midY - (Math.sin(e.lat) * Math.cos(P.lat(eye.y)) + 0.15) * R;
+    x = midX + q.x * R * 2.1; y = midY - q.y * R * 2.1;
     for (i = 5; i >= 0; i--) { r = 7 + i * i * 1.9 + (i && !calm ? Math.round(Math.sin(clock / 900 + i)) : 0); cx.globalAlpha = i > 1 ? 0.1 : 1; cx.fillStyle = i > 3 ? '#ee7d28' : i > 1 ? '#fdb53b' : i ? '#ffe27c' : '#fffbef'; disc(x, y, r, s); }
     cx.globalAlpha = 1;
   }

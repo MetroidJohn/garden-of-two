@@ -192,7 +192,7 @@
     G.bother(p, 'gather', 3); G.bother(p, 'craft', 3 + 2 * p.trait.curious); G.bother(p, 'store', 1 + p.trait.careful * 2); G.bother(p, 'travel', 1.5);
     if (!known('campfire')) G.bother(p, 'warmth', 9);
     /* People get used to what they have. What an earlier age could have solved and nobody has yet begins to grate, and an old roof begins to leak. */
-    var late = G.overdue(), h = p.home && G.byId(S.builds, p.home), old = h ? (G.since(h.tick || 0) - (h.mended ? 6 : 3)) * (G.custom && G.custom('twice', G.townOf(p)) ? 0.6 : 1) : 0;
+    var late = G.overdue(), h = p.home && G.byId(S.builds, p.home), old = h ? (G.since(h.tick || 0) - 6 + (h.low !== undefined ? 8 : 0)) * (G.custom && G.custom('twice', G.townOf(p)) ? 0.6 : 1) : 0;
     for (k in late) G.bother(p, k, Math.min(13, 4 + late[k] * 2.5) * (0.5 + G.rnd() * 0.8));
     if (old > 5) G.bother(p, 'rest', Math.min(9, old * 0.5));
     if (G.wintry) G.bother(p, 'warmth', 5 * G.wintry(p)); else if (d.season === 3) G.bother(p, 'warmth', 5);

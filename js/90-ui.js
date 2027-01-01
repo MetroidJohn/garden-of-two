@@ -1717,14 +1717,14 @@
   const AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };
   function placeCard(b) {
     const v = { id: 'place:' + b.id, name: placeName(b), mark: { type: 'build', id: b.id } }, box = scroller('card place');
-    let kind = '', art, state, work, home, parts, why;
+    let kind = '', art, state, work, home, parts, why, shape, shapeSay;
     v.node = box;
     function fill() {
       const it = G.item(b.k === 'site' ? b.what : b.k), by = G.person(b.by), src = buildPicture(b), site = b.k === 'site';
       kind = b.k; v.name = placeName(b); v.title = cardTitle(site ? G.cap(an(b.what)) : v.name);
-      art = pic(src, large(src), 'thing'); state = el('p', ''); work = bar('now'); home = tiles([], 'small'); parts = el('div', 'parts'); why = el('p', 'dim');
+      art = pic(src, large(src), 'thing'); state = el('p', ''); work = bar('now'); home = tiles([], 'small'); parts = el('div', 'parts'); why = el('p', 'dim'); shape = bar('now'); shapeSay = el('p', 'dim');
       swap(box, stage([scene(art, AFLOAT[b.k]), it && !site ? stamp(['Built ' + when(b.tick), 'by ' + (by ? by.name : 'the village')], 2) : null]), v.title,
-        site ? el('p', 'dim', 'They are building it now.') : it ? el('p', '', doesText(it)) : null, state, site ? [work.node, parts, why] : null,
+        site ? el('p', 'dim', 'They are building it now.') : it ? el('p', '', doesText(it)) : null, state, site ? [work.node, parts, why] : G._.keeps(b) ? part('Condition', shape.node, shapeSay) : null,
         el('section', 'part lives', el('h3', '', 'Who lives here'), home),
         b.k === 'stock' ? button('quiet-key', () => openTab('stores'), icon('ui_box', 1), 'See what is in it') : it && !site && !it.part ? part('The invention', tiles(tile(it.id, { when: known(it.id) ? known(it.id).tick : undefined }), 'dated')) : null);
     }
@@ -1733,6 +1733,7 @@
       if (b.k !== kind || all) fill();
       paint(art, buildPicture(b), art._scale);
       put(state, stateText(b)); show(state, !!stateText(b));
+      if (G._.keeps(b) && b.k !== 'site') { const f = G._.fit(b); shape.set(f); put(shapeSay, Math.round(f * 100) + ' %. ' + G._.fitWords(b)); }
       if (b.k === 'site') {
         const pr = G.S.projects.find(q => q.site === b.id);
         work.set(b.done || 0); put(why, pr ? pr.why : '');

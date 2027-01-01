@@ -99,6 +99,7 @@ brain|node tests/brain-test.js
 room|node tests/room-test.js
 pieces|node tests/pieces-test.js
 twice|node tests/twice-test.js
+upkeep|node tests/upkeep-test.js
 fault|node tests/fault-test.js part=healthy,feast,step
 fault2|node tests/fault-test.js part=choose,down,journey,listener
 fault3|node tests/fault-test.js part=chore,animal,storm,list,strict

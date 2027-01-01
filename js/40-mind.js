@@ -17,7 +17,7 @@
   function freshTown() {
     return { board: null, boardAt: -99, byKind: null, open: {}, openAt: -999, busyNode: {}, unseen: {}, sought: {}, badUntil: {}, thoughts: {}, thoughtsAt: -999, allSeen: false, folk: [], folkAt: -1 };
   }
-  function reset() { G.useLand(0); X.paths = {}; X.after = {}; X.upright = null; RT = {}; T = null; R = freshTown(); if (G.S && G.S.towns) G.enterTown(G.S.towns[0]); }
+  function reset() { G.useLand(0); X.paths = {}; X.after = {}; RT = {}; T = null; R = freshTown(); if (G.S && G.S.towns) G.enterTown(G.S.towns[0]); }
   /* Every town has its own stores, plans, homes, jobs and its own book of what it knows (js/38-knowing.js). While a town's people live
      their tick, G.S.stock, G.S.projects, G.S.known and G.S.map.camp are that town's. */
   G.enterTown = function (t) {
@@ -68,17 +68,12 @@
   }
   G.built = function (k) { return byKind()[k] || []; };
   /* Whoever puts up, takes down or turns a building into another one says so with G.buildsChanged(): then what is kept about them is worked out again. */
-  G.buildsChanged = function () { for (var k in RT) { RT[k].byKind = RT[k].houses = null; RT[k].boardAt = -99; RT[k].openAt = -999; } X.upright = null; if (G.refreshGrid) G.refreshGrid(); };
+  G.buildsChanged = function () { for (var k in RT) { RT[k].byKind = RT[k].houses = null; RT[k].boardAt = -99; RT[k].openAt = -999; } if (G.refreshGrid) G.refreshGrid(); };
   /* All buildings of a town, or of this one, in the order in which they were put up. */
   G.houses = function (t) {
     var r = !t || t === T ? R : RT[t.id] || (RT[t.id] = freshTown()), id = (t || T).id, l = G.S.builds, i, n = l.length; if (r.houses && r.housesOf === l && r.housesN === n) return r.houses;
     r.houses = []; r.housesOf = l; r.housesN = n; for (i = 0; i < n; i++) if (l[i].town === id) r.houses.push(l[i]); return r.houses;
   };
-  /* And those, of all towns, that somebody could sweep out or patch up. */
-  function upright() {
-    var l = G.S.builds, u = X.upright, i, b, it, k, ok; if (u && u.of === l && u.n === l.length) return u.list; u = X.upright = { of: l, n: l.length, list: [] }; ok = {};
-    for (i = 0; i < l.length; i++) { b = l[i]; k = b.k; if (ok[k] === undefined) { it = G.item(k); ok[k] = k !== 'site' && k !== 'stock' && !!it && k !== 'field' && !(it.on && it.on !== 'land'); } if (ok[k]) u.list.push(b); } return u.list;
-  }
   function buildById(id) { return id ? G.byId(G.S.builds, id) : null; }
   function person(id) { return G.byId(G.S.people, id); }
 
@@ -397,8 +392,8 @@
 
     /* 9. looking after what they have: mending, watering, planting */
     for (i = 0; i < houses.length; i++) if (houses[i].hurt && !busy(houses[i].id)) jobs.push({ k: 'repair', build: houses[i].id, u: 49 });      // broken in a fight
+    G._.upkeepJobs(T, jobs, need, busy);                                        // and what has worn out: js/43-upkeep.js
     if (small > 0) {
-      l = upright(); if (l.length) jobs.push({ k: 'mend', build: l[(S.tick >> 4) % l.length].id, u: 27 });
       if (S.sky.kind !== 'rain') for (l = G.built('field'), i = 0; i < l.length; i++) if ((l[i].state === 1 || l[i].state === 2) && !l[i].wet) { jobs.push({ k: 'water', build: l[i].id, u: 36 }); break; }
       if (season < 2 && known('digging_stick')) jobs.push({ k: 'plant', u: 22 });
       var spade = G.replantJob ? G.replantJob(T) : null; if (spade) jobs.push(spade);          // where a tree has been felled: js/27-woods.js
@@ -809,10 +804,7 @@
       var b = buildById(j.build);
       return b && A('wreck', 'Taking down ' + G.the(b.k).replace(/^the /, 'the old '), [toBuild(b), ['wreck', b.id, 120]], { wreck: b.id, skill: 'build' });
     },
-    mend: function (p, j) {
-      var b = buildById(j.build), it = b && G.item(b.k); j.done = true;
-      return it && A('mend', (it.kind === 'home' ? G.pick(['Mending the roof of ', 'Sweeping out ', 'Patching the wall of ']) : 'Looking after ') + G.the(b.k), [toBuild(b), ['craft', 40, G.toolFor('cut').id || 'stick'], ['do', 'mended', b.id]], { skill: 'build', small: true });
-    },
+    mend: function (p, j) { j.done = true; return G._.mendAct(p, buildById(j.build)); },          // js/43-upkeep.js
     repair: function (p, j) {
       var b = buildById(j.build); j.done = true;
       return b && A('mend', 'Putting ' + G.the(b.k) + ' back together', [toBuild(b), ['craft', 90, G.toolFor('cut').id || 'stick'], ['do', 'repaired', b.id]], { at: b.id, skill: 'build' });
@@ -1211,8 +1203,9 @@
     tended: function (p, a, s) { var b = buildById(s[2]); if (!b) return -1; if (b.k !== 'fish_trap' && G.herdTended) return DO.tendHerd(p, a, b); b.tended = G.date().days; if (b.k === 'fish_trap') { a = G._.trapped ? G._.trapped(b) : 2 + (G.chance(0.5) ? 1 : 0); if (a) p.carry = { id: 'fish', n: a }; skillUp(p, 'fish', 2); return 1; } /* js/28-gone.js */ p.carry = { id: 'milk', n: 2 + Math.floor(G.level('food') / 14), also: { wool: 1 + (G.date().season < 2 ? 1 : 0) } }; skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
     tendHerd: function (p, a, b) { G.herdTended(p, b); skillUp(p, 'farm', 2); skillUp(p, 'care'); return 1; },
     bees: function (p, a, s) { return G.beesDo ? G.beesDo(p, a, s) : -1; },          // stung, watched, a swarm in a basket, honey: js/26-nature.js
-    repaired: function (p, a, s) { var b = buildById(s[2]); if (b && b.hurt) { b.hurt--; if (b.hurt <= 0) { delete b.hurt; b.mended = G.S.tick; } G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); return 1; },
-    mended: function (p, a, s) { var b = buildById(s[2]); if (b) { b.mended = G.S.tick; G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build'); took(p, 'joy', 4); return 1; },
+    repaired: function (p, a, s) { var b = buildById(s[2]); if (b && b.hurt) { b.hurt--; if (b.hurt <= 0) { delete b.hurt; G._.mended(b, 'all'); } G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); return 1; },
+    mended: function (p, a, s) { var b = buildById(s[2]); if (p.carry && p.carry.parts) p.carry = null; if (b) { G._.mended(b, s[3]); G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); took(p, 'joy', 4); return 1; },
+    forMending: function (p, a, s) { return G._.forMending(p, s[2]); },
     watered: function (p, a, s) { var b = buildById(s[2]); if (b) { if (!b.wet || G.share() > 0.5) b.grow = (b.grow || 0) + 0.3 * G.share(); b.wet = true; G.fx('splash', b.x + 1, b.y + 1); } skillUp(p, 'farm'); return 1; },
     replanted: function (p, a, s) { if (G.replanted && G.replanted(p, s[2], s[3], s[4])) { skillUp(p, 'farm', 2); took(p, 'joy', 8); } return 1; },
     planted: function (p, a) {                          // the village slowly fills with flowers and trees of its own
