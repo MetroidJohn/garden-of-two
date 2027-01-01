@@ -56,9 +56,9 @@ G.back = function (years) {                                           // the liv
    whoever plays. */
 G.C.STEPS = 1;
 G.steps = function () { var S = G.S; return !S || S.flow > 2 || S.brisk ? 1 : G.C.STEPS; };
-/* At "Weeks" a day is over in a second and a half, and whoever took only one step with each tick would seem to crawl through it. So feet and hands go three times with every tick, of people and of animals, and hunger, sleep and the clock once. Not on a journey
+/* At "Weeks" a day is over in a second and a half, and whoever took only one step with each tick would seem to crawl through it. So feet and hands go seven times with every tick, seven times as fast as at 30x (that is how the player wants it), of people and of animals, and hunger, sleep and the clock once. Not on a journey
    to another year, where a day stands for a month and nobody is watching. */
-G._.strides = function () { var S = G.S; return S && S.flow > 2 && S.flow < 9 && !S.brisk ? 3 : 1; };
+G._.strides = function () { var S = G.S; return S && S.flow > 2 && S.flow < 9 && !S.brisk ? 7 : 1; };
 G.soon = function (n) { return G.S.tick + n / G.steps(); };                        // the moment in n steps: for whatever a person watches happen, such as how long words hang in the air
 G.stepsSince = function (since) { return (G.S.tick - since) * G.steps(); };           // how many steps ago that was
 G.beat = function () { return Math.round(G.S.tick * G.steps()); };                 // the steps counted, a whole number: for whatever happens every so many steps

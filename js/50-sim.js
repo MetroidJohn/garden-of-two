@@ -4,7 +4,7 @@
   /* Everything on four legs or wheels, as often in a tick as people take a step. For the picture they come from where they were before all of it. */
   function beasts() {
     var n = G._.strides(), l, k, a, from; if (n < 2) { G.animalsTick(); return; } l = G.S.animals.concat(G.S.beasts || []); from = l.map(function (a) { return [a.x, a.y]; });
-    while (n--) G.animalsTick(); for (k = 0; k < l.length; k++) { a = l[k]; if (a.px !== undefined && Math.abs(a.x - from[k][0]) < 6) { a.px = from[k][0]; a.py = from[k][1]; } }
+    while (n--) G.animalsTick(); for (k = 0; k < l.length; k++) { a = l[k]; if (a.px !== undefined && Math.abs(a.x - from[k][0]) < 14) { a.px = from[k][0]; a.py = from[k][1]; } }
   }
   var C = G.C;
   function known(id) { return !!G.S.known[id]; }
