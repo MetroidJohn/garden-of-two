@@ -1273,13 +1273,13 @@
     G.feel(p);
     if (p.say && G.S.tick > p.say.until) p.say = null;
     if (!p.act) { p.act = G.choose(p); if (!p.act) return; }
-    for (var go = 0; go < 4; go++) {
+    for (var go = 0, again = G._.strides(); go < 4; go++) {
       var a = p.act, s = a.steps[a.i], r;
       if (!s && G.lived) G.lived(p, a);                 // something has been done, whatever it was
       if (!s) { release(p); p.pose = 'stand'; return; }
       r = STEP[s[0]](p, a, s);
       if (p.act !== a) return;                          // something changed their mind on the way
-      if (r === 0) return;
+      if (r === 0) { if (--again < 1 || p.boat || p.at || p.in || p.pose === 'sleep') return; go = -1; continue; }
       if (r < 0) { release(p); p.pose = 'stand'; p.act = A('idle', 'Thinking again', [['pose', 'stand', 6]]); return; }
       a.i++; a.n = 0;
     }
