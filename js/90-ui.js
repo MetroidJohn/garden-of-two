@@ -424,16 +424,8 @@
     journey.go = button('key go-key', setOff, el('span', 'word', 'Go')); journey.stop = button('key stop-key', () => { if (G.game.trip) G.game.stay(); }, el('span', 'word', 'Stop'));
     journey.every = button('key every-key', () => { journey.whole = !journey.whole; tellJourney(true); }, el('span', 'word', 'Every day')); journey.every.title = 'On: every single day of every year is lived, which takes about 45 times as long. Off: eight days of every year are lived, and the rest is passed over.';
     journey.say = attr(el('span', 'journey-say'), 'aria-live', 'polite'); journey.bar = bar('');
-    journey.node = el('div', 'journey plate chained', el('span', 'journey-row', el('label', 'word', 'Go to year'), f, journey.go, journey.stop, journey.every), el('span', 'journey-row low', journey.bar.node, journey.say), makeDial());
+    journey.node = el('div', 'journey plate chained', el('span', 'journey-row', el('label', 'word', 'Go to year'), f, journey.go, journey.stop, journey.every), el('span', 'journey-row low', journey.bar.node, journey.say));
     return journey.node;
-  }
-  /* The player's own dial: how many times as fast as at 30x everybody acts while Weeks fly by. */
-  const pacer = { node: null, n: 7 };
-  function turnDial(n, quiet) { pacer.n = G._.lively = Math.round(G.clamp(n, 1, 60)); put(pacer.say, pacer.n + 'x'); pacer.less.disabled = pacer.much.disabled = pacer.n <= 1; pacer.more.disabled = pacer.most.disabled = pacer.n >= 60; if (!quiet) remember('lively', pacer.n); }
-  function makeDial() {
-    const k = (word, by, say) => { const b = button('key', () => turnDial(pacer.n + by), el('span', 'word', word)); b.title = say; named(b, say); return b; };
-    pacer.much = k('\u22125', -5, 'Five times slower'); pacer.less = k('\u22121', -1, 'A little slower'); pacer.more = k('+1', 1, 'A little faster'); pacer.most = k('+5', 5, 'Five times faster'); pacer.say = attr(el('b', 'pacer-say'), 'aria-live', 'polite');
-    pacer.node = el('span', 'journey-row pacer', el('span', 'word', 'People in Weeks'), pacer.much, pacer.less, pacer.say, pacer.more, pacer.most, pacer.slow = el('span', 'journey-say')); pacer.node.title = 'How many times as fast as at 30x people and animals act in Weeks. The days go by as fast as ever.'; show(pacer.node, false); turnDial(+recall('lively') || 7, true); return pacer.node;
   }
   function setOff() {
     const g = G.game, y = +journey.field.value; if (!g || g.trip || !playing()) return;
@@ -448,7 +440,7 @@
       const all = t.at - t.from, left = Math.max(0, t.at - G.cal() / G.C.DAY); if (journey.field.value !== String(t.to)) journey.field.value = t.to; journey.bar.set(1 - left / all);
       put(journey.say, left < 1 ? 'Almost there.' : (left > 400 ? plural(Math.round(left / 365), 'year', 'years') + ' to go' : 'Slowing down') + ', ' + lasts(g.guess(t.to, t.whole)));
     } else if (now || performance.now() - (journey.said || 0) > 5000) put(journey.say, y > d.year ? 'Takes ' + lasts(g.guess(y, journey.whole)) + '.' : '');
-    mark(journey.node, 'tall', !!t || !!journey.say.textContent); const weeks = !t && !!g && g.flow > 2; show(pacer.node, weeks); if (weeks) { const r = g.rate ? g.rate() : 0; put(pacer.slow, g.speed && r > 0 && r < 3.3 ? 'The days slow down.' : ''); } mark(journey.node, 'dialed', weeks);
+    mark(journey.node, 'tall', !!t || !!journey.say.textContent);
   }
   /* What happened on the way, once they are there. */
   function tripReport(t) {
@@ -472,7 +464,7 @@
     { n: 3, pic: 'ui_fast', word: '3x', say: 'Three times as fast (2)' },
     { n: 10, pic: 'ui_faster', word: '10x', say: 'Ten times as fast (3)' },
     { n: 30, pic: 'ui_fastest', word: '30x', say: 'Thirty times as fast (4)' },
-    { n: 30, flow: 7, pic: 'ui_weeks', word: 'Weeks', say: 'Weeks fly by: a week passes with every day you see (5)' }
+    { n: 30, flow: 7, pic: 'ui_weeks', word: 'Weeks', say: 'Weeks fly by, and every single day is lived (5)' }
   ];
   const speed = { node: null, keys: [], last: SPEEDS[1] };
   function speedNow() { const g = G.game; return !g ? SPEEDS[1] : g.speed ? SPEEDS.find(s => s.n === g.speed && (s.flow || 1) === (g.flow || 1)) || SPEEDS.find(s => s.n === g.speed) || SPEEDS[1] : SPEEDS[0]; }

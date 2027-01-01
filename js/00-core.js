@@ -56,10 +56,9 @@ G.back = function (years) {                                           // the liv
    whoever plays. */
 G.C.STEPS = 1;
 G.steps = function () { var S = G.S; return !S || S.flow > 2 || S.brisk ? 1 : G.C.STEPS; };
-/* At "Weeks" a day is over in a second and a half, and whoever took only one step with each tick would seem to crawl through it. So feet and hands go seven times with every tick, seven times as fast as at 30x (that is how the player wants it), of people and of animals, and hunger, sleep and the clock once. Not on a journey
-   to another year, where a day stands for a month and nobody is watching. */
-G._.lively = 7;                                                                // the player's own dial, 1 to 60: js/90-ui.js. It belongs to the computer and not to the world
-G._.strides = function () { var S = G.S; return S && S.flow > 2 && S.flow < 9 && !S.brisk ? G._.lively : 1; };
+/* At "Weeks" (S.brisk is 2) every day is lived and counted, one after the other, as at 30x, only seven times as fast (game.pace in js/99-main.js). To save work the clock takes whole ticks there, and feet and hands, of people
+   and of animals, all the steps of a tick at once. S.brisk is 1 on a journey to another year. */
+G._.strides = function () { var S = G.S; return S && S.brisk === 2 ? Math.max(1, G.C.STEPS) : 1; };
 G.soon = function (n) { return G.S.tick + n / G.steps(); };                        // the moment in n steps: for whatever a person watches happen, such as how long words hang in the air
 G.stepsSince = function (since) { return (G.S.tick - since) * G.steps(); };           // how many steps ago that was
 G.beat = function () { return Math.round(G.S.tick * G.steps()); };                 // the steps counted, a whole number: for whatever happens every so many steps
@@ -93,7 +92,7 @@ var shown = { S: null, v: 0, tick: 0 };
 G.calShown = function () {
   var S = G.S, v = G.today().at + (S.tick % G.C.DAY) / G.C.DAY * (S.flow || 1); if (shown.S !== S || S.tick < shown.tick || v > shown.v || shown.v - v > 60) shown = { S: S, v: v, tick: S.tick }; return shown.v;
 };
-G.BUILD = 'January 1, 2027'; G.UPDATE = 20;                           // shown in the menu: the day, and which update it is
+G.BUILD = 'January 1, 2027'; G.UPDATE = 21;                           // shown in the menu: the day, and which update it is
 /* At midnight: turn the page, or many at once. */
 G.turnPage = function () {
   var S = G.S, d = Math.floor(S.tick / G.C.DAY), l = S.cal[S.cal.length - 1], r = S.flow || 1;

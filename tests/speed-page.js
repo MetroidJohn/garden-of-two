@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(400);
   if (save) await p.evaluate(s => { let o = JSON.parse(s); G.game.importText(typeof o === 'string' ? o : s); }, fs.readFileSync(save, 'utf8')); else await p.evaluate(() => G.game.start({ her: 'Wren', him: 'Ash' })); await p.waitForTimeout(600);
   const at = () => p.evaluate(() => [performance.now(), G.calShown(), G.S.tick]);
-  for (const [n, flow, name, promise] of [[1, 1, '1x', 10 / 480], [10, 1, '10x', 100 / 480], [30, 1, '30x', 300 / 480], [30, 7, 'Weeks', 7 * 300 / 480]]) {
+  for (const [n, flow, name, promise] of [[1, 1, '1x', 10 / 480], [10, 1, '10x', 100 / 480], [30, 1, '30x', 300 / 480], [30, 7, 'Weeks', 7 * 300 / 480 / 8]]) {
     await p.evaluate(([n, f]) => G.game.setSpeed(n, f), [n, flow]); await p.waitForTimeout(1200); const x = await at(); let jumps = 0, last = null; const words = []; for (let i = 0; i < 24; i++) { await p.waitForTimeout(250); words.push(await p.evaluate(() => document.querySelector('.clock') ? document.querySelector('.clock').innerText.split('\n')[0] : '')); } const y = await at(), real = (y[1] - x[1]) / ((y[0] - x[0]) / 1000);
     console.log(`${name.padEnd(6)} promised ${promise.toFixed(3)} days a second, real ${real.toFixed(3)} (${Math.round(real / promise * 100)}%), ${((y[2] - x[2]) / ((y[0] - x[0]) / 1000)).toFixed(0)} ticks a second. A year takes ${(365 / real / 60).toFixed(1)} min. Says: ${await p.evaluate(() => (document.querySelector('.pace-say') || {}).innerText || '-')}. Dates seen: ${[...new Set(words)].slice(-5).map(s => s.replace('Year ', 'y').replace(', Day ', 'd')).join(' ')}`);
   }
