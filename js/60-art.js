@@ -209,7 +209,8 @@ G._.forgetArt = function (id) { delete G.art._c['i:' + id]; };
    parts   what moves by itself in front of the still picture, each at its own pace, so that nobody has to draw the whole house again for a flag:
            [{x, y, w, h, n: frames, ms, when, line: true for an ink line around it, draw(px, f, o)}, ...]   x, y in picture pixels, also outside of it; o as above
            when    nothing: always. 'use': as long as somebody works here. 'home': somebody is in. 'night', 'day', 'wind' (more frames shown the harder it blows), 'warm' (not in winter), or a function (q) -> true,
-                   q = {use, inside, asleep, night, season, speed}. 'door': it opens and closes whenever somebody goes in or comes out, frame 0 is closed and the last one wide open ---- */
+                   q = {use, inside, asleep, night, season, speed}. 'door': it opens and closes whenever somebody goes in or comes out, frame 0 is closed and the last one wide open
+           hot     1: a flame, steam, a spark: gone when there is nothing left to burn in there. Then o.state is 9, and whatever turns stands still (js/49-fire.js) ---- */
 G.defBuild = function (id, def) { G.art.builds[id] = Object.assign({ sw: 32, sh: 32, frames: 1, ms: 0, lights: [], smoke: null, line: true, snow: true, parts: null }, def); };
 G._.partPx = function (id, i, f, o) { var q = G.art.builds[id].parts[i], p = new G.Px(q.w, q.h); q.draw(p, f, Object.assign({ season: 1, night: false, state: 0, v: 0.5 }, o)); return q.line ? p.outline() : p; };
 G._.partArt = function (id, i, f, o) { var key = 'p:' + id + ':' + [i, f, o.season, o.night ? 1 : 0, o.state, Math.floor((o.v || 0) * 4), o.paint || ''].join(); return G.art._c[key] || (G.art._c[key] = G._.partPx(id, i, f, o).canvas()); };
@@ -270,7 +271,7 @@ G._.nodePx = function (id, o) {
   return def.line ? p.outline() : p;
 };
 G._.nodeArt = function (id, o) {
-  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false, wind: 0 }, o);
+  o = Object.assign({ season: 1, v: 0.5, full: 1, cut: false, wind: 0 }, o); o.full = Math.max(0, Math.min(1, o.full));          // a tree that is resting owes itself something: js/28-gone.js
   var key = 'n:' + id + ':' + [o.season, Math.floor(o.v * 4), Math.round(o.full * 3), o.cut ? 1 : 0, o.wind].join();
   return G.art._c[key] || (G.art._c[key] = G._.nodePx(id, Object.assign({}, o, { v: Math.floor(o.v * 4) / 4 + 0.125, full: Math.round(o.full * 3) / 3 })).canvas());
 };

@@ -318,7 +318,7 @@
   /* Could they make one right now, all of it, with what lies in the stores? The best one that is possible. */
   function another(p, need) { var l = ROLE[need] || [need], i, id; for (i = 0; i < l.length; i++) { id = l[i]; if (known(id) && (!G.canMake || G.canMake(p, id)) && parts(id) && G.shaper(p, G.item(id))) return id; } return null; }
   function parts(id) {
-    var it = G.item(id), k, n, took = {}; if (!it || !it.uses || (it.at && !G.built(it.at).length)) return false;
+    var it = G.item(id), k, n, took = {}; if (!it || !it.uses || (it.at && (!G.built(it.at).length || (G._.coldAt && G._.coldAt(it.at, it))))) return false;
     for (k in it.uses) { n = it.uses[k]; G.either(k).forEach(function (x) { var h = Math.min(n, (G.S.stock[x] || 0) - (took[x] || 0)); if (h > 0) { took[x] = (took[x] || 0) + h; n -= h; } }); if (n > 0) return false; } return true;
   }
   function act(type, label, steps, more) { return Object.assign({ type: type, label: label, steps: steps, i: 0, n: 0 }, more || {}); }

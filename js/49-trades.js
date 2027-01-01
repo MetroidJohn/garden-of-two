@@ -250,7 +250,7 @@
   /* ================================================================ what people want for themselves */
   /* What is still missing to make one: true if it could be made right now, false if there is no place for it, or the first thing that is not there. */
   function ready(id) {
-    var it = G.item(id), took = {}, k, i, ids, n, h; if (!it || (it.at && !G.built(it.at).length)) return false;
+    var it = G.item(id), took = {}, k, i, ids, n, h; if (!it || (it.at && (!G.built(it.at).length || (G._.coldAt && G._.coldAt(it.at, it))))) return false;
     for (k in it.uses) { n = it.uses[k]; ids = G.either(k); for (i = 0; i < ids.length && n > 0; i++) { h = Math.min(n, has(ids[i]) - (took[ids[i]] || 0)); if (h > 0) { took[ids[i]] = (took[ids[i]] || 0) + h; n -= h; } } if (n > 0) return ids.filter(G.gettable)[0] || false; }
     return true;
   }
@@ -287,7 +287,7 @@
     if (a > 46) item(2.6, ['spectacles']); if (a > 60) item(1.6, form('walking_stick crutch foot_warmer pillow blanket chair').concat('feather_bed'));
     if (p.job) item(1.3, TOOLS[p.job.k].filter(known).slice(0, 2)); if (p.goal && p.goal.k === 'read') item(2.4, ['book', 'writing']);
     item(1.3, s.goods);
-    if (home && G.item(home.k)) { years = G.since(home.mended || home.tick || 0); if (home.hurt || years > 3) want(home.hurt ? 4 : 2, { k: 'mend', b: home.id, n: home.hurt ? 2 : 1 }, G.pick(W.wish.mend)); }
+    if (home && G.item(home.k)) { if (home.hurt || home.low !== undefined) want(home.hurt ? 4 : 2, { k: 'mend', b: home.id, n: home.hurt ? 2 : 1 }, G.pick(W.wish.mend)); }
     if (big.length) { x = G.pick(big); if (known('writing') && !(x.taught > 1)) want(2.6, { k: 'teach', x: x.id, n: 3, item: 'writing' }, 'lessons for ' + x.name); else if (!(x.taught > 0)) want(1.8, { k: 'teach', x: x.id, n: 2 }, 'some lessons for ' + x.name); }
     if (known('herb_remedy') && (p.sick || p.health < 66 || (a > 50 && G.chance(0.35)))) want(p.sick ? 4 : 2, { k: 'heal', n: 1 }, p.sick ? G.pick(W.wish.fever) : G.pick(a > 50 ? W.wish.old : W.wish.heal));
     if (known('bone_flute') || known('drum')) { x = dead ? p : mate || near; if (x) want(dead ? 2 : 1.3, { k: 'song', x: x === p ? undefined : x.id, n: 1 }, dead ? G.pick(W.wish.dirge) : 'a song for ' + x.name); }
@@ -401,7 +401,7 @@
       if (has(w.item) && d.tries > 3) return act('make', fill('Finishing {w}' + (x ? '' : ' for {a}'), p, o), [toBuild(pile()), ['craft', 46, null]], { skill: 'craft', deal: d.id, part: 'make' }); if (!m) return null;         // the parts are used up, but there is one in the stores that only needs a good hand
       a = G.RAW[m] ? G.actOf(p, { k: 'gather', id: m, n: 2, u: 0 }) : ready(m) === true && (!G.canMake || G.canMake(p, m)) ? G.actOf(p, { k: 'make', id: m, u: 0 }) : null; return mark(a, d, 'parts', fill('Getting {m} for {a}', p, { a: who.name, m: lower(G.nameOf(m, 2)) }));
     }
-    if (w.k === 'mend') { b = G.byId(G.S.builds, w.b); return b ? act('mend', fill(G.pick(W.job.roof), p, o), [toBuild(b), ['craft', b.hurt ? 92 : 64, G.toolFor('cut').id || 'stick'], ['do', b.hurt ? 'repaired' : 'mended', b.id]], { at: b.id, skill: 'build', deal: d.id, part: 'make' }) : null; }
+    if (w.k === 'mend') { b = G.byId(G.S.builds, w.b); return b ? act('mend', fill(G.pick(W.job.roof), p, o), [toBuild(b), ['craft', b.hurt ? 92 : 64, G.toolFor('cut').id || 'stick'], ['do', b.hurt ? 'repaired' : 'mended', b.id, 'all']], { at: b.id, skill: 'build', deal: d.id, part: 'make' }) : null; }
     if (w.k === 'work') return labor(p, d, w.at, who, 'make');
     if (w.k === 'heal') { b = who.in && G.byId(G.S.builds, who.in); if (!b && !talks(who)) return null; return act('heal', fill(G.pick(W.job.heal), p, o), (has('herb_remedy') ? [toBuild(pile()), ['do', 'takeRemedy']] : []).concat(b ? [toBuild(b)] : [['meet', who.id], ['do', 'trade', 'with', who.id, 56, 'sit', 'Being looked after']], [['craft', 40, null]]), { at: who.id, skill: 'care', deal: d.id, part: 'make' }); }
     if (w.k === 'teach') return x && talks(x) ? act('teach', fill(G.pick(W.job.teach), p, o), [['meet', x.id], ['do', 'trade', 'with', x.id, 74, 'sit', 'Learning with ' + p.name], ['pose', 'talk', 70]], { with: x.id, skill: 'study', deal: d.id, part: 'make' }) : null;

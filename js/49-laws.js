@@ -21,7 +21,7 @@
   function young(t) { return G.S.people.filter(function (p) { return p.town === t.id && !p.guest && G.age(p) < 12; }).length; }
   var LAW = {
     share: { name: 'Nobody goes hungry', text: 'Whoever has food puts some in the common pile, and children eat first.', want: 'food', why: '{p} saw a child look into an empty bowl.', does: 'When food is short, grown people wait until the children have eaten.', way: 'feed the children first' },
-    trees: { name: 'A tree for a tree', text: 'Whoever fells one plants one.', want: 'gather', needs: ['stone_axe'], why: '{p} walked an hour to find a tree worth cutting, and remembered when they stood right here.', does: 'Felled trees grow back twice as fast.', way: 'plant a tree for every one they take', irks: 'craft' },
+    trees: { name: 'A tree for a tree', text: 'Whoever fells one plants one.', want: 'gather', needs: ['stone_axe'], why: '{p} walked an hour to find a tree worth cutting, and remembered when they stood right here.', does: 'Where a tree has been felled, somebody puts a young one into the ground.', way: 'plant a tree for every one they take', irks: 'craft' },
     quiet: { name: 'Quiet after dark', text: 'No hammering and no drums once the stars are out.', want: 'rest', needs: ['drum'], why: 'Somebody drummed until morning. {p} did not say a word all day, and then said this.', does: 'Everybody sleeps better. The evenings are a little duller.', way: 'keep their nights quiet', irks: 'joy' },
     water: { name: 'Keep the water clean', text: 'Wash downstream, draw upstream, and nothing goes in the well.', want: 'health', needs: ['well'], why: 'Three people fell ill in one week. {p} followed the water back to where it came from.', does: 'Fewer people fall ill.', way: 'keep their water clean' },
     old: { name: 'The old carry nothing', text: 'Past seventy, hands are for holding other hands.', want: 'carry', why: '{p} watched an old neighbor stop three times on the way up from the river.', does: 'Past seventy, people work little and sit together a lot.', way: 'let the old rest', irks: 'gather' },
@@ -359,11 +359,14 @@
   }
 
   /* ================================================================ once a day, at dawn */
-  G.lawsDaily = function () {
-    var S = G.S, k;
+  G.lawsDaily = G._.inPieces(function* () {                                     // js/05-faults.js
+    var S = G.S, k, i, l;
     S.ties = S.ties || {};
-    G.idealsDaily(); if (G.causesDaily) G.causesDaily();
-    S.towns.forEach(function (t) {
+    G.idealsDaily(); yield; if (G.causesDaily) G.causesDaily(); yield;
+    for (l = S.towns, i = 0; i < l.length; i++) { rules(l[i]); yield; }
+    if (G.feudsDaily) G.feudsDaily(); yield;                                   // who is not talking to whom inside the towns: js/49-feuds.js
+    if (S.towns.length > 1) { i = 0; for (k in S.ties) { between(S.ties[k]); if (++i % 8 === 0) yield; } yield; G.underDaily(); aid(); if (S.towns.length > 2) league(false); }
+    function rules(t) {
       var r, here, s; G.enterTown(t); G.decidingDaily(t); r = t.rule; if (!r) return; here = G.sidesIn(t).filter(function (q) { return G.membersOf(q, t).length > 2; });
       if (r.promise && G.chance(0.3)) { s = G.byId(S.sides, r.side); r.promise = null; if (s && here.indexOf(s) >= 0) { t.lawAt = S.tick; asks(t, s, true); return; } }        // what somebody had promised before the vote
       if (G.since(t.lawAt || r.since) > 0.8 && G.chance(0.15)) {
@@ -371,10 +374,8 @@
         s = here.length ? here.sort(function (a, b) { return weight(b) - weight(a); })[G.chance(0.62) ? 0 : Math.floor(G.rnd() * here.length)] : null; if (s && G.chance(0.56) && asks(t, s)) return; proposal(t);
       } else if (r.laws.length > 2 && G.since(t.reviewAt || r.since) > 1.8 && G.chance(0.06)) { t.reviewAt = S.tick; review(t); }
       function weight(q) { return G.membersOf(q, t).length + (r.side === q.id ? 6 : 0) - (q.lost - q.won) * 0.3; }
-    });
-    if (G.feudsDaily) G.feudsDaily();                                          // who is not talking to whom inside the towns: js/49-feuds.js
-    if (S.towns.length > 1) { for (k in S.ties) between(S.ties[k]); G.underDaily(); aid(); if (S.towns.length > 2) league(false); }
-  };
+    }
+  });
   /* What people of one town are to each other, for the panels: {word, tie}. */
   G.tieWord = function (tie) { return tie.war ? 'At war' : tie.closed ? 'Not on speaking terms' : tie.row ? 'Quarreling' : tie.warmth > 78 ? 'Like family' : tie.warmth > 62 ? 'Good friends' : tie.warmth > 45 ? 'Friendly' : tie.warmth > 28 ? 'Polite' : 'Cool'; };
 })();

@@ -12,6 +12,7 @@ SLOTS.how = SLOTS.hush = 'thing athing town';
 Object.assign(SLOTS, { beast_lost: 'beast' }); 'wolf wild dog goat milk horse born new breed hay'.split(' ').forEach(k => { SLOTS['beast_' + k] = ''; });          // js/46-talk-herds.js
 SLOTS.wheels_race = SLOTS.wheels_ride = '';          // js/46-talk-wheels.js
 Object.assign(SLOTS, { short: 'x', digthere: 'x town', dighere: 'x town' });      // js/46-talk-scarce.js
+Object.assign(SLOTS, { bare: 'x', leavesome: 'x', sowing: 'x', greener: 'x town' });      // js/46-talk-land.js
 Object.assign(SLOTS, { treaty: 'town', theybroke: 'town', webroke: 'town', guest: 'town name', border: 'town x', gate: 'town', lastword: 'town', table: 'town', chamber: 'town', paper: 'x' });      // js/46-talk-diplomacy.js
 Object.assign(SLOTS, { field: 'place town' });      // js/46-talk-meeting.js
 const WANTS = 'carry food warmth rest gather craft joy health learn store travel love wonder'.split(' ');

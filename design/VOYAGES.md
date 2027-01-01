@@ -55,3 +55,17 @@ harbor (place, era 4), ship (place, era 5), lighthouse (place, era 5).
 - Traders, envoys and families weigh walking all the way against sailing along the coast, going ashore where the whole journey takes the fewest days, and walking on: beside the goal, on the other side of the headland, or anywhere along the way one would walk (`byShip`). The boat has to save more than a tenth. Walkers sleep at night, sailors take turns; horses count. Whoever says how many they are (`{n, trade, to}`) gets the faster of the two; bands, diggers and those who meet halfway keep to the land as long as there is any.
 - The boat goes right up to the beach and waits there (`t.anchor`), and they walk back to it. Meanwhile nobody else can have it, and one can see it lying there.
 - About every half day they look at the rest of the way again (`again`): is there a pass by now, or has it been a detour from the beginning? What saves less than a tenth is not worth the argument. At most one party looks for a way in the same tick, and only if the crow would be there much sooner.
+
+## Rivers, airplanes, cars (js/48-travel.js, js/79-travel-view.js)
+
+The person who asked for this game: "They should also be able to use boats and planes to explore and to aid colonizing further areas", and "ports on connected rivers or seas should be able to trade with each other."
+
+- **Which water hangs together** is worked out once for every landing and kept outside of `G.S` (`system`): a net of points 3 tiles apart over one river with its arms, up to 1,500 tiles long, with the way to every point and the places where it runs into the sea. It takes 10 to 80 ms, once. `landing(town)` is the water near the houses of a town that leads somewhere.
+- **The fastest way**: `route` in js/48-voyage.js finds the way on foot and along the coast, `better` adds boats on the river, down the river to the sea, up the river of the other town, and the airplane. A boat has to save a tenth of the time; with goods it only has to be about as quick, because it carries more. An airplane has to save a tenth of a day.
+  Whoever goes over land takes horses and wagons as before, and the car or the train if there is one and no animal is ready. Speeds stand in `swift`, in the same unit as 0.21 on foot: canoe 0.32, sailboat 0.5, ship 0.7 and 1.05 with steam, airplane 2.4.
+- **How much goes along** (`load`): airplane 0.6 of what somebody carries on foot, canoe 1.5, sailboat 2.5, train 3, ship 4. Two towns that reach each other by water or by air trade a third more often.
+- **Airplanes** carry four (children count half), and burn one load of oil for each journey, there and back, out of the tank or the stores. Nobody takes off in the dark, in a storm or in fog, here or where they want to come down (`held`). They come down in a meadow near the houses, and the airplane stands there until they fly home.
+- **Away is away**: `build.until` 1e12 with state 1. The place at home is empty until it is back; whatever has brought settlers needs as long for the way home as for the way there (`build.back`).
+- **Exploring**: in the airplane 900 to 3,600 tiles far, with an eye for 52 tiles on each side; up the river with a small boat; along the coast and to the nearest islands with a sailboat as well, and not only with a ship.
+- **Settling**: a ship or an airplane that is at home makes the country larger in which people look for a place (1.35 and 1.6 times), and a ship takes twice the supplies along.
+- A town with neighbors on the same water, and none of its own boats, comes to want one (`G.boats.plan`).

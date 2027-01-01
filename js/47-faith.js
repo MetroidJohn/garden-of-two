@@ -1107,10 +1107,42 @@
     rite: ["the Wobble", 'dance', 'camp', 'e', 5, 9, "They all run or ride down the same small hill with their arms out, the old ones too."]
   });
 
+  /* ---------------------------------------------------------------- an empty place, where there had always been plenty (js/49-tending.js). These stand at the end, because a faith is remembered by its number */
+  seed('river', 'bare', {}, {
+    story: "There had always been plenty there. {f} came back {when}, and stood for a long time in front of plain water.",
+    about: "They believe that whoever takes the last one takes it from somebody who has not been born yet.",
+    name: "the Three Left Standing|the Last Few|the Ones Who Stop in Time",
+    say: "Leave three standing.|The last one is never yours.|Whoever is not born yet is already hungry.",
+    rite: ["the Counting", 'walk', 'river', 'e2', 8, 8, "In autumn they walk along the water and count out loud what is still standing, and nobody takes anything home."]
+  });
+  seed('grain', 'bare', {}, {
+    story: "Somebody had cut the last of it. {f} stood there {when}, and found one seed in the fold of {his} own sleeve.",
+    about: "They believe that whatever one takes is only borrowed, and that the ground keeps the books.",
+    name: "the Handful Back|the Borrowers|the Seed in the Sleeve",
+    say: "A handful goes back.|The ground keeps the books, and it is patient.|Take, turn around, and give.",
+    rite: ["the Giving Back", 'walk', 'open', 'e0', 8, 8, "In spring each of them carries a handful of seed out past the last house, and leaves it where the ground is bare."]
+  });
+  seed('hand', 'bare', {}, {
+    story: "{f} came to an empty place {when}, and knew whose hands had done it, because they were at the ends of {his} own arms.",
+    about: "They believe that every hand that takes has another hand behind it, smaller and still waiting.",
+    name: "the Smaller Hand|the Waiting Hands|the Hand Behind the Hand",
+    say: "There is a smaller hand behind yours.|Leave what was left to you, and one more.|A full hand cannot be held.",
+    rite: ["the Open Hands", 'sit', 'fire', 'e', 5, 9, "They sit in a circle with open hands, and each of them says what they did not take."]
+  });
+  seed('tree', 'bare', {}, {
+    story: "{f} reached for the very last one on the bough {when}, and it would not let go, and {he} took that for an answer.",
+    about: "They believe that things say no in their own way, and that one has to pull more softly to hear it.",
+    name: "the Last One on the Bough|the Ones Who Let Go|the Soft Pull",
+    say: "Pull softly, and you will hear it say no.|One stays on the bough.|Whatever holds on has its reasons.",
+    rite: ["the Evening of the Last One", 'sit', 'tree', 'e2', 8, 8, "In autumn they sit under a tree with one single fruit on it and wish it a good winter."]
+  });
+  /* Does this faith ask of people that they leave something? */
+  G._.landFaith = function (id) { var f = faith(id), s = f && SEED[f.key]; return !!f && (!!f.land || !!s && (s.causes.indexOf('bare') >= 0 || /Leave something standing|Plant it anyway/.test(s.say.join(' ')))); };
+
   /* ================================================================ what moves them
      Wonder is the sum of the questions that food and fire do not answer. It comes from what really happens, fades slowly, and the strongest moment of all is
      remembered in p.awe. When it has grown strong in a grown person, they look for an answer: with others who seem to have one, or by themselves. */
-  var CAUSE = { death: 1, dream: 1, stars: 1, harvest: 1, storm: 1, birth: 1, river: 1, winter: 1, tree: 1, healed: 1 };
+  var CAUSE = { death: 1, dream: 1, stars: 1, harvest: 1, storm: 1, birth: 1, river: 1, winter: 1, tree: 1, healed: 1, bare: 1 };
   function known(id) { return !!G.S.known[id]; }
   function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function faith(id) { return id ? G.byId(G.S.faiths || [], id) : null; }

@@ -276,6 +276,51 @@
     px.stamp((W >> 1) - 3, 25, WREATH[o.season]); if (o.night) shine(px, W / 2, 36, 12); sod(px, o, 2, 8, H - 1, 0.6, 3);
   }
 
+  /* ================================================================ a wall of what people have who have nothing: branches stuck into the ground, others woven through them, stones at the foot */
+  const COBBLE = [['.111.', '12234', '22345', '.445.'], ['.11.', '1234', '2345', '.45.'], ['..11..', '.12234', '122345', '.4455.']];
+  const cobble = (px, x, y, n, cold) => lay(px, q => { const c = COBBLE[n % 3]; q.stamp(x, y - c.length + 1, c); if (cold) q.rect(x + 1, y - c.length + 1, 3, 1, 'w'); });
+  /* A branch standing in the ground, two wide, a little crooked, with a fork or a leaf that has not noticed yet. */
+  function rod(px, x, top, foot, n, o) {
+    const way = hash(n, 1, 15) - 0.5, leaf = o.season === 3 ? null : o.season === 2 ? 'ur' : 'ih'; for (let y = top; y <= foot; y++) { const a = x + Math.round(way * (foot - y) / 7); px.set(a, y, y === top ? 'E' : 'd').set(a + 1, y, 'b'); }
+    const a = x + Math.round(way * (foot - top - 4) / 7); if (hash(n, 2, 15) < 0.55) px.set(a + 2, top + 3, 'c').set(a + 3, top + 2, 'd').set(a + 4, top + 1, 'd'); if (leaf && hash(n, 3, 15) < 0.4) px.set(a + 4, top, leaf[0]).set(a + 5, top + 1, leaf[1]).set(a + 3, top, leaf[1]); if (o.season === 3) px.set(a, top - 1, 'w').set(a + 1, top, 'w');
+  }
+  function brushWall(px, o) {
+    const w = o.w || 4, W = w * 16, x0 = o.b ? o.b.x : 0, X = x0 * 16, cold = o.season === 3, H = 32, base = H - 2, done = o.raw ? o.done : 1, rows = Math.round(5 * clamp((done - 0.3) / 0.6, 0, 1)); size(px, W, H); let i, x, r;
+    lay(px, q => { for (i = 0; i < w * 2; i++) if (i / w / 2 < done * 2.2) rod(q, i * 8 + 3, 4 + Math.floor(hash(x0 * 2 + i, 4, 15) * 6), base, x0 * 2 + i, o); });
+    if (rows) lay(px, q => {
+      for (r = 0; r < rows; r++) for (x = 0; x < W; x++) { const u = X + x, s = Math.floor(u / 8), c = B.mod(u, 8), y = base - 4 - r * 3 + Math.round(noise(u / 9, r, 15) * 1.6 - 0.8), k = hash(u >> 2, r, 16); if ((s + r & 1) && c > 1 && c < 6) { if (c === 2 || c === 5) q.set(x, y + 1, 'a'); continue; }          // behind this one, in front of the next
+        q.set(x, y, cold && r === rows - 1 ? 'w' : k < 0.3 ? 'd' : k > 0.85 ? 'E' : 'e').set(x, y + 1, k < 0.2 ? 'b' : 'c').set(x, y + 2, 'a'); }
+      for (i = 0; i < w * 2; i++) { const n = hash(x0 * 2 + i, 5, 15); if (n < 0.3) { x = i * 8 + 6; q.set(x, base - rows * 3 - 2, 'd').set(x + 1, base - rows * 3 - 3, 'c').set(x + 2, base - rows * 3 - 4, 'd'); } }
+    });
+    for (i = 0; i < w * 2; i++) { const n = hash(x0 * 2 + i, 6, 15); if (n < 0.62 && i / w / 2 < done) cobble(px, i * 8 + Math.floor(n * 5), base + 1, Math.floor(n * 30), cold); }
+    sod(px, o, X, W, H - 1, 0.5, 15);
+  }
+  /* The same running away from us: one branch behind the other, and what is woven between them seen from above. */
+  function brushSide(px, o) {
+    const h = o.h || 3, y0 = o.b ? o.b.y : 0, L = h * 16, cold = o.season === 3, done = o.raw ? o.done : 1; size(px, 20, L + 18); let i, x, y;
+    for (i = 0; i < h * 2; i++) {
+      if (i / h / 2 >= done * 1.1) break; const n = y0 * 2 + i + 300, at = i * 8, low = at + 16;
+      lay(px, q => { rod(q, 6, at + Math.floor(hash(n, 4, 15) * 4), low + 6, n, o); rod(q, 12, at + 2 + Math.floor(hash(n, 7, 15) * 3), low + 6, n + 50, o); });
+      if (done > 0.5) lay(px, q => { for (y = 0; y < 8; y++) for (x = 4; x < 16; x++) { const k = hash(x >> 2, y + n * 8, 16), s = (x + y + (n & 1 ? 3 : 0)) % 7; if (x < 5 && k < 0.5 || x > 14 && k > 0.5) continue; q.set(x, low - 2 + y, y % 3 === 2 ? 'a' : s < 1 ? 'b' : y % 3 ? 'c' : cold && y < 3 ? 'w' : k > 0.8 ? 'E' : 'e'); } });
+      if (hash(n, 6, 15) < 0.5) cobble(px, hash(n, 8, 15) < 0.5 ? 0 : 14, low + 7, n, cold);
+    }
+    sod(px, o, 3, 16, L + 17, 0.6, 16);
+  }
+  /* Where it turns a corner: as many stones as somebody could carry in one morning, and a branch in the middle. */
+  function brushPost(px, o) {
+    const H = 38, base = H - 2, cold = o.season === 3, n = o.b ? o.b.x * 3 + o.b.y : 4, done = o.raw ? o.done : 1; size(px, 22, H);
+    if (done > 0.6) lay(px, q => { rod(q, 9, 4, base, n, o); rod(q, 11, 8, base, n + 9, o); if (o.season !== 3) q.stamp(7, 2, o.season === 2 ? ['.ur..', 'urru.', '.uru.'] : ['.ih..', 'ihhi.', '.ihg.']); });
+    [[1, 0], [7, 0], [13, 0], [15, 1], [4, 3], [10, 3], [7, 6], [11, 7], [9, 10]].forEach(([x, up], i) => { if (i / 9 < done) cobble(px, x, base + 1 - up, i * 2 + n, cold && i > 5); }); sod(px, o, n * 8, 22, H - 1, 0.6, 17);
+  }
+  /* The way in: two crooked branches with a third one across, and a feather on a string. */
+  function brushGate(px, o) {
+    const W = (o.w || 2) * 16, H = 48, base = H - 2, cold = o.season === 3, done = o.raw ? o.done : 1; size(px, W, H);
+    lay(px, q => { for (let y = 8 + Math.round((1 - done) * 24); y <= base; y++) { const a = Math.round(Math.sin(y / 9) * 1.3); q.set(2 + a, y, 'e').set(3 + a, y, 'd').set(4 + a, y, 'b').set(W - 5 - a, y, 'e').set(W - 4 - a, y, 'c').set(W - 3 - a, y, 'a'); } });
+    if (done > 0.7) lay(px, q => { for (let x = 0; x < W; x++) { const y = 12 + Math.round(Math.sin(x / 6) * 1.2); q.set(x, y, cold ? 'w' : 'E').set(x, y + 1, 'd').set(x, y + 2, 'b'); } lash(q, 1, 11, 5, 4); lash(q, W - 6, 11, 5, 4); q.stamp((W >> 1) - 1, 15, ['I..', 'I..', 'w1.', 'w12', '.12', '.2.']); });
+    cobble(px, 0, base + 1, 1, cold); cobble(px, W - 6, base + 1, 2, cold); sod(px, o, 2, 8, H - 1, 0.6, 18);
+  }
+  function brushWay(px, o) { const H = (o.h || 3) * 16; size(px, 24, H); for (let y = 0; y < H; y++) for (let x = 0; x < 24; x++) { const e = Math.min(x, 23 - x) + noise(y / 4, x < 12 ? 1 : 2, 5) * 5 - 2; if (e < 0 || hash(x, y, 9) > e / 3 + 0.3) continue; const r = noise(x / 4, y / 3, 13); px.set(x, y, o.season === 3 && r > 0.5 ? 'w' : r > 0.66 ? 'P' : r > 0.36 ? 'R' : 'T'); } }
+
   /* ================================================================ things in the middle of a town */
   /* Flat stones in rings around the fire, a star of light and dark ones in the middle. The pattern is measured from the middle of the square; a stone is drawn whole by the piece its lower end lies in, so that the pieces join and the
      square has an edge of stones and not of tiles. Every fourth ring is of sandstone, and one stone in thirty has the paw of a dog in it that came by when the clay was wet. */
@@ -388,7 +433,7 @@
     const done = o.raw ? o.done : 1, cold = o.season === 3, n = kind(o); size(px, 18, 46); const top = 18 + Math.round((1 - done) * 18);
     lay(px, q => { for (let y = top; y < 43; y++) for (let i = 0; i < 4; i++) q.set(7 + i, y, hash(y >> 2, i, n) < 0.16 ? 'b' : 'edcb'[i]); q.stamp(4, 38, ['..1112....', '.112223...', '112223412.', '1223342233', '2333453344', '.4455I444.']); if (cold) q.rect(6, 38, 4, 1, 'w'); });
     if (done > 0.7) lay(px, q => { q.rect(6, 23, 6, 3, 'e').rect(6, 24, 6, 1, 'E').rect(11, 23, 1, 3, 'c').rect(4, 14, 10, 1, '3').rect(4, 15, 10, 1, '5').rect(5, 16, 8, 2, '5').rect(5, 16, 3, 2, '4').rect(6, 18, 6, 1, 'I').rect(4, 14, 3, 1, '1'); [4, 13].forEach(x => q.rect(x, 12, 1, 2, '4')); });
-    if (done >= 1) { if (o.night) shine(px, 8.5, 14, 15); px.rect(5, 13, 8, 1, 'b').coals(6, 13, 6, o.frame || 0); G._.blaze(px, 8.5, 12, o.night ? 9 : 7, o.night ? 10 : 6, o.frame || 0, 8, 2 + n, 1); } if (!cold) sod(px, o, n * 24 + 8, 18, 45, 0.7, 2);
+    if (done >= 1 && o.state === 9) px.rect(5, 13, 8, 1, 'b').rect(6, 13, 5, 1, '5'); else if (done >= 1) { if (o.night) shine(px, 8.5, 14, 15); px.rect(5, 13, 8, 1, 'b').coals(6, 13, 6, o.frame || 0); G._.blaze(px, 8.5, 12, o.night ? 9 : 7, o.night ? 10 : 6, o.frame || 0, 8, 2 + n, 1); } if (!cold) sod(px, o, n * 24 + 8, 18, 45, 0.7, 2);
   }
 
   /* ---- a young tree, tied to its stake. state: how many years it has had ---- */
@@ -611,6 +656,7 @@
     w_towers: { sw: 44, sh: 110, draw: tower(false), rise: 0, lights: [[22, 45, 2]], parts: [topFlag(23, 0), watcher(12, [8, 31])] }, w_towerw: { sw: 44, sh: 110, draw: tower(true), rise: 0, lights: [[22, 42, 2]], parts: [topFlag(23, 0), watcher(10, [])] },
     w_monument: { sw: 42, sh: 90, draw: monument, rise: 0, parts: [{ x: 9, y: 0, w: 22, h: 18, n: 24, ms: 120, draw(px, f, o) { if (!(o.state >= 8)) return; px.star(10, 8, f - 2).star(6, 12, f - 13); if (f > 4 && f < 9) px.set(9 + f - 5, 6 + f - 5, 'w').set(8 + f - 5, 7 + f - 5, 'X'); } }] }, w_figurew: { sw: 40, sh: 56, draw: figure('w'), rise: 0, parts: [guest(17, 2, 0)] }, w_figures: { sw: 40, sh: 56, draw: figure('s'), rise: 0, parts: [guest(17, 2, 0)] },
     w_hallw: bay(true, false), w_halls: bay(false, false), w_halldoorw: bay(true, true), w_halldoors: bay(false, true), w_steps: { sw: 32, sh: 32, draw: (px, o) => steps(px, o), rise: 0, parts: [{ x: 0, y: 0, w: 32, h: 32, n: 8, ms: 210, draw(px, f, o) { const d = (o.state || 0) & 3; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const a = d === 0 ? y : d === 1 ? 31 - y : d === 2 ? 31 - x : x; if (a < 20) continue; if (d < 2 && ((o.state & 4 && x < 8) || (o.state & 8 && x > 23)) || d > 1 && ((o.state & 4 && y < 12) || (o.state & 8 && y > 19))) continue; const c = stepAt(o, x, y, f); if (c) px.set(x, y, c); } } }] },
+    w_brush: { draw: brushWall, rise: 0 }, w_brushside: { draw: brushSide, rise: 0 }, w_brushpost: { draw: brushPost, rise: 0 }, w_brushgate: { draw: brushGate, rise: 0 }, w_brushway: { draw: brushWay, rise: 0 },
     w_stonegate: { draw: stoneGate }, w_wood: { draw: woodWall, rise: 0, parts: [guest(6, 5, 0)] }, w_woodside: { draw: woodSide, rise: 0 }, w_woodpost: { draw: woodPost, rise: { free: 1 } },
     w_carved: { draw: (px, o) => woodPost(px, o, 1), rise: 0, lights: [[8, 5, 2.4]], parts: [bowl(2, -8)] }, w_carvedlow: { draw: (px, o) => woodPost(px, o, 2), rise: 0, lights: [[8, 3, 2]], parts: [bowl(2, -10)] },
     w_woodgate: { draw: woodGate, lights: [[20, 38, 2.2]], parts: [{ x: 15, y: 31, w: 10, h: 12, n: 8, ms: 220, draw(px, f, o) { const s = [0, 0, 1, 1, 1, 0, 0, -1][f]; px.set(4, 0, 'I').set(5, 0, 'I').set(4 + (s > 0 ? 1 : 0), 1, 'I'); lay(px, q => q.stamp(3 + s, 2, o.night ? ['.44.', '4333', 'IxXI', 'IXwI', 'IvxI', '4555'] : ['.44.', '4333', 'I2oI', 'IonI', 'InmI', '4555'])); } }] }
@@ -623,15 +669,15 @@
   const LOOK = {
     post_s: b => b.state === 1 ? (once(b, toSide) ? 'w_gatelow' : 'w_gatepost') : 'w_stonepost', post_w: b => b.state === 1 ? (once(b, toSide) ? 'w_carvedlow' : 'w_carved') : 'w_woodpost', gate_s: b => aside(b) ? 'w_way' : 'w_stonegate', gate_w: b => aside(b) ? 'w_way' : 'w_woodgate',
     hall_w: b => once(b, hasDoor) ? 'w_halldoorw' : 'w_hallw', hall_s: b => once(b, hasDoor) ? 'w_halldoors' : 'w_halls', sapling: 'w_sapling', flowerbed: 'w_flowerbed', garden_seat: 'w_seat', torch_post: 'w_torch', tower_w: 'w_towerw', tower_s: 'w_towers', monument: 'w_monument', marker: 'w_marker',
-    figure_w: 'w_figurew', figure_s: 'w_figures', steps: 'w_steps', basin: 'w_basin', fountain: 'w_fountain', milestone: 'w_milestone'
+    post_b: 'w_brushpost', gate_b: b => aside(b) ? 'w_brushway' : 'w_brushgate', figure_w: 'w_figurew', figure_s: 'w_figures', steps: 'w_steps', basin: 'w_basin', fountain: 'w_fountain', milestone: 'w_milestone'
   };
-  [1, 2, 3, 4].forEach(n => { LOOK['wall_w' + n] = b => away(b) ? 'w_woodside' : 'w_wood'; LOOK['wall_s' + n] = b => away(b) ? 'w_stoneside' : 'w_stone'; }); ['32', '22', '31', '21', '12', '11'].forEach(k => { LOOK['pave_' + k] = 'w_paving'; });
+  [1, 2, 3, 4].forEach(n => { LOOK['wall_b' + n] = b => away(b) ? 'w_brushside' : 'w_brush'; LOOK['wall_w' + n] = b => away(b) ? 'w_woodside' : 'w_wood'; LOOK['wall_s' + n] = b => away(b) ? 'w_stoneside' : 'w_stone'; }); ['32', '22', '31', '21', '12', '11'].forEach(k => { LOOK['pave_' + k] = 'w_paving'; });
   const site = G.art.builds.site, plain = site.draw, before = G._.buildLook, lies = G._.liesFlat;
   G._.buildLook = b => { const k = LOOK[b.k]; return !k ? before(b) : typeof k === 'string' ? k : k(b); };
   /* A piece that is being built looks like itself, only less of it. */
   site.draw = (px, o) => { const b = o.b || { w: o.w, h: o.h }, k = LOOK[o.what] ? G._.buildLook(Object.assign({}, b, { k: o.what })) : null, a = k && ART[k]; if (!a) { plain(px, o); return; } const q = Object.assign({}, o, { raw: 1, night: false, wood: /_w\d?$/.test(o.what) }); a.draw(px, q); if (a.rise !== 0) rise(px, q, a.rise); };
   /* People walk over these, so they are drawn before everything that stands. js/70-view.js asks. */
-  G._.liesFlat = b => { const k = b.k === 'site' ? b.what : b.k; return /^pave_|^steps$|^flowerbed$/.test(k) || ((k === 'gate_w' || k === 'gate_s') && aside(b)) || (lies ? lies(b) : false); };
+  G._.liesFlat = b => { const k = b.k === 'site' ? b.what : b.k; return /^pave_|^steps$|^flowerbed$/.test(k) || (/^gate_[wsb]$/.test(k) && aside(b)) || (lies ? lies(b) : false); };
 
   /* ================================================================ the same things small, for lists and cards: 14 x 14 inside 16 x 16, and they move as well */
   const small = (id, rows, n, ms, film) => G.defIcon(id, rows.replace(/^\n/, '').replace(/\n\s*$/, '').split('\n').map(r => r.trim()), { n, ms, film }), swing = [0, 0, 1, 1, 0, 0, -1, -1];
@@ -670,6 +716,57 @@
     ................`;
   /* A robin comes by the wall of wood; light wanders over the one of stone. */
   [1, 2, 3, 4].forEach(k => { small('wall_w' + k, WOODEN, 12, 170, (px, f) => { if (f < 3 || f > 9) return; px.stamp(10, f === 3 || f === 9 ? 0 : 1, f === 3 || f === 9 ? ['b..b', '.cck', '.rE.'] : f === 6 ? ['....', 'ccc.', 'crEk'] : ['.cc.', 'crkv', '.rE.']); }); small('wall_s' + k, STONY, 12, 110, (px, f) => px.glint(f, 8, { on: '1234' })); });
+  [1, 2, 3, 4].forEach(k => small('wall_b' + k, `
+    ................
+    ................
+    ....E......i....
+    ..E.d..E..ih.E..
+    ..d.d.cd..d..d..
+    ..d..dd...dc.d..
+    ..eeEbdeeEbbeee.
+    .bccccbbccccbcc.
+    .EebdeeeebdeeEb.
+    .ccbbccccbbccbb.
+    .ebdeeEebdeeebd.
+    .cbbcccbbccccbb.
+    ..d.11d...d.11..
+    .11.1234.11.123.
+    .hgih34ghigihgh.
+    ................`, 12, 190, (px, f) => { if (f > 5 && f < 9) px.set(11, 2, '.').set(12, 2, 'i'); }));          // one leaf moves
+  small('post_b', `
+    ......ih........
+    .....ihhi.......
+    ......dgi.d.....
+    ......d..d......
+    ......dbd.......
+    ......db........
+    .....1db1.......
+    ....12342.......
+    ....22344.......
+    ...1114511......
+    ..1223412234....
+    ..2234422345....
+    .11145.1114511..
+    .122341223412234
+    .h4455gh4455hgi.
+    ................`, 12, 190, (px, f) => { if (f > 4 && f < 8) px.set(6, 0, '.').set(8, 0, 'i'); });
+  small('gate_b', `
+    ................
+    ..E.........E...
+    ..ed.......ed...
+    .EeeEeeEeeeEeeE.
+    .dddbdddddbdddd.
+    ..edb..I...db...
+    ...db..I...ed...
+    ...ed..w1..ed...
+    ...ed..w12..ed..
+    ..ed....12..ed..
+    ..ed....2...ed..
+    ..ed.......ed...
+    ...ed......ed...
+    .11ed.....1ed1..
+    1234hg..h12342g.
+    ................`, 8, 200, (px, f) => { px.rect(6, 5, 5, 6, '.'); px.stamp(7 + swing[f], 5, ['I..', 'I..', 'w1.', 'w12', '.12', '.2.']); });
   small('post_w', `
     ................
     ......EEed......

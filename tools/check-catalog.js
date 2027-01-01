@@ -30,7 +30,7 @@ for (const it of Object.values(G.INV)) {
     if (!(it.uses[key] >= 1 && it.uses[key] <= 9 && Number.isInteger(it.uses[key]))) p(`odd amount for ${key}`);
     for (const id of G.either(key)) {
       if (!has(id)) { p(`uses unknown "${id}"`); continue; }
-      if (G.INV[id] && G.INV[id].era > it.era) p(`uses ${id}, which comes from a later age`);
+      if (G.INV[id] && G.INV[id].era > it.era && !G.either(key).some(k => G.RAW[k] || (G.INV[k] && G.INV[k].era <= it.era))) p(`uses ${id}, which comes from a later age`);
       if (isBuild(G.INV[id])) p(`uses up a building: ${id}`);
     }
   }

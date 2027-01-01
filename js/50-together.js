@@ -209,6 +209,15 @@
     if (parts && parts.towns) S.towns.forEach(function (t) { for (n in t) if (t[n] !== undefined) parts['town ' + t.id + ' ' + n] = number(t[n]) >>> 0; }); return h >>> 0;
   };
 
+  /* The same number, worked out in pieces: in a full world it takes as long as several pictures. */
+  G._.samenessOn = function* () {
+    var S = G.S, h = mix(S.tick, 59), k, v, x, i; for (k in S) {
+      if (TURN[k] || S[k] === undefined) continue; v = S[k]; if (k === 'herds') { v = Object.assign({}, v); delete v.rng; delete v.next; }
+      if (Array.isArray(v)) for (x = 47, i = 0; i < v.length; i++) { x = mix(x + 1, number(v[i])); if (k === 'towns' || (i & 7) === 7) yield; } else x = number(v);
+      h = h + mix(wordOf(k), x) | 0; yield;
+    } return h >>> 0;
+  };
+
   /* ================================================================ between two spans
      What belongs to no single town is done by the page alone, while nobody else touches the world: at the end of a day the late chores of that day (faiths, journeys, laws, wars, works), and the first moment
      of the next one with births, deaths and everything that a new day does to everybody. In which order js/50-sim.js does it in a day that one core lives alone. done: the day whose late chores are over. */
@@ -216,8 +225,8 @@
   G.on('day', function (d) { done.S = G.S; done.day = d.days; });
   G.on('loaded', function () { G.mine = null; G.idStep = 1; done.S = G.S; done.day = G.S && G._.canPart() ? Math.floor(G.S.tick / C.DAY) : -1; });          // somebody who lives alone has done them by then
   G._.owesChores = function () { return G._.canPart() && (done.S !== G.S || done.day !== Math.floor(G.S.tick / C.DAY)); };
-  G._.lateChores = function* () { var N = G.S.towns.length, i, d, l; for (i = N + 1; i <= 2 * N + 7; i++) { G.chores(i, true); yield; } d = G.date(); l = (G._ears.day || []).slice(); for (i = 0; i < l.length; i++) { l[i](d); yield; } };
-  G._.firstChores = function () { G.S.tick++; G.turnPage(); try { G.chores(0); } finally { G.S.tick--; } };
+  G._.lateChores = function* () { var N = G.S.towns.length, i; for (i = N + 1; i <= 2 * N + 7; i++) { yield* G._.choresOn(i, true); yield; } yield* G._.dawn(G.date()); };
+  G._.firstChores = function* () { G.S.tick++; G.turnPage(); try { yield* G._.choresOn(0); } finally { G.S.tick--; } };
   /* The last tick of the span that begins now: of the day, or of a quarter of it. */
   G._.spanEnd = function (long) { var t = G.S.tick + 1; return Math.floor(t / long) * long + long - 1; };
   /* Not in the first moments of a day: there the chores of the morning are half done. */
@@ -324,14 +333,15 @@
     };
     crew.lived = function (ms) { took += ms || 0; };
     crew.step = function (until, now) { var r; do { r = work.next(); if (r.done) return (crew.state = 'end'); if (r.value) return (crew.state = r.value); } while (!until || now() < until); return (crew.state = 'work'); };
+    function* check() { var r = o.check ? o.check() : 0; return r && r.next ? yield* r : r; }          // a number, or the work of finding it
     function* life() {
-      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G._.remember(); w = yield* G._.written(); w.do = 'world'; crew.same = o.check ? o.check() : 0; w.check = crew.same ? 1 : 0; all(w); w = null;
+      var S = G.S, w, q, j, n, share, text, streams, ends, most; yield* G._.remember(); w = yield* G._.written(); w.do = 'world'; crew.same = yield* check(); w.check = crew.same ? 1 : 0; all(w); w = null;
       while (ready < ports.length && !crew.broken) yield 'alone';
       while (!crew.broken) {
         /* the world is whole, and only the page touches it */
         if (G._.owesChores()) { crew.whole = false; yield* G._.lateChores(); } crew.whole = true; if (o.before) o.before(); while (o.hold && o.hold()) yield 'whole'; if (crew.rest || !G._.canPart()) { alone = true; yield 'alone'; continue; }
-        crew.whole = false; if (S.tick % C.DAY === C.DAY - 1) { G._.firstChores(); yield; } if ((S.trips || []).some(function (t) { return t.knock; })) G.letIn(); G.enterTown(G.town(G.focus)); q = yield* G._.changes(true); G.agreed(); text = q.text === '[]' ? '' : q.text; G._.refreshed(alone); alone = false;
-        crew.round++; parts = {}; share = crew.share = (o.shares || G._.shareOut)(copies, cost, busy, o.page); streams = G._.streams(null); n = G._.spanEnd(o.long()) - S.tick; crew.same = o.check ? o.check() : 0;
+        crew.whole = false; if (S.tick % C.DAY === C.DAY - 1) { yield* G._.firstChores(); yield; } if ((S.trips || []).some(function (t) { return t.knock; })) G.letIn(); G.enterTown(G.town(G.focus)); q = yield* G._.changes(true); G.agreed(); text = q.text === '[]' ? '' : q.text; G._.refreshed(alone); alone = false;
+        crew.round++; parts = {}; share = crew.share = (o.shares || G._.shareOut)(copies, cost, busy, o.page); streams = G._.streams(null); n = G._.spanEnd(o.long()) - S.tick; crew.same = yield* check();
         ports.forEach(function (p, j) { p({ do: 'span', round: crew.round, copy: j + 1, copies: copies, towns: share[j + 1], tick: S.tick, ticks: n, steps: G.C.STEPS, flow: S.flow, focus: G.focus, streams: streams, between: text, check: crew.same ? (o.odd ? 2 : 1) : 0 }); });
         crew.out = true; crew.from = S.tick; took = 0; G._.partBegin({ towns: share[0], copy: 0, copies: copies, streams: streams }); while ((crew.left = Math.ceil((crew.from + n - S.tick) * G.steps() - 1e-6)) > 0) yield 'live'; /* by the clock: how many steps a tick has may change on the way */ ends = G._.partEnd(); cost = ends.spent; busy = took; for (j in cost) { busy -= cost[j]; cost[j] /= n; } busy = Math.max(0, busy / n);
         /* everybody tells, the page first */

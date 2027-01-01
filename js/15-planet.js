@@ -97,12 +97,14 @@
 
   /* Height above the sea, -1 to 1, with bumps down to `fine` tiles. Leaves how mountainous it is in `rough`. */
   var rough = 0;
-  function height(x, y, fine) {
+  function height(x, y, fine, flat) {
     var s = seed * 31, lat = Math.abs(P.lat(y)) / (Math.PI / 2), h, dx, dy, d, w, sea, r, shut;
     aim(x, y);
     h = layers(5200, Math.max(fine, 9), 0.56, s + 1) * 2.5 + 0.015;
-    r = 1 - Math.abs(layers(1500, Math.max(fine, 60), 0.5, s + 40)) * 7.5;       // long ridges where this noise crosses its middle
-    rough = r > 0 ? r * near(-0.02, 0.22, h) * near(-0.12, 0.1, layers(3800, 1500, 0.5, s + 60)) : 0;
+    if (!flat) {                                                            // flat: nobody wants to know about mountains, only how high it is. Out at sea there are none, and nobody has to look
+      r = h > -0.02 ? 1 - Math.abs(layers(1500, Math.max(fine, 60), 0.5, s + 40)) * 7.5 : 0;       // long ridges where this noise crosses its middle
+      rough = r > 0 ? r * near(-0.02, 0.22, h) * near(-0.12, 0.1, layers(3800, 1500, 0.5, s + 60)) : 0;
+    }
     h += (near(0.86, 1, lat) - near(0.62, 0.8, lat) * 0.1) * 0.5;               // land under the ice at both poles, and open water before it
     /* Around the garden: a sea to the east and one to the west, land to the north and the south. */
     dx = P.dx(72, x); dy = (y - 40) * lay.up; d = Math.sqrt(dx * dx + dy * dy); shut = lay.seas === 'one' ? near(30, 110, -dx * lay.woods) : 0;          // dy: below 0 is where the mountains are; shut: 1 where no sea is
@@ -114,7 +116,7 @@
       w = 1 - near(150, 1100, d); r = layers(300, Math.max(fine, 9), 0.6, s + 20);
       sea = Math.abs(dy) - 36 - Math.max(0, Math.abs(dx) - 76) * 0.3 + r * 3.4 * (14 + 0.55 * Math.max(0, d - 70)) + shut * (110 + Math.max(0, Math.abs(dx) - 76) * 0.5);           // two seas that open to the sides, or one, with ragged coasts
       h += (G.clamp(sea / 240, -0.3, 0.26) + r * 0.1 - h) * w;
-      if (dy < -20 && Math.abs(dx) < 520) rough = Math.max(rough, (lay.range === 'far' ? near(-160, -330, dy) * near(-620, -430, dy) : near(-300, -60, dy) * (G.rangeAt ? G.rangeAt(lay, dx) : 1)) * near(520, 120, Math.abs(dx)) * (0.72 + layers(90, Math.max(fine, 20), 0.6, s + 25) * 1.5) * near(-0.01, 0.05, h));       // the mountains the river comes from
+      if (!flat && dy < -20 && Math.abs(dx) < 520) rough = Math.max(rough, (lay.range === 'far' ? near(-160, -330, dy) * near(-620, -430, dy) : near(-300, -60, dy) * (G.rangeAt ? G.rangeAt(lay, dx) : 1)) * near(520, 120, Math.abs(dx)) * (0.72 + layers(90, Math.max(fine, 20), 0.6, s + 25) * 1.5) * near(-0.01, 0.05, h));       // the mountains the river comes from
     }
     return h;
   }
@@ -188,7 +190,7 @@
   /* The corner of a town's land on the planet. */
   P.originOf = function (id) { var t = G.S && G.S.towns, i; for (i = 0; t && i < t.length; i++) if (t[i].id === id) return { x: (t[i].cx || 0) * P.CW, y: (t[i].cy || 0) * P.CH }; return { x: 0, y: 0 }; };
   /* Is this the open sea (or a big lake)? Rivers and ponds do not count. */
-  P.sea = function (x, y) { return y > TOP && y < TOP + H && height(P.wrap(x), y, 24) < -0.004; };
+  P.sea = function (x, y) { return y > TOP && y < TOP + H && height(P.wrap(x), y, 24, true) < -0.004; };
   /* On which side of the nearest river: above or below 0, and 0 in the middle of the water. The same lines as in ground(). js/49-lands.js asks. */
   P.bank = function (x, y) {
     x = P.wrap(x); var s = seed * 31, n = patch(x, y, 11, s + 90) * 0.6 + patch(x, y, 4.3, s + 91) * 0.4;
@@ -211,13 +213,19 @@
 
   var lands = {}, order = [];
   /* A land by its column and row: {cx, cy, x, y: its corner on the planet, w, h, t: its tiles, nodes, beyond(x, y): the tile there, also past its edges}. */
-  P.piece = function (cx, cy) {
+  P.piece = function (cx, cy, made) {
     cx = ((cx % P.NX) + P.NX) % P.NX;
     var name = cx + ',' + cy, l = lands[name];
     if (l) { l.used = ++clock; return l; }
     if (order.length > 14) { order.sort(function (a, b) { return a.used - b.used; }); delete lands[order.shift().name]; }
-    l = lands[name] = make(cx, cy); l.name = name; l.used = ++clock; order.push(l);
+    l = lands[name] = make(cx, cy, made); l.name = name; l.used = ++clock; order.push(l);
     return l;
+  };
+  /* A land that somebody is about to ask for, made a few rows at a time. */
+  P.pieceOn = function* (cx, cy) {
+    cx = ((cx % P.NX) + P.NX) % P.NX; var name = cx + ',' + cy, was = home, t, x, y; if (lands[name]) return; t = new Uint8Array(P.CW * P.CH);
+    for (y = 0; y < P.CH; y++) { for (x = 0; x < P.CW; x++) t[y * P.CW + x] = P.tile(cx * P.CW + x, cy * P.CH + y); if (y % 12 === 11) yield; }
+    if (home === was && !lands[name]) P.piece(cx, cy, t);
   };
   /* The same for whoever only looks: js/70-view.js. These are kept apart and more of them, so that looking around never changes what the world itself has at hand.
      With `end` it is made a few rows at a time until that moment, and the answer is null as long as it is not there. */

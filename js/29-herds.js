@@ -597,9 +597,9 @@
   }
   /* The journey is over, or nobody is left of those who went on it. */
   function over(r, crew) {
-    var p = crew.filter(function (q) { return !q.at; })[0], place = p ? p.town : 0, h = town(r.home), i = 0; r.ids.map(G.beast).forEach(function (b) {
+    var p = crew.filter(function (q) { return !q.at; })[0], place = p ? p.town : 0, h = town(r.home) || G.S.towns[0], i = 0; r.ids.map(G.beast).forEach(function (b) {
       var q; if (!b) return; free(b); delete b.tied; if ((r.stolen || NONE).indexOf(b.id) >= 0) { b.town = r.home; b.own = 0; storyOf(b, fill(one('taken'), slots(h, p, b))); emit('stolen', b, p, h); } else if (r.good && place) { b.town = place; }
-      q = town(b.town) || h; b.land = q.id; if (p && place === q.id) { b.x = r2(p.x + (i % 3) * 0.6 - 0.6); b.y = r2(p.y + 0.5); } else { b.x = q.camp.x + 1; b.y = q.camp.y + 2; if (!crew.length && !i) { storyOf(b, fill(one('alone_s'), slots(q, null, b))); tell('alone', slots(q, null, b), 3); } } i++;
+      q = town(b.town) || h || G.S.towns[0]; b.land = q.id; if (p && place === q.id) { b.x = r2(p.x + (i % 3) * 0.6 - 0.6); b.y = r2(p.y + 0.5); } else { b.x = q.camp.x + 1; b.y = q.camp.y + 2; if (!crew.length && !i) { storyOf(b, fill(one('alone_s'), slots(q, null, b))); tell('alone', slots(q, null, b), 3); } } i++;
     }); touch(); if (r.good && place && i && place !== r.home && !r.told) { r.told = 1; tell('along', slots(town(place), p, G.beast(r.ids[0]), { n: num(i) }), 4); }
   }
 
@@ -753,9 +753,9 @@
     var trip = p.guest && G.trip(p.guest), z = trip && trip.rustle, q = b && person(b.own), h, tie, r, o; if (!b || b.with || b.land !== t.id) return 1; o = slots(t, p, b, { q: q ? q.name : low(t) }); if (G.deed) G.deed(p, 'took', q || null, {});
     if (z) {
       z.st = 'done'; trip.until = G.S.tick + 14; h = town(trip.home); tie = G.tie ? G.tie(h, t) : null; o.h = low(h);
-      if (heard(p, t)) { tell(G.barks(t) ? 'barked' : 'seen', o, 0, { who: [p.id] }); answer(p, z.sent, fill(one('caught'), o), 'now'); if (tie) { tie.warmth = clamp(tie.warmth - 16, 0, 100); if (!tie.row && !tie.war && G.politics && G.politics.quarrel) G.politics.quarrel(tie, 'theft', { by: h.id }); } return 1; }
+      if (heard(p, t)) { tell(G.barks(t) ? 'barked' : 'seen', o, 0, { who: [p.id] }); answer(p, z.sent, fill(one('caught'), o), 'now'); if (tie) { tie.warmth = clamp(tie.warmth - 16, 0, 100); if (!tie.row && !tie.war && G.politics && G.politics.quarrel) G.politics.quarrel(tie, 'theft', { a: low(h), b: low(t), by: h.id }); } return 1; }
       r = party(trip.id); if (!r) book().out.push(r = { trip: trip.id, home: trip.home, to: trip.to, ids: [], crew: trip.crew.slice(), who: {}, v: 1, here: t.id }); r.tries = {}; z.got = b.id; r.stolen = (r.stolen || []).concat(b.id); r.ids.push(b.id); if (b.k === 'horse' && b.can >= 1 && !r.who[p.id]) { r.who[p.id] = b.id; r.v = pace(h, [b], trip.crew.length); }
-      tell('missing', o, 0, { who: q ? [q.id] : [] }); if (q) note(q, 'robbed', 'ui_question', o); answer(p, z.sent, fill(one('gotit'), o), 'now'); if (tie) { tie.warmth = clamp(tie.warmth - 6, 0, 100); if (chance(0.5) && !tie.row && !tie.war && G.politics && G.politics.quarrel) G.politics.quarrel(tie, 'theft', { by: h.id }); } return 1;
+      tell('missing', o, 0, { who: q ? [q.id] : [] }); if (q) note(q, 'robbed', 'ui_question', o); answer(p, z.sent, fill(one('gotit'), o), 'now'); if (tie) { tie.warmth = clamp(tie.warmth - 6, 0, 100); if (chance(0.5) && !tie.row && !tie.war && G.politics && G.politics.quarrel) G.politics.quarrel(tie, 'theft', { a: low(h), b: low(t), by: h.id }); } return 1;
     }
     if (heard(p, t)) { if (p.hint) p.hint.went = words(G.barks(t) ? 'home_barked' : 'home_seen'); if (q && G.grudge) G.grudge(q, p, 26, 'work', {}); if (q) G.bond(q, p, -14); return 1; }
     b.own = p.id; storyOf(b, fill(one('taken'), o)); emit('stolen', b, p, t); if (p.hint) p.hint.went = words('home_got'); if (q) { note(q, 'robbed', 'ui_question', o); if (G.grudge && chance(0.6)) G.grudge(q, p, 18, 'work', {}); G.bond(q, p, -10); } return 1;

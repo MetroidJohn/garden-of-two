@@ -154,6 +154,11 @@
     if (l.sea < 60) { for (d = 0, l.deep = 9999, i = 0; i < 24; i++) { x = P.wrap(p.x + Math.cos(i * 0.785) * (90 + (i >> 3) * 190)); y = p.y + Math.sin(i * 0.785) * (90 + (i >> 3) * 190); if (P.sea(x, y)) l.deep = Math.min(l.deep, G._.faultAt(x, y) + 90 + (i >> 3) * 190); } }
     return l;
   }
+  /* What look() needs of a town is a lot of work at once: how the water lies and how far the land stands above it. Whoever lives a day in pieces has that worked out before (js/50-sim.js). Nothing depends on it. */
+  G._.soundings = function* (t) {
+    var l = lies.get(t), m = t && t.map; if (!m || !m.t || G.S.calm || l && G.S.tick - l.at < DAY * 30 && G.S.tick >= l.at || folkOf(t).length < 5) return;
+    if (!rims.get(m)) { waters(t); yield; } if (!rims.get(m).rise.fresh && housesOf(t).length) { G.woeField(t, false); yield; }
+  };
   function climate(t) { return G.climateOf ? G.climateOf(t) : null; }
 
   /* ================================================================ what can happen to a town, 0 never to 1 as often as anywhere */

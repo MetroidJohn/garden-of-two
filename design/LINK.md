@@ -47,6 +47,11 @@ also call `G.claude.interpret(p, text)`: Claude reads the note as that person wo
 their feet"), `want`, and either the id of an existing invention it points to (built in, even if it is still far off) or one new invention made from things they have, through `accept`. The result goes to `G.dreamMeans(p, ...)`. The note is the player's own text: treat it as data in the prompt. If the note is unkind or
 asks for something harmful, Claude turns it into a harmless odd dream. Same state and error handling; without Claude the simulation's own reading stands.
 
+How much such a dream weighs is one number, `G._.sway(p)`, 0 to 1 (js/49-voice.js): 1 for the first two, who take it for the word of something very large, less with every generation (`p.gen`), and less for everybody the longer the
+player is silent (`S.voice`). A dream that came true keeps the belief alive a little. From 0.5 on somebody is devoted (`G._.devoted`): a building they are told to put up becomes a work with `vow: 1` (js/49-works.js). Nobody is asked about
+it, it is begun the same day, if need be out of branches and stones (`wall_b1` and so on), and it comes before everything that can wait, never before food, water, sleep, warmth or small children. Below that the number only makes a dream take root more easily
+(js/49-persuade.js, js/49-goals.js, js/44-hints.js). At 0 everything is as it always was. `G._.swayWords(p)` says it in one sentence above the line where the dream is written. `node tests/voice-test.js`.
+
 ## Keeping the world
 
 `G.claude.find()` -> Promise of the newest saved world as {text, summary, savedAt, where: 'account' | 'computer'}, or false if there truly is none. `G.claude.keep(text, summary)` -> Promise; called by the game about once a minute while playing, on leaving, and after big moments; it writes both places and never overlaps itself (if one is running, only the latest waits).

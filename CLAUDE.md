@@ -46,6 +46,9 @@ It begins with "Garden of Two, update N" and comes from the menu, "Behind the sc
 - What has been taken to the last piece is gone, reeds and herbs as well as clay and fish. New ones come only from a seed, a root, or somebody who plants them. Taking without thinking about the land has consequences, and people learn from them, slowly and each town for itself.
 - Whatever burns needs fuel that somebody brings: wood, charcoal, coal, oil. A campfire that has gone out takes new wood and a fire drill.
 - A building visibly takes its material out of the land.
+- Buildings wear out and are mended only when hardly anything is left, at about 15 in a hundred, and then altogether.
+- To the first two people the player is like a god, and a dream moves them strongly. With time and every generation that grows weaker.
+- Boats and planes explore, settle and trade. Ports on connected water trade with each other.
 - A tool helps only whoever holds or wears it. Who has none can wait, make one, ask, trade, negotiate, steal or fight for it.
 - The player influences people through dreams, whenever somebody sleeps or rests. They may act on them over time, in their own way, and one can see what became of it.
 - Whatever has to be made shows a picture and the day it was invented.

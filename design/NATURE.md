@@ -25,7 +25,7 @@ words in js/46-talk-nature.js.
 - **Soil**: `G.soilAt(x, y)` 0..1 from the ground, water nearby, ashes (js/22-disasters.js: black at first, rich a few years later), fallen leaves; tired where the same field is sown every year. Good soil fills up faster and gives more.
 - **There is room for only so many**: every kind of ground carries about what it carried on the first day (GROWS), so that woods become dense and not endless; under dense trees hardly any grass, at the edge the most berries. Paths, buildings, fields, squares, graves and the way in front of doors stay free; a path nobody uses is grass again after some years, and an
   abandoned house has a birch in the kitchen.
-- What people fell and pick is felt: where all is cut the edge of the forest moves back, and where they leave a few old trees it comes back by itself, from those. The stump of an oak or a hazel sprouts again (as now); a pine does not, a new one has to come from a seed, so a felled pine wood returns only from its edge.
+- What people fell and pick is felt: where all is cut the edge of the forest moves back, and where they leave a few old trees it comes back by itself, from those. A stump does not sprout, of whatever tree: a new one has to come from a seed or from somebody with a spade. Only bushes, grass and herbs come up again from the root when a fire has gone over them.
   The numbers near a town must stay in balance over 90 years: no desert and no jungle by itself, unless people make one.
 
 ## Bees
@@ -60,3 +60,33 @@ words in js/46-talk-nature.js.
 - New in js/20-world.js: `G.changeNodes(come, go)`, many plants at once without working out the ways across the land again. Trees and bushes only where all eight tiles around are free to walk on. `G.addNode(k, x, y, {young: tick})` for one that has yet to grow.
 - Kinds that other files bring (anything in `G.NODE` that fills up again and is not water, clay, sand or a nest) live by themselves: like a bush, on the ground of their parent. A line in `KIND` says it better.
 - Events: 'swarm' {town, swarm}, 'treefall' {town, node}. Chronicle kind 'nature'. Pictures: js/63-young-art.js (`G.nodeLook(n)` says which), js/77-nature-view.js. Tests: tests/nature-test.js.
+
+# What is gone is gone
+
+The person who plays it: "When a reed reaches 0, it shouldn't refresh. It should disappear. Same with many other resources. Unless it somehow got replanted. That gives consequences from just taking without thinking about the land. So it will be a learning process for them."
+
+## What goes, and what comes back (js/28-gone.js, js/20-world.js, js/10-catalog.js)
+
+| what | with the last piece | new ones |
+|---|---|---|
+| reeds, tall grass, flax, wild grain, roots, mushrooms, herbs, flowers (`whole` in `G.NODE`) | gone, root and all, with a small puff of leaves. As long as something is left it recovers, by season, and the slower the less is left | from the roots and seeds of others close by, rarely from far away, or because somebody sows them. Torn ground carries less for some years (`t.nature.torn`) |
+| fruit, berries, nuts, cotton, coffee, spice, leaves, sticks, resin, bark, rubber | the tree or bush lives, and rests: two to three lived days in summer, two weeks in winter (`have` below 0) | then it carries again. One that has never been picked bare bears a quarter more |
+| clay, sand | gone, like a rock, only that there is more in it | the river leaves a new, smaller bank in spring or after a flood, the sea a new bar, about as many as there were (`t.nature.had`) |
+| shells | gone | the tide brings a few, to another beach |
+| fish (`stock`) | gone. The fewer there are, the slower there are more | they swim over from other places in the same water that have enough; into empty water hardly ever |
+| eggs | the birds leave the nest (`empty`), and it falls apart | they build another one in spring, as long as there are birds |
+| honey | bees without any in winter weaken and often die | a swarm, js/26-nature.js |
+| herds | nothing new, but the fewer are left of a kind, the longer until another comes over the hills | |
+
+Fields, wells, rivers, animals in pens and what lies below the ground stay as they were. Old worlds: nothing disappears because a new version has come. What stands at 0 there gets its chance to recover.
+
+## How people learn from it (js/49-tending.js)
+
+- At first they take everything. Whoever takes the last one, stands before a place where there was always some, walks half a day for an armful, cannot make something, or goes home from a bare tree has learned a little (`p.tends` 0..100). It is told by the fire (topics `bare`, `leavesome`, `sowing`, `greener` in js/46-talk-land.js), the children see it at home, and it fades when nothing has been missing for a long time.
+- From about 42 on somebody leaves the last few (`G._.leaves`, `G._.leaving`, asked by js/40-mind.js before anything is picked), on trees from 24 on. From about 55 on they sow: flax, grass, herbs, flowers and grain in the open, mushroom earth under trees, reed roots at the water, the more gladly the scarcer it is (`G.replantJob` with `sow`). Whoever starves takes the last one as well.
+- What counts besides: how many of the others do it (`t.tend.share`), a custom (`leave`, `back`), a law (`trees`, `spring`), a faith that asks for it (`f.land`, four beginnings with the cause `bare` in js/47-faith.js), and what somebody holds dear. In a new country, where there is plenty of everything, all of that weighs less for twelve years.
+- A town goes from 0 (they take everything) over 1 (some have noticed), 2 (they leave a few) and 3 (they sow) to 4 (a custom), and also back. It is in the story, in people's own notes, on the card of the town (`G._.landWords`, behind `G.woodWords`), and as event 'tending' {town, stage}.
+- From town to town: guests tell how it is done where they live, whoever has been there has seen it, traders bring what no longer grows here, now and then with the root on. And a quarrel: two people over the last of it, two towns over a bank that one of them has spared (`bank`). When too much is bare, some of them would rather live where it is green (reason `green`, js/49-yonder.js).
+- Dreams: "leave some reeds", "do not take everything" (`leavesome`), "plant new grass", "bring back the flowers" (`sowwild`), js/44-hints.js.
+
+What is left can be read under the pointer (`G._.nodeName`: "Reeds, the last two") and on the card (`G._.leftWords`, `G._.nodeWords`). Events: 'usedup' {node, item, town}, 'pickedbare' {node, item, town}. Tests: tests/usedup-test.js.

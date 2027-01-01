@@ -31,7 +31,7 @@
     setSpeed: function (n, flow) {
       if (game.trip) game.stay();
       n = [0, 1, 3, 10, 30].indexOf(n) >= 0 ? n : 1; flow = n ? flow || 1 : game.flow; if (n === game.speed && flow === game.flow) return;
-      if (n === 0) saveWhole(); game.speed = n; game.flow = flow; if (G.S) G.S.flow = flow; G.emit('game');
+      if (n === 0) saveWhole(); owed = Math.min(owed, 1.5); game.speed = n; game.flow = flow; if (G.S) G.S.flow = flow; G.emit('game');
     },
 
     /* Off to another year: time runs as fast as this computer can live it, slows down before the end and stops on the first day of that year. Nobody is skipped or put
@@ -144,18 +144,27 @@
     if (!ready || !G.S) return;
     measure(now); if (G.cores) { try { G.cores.look(dt); if (G.cores.hurry() && !keeping) { hurry(now); return; } } catch (e) { G.fault(e, 'the helpers'); } }
     if (game.state === 'playing' && game.speed > 0 && keepOn()) owed = Math.min(owed + dt / 1000 * C.TPS * Math.min(game.speed, 3), 1.9);
-    else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000) keepSoon(); }
+    else if (game.state === 'playing' && game.trip) { travel(dt); if (now - savedAt > 150000 && !G._.halfway()) keepSoon(); }
     else if (game.state === 'playing' && game.speed > 0) {
       owed += dt / 1000 * C.TPS * game.speed;
-      owed = Math.min(owed, G.cores && G.cores.on() ? 240 : 60); start = performance.now(); n = 0; until = start + (game.speed >= 30 ? Math.max(24, Math.min(46, dt * 0.8)) : game.speed >= 10 ? Math.max(13, Math.min(42, dt * 0.7)) : 9);                          // the speeds keep their word as long as the computer can, and at 30x four fifths of its time go into that; a slow one gets a slower world, never a stuttering one
+      owed = Math.min(owed, most()); start = performance.now(); n = 0; until = start + budget(dt);                          // the speeds keep their word as long as the computer can, and at 30x four fifths of its time go into that; a slow one gets a slower world, never a stuttering one
       n = live(until);
-      if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
+      spent = spent * 0.995 + performance.now() - start; lived = lived * 0.995 + n; if (n > 1) cost = cost * 0.97 + (performance.now() - start) / n * 0.03;
       soon = saveSoon && now > saveSoon;
-      if ((soon || now - savedAt > (size > 400000 ? 150000 : 60000)) && (game.speed > 1 || owed < 0.4)) keepSoon();         // right after a tick, so that there is time until the next
+      if ((soon || now - savedAt > (size > 400000 ? 150000 : 60000)) && (game.speed > 1 || owed < 0.4) && !G._.halfway()) keepSoon();         // right after a tick, so that there is time until the next
     }
+    else if (G._.halfway()) for (until = performance.now() + 9; !G._.tickOn() && performance.now() < until;);          // paused in the middle of a step: it is brought to its end, a little in every picture
     if (G.cores && G.cores.hidden()) return;
     if (game.speed >= 30 && dt > 26 && !(skip ^= 1)) return;                           // at the highest speeds every second picture will do, and the time goes to those who live in it
-    if (G.view) try { G.view.draw(Math.min(1, owed), now); } catch (e) { G.fault(e, 'the picture'); }
+    if (G.view) { start = performance.now(); try { G.view.draw(Math.min(1, owed), now); } catch (e) { G.fault(e, 'the picture'); } drawn += (Math.min(40, performance.now() - start) - drawn) * 0.05; }
+  }
+  /* How many ms of this picture go into living. Most of the time so much that the average is enough, and a little more: whoever makes up for a hiccup in one go only makes the next one. What is owed waits for a few pictures. Only when so much
+     is owed that time would be lost does it take as much as it needs: a slow computer then shows fewer pictures, and the speeds still keep their word. */
+  var drawn = 8, spent = 10, lived = 20;                                         // what a picture costs; and the steps of the last few seconds with the ms that went into them: a whole day at Weeks, its busy morning and its quiet night
+  function most() { return G.cores && G.cores.on() ? 240 : game.speed >= 30 ? 300 : game.speed >= 10 ? 100 : 60; }
+  function budget(dt) {
+    if (game.speed < 10) return 9; var full = game.speed >= 30 ? Math.max(24, Math.min(46, dt * 0.8)) : Math.max(13, Math.min(42, dt * 0.7)), need = C.TPS * game.speed / 1000 * spent / Math.max(1, lived) * 1.2;
+    var calm = Math.min(full, need > 0.75 ? full : Math.max(7, Math.max(16.7, drawn / (1 - need)) * need + 2)); return calm + (full - calm) * G.clamp((owed / most() - 0.5) / 0.4, 0, 1);
   }
   function measure(now) {
     var c = G.calShown(), d; if (meter.S !== G.S || c < meter.cal || meter.mode !== game.speed + '/' + game.flow + '/' + !!game.trip) { meter = { t: now, cal: c, rate: 0, S: G.S, mode: game.speed + '/' + game.flow + '/' + !!game.trip }; return; }
@@ -163,7 +172,7 @@
   }
   /* As many ticks as are owed, as long as there is time. With several cores at work the page may have to wait for the others, or put the world together: then nothing is forgotten, and the next pictures make up for it. */
   function live(until) {
-    var n = 0, late = false, many = G.cores && G.cores.on(); while (owed >= 1) { try { if (many) { if (!G.cores.tick(until)) break; } else G.tick(); } catch (e) { G.fault(e, 'a whole moment'); if (many) { owed = 0; break; } } n++; owed--; if (performance.now() > until) { late = owed >= 1; if (!many) owed = Math.min(owed, 1.5); break; } } if (G.cores && !many) G.cores.late(late); return n;
+    var n = 0, late = false, many = G.cores && G.cores.on(); while (owed >= 1) { try { if (many) { if (!G.cores.tick(until)) break; } else if (!G._.tickOn()) { if (performance.now() > until) { late = owed >= 2; break; } continue; } } catch (e) { G.fault(e, 'a whole moment'); if (many) { owed = 0; break; } } n++; owed--; if (performance.now() > until) { late = owed >= 1; if (!many && (game.speed < 10 || game.trip)) owed = Math.min(owed, 1.5); break; } } if (G.cores && !many) G.cores.late(late); return n;
   }
   /* Somebody has paused, slowed down or chosen another town in the middle of a span: the page is quick with the rest of it. */
   function hurry(now) { var until = performance.now() + 26; while (G.cores.hurry() && performance.now() < until && G.cores.tick(until)); owed = 0; if (G.view && game.speed >= 10 && !G.cores.hidden()) G.view.draw(1, now); }

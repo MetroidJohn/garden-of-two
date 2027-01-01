@@ -183,7 +183,8 @@
       if (q.x < -60 || q.y < -60 || q.x > W + 60 || q.y > H + 60) continue; W0 = Math.max(1, Math.round(w / DOT)); H0 = Math.max(1, Math.round(h / DOT));
       home = G.item(b.k); home = home && home.beds;
       if (b.k === 'field') { show(mini('f' + [W0, H0, b.state > 1 ? 2 : b.state ? 1 : 0, season === 3], function () { return field(W0, H0, b.state > 1 ? 2 : b.state ? 1 : 0, season); }), q.x, q.y); continue; }
-      if (G.PART && G.PART[b.k]) { c = G.PART[b.k].wall ? u * 0.4 : 0; if (c) box(q.x, q.y + h - c, w, c, G.PAL['4']); box(q.x, q.y - c, w, h, G.PAL[G._.liesFlat && G._.liesFlat(b) ? '2' : /_w\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
+      if (G.PART && G.PART[b.k]) { c = G.PART[b.k].wall ? u * 0.4 : 0; if (c) box(q.x, q.y + h - c, w, c, G.PAL['4']); box(q.x, q.y - c, w, h, G.PAL[G._.liesFlat && G._.liesFlat(b) ? '2' : /_[wb]\d?$/.test(b.k) ? 'c' : /^sapling|^flower/.test(b.k) ? 'h' : '3']); continue; }          // a wall is a line around the town
+      if (b.k === 'campfire' && b.state) { box(q.x + u * 0.2, q.y + u * 0.3, u * 0.6, u * 0.5, G.PAL[b.state === 1 ? '4' : 'q']); continue; }
       if (b.k === 'campfire') { c = calm ? 0 : Math.floor(clock / 160 + i) % 2; show(mini('fire' + c, function () { return G.Px.rows(c ? ['..u..', '.uv..', '.vxu.', 'uvxvu', '.bcb.'] : ['..u..', '..vu.', '.uxv.', 'uvxvu', '.bcb.']); }), q.x + u / 2, q.y + u, true); continue; }
       if (b.w * b.h < 2 && !home) { if (u > 5) { box(q.x + u * 0.25, q.y, u * 0.5, u, G.PAL.K); box(q.x + u * 0.25, q.y, u * 0.5, u * 0.5, G.PAL[sortOf(b.k)[1][0]]); } continue; }
       c = sortOf(b.k); H0 = Math.max(4, H0 + Math.round(H0 * 0.5)); W0 = Math.max(4, W0); show(mini('h' + [c[1], W0, H0, season === 3], function () { return cottage(W0, H0, c[1], c[2], season); }), q.x + w / 2, q.y + h + DOT, true);
@@ -223,9 +224,19 @@
 
   /* ---- a ship under way, with its wake ---- */
   var HULL = ['.....k......', '..kk.kkkkk..', '.kUUkkUUUUk.', '.kUYkkUrrUUk', '.kUYkkUrrUYk', '.kYYkkUYYYYk', '..kk.kkkkkk.', 'kkkkkckkkkkk', 'kedddddddcbk', '.kdcccccbbk.', '..kkkkkkkk..'];
-  function ship(t) {
+  var CANOE = ['....kkk.....', '...k999k....', '...k77kk....', 'kk.kqqkek.kk', 'kekkqqkkkkek', 'keeeeeeeeeek', '.kddddddddk.', '..kkkkkkkk..'], BOAT = ['.....k......', '....kkk.....', '...kUUkk....', '..kUUUkUk...', '.kUUUUkUUk..', '.kUUUUkUUUk.', '.kYYYYkYYYYk', '..kkkkkkkkk.', 'keddddddddek', '.kdccccccdk.', '..kkkkkkkk..'],
+    PLANE = ['....kkkkkkk.....', '...kxXXXXvvk....', '....kkkkkkk..kk.', '.k..k..k....kqk.', 'kIkkkkkkkkkkrqk.', 'kIkrrrrrrrrrrrk.', 'kIkqrrrrrrqqqkk.', '.k.kkkkkkkkkk...', '..kxXXXvvk......', '..kkkkkkkk......', '....kIk.........'];
+  /* An airplane on the map: high over its own shadow, with a propeller that turns. */
+  function plane(t) {
     return function (g, q, hot) {
-      var f = t.face < 0 ? -1 : 1, up = calm ? 0 : Math.round(Math.sin(clock / 420 + t.id)), i, a, c = mini('ship' + f, function () { var p = G.Px.rows(HULL); return f < 0 ? p.flip() : p; }), w = t.st === 'stay' ? 0 : 9;
+      var f = t.face < 0 ? 1 : -1, n = calm || t.held ? 0 : Math.floor(clock / 90) & 1, up = t.held || t.st === 'stay' ? 0 : 17 + (calm ? 0 : Math.round(Math.sin(clock / 520 + t.id) * 1.5)), c = mini('plane' + f + n, function () { var p = G.Px.rows(PLANE.map(function (r, i) { return n && i > 2 && i < 8 ? (i === 5 ? 'w' : 'O') + r.slice(1) : r; })); return f < 0 ? p.flip() : p; });
+      box(q.x - 9, q.y, 18, 3, 'rgba(12,8,30,0.4)'); box(q.x - 4, q.y - 2, 8, 7, 'rgba(12,8,30,0.28)'); show(c, q.x, q.y + 2 - up, true); if (hot) box(q.x - 13, q.y + 5, 26, 2, G.PAL.x);
+    };
+  }
+  function ship(t) {
+    if (t.k === 'airplane') return plane(t); var own = t.k === 'canoe' ? CANOE : t.k === 'sailboat' ? BOAT : HULL;
+    return function (g, q, hot) {
+      var f = t.face < 0 ? -1 : 1, up = calm ? 0 : Math.round(Math.sin(clock / 420 + t.id)), i, a, c = mini(t.k + f, function () { var p = G.Px.rows(own); return f < 0 ? p.flip() : p; }), w = t.st === 'stay' ? 0 : 9;
       for (i = 0; i < w; i++) { a = i + (calm ? 0 : clock / 260 % 1); cx.globalAlpha = Math.max(0, 0.95 - a * 0.1); box(q.x - f * (10 + a * 5) - 3, q.y - 2 - a * 1.5, 5, 2, G.PAL[i % 2 ? 'o' : 'w']); box(q.x - f * (10 + a * 5) - 3, q.y + a * 1.5, 5, 2, G.PAL[i % 2 ? 'w' : 'o']); } cx.globalAlpha = 1;
       show(c, q.x, q.y + 2 + up, true); box(q.x - 11, q.y, 22, 2, G.PAL.O); if (hot) { box(q.x - 13, q.y + 4, 26, 2, G.PAL.x); }
     };
@@ -347,7 +358,7 @@
   function drawSpace() {
     var ox, oy, x, y, i, b, u = DOT * dpr, on, z;
     if (!sky) lightStars();
-    ox = mod(-P.wrap(eye.x) / P.W * SKYW * 2, SKYW); oy = mod((eye.y - 40) / P.H * SKYH * 0.8, SKYH);
+    ox = mod(P.wrap(eye.x) / P.W * SKYW * 3, SKYW); oy = mod((40 - eye.y) / P.H * SKYH * 0.8, SKYH);          // the stars lie behind the planet: they pass the other way, as its far side does
     for (y = -oy; y * DOT < H; y += SKYH) for (x = -SKYW + ox; x * DOT < W; x += SKYW) cx.drawImage(sky, Math.round(x * u), Math.round(y * u), Math.round(SKYW * u), Math.round(SKYH * u));
     for (i = 0; i < bright.length; i++) {
       b = bright[i]; x = mod(b.x + ox, SKYW); y = mod(b.y - oy, SKYH); on = calm ? 0.5 : Math.sin(clock / 700 + b.t * 7); z = b.big + (on > 0.75 ? 1 : 0);
@@ -357,10 +368,13 @@
       }
     }
   }
-  /* The moon goes around once in a month, sometimes in front, sometimes behind. */
-  var moon = null;
+  /* Where something stands that is overhead at lon, lat, seen from here: x to the right, y up, z toward whoever is looking. The sun, the moon and the stars stay where they are, and it is the looking that goes around. */
+  function seenFrom(lon, lat) { var a = lon - P.lon(eye.x), v = P.lat(eye.y), c = Math.cos(lat), s = Math.sin(lat); return { x: c * Math.sin(a), y: s * Math.cos(v) - c * Math.sin(v) * Math.cos(a), z: s * Math.sin(v) + c * Math.cos(v) * Math.cos(a) }; }
+  /* The moon goes around once in a month: new when it stands before the sun, full on the other side of the planet, the same as in the sky over the towns. */
+  var lune = null; function moonAt() { var p = G.skyNow ? G.skyNow().moon : 0, d; if (!(p >= 0)) p = (G.S.tick / G.C.DAY / 29.5) % 1; if (lune === null) lune = p; d = mod(p - lune + 0.5, 1) - 0.5; lune = mod(lune + G.clamp(d, -0.004, 0.004), 1); return seenFrom(sunAt().lon + lune * TAU, 0.09 * Math.sin(lune * TAU)); }
+  var moon = null, moonSeen = null;
   function drawMoon(front) {
-    var R = radius(), a = ((G.S.tick / G.C.DAY) % 29.5) / 29.5 * TAU + 0.8, z = Math.cos(a), k = Math.min(1, ballSize() / R), far = R * (1.45 + 0.35 * k), x = midX + Math.sin(a) * far, y = midY - Math.sin(a) * far * 0.32 - R * 0.35, r = Math.max(4, Math.round(R * 0.13 / DOT)), i, j, d, u, e, l;
+    var R = radius(), q = front ? moonSeen : moonSeen = moonAt(), z = q.z, k = Math.min(1, ballSize() / R), far = R * (1.45 + 0.35 * k), x = midX + q.x * far, y = midY - q.y * far, r = Math.max(4, Math.round(R * 0.13 / DOT)), i, j, d, u, e, l;
     if ((z > 0) !== front || R > ballSize() * 1.3) return;
     if (!moon || moon.r !== r) { moon = { r: r, cv: paper(r * 2 + 1, r * 2 + 1) }; }
     var g = moon.cv.getContext('2d'), sunLon = sunAt().lon - P.lon(eye.x), lx = Math.sin(sunLon), lz = Math.cos(sunLon);
@@ -374,9 +388,9 @@
   }
   /* The sun, when it is on the far side; otherwise it stands behind whoever is looking. */
   function drawSun() {
-    var e = sunAt(), a = e.lon - P.lon(eye.x), z = Math.cos(a) * Math.cos(e.lat), R = Math.max(radius(), ballSize() * 0.45), x, y, i, s = DOT * dpr, r;
+    var e = sunAt(), q = seenFrom(e.lon, e.lat), z = q.z, R = Math.max(radius(), ballSize() * 0.45), x, y, i, s = DOT * dpr, r;
     if (z > 0.35) return;
-    x = midX + Math.sin(a) * R * 2.1; y = midY - (Math.sin(e.lat) * Math.cos(P.lat(eye.y)) + 0.15) * R;
+    x = midX + q.x * R * 2.1; y = midY - q.y * R * 2.1;
     for (i = 5; i >= 0; i--) { r = 7 + i * i * 1.9 + (i && !calm ? Math.round(Math.sin(clock / 900 + i)) : 0); cx.globalAlpha = i > 1 ? 0.1 : 1; cx.fillStyle = i > 3 ? '#ee7d28' : i > 1 ? '#fdb53b' : i ? '#ffe27c' : '#fffbef'; disc(x, y, r, s); }
     cx.globalAlpha = 1;
   }

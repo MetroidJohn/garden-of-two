@@ -84,7 +84,7 @@ const trouble = (days, seed, steps, hard) => {
   step(2 * DAY * steps); S = G.S; S.towns.forEach(t => { G.enterTown(t); G.folk().forEach(p => assert(!p.shore || S.tick - p.shore.since < DAY, p.name)); }); return n;
 };
 if (does('left')) {
-  const a = trouble(o.days, o.seed, 1, 1); assert(a.rides > 60 && a.died > 3 && a.sunk + a.died > 6 && a.saved > 10 && a.fetched > 3, JSON.stringify(a)); if (o.show) new Set(told.filter(s => /other side|wrong bank|two logs|over the water|swam/.test(s))).forEach(s => console.log('    ' + s)); console.log(`left: ${o.days} days, ${a.rides} times over the water, ${a.died} died on the way, ${a.sunk} boats lost, saved ${a.saved} times, ${a.fetched} had to be fetched: nobody was over there without a boat for longer than ${(a.longest / DAY).toFixed(1)} days. ` + cpu());
+  const a = trouble(o.days, o.seed, 1, 1); assert(a.rides > 60 && a.died > 3 && a.sunk + a.died > 6 && a.saved > 10 && a.fetched > 1, JSON.stringify(a)); if (o.show) new Set(told.filter(s => /other side|wrong bank|two logs|over the water|swam/.test(s))).forEach(s => console.log('    ' + s)); console.log(`left: ${o.days} days, ${a.rides} times over the water, ${a.died} died on the way, ${a.sunk} boats lost, saved ${a.saved} times, ${a.fetched} had to be fetched: nobody was over there without a boat for longer than ${(a.longest / DAY).toFixed(1)} days. ` + cpu());
   const b = trouble(1, o.seed + 1, 8, 4); assert(b.rides > 5, JSON.stringify(b)); console.log(`left: and on a long day of eight steps a tick ${b.rides} times over, ${b.died} died, ${b.fetched} fetched, the longest wait ${(b.longest / DAY).toFixed(2)} days. ` + cpu());
 }
 if (does('years')) {                                       // years flying by

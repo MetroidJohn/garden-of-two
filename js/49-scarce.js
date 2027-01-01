@@ -68,9 +68,9 @@
   }
   G.leftOf = left;
   function sum(q) { return q ? q.open + q.below : 0; }
-  /* What engines eat in a year (js/50-sim.js, usedUp). */
+  /* What engines eat in a year (js/49-fire.js, PLACE). */
   function burns(t, item) {
-    var n = 0; if (item !== 'coal' && item !== 'oil') return 0; G.S.builds.forEach(function (b) { if (b.town !== t.id) return; n += item === 'oil' ? (b.k === 'car' ? 0.5 : 0) : b.k === 'steam_engine' ? 0.6 : b.k === 'generator' ? 0.8 : b.k === 'steam_train' ? 0.4 : 0; }); return n * 8;
+    var n = 0; if (item !== 'coal' && item !== 'oil') return 0; G.S.builds.forEach(function (b) { if (b.town !== t.id) return; n += item === 'oil' ? (b.k === 'car' ? 0.5 : b.k === 'airplane' ? 0.3 : b.k === 'rocket' ? 0.1 : 0) : b.k === 'steam_engine' ? 0.6 : b.k === 'generator' ? 0.8 : b.k === 'steam_train' ? 0.4 : b.k === 'mine_pump' ? 0.45 : 0; }); return n * 8;
   }
   function perYear(t, item, folk) { return Math.max(0.05, STUFF[item].use * folk * (law('basket', t) ? 0.75 : 1) * (G.custom && G.custom('frugal', t, item) ? 0.7 : 1) * (law('melt', t) && /_ore$/.test(item) ? 0.7 : 1) + burns(t, item)); }
   /* What a neighbor's hill adds, for as long as they may dig there. */
@@ -497,12 +497,13 @@
   G.stuffPull = function (t, o) { var n = 0; G.lackOf(t).slice(0, 3).forEach(function (L) { if (spare(o, L.item)) n = Math.max(n, L.n); }); G.lackOf(o).slice(0, 3).forEach(function (L) { if (spare(t, L.item)) n = Math.max(n, L.n * 0.7); }); return n * 0.07; };
 
   /* ================================================================ once a day, at dawn */
-  G.on('day', function () {
-    var S = G.S, k, now; if (!S || !S.ties) return; now = G.cal(); if (G.WAYS && !G.WAYS.frugal) G.WAYS.frugal = FRUGAL;
-    S.towns.forEach(function (t) { if (!(now < (t.lackAt || 0))) { t.lackAt = Math.round(now + DAY * 14); look(t); } });
-    S.towns.forEach(function (t) { if (!t.lack || pop(t) < 4) return; notice(t); if (t.rule) { groups(t); step(t); } if (S.towns.length > 1) night(t); });
-    if (S.towns.length > 1) { nights(); for (k in S.ties) daily(S.ties[k]); blocs(); thaw(); } survey();
-  });
+  G.on('day', G._.inPieces(function* () {                                       // in pieces: js/05-faults.js
+    var S = G.S, k, now, i, l; if (!S || !S.ties) return; now = G.cal(); if (G.WAYS && !G.WAYS.frugal) G.WAYS.frugal = FRUGAL;
+    for (l = S.towns, i = 0; i < l.length; i++) if (!(now < (l[i].lackAt || 0))) { l[i].lackAt = Math.round(now + DAY * 14); look(l[i]); yield; }
+    for (i = 0; i < l.length; i++) { thinks(l[i]); yield; }
+    if (S.towns.length > 1) { nights(); for (k in S.ties) daily(S.ties[k]); blocs(); thaw(); } yield; survey();
+    function thinks(t) { if (!t.lack || pop(t) < 4) return; notice(t); if (t.rule) { groups(t); step(t); } if (S.towns.length > 1) night(t); }
+  }));
   /* A war between two countries ends every agreement they had about it, and a town that is not there anymore digs nowhere. */
   G.on('row', function (e) { var q = e && e.tie, d = q && q.dig; if (d && q.closed && d.how !== 'taken') d.next = Math.max(d.next || 0, Math.round(G.inYears(0.3))); });
 

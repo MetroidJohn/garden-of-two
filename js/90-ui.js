@@ -346,7 +346,7 @@
   function townOf(p) { return (G.townOf && G.townOf(p)) || towns().find(t => t.id === p.town) || towns()[0] || null; }
   /* The ship somebody is away with, or null. */
   /* What somebody on a journey is doing: "At sea, on the way to Goldmead". */
-  function onTheWay(q) { const say = shipDoing(q).replace(/\.$/, ''); return !say ? 'On a journey' : q.k !== 'walk' && !q.camp && (q.st === 'out' || q.st === 'back') ? 'At sea, ' + lower(say) : say; }
+  function onTheWay(q) { const say = shipDoing(q).replace(/\.$/, ''); return !say ? 'On a journey' : q.sea && !q.camp && (q.st === 'out' || q.st === 'back') && G._.travel.where(q) ? G._.travel.where(q) + ', ' + lower(say) : say; }
   function shipOf(p) { return ships().find(q => q.st !== 'docked' && (q.crew || []).indexOf(p.id) >= 0) || null; }
   function atHome(t) { return G.S.people.filter(p => !shipOf(p) && (townOf(p) || {}).id === t.id); }
   /* Everybody who belongs to a town, also those who are away for a while. Nobody who is only a guest there, or worse. */
@@ -1411,8 +1411,8 @@
     } };
   }
   function dreamPart(p) {
-    const cause = el('p', 'cause'), box = el('section', 'part night'), out = el('div', 'dream'), left = el('span', 'left'), input = el('input'), send = button('main small', () => {}, 'Send');
-    const id = 'whisper-' + p.id, form = el('form', '', attr(el('label', '', 'Whisper something into ' + p.name + (/s$/.test(p.name) ? '\u2019' : '\u2019s') + ' dreams'), 'for', id), el('div', 'say', input, send), left);
+    const cause = el('p', 'cause'), box = el('section', 'part night'), out = el('div', 'dream'), left = el('span', 'left'), weight = el('p', 'dim'), input = el('input'), send = button('main small', () => {}, 'Send');
+    const id = 'whisper-' + p.id, form = el('form', '', attr(el('label', '', 'Whisper something into ' + p.name + (/s$/.test(p.name) ? '\u2019' : '\u2019s') + ' dreams'), 'for', id), weight, el('div', 'say', input, send), left);
     const ideas = el('div', 'whisper-ideas'), past = el('ul', 'whispers'); let offered = '';
     input.id = id; input.type = 'text'; input.maxLength = 140; input.autocomplete = 'off'; input.placeholder = G.workOf && p.id % 2 ? 'Build a wall around the town' : 'What if a log carried you?';
     const hint = G.hintOf ? 'Say it in plain words, one thing at a time.' : ''; put(left, hint);
@@ -1438,7 +1438,7 @@
     let state = '';
     return { node: box, tell() {
       const w = G.causeWords ? G.causeWords(p) : null; show(cause, !!w); put(cause, w ? w.text : '');
-      const d = p.dream, on = !!G.sendDream && G.stage(p) !== 'baby', s = !d ? 'none' : [d.sent, d.state, d.saw, d.became, d.reply, d.did, d.st].join('|'); if (on) offer();
+      const d = p.dream, on = !!G.sendDream && G.stage(p) !== 'baby', s = !d ? 'none' : [d.sent, d.state, d.saw, d.became, d.reply, d.did, d.st].join('|'); if (on) { offer(); put(weight, G._.swayWords ? G._.swayWords(p) : ''); }
       show(box, on);
       if (!on || s === state) return;
       const typing = doc.activeElement === input;
@@ -1700,8 +1700,9 @@
     const great = G.workOfBuild && G.workOfBuild(b); if (great && b.k !== 'site') return (great.text ? great.byName + ' dreamed of it in year ' + G.date(Math.max(0, great.since)).year + ': \u201c' + great.text + '\u201d.' : great.byName + ' thought of it in year ' + G.date(Math.max(0, great.since)).year + '.') + (great.pass && G.passAbout && G.passAbout(great.pass) ? ' ' + G.passAbout(great.pass) : '');
     if (b.k === 'skep' && G.hiveWords) return G.hiveWords(b).join(' ');
     if (G.overgrown && G.overgrown(b)) return ['', 'Nobody lives here. Something green has come up through the floor.', 'Nobody has lived here for years. There is a birch in the kitchen.', 'Nobody has lived here for a long time, but for a birch. It has gone out through the roof.'][G.overgrown(b)];
+    const out = G._.travel && G._.travel.card(b); if (out) return out;                // on a journey
     if (b.k === 'field') return ['The ground is bare.', 'It has been sown.', 'The grain is growing.', 'The grain is ripe.'][b.state] || '';
-    if (b.k === 'campfire') return b.state ? 'It has gone out.' : 'It is burning.';
+    if (G.fireWords) { const burns = G.fireWords(b); if (burns) return burns; }          // how long the wood will last, or what it needs: js/49-fire.js
     if (b.k === 'pole') return 'It carries wires across the village.';
     if (b.k === 'lamp') return b.state ? 'It lights the way at night, without a flame.' : 'It lights the way at night.';
     if (b.k === 'stock') return 'Everything they gather and make is kept here, for everybody.';
@@ -1717,14 +1718,14 @@
   const AFLOAT = { canoe: 1, sailboat: 1, ship: 1 };
   function placeCard(b) {
     const v = { id: 'place:' + b.id, name: placeName(b), mark: { type: 'build', id: b.id } }, box = scroller('card place');
-    let kind = '', art, state, work, home, parts, why;
+    let kind = '', art, state, work, home, parts, why, shape, shapeSay;
     v.node = box;
     function fill() {
       const it = G.item(b.k === 'site' ? b.what : b.k), by = G.person(b.by), src = buildPicture(b), site = b.k === 'site';
       kind = b.k; v.name = placeName(b); v.title = cardTitle(site ? G.cap(an(b.what)) : v.name);
-      art = pic(src, large(src), 'thing'); state = el('p', ''); work = bar('now'); home = tiles([], 'small'); parts = el('div', 'parts'); why = el('p', 'dim');
+      art = pic(src, large(src), 'thing'); state = el('p', ''); work = bar('now'); home = tiles([], 'small'); parts = el('div', 'parts'); why = el('p', 'dim'); shape = bar('now'); shapeSay = el('p', 'dim');
       swap(box, stage([scene(art, AFLOAT[b.k]), it && !site ? stamp(['Built ' + when(b.tick), 'by ' + (by ? by.name : 'the village')], 2) : null]), v.title,
-        site ? el('p', 'dim', 'They are building it now.') : it ? el('p', '', doesText(it)) : null, state, site ? [work.node, parts, why] : null,
+        site ? el('p', 'dim', 'They are building it now.') : it ? el('p', '', doesText(it)) : null, state, site ? [work.node, parts, why] : G._.keeps(b) ? part('Condition', shape.node, shapeSay) : null,
         el('section', 'part lives', el('h3', '', 'Who lives here'), home),
         b.k === 'stock' ? button('quiet-key', () => openTab('stores'), icon('ui_box', 1), 'See what is in it') : it && !site && !it.part ? part('The invention', tiles(tile(it.id, { when: known(it.id) ? known(it.id).tick : undefined }), 'dated')) : null);
     }
@@ -1733,6 +1734,7 @@
       if (b.k !== kind || all) fill();
       paint(art, buildPicture(b), art._scale);
       put(state, stateText(b)); show(state, !!stateText(b));
+      if (G._.keeps(b) && b.k !== 'site') { const f = G._.fit(b); shape.set(f); put(shapeSay, Math.round(f * 100) + ' %. ' + G._.fitWords(b)); }
       if (b.k === 'site') {
         const pr = G.S.projects.find(q => q.site === b.id);
         work.set(b.done || 0); put(why, pr ? pr.why : '');
@@ -1757,7 +1759,7 @@
     v.tell = function () {
       paint(c, art(), c._scale);
       if (lives) { const l = G.plantWords(n, G.town(G.focus)); keep(lives, l, s => s, s => el('p', 'dim', s)); } else
-      put(word, n.cut ? 'Only a stump now. It will grow back in a few years.' : n.out ? 'Empty. What was in here is in pots and knives now, and it does not grow back.' : def.once ? 'What is taken from here is gone for good. It does not grow back.' : def.solid ? 'Grows back what they take, a little every day.' : 'Free for anybody who walks by.');
+      put(word, G._.nodeWords(n));                                          // js/28-gone.js
       keep(list, Object.keys(def.gives), k => k, k => { const t = el('span', 'dim'), li = el('li', '', button('person', () => openItem(k), icon(k, 2), el('span', 'words', el('b', 'name', name(k, 2)), t))); li._t = t; return li; },
         (li, k) => put(li._t, (n.young && !(n.have[k] >= 1) ? 'Nothing yet' : n.cut || !(n.have[k] >= 1) ? 'None left' : Math.floor(n.have[k]) + (def.once ? ' left' : ' to take')) + (def.gives[k].role ? '. Needs ' + ROLE[def.gives[k].role] + '.' : '')));
     };
@@ -1770,7 +1772,7 @@
     const q = G.byId(ships(), id);
     if (!q) return;
     const v = { id: 'ship:' + id, name: shipName(q), title: cardTitle(shipName(q)), follow: id, mark: { type: 'ship', id } }, src = shipPicture(q), act = el('p', 'doing'), crew = tiles([], 'small'), none = el('p', 'dim', 'Nobody is aboard just now.');
-    v.node = scroller('card', stage([scene(pic(src, large(src), 'thing'), !!G.art.builds[q.k])], 'night'), v.title, act, part('Aboard', crew, none), G.item(q.k) ? part('The invention', tiles(tile(q.k, { when: known(q.k) ? known(q.k).tick : undefined }), 'dated')) : null);
+    v.node = scroller('card', stage([scene(pic(src, large(src), 'thing'), !!G.art.builds[q.k] && q.k !== 'airplane')], 'night'), v.title, act, part('Aboard', crew, none), G.item(q.k) ? part('The invention', tiles(tile(q.k, { when: known(q.k) ? known(q.k).tick : undefined }), 'dated')) : null);
     v.tell = function () {
       const now = G.byId(ships(), id) || q, who = (now.crew || []).map(k => G.byId(G.S.people, k)).filter(Boolean);
       put(act, shipDoing(now)); show(crew, who.length > 0); show(none, !who.length);
@@ -2148,7 +2150,7 @@
       const q = e.ship; stale();
       if (!playing() || q.why === 'trade' || q.why === 'war' || (q.why === 'explore' && e.what === 'home' && !q.news.length)) return;
       if (!told('voyage', '') && e.what !== 'land') return;                                // nobody had anything to say about it
-      note(told('voyage', e.what === 'leave' ? shipName(q) + '.' : e.what === 'land' ? shipName(q) + ': they have reached land.' : G.list(q.crew.map(id => (G.person(id) || {}).name).filter(Boolean)) + ' came home' + (q.news.length ? ' and told of ' + G.list(q.news.slice(0, 2)) + '.' : '.')), { kind: q.left ? 'apart' : 'voyage', pic: q.k === 'walk' ? 'ui_traveler' : ANCHOR(), act: () => (G.byId(ships(), q.id) ? openShip(q.id) : openPerson(q.crew[0])) });
+      note(told('voyage', e.what === 'leave' ? shipName(q) + '.' : e.what === 'land' ? shipName(q) + (q.k === 'airplane' ? ': they have come down, and everybody is well.' : ': they have reached land.') : G.list(q.crew.map(id => (G.person(id) || {}).name).filter(Boolean)) + ' came home' + (q.news.length ? ' and told of ' + G.list(q.news.slice(0, 2)) + '.' : '.')), { kind: q.left ? 'apart' : 'voyage', pic: q.k === 'walk' ? 'ui_traveler' : q.k === 'airplane' ? 'airplane' : ANCHOR(), act: () => (G.byId(ships(), q.id) ? openShip(q.id) : openPerson(q.crew[0])) });
     });
     G.on('discover', e => { stale(); if (playing()) note(told('discover', G.list(e.land.by || []) + ' gave a place its name: ' + e.land.name + '.'), { pic: LAND(), gold: true, act: () => flyTo(e.land) }); });
     G.on('town', e => { stale(); if (playing()) note(told('town', 'A new town: ' + e.town.name + '.'), { pic: TOWN(), gold: true, ms: 9000, act: () => flyTo(e.town, e.town) }); });

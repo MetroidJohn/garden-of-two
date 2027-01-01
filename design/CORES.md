@@ -68,3 +68,13 @@ To find the changes a copy keeps what the world was like at the beginning of the
 - Six worlds of 45 years with and without helpers: births, deaths, food, inventions, towns, wars within the usual few percent.
 - `tests/cores-page.js`, in the browser: steps of time a second at 30x and on a journey with 0, 1, 3 and 5 helpers; no picture longer than 50 ms at the end of a span; choosing towns, whispering, pausing, saving while it runs; no page errors.
 - To be reached in a world of 150 people in 8 towns: 30x true on a computer where one core manages 13x, and a journey through time at least two and a half times as fast.
+
+## A day in pieces
+
+The first moments of a day hold the chores of the whole world. In one go they took up to 190 ms in a world of 90 people, on every single day, and at Weeks a day passes every 1.6 seconds. So `moment()`, `morning()` and `G._.dawn()` in `js/50-sim.js` are written as `function*`, and every `yield* rest()` is a place where a picture may be drawn, with the town in view at hand.
+- `G.tick()` does a whole step in one go, as ever: in Node, in the tests and in the helpers. The page calls `G._.tickOn()`, which does one piece and says whether the step is over. What happens, and in which order, is the same to the letter.
+- `G._.halfway()`: a step has begun and is not over. `G._.finish()` brings it to its end; `G.packing()` does that by itself, and another world forgets it.
+- A listener for `day` with a lot to do wraps itself in `G._.inPieces(function* ...)` (`js/05-faults.js`), and whoever looks for a way on behalf of traders has it looked up in pieces first (`G.voyagesDaily.ahead`). Between two pieces nothing may be left that the picture would stumble over.
+- `tests/pieces-of-day-test.js` watches over it, and `node tests/smooth.js <world> cores=3` shows what a picture costs while the helpers work.
+
+Where the frame is shut off from its own address (`sandbox` without `allow-same-origin`) a helper cannot be started from a file; then it is started from a few words that fetch the file (`js/97-crew.js`, `tests/sandbox-page.js`).

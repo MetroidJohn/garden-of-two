@@ -32,6 +32,7 @@ heist|node tests/heist-test.js from=$W/w5.txt
 ways|node tests/ways-test.js part=bend,straight,flow,days,lost,save,wish
 ways-old|node tests/ways-test.js part=old,trips
 boats|node tests/boats-test.js part=over,choice,two,bridge,cut,save,trips,again,words
+trips|node tests/trips-test.js
 boats-left|node tests/boats-test.js part=left,years
 faction|node tests/faction-tab.js $W/y91b.txt $E/faction.png
 lands-new|node tests/world-check.js 120 1
@@ -39,6 +40,7 @@ seed|node tests/seed-page.js $E/seed.png
 child|node tests/child-page.js $W/y91b.txt $E/child.png
 menu|node tests/menu-page.js $W/y91b.txt $E/menu.png
 chatter|node tests/chatter-test.js
+fire|node tests/fire-test.js
 chatter-page|node tests/chatter-page.js $W/w5.txt $E/chatter.png
 gear|node tests/gear-test.js part=tools,carry,ways,leave,wait,old,save
 gear-sum|node tests/gear-test.js part=sum
@@ -85,8 +87,11 @@ sounds-page|node tests/sounds-page.js secs=20 world=$W/w5.txt
 save|node tests/save-test.js 10
 climate|node tests/climate-test.js
 nature|node tests/nature-test.js
+usedup|node tests/usedup-test.js part=last,trees,banks,water,birds,old,learn,sow,custom,dreams,words
+usedup2|node tests/usedup-test.js part=towns,travel,moves,save,cores,first
 y30|node tests/old-live.js $W/y30.txt
 dream|node tests/dream-test.js
+voice|node tests/voice-test.js
 under|node tests/under-test.js
 talk|node tools/talk-check.js
 sense|node tests/sense-test.js
@@ -94,8 +99,11 @@ catalog|node tools/check-catalog.js
 tree|node tools/tree-check.js
 brain|node tests/brain-test.js
 room|node tests/room-test.js
+pieces-of-day|node tests/pieces-of-day-test.js
+sandbox|node tests/sandbox-page.js
 pieces|node tests/pieces-test.js
 twice|node tests/twice-test.js
+upkeep|node tests/upkeep-test.js
 fault|node tests/fault-test.js part=healthy,feast,step
 fault2|node tests/fault-test.js part=choose,down,journey,listener
 fault3|node tests/fault-test.js part=chore,animal,storm,list,strict

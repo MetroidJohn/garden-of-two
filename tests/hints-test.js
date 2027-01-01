@@ -23,6 +23,10 @@ Invent something new
 Invent electricity
 Invent the car
 Discover fire
+Keep the fire burning
+Gather firewood
+Do not let the fire go out
+Light the fire again
 Go explore the world
 Go west
 Find gold

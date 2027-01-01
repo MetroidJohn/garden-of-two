@@ -94,34 +94,46 @@
     var k, n = 0; function clean(l) { if (!Array.isArray(l) || !l.some(solid)) return; for (var i = l.length - 1; i >= 0; i--) if (!solid(l[i])) { l.splice(i, 1); n++; } }
     for (k in o) clean(o[k]); if (Array.isArray(o.towns)) o.towns.forEach(function (t) { for (var k in t) clean(t[k]); }); return n;
   }
-  G.tick = function () {
-    try { moment(); } catch (e) { G.fault(e, 'a whole moment'); G.living = 0; if (mend(G.S)) { G.S.people.forEach(fit); G.folkChanged(); G.emit('loaded'); } G.enterTown(G.town(G.focus)); }
+  G.tick = function () { G._.finish(); while (!G._.tickOn()); };
+  /* The same in pieces, for the page: with the first moments of a day come the chores of the whole world, and a picture may be drawn between two of them. One piece of a step is done, and true says that the step is over. In which order things
+     happen is the same for whoever does it in one go. half: the step that is not over yet. Whoever wants to write the world down or go on with something else calls G._.finish() first. */
+  var half = null, halfOf = null;
+  G._.tickOn = function () {
+    var q; try { if (half && halfOf !== G.S) half = null; if (!half) { if (within()) { between(); return true; } half = moment(); halfOf = G.S; } q = half.next(); if (q.done) half = null; return q.done; }
+    catch (e) { half = null; G.fault(e, 'a whole moment'); G.living = 0; if (mend(G.S)) { G.S.people.forEach(fit); G.folkChanged(); G.emit('loaded'); } G.enterTown(G.town(G.focus)); return true; }
   };
-  function moment() {
+  G._.halfway = function () { return !!half && halfOf === G.S; };
+  G._.finish = function () { while (G._.halfway()) G._.tickOn(); };
+  G.on('loaded', function () { half = null; });
+  function* bits(g, who) { for (var q;;) { try { q = g.next(); } catch (e) { G.fault(e, who); return; } if (q.done) return; yield* rest(); } }          // somebody's work in pieces, and what goes wrong in it stays there
+  function* rest() { var t = G.hereTown(); G.enterTown(G.town(G.focus)); yield; G.enterTown(t); }          // here a picture may be drawn, and whoever draws finds the town in view
+  function within() { var S = G.S, n = G.steps(); if (!(n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1)) return false; S.tick += 1 / n; return true; }          // one more step, and the clock has not struck yet: js/00-core.js
+  function* moment() {
     var S = G.S, M = G.mine, i, j, list, t, town, p, n = G.steps();              // M: only some of the towns, while others live on other cores: js/50-together.js
-    if (n > 1 && S.tick + 1 / n < Math.floor(S.tick) + 1) { S.tick += 1 / n; between(); return; }          // one more step, and the clock has not struck yet: js/00-core.js
     S.tick = Math.floor(S.tick) + 1; G.dawning = n > 1 && S.towns.length === 1 && Object.keys(S.known).length < 14;          // the very first things on long days: nobody should have to watch half an hour for the first knife
     t = S.tick % C.DAY;
     if (t === 0) part(G.turnPage);
     if (falls.size && S.tick % HOUR === 0) part(mercy);
     if (G.owns()) part(G.skyTick, t);                                             // what the sun, the moon and the stars are up to: js/39-sky.js
     part(G.thingsTick, t);                                         // js/50-things.js
-    if (t < 2 * S.towns.length + 8) morning(t);
+    if (t < 2 * S.towns.length + 8) { yield* morning(t); yield* rest(); }
     if (G.skies) part(G.skies); else if (S.tick >= S.sky.until) weather();               // a sky of its own for every town: js/21-climate.js
     part(G.voyages);
     part(G.fraysTick);                                            // fights between the houses: js/49-feuds.js
     if (S.meets && S.meets.length) part(G.meetsTick);
-    part(G.woesTick, t);                                           // the ground, the river, the wind: js/22-disasters.js
+    if (t > 40 && t <= 40 + S.towns.length && G._.soundings && G.owns(S.towns[t - 41])) for (i = G._.soundings(S.towns[t - 41]); !i.next().done;) yield* rest();
+    part(G.woesTick, t); if (t >= 40 && t <= 41 + S.towns.length) yield* rest();                                           // the ground, the river, the wind: js/22-disasters.js
     list = S.people;
     for (i = 0; i < list.length; i++) if (!list[i].day || list[i].town === undefined) part(fit, list[i]);
     for (j = 0; j < S.towns.length; j++) {
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
       G.enterTown(town); part(G.animalsTick, undefined, town);
-      if (t === C.DUSK - 14) part(feedFires, undefined, town);
+      part(G._.fires, town, town);                                 // every fire burns down, and somebody has to feed it: js/49-fire.js
+      if (t === C.DUSK - 14) part(dusk, undefined, town);
       G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) step(p, town); } G.living = 0;
       if (S.tick % 60 === 30) part(pileUp, undefined, town);
       if (G.boats && S.tick % 30 === 10) part(G.boats.tick, town, town);                // is anybody on the other side of the water, and no boat? js/42-boats.js
-      if (M && M.end) M.end(town);
+      if (M && M.end) M.end(town); yield* rest();
     }
     if (S.tick % 7 === 0 && list.length) { p = list[(S.tick / 7) % list.length | 0]; if (!p.at && G.owns(p.town)) { G.enterTown(G.townOf(p)); part(G.maybeIdea, p); } }
     if (S.tick % 60 === 30) part(outings);
@@ -148,35 +160,41 @@
 
   /* ------------------------------------------------------------ once a day, in the small hours */
   /* The chores of a new day are spread over its first ticks, one step at a time, so that nobody watching feels a jolt. */
-  function morning(n, between) {                                               // between: the chores that belong to no single town, done between two spans of several cores: G.midnight in js/50-together.js
-    var S = G.S, d = G.date(), N = S.towns.length, t, now; if (G.mine && (n < 1 || n > N + 1 || (n <= N && !G.owns(S.towns[n - 1])))) return;
+  function* morning(n, between) {                                               // between: the chores that belong to no single town, done between two spans of several cores: G.midnight in js/50-together.js
+    var S = G.S, d = G.date(), N = S.towns.length, t, now, l, i; if (G.mine && (n < 1 || n > N + 1 || (n <= N && !G.owns(S.towns[n - 1])))) return;
     if (n === 0) {
       if (G.seasonsTurn) part(G.seasonsTurn, d); else if (G.today().newSeason) { S.seasons[d.season] = (S.seasons[d.season] || 0) + 1; G.emit('season', { season: d.season, year: d.year }); }
       G.enterTown(S.towns[0]);
       part(G.peopleDaily);
       G.folkChanged();
-      S.people.forEach(function (p) { part(fit, p); G.enterTown(G.townOf(p)); part(function () { daily(p, d); }, null, G.townOf(p)); });
+      for (l = S.people, N = l.length, i = 0; i < N; i++) { if (i % 12 === 0) yield* rest(); if (i < l.length) one(l[i]); }          // who is born meanwhile has had this day
     } else if (n <= N) {
-      t = S.towns[n - 1]; G.enterTown(t); [G.growNodes, G.growAnimals, G.fadePaths].forEach(function (f) { part(f, undefined, t); });
-      part(G.natureDaily, t, t);                                     // what comes up, grows old and spreads, and the bees: js/26-nature.js
-      part(G.knowingDaily, t, t); part(G.waysDaily, undefined, t); part(reserve, undefined, t);
+      t = S.towns[n - 1]; G.enterTown(t); for (l = [G.growNodes, G.growAnimals, G.fadePaths], i = 0; i < l.length; i++) { part(l[i], undefined, t); yield* rest(); }
+      part(G.natureDaily, t, t); yield* rest();              // what comes up, grows old and spreads, and the bees: js/26-nature.js
+      part(G.knowingDaily, t, t); yield* rest(); part(G.waysDaily, undefined, t); part(reserve, undefined, t);
       if (G.airDaily) { d = G.date(); part(G.airDaily, d, t); }                       // the season of this town, not that of the one in view
-      [fields, spoil, homes, plans, tidyProjects, lights, usedUp, harvestFeast].forEach(function (f) { part(f, d, t); });
+      for (l = [fields, spoil, homes, plans, tidyProjects, lights, usedUp, harvestFeast], i = 0; i < l.length; i++) { part(l[i], d, t); yield* rest(); }
       part(G.diggingDaily, t, t);
-    } else if (n === N + 1) { if (!between) part(G.brainDaily); if (!G.mine) part(G.faithDaily); }
-    else if (n <= 2 * N + 5) { part(G.voyagesDaily, n - N - 2); }
-    else if (n === 2 * N + 6) { part(G.lawsDaily); }
+    } else if (n === N + 1) { if (!between) part(G.brainDaily); yield* rest(); if (!G.mine) part(G.faithDaily); }
+    else if (n <= 2 * N + 5) { if (G.voyagesDaily && G.voyagesDaily.ahead) yield* bits(G.voyagesDaily.ahead(n - N - 2), 'a part of the day'); part(G.voyagesDaily, n - N - 2); }
+    else if (n === 2 * N + 6) { if (G.lawsDaily && G.lawsDaily.pieces) yield* bits(G.lawsDaily.pieces(), 'a part of the day'); else part(G.lawsDaily); }
     else if (n === 2 * N + 7) {
       part(G.worksDaily);                                        // what somebody has dreamed of building: js/49-works.js
       S.asks = S.asks.filter(function (q) { var p = G.byId(S.people, q.who); return q.answer || (p && S.tick - q.since < C.DAY * 26 && (S.tick - q.since < C.DAY * 5 || (p.bother[q.want] || 0) > 22)); });
       if (S.log.length > 1400) { t = S.log.length - 700; S.log = S.log.filter(function (e, i) { return e.big || i >= t; }); }          // of the older days only what mattered
       now = S.towns.map(G.eraOf).sort(function (a, b) { return b.id - a.id; })[0]; if (S.eraWas !== undefined && now.id !== S.eraWas) G.emit('era', { era: now }); S.eraWas = now.id;          // the age of the town that is furthest ahead
-      G.enterTown(G.town(G.focus)); if (!between) G.emit('day', d); return;
+      G.enterTown(G.town(G.focus)); if (!between) yield* G._.dawn(d); return;
     } else return;
     G.enterTown(G.town(G.focus));
+    function one(p) { part(fit, p); G.enterTown(G.townOf(p)); part(function () { daily(p, d); }, null, G.townOf(p)); }
   }
+  /* Everybody who listens for a new day, one after the other, and whoever has a lot to do in pieces: G._.inPieces in js/05-faults.js. */
+  G._.dawn = function* (d) {
+    var l = (G._ears.day || []).slice(), i, r; for (i = 0; i < l.length; i++) { try { r = (l[i].pieces || l[i])(d); } catch (e) { r = null; G.fault(e, 'whoever listens to day'); }
+      if (l[i].pieces && r) yield* bits(r, 'whoever listens to day'); yield* rest(); }
+  };
 
-  G.chores = morning;
+  G._.choresOn = morning;
   /* What a new day does to one person: yesterday's bothers fade a little, some things nag quietly by themselves. */
   function daily(p, d) {
     var a = G.age(p), S = G.S, k, sick = 0, kids = 0;
@@ -191,7 +209,7 @@
     G.bother(p, 'gather', 3); G.bother(p, 'craft', 3 + 2 * p.trait.curious); G.bother(p, 'store', 1 + p.trait.careful * 2); G.bother(p, 'travel', 1.5);
     if (!known('campfire')) G.bother(p, 'warmth', 9);
     /* People get used to what they have. What an earlier age could have solved and nobody has yet begins to grate, and an old roof begins to leak. */
-    var late = G.overdue(), h = p.home && G.byId(S.builds, p.home), old = h ? (G.since(h.tick || 0) - (h.mended ? 6 : 3)) * (G.custom && G.custom('twice', G.townOf(p)) ? 0.6 : 1) : 0;
+    var late = G.overdue(), h = p.home && G.byId(S.builds, p.home), old = h ? (G.since(h.tick || 0) - 6 + (h.low !== undefined ? 8 : 0)) * (G.custom && G.custom('twice', G.townOf(p)) ? 0.6 : 1) : 0;
     for (k in late) G.bother(p, k, Math.min(13, 4 + late[k] * 2.5) * (0.5 + G.rnd() * 0.8));
     if (old > 5) G.bother(p, 'rest', Math.min(9, old * 0.5));
     if (G.wintry) G.bother(p, 'warmth', 5 * G.wintry(p)); else if (d.season === 3) G.bother(p, 'warmth', 5);
@@ -224,7 +242,8 @@
   /* Some things are there to be used up. */
   function usedUp() {
     var pop = G.ownFolk().length;
-    [['candle', pop / 16], ['soap', pop / 20], ['coal', G.share() * (G.built('steam_engine').length * 0.6 + G.built('generator').length * (G.built('dam').length ? 0 : 0.8) + G.built('steam_train').length * 0.4)], ['oil', G.share() * G.built('car').length * 0.5]].forEach(function (u) {
+    if (G._.burnDay) G._.burnDay(G.hereTown());                    // engines, lamps, the bathhouse: what somebody has brought there: js/49-fire.js
+    [['candle', pop / 16], ['soap', pop / 20]].forEach(function (u) {
       var n = Math.floor(u[1]) + (G.chance(u[1] % 1) ? 1 : 0); if (n && has(u[0])) G.addStock(u[0], -Math.min(n, has(u[0])));
     });
   }
@@ -255,13 +274,7 @@
     if (G.law('watch')) { list = G.folk().filter(function (p) { return G.age(p) >= 18 && G.age(p) < 62 && !p.sick && !p.preg && !p.leaving && !p.guest && (!T.watch || p.id !== T.watch.id) && !p.kids.some(function (id) { var q = G.byId(S.people, id); return q && G.age(q) < 2; }); }); if (list.length > 3) T.watch = { id: G.pick(list).id, day: d.days }; }
     if (G.law('lights') && T.darkAt !== key && S.sky.kind === 'clear') { T.dark = d.days; if (T.darkAt === undefined) G.log('law', 'All lamps in ' + T.name.replace(/^The /, 'the ') + ' stayed dark tonight, and everybody came out to look up. Nobody had known there were so many.', { who: [] }); T.darkAt = key; }
   }
-  function feedFires() {
-    evenings();
-    G.built('campfire').forEach(function (b) {
-      if (has('stick') >= 2) { G.addStock('stick', -2); b.state = 0; } else if (has('log') >= 1) { G.addStock('log', -1); b.state = 0; } else b.state = 1;
-      if (b.state === 0) { if (has('ash') < 8) G.addStock('ash', 1); } else G.folk().forEach(function (p) { G.bother(p, 'warmth', 8); });
-    });
-  }
+  function dusk() { evenings(); if (G._.fireEvening) G._.fireEvening(); }
   function weather() {
     var S = G.S, s = G.date().season, r = G.rnd(), k = r < 0.58 ? 'clear' : r < 0.76 ? 'cloud' : s === 3 ? 'snow' : r < (s === 1 ? 0.84 : 0.94) ? 'rain' : 'cloud';
     S.sky = { kind: k, until: S.tick + G.int(110, k === 'clear' ? 620 : 300) };
@@ -427,7 +440,7 @@
     var S = G.S, day = G.darkness() === 0, odds = { car: 0.12, airplane: 0.06, balloon: G.staysIn || S.sky.kind === 'clear' ? 0.07 : 0, steam_train: 0.14, sailboat: 0.08, canoe: 0.06, rocket: 0.004 };
     S.builds.forEach(function (b) {
       if (odds[b.k] === undefined || !G.owns(b.town)) return;
-      if (b.state === 1) { if (S.tick >= (b.until || 0)) b.state = 0; } else if (day && G.chance(odds[b.k]) && !(G.staysIn && G.staysIn(b))) { b.state = 1; b.until = S.tick + G.int(140, 260); }
+      if (b.state === 1) { if (S.tick >= (b.until || 0)) b.state = 0; } else if (day && G.chance(odds[b.k]) && !(G.staysIn && G.staysIn(b)) && (!G._.canGo || G._.canGo(b))) { b.state = 1; b.until = S.tick + G.int(140, 260); if (G._.wentOff) G._.wentOff(b); }
     });
   }
   function pileUp() {
@@ -492,7 +505,7 @@
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 140);
     if (!text || !p) return null;
     var back = G.hereTown(), r; G.enterTown(G.townOf(p)); r = readNote(text); G.enterTown(back);          // what is new to them, not to the town in view
-    if (G.hintNext) G.hintNext(p);
+    if (G.hintNext) G.hintNext(p); if (G._.spoken) G._.spoken();          // the voice has not fallen silent: js/49-voice.js
     p.dream = { text: text, state: 'waiting', saw: '', want: r.want, id: r.id, became: null, sent: G.S.tick, heart: heartOf(text) };
     p.dream.hint = G.hintOf ? G.hintOf(text, p) : null; if (p.dream.hint && p.dream.hint.only) { p.dream.heart = null; if (p.dream.hint.want) p.dream.want = p.dream.hint.want; p.dream.id = p.dream.hint.item && G.INV[p.dream.hint.item] && !G.knows(G.townOf(p), p.dream.hint.item) ? p.dream.hint.item : null; }          // something they can simply do: js/44-hints.js
     else if (G.readWish) p.dream.work = G.readWish(text, p); if (p.dream.work && p.dream.work.k) aboutBuilding(p);
@@ -540,6 +553,7 @@
       p.dreamIdea = { id: d.id, want: d.want || it.want, until: G.S.tick + C.DAY * 6 };
       st = dreamStep(p); if (st) d.became = st;
     }
+    if (p.dreamIdea && G._.devoted && G._.devoted(p)) p.dreamIdea.until = G.S.tick + C.DAY * 40;          // they do not let go of it after a week
     if (G.note) G.note(p, 'dream', 'ui_sleep', 'Dreamed of ' + d.saw + (d.became ? ', and woke thinking of ' + G.an(d.became) + '.' : '.'), '', d.became);
     if (G.wonder) G.wonder(p, 'dream', 26);
     G.log('note', p.name + ' dreamed of ' + d.saw + (d.became ? ', and woke with an idea.' : d.cause ? ', and could not shake it off.' : d.cause === 0 ? '. By noon it was forgotten.' : d.heart === 'peace' ? ', and woke wanting peace.' : d.heart === 'war' ? ', and woke with clenched hands.' : '.'), { who: [p.id], what: d.became });
@@ -587,7 +601,8 @@
       var q = p.dreamIdea, st = dreamStep(p);
       if (known(q.id) || G.S.tick > q.until) p.dreamIdea = null;
       else if (st) {
-        p.dreamIdea = null; if (p.dream && p.dream.id === q.id) { p.dream.became = st; p.dream.woke = G.S.tick; G.emit('dream', { p: p }); }
+        if (st === q.id || !G._.devoted || !G._.devoted(p) || G.item(q.id).era > G.era().id + 1) p.dreamIdea = null;          // the first two go on from one step to the next
+        if (p.dream && p.dream.id === q.id) { p.dream.became = st; p.dream.woke = G.S.tick; G.emit('dream', { p: p }); }
         G.release(p);
         p.act = { type: 'think', label: 'Thinking about a dream', steps: [['pose', 'think', 30], ['do', 'inspired', st, q.want, st === q.id ? null : q.id]], i: 0, n: 0, busy: true };
         p.say = { icon: 'ui_idea', until: G.soon(60), kind: 'think' };
@@ -715,7 +730,7 @@
     parts = Object.keys(it.uses).map(function (k) { var ids = G.either(k), h = Math.min(it.uses[k], pr.have[k] || 0); have += h; need += it.uses[k]; return { key: k, id: ids.filter(function (x) { return has(x); })[0] || ids[0], have: h, need: it.uses[k] }; });
     return {
       parts: parts, tools: it.with.map(function (t) { return { id: t, ok: has(t) >= 1 || (G.owned && G.owned(t) >= 1) || (G.INV[t] && G.INV[t].tool && Object.keys(G.INV[t].tool).some(function (r) { return G.toolFor(r).power >= G.INV[t].tool[r]; })) }; }),
-      place: it.at ? { id: it.at, ok: G.built(it.at).length > 0 } : null, share: G.clamp((need ? have / need : 1) * (it.w ? 0.5 : 0.85) + (site ? (site.done || 0) * 0.5 : 0), 0, 1), site: site ? site.done : null
+      place: it.at ? { id: it.at, ok: G.built(it.at).length > 0 && !(G._.coldAt && G._.coldAt(it.at, it)) } : null, share: G.clamp((need ? have / need : 1) * (it.w ? 0.5 : 0.85) + (site ? (site.done || 0) * 0.5 : 0), 0, 1), site: site ? site.done : null
     };
   };
   G.comfort = function () {
@@ -740,7 +755,7 @@
   G.pack = function () { var w = G.packing(); while (!w.go(0)); return w.text; };
   /* The same in small steps, so that nobody has to stop for it: go(until) works until that moment and says whether it is done, then text is there. Nothing may
      happen in the world in between; whoever uses it lets the clock wait: js/99-main.js. */
-  G.packing = function () {
+  G.packing = function () { G._.finish();
     var w = { text: null, tick: G.S.tick, world: G.S, go: function (until) { for (;;) { if (work.next().done) return true; if (until && performance.now() > until) return false; } } }, work = packed(w);
     return w;
   };

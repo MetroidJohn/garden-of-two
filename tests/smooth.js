@@ -1,7 +1,8 @@
 /* Where the page stutters: one table, scene by scene, in milliseconds of processor time (not of the clock, so it does not matter what else the computer is doing).
 
-     node tests/smooth.js save.txt [scenes=still,fast,…] [top=8] [look=80] [out=file.json] [page=folder of another copy]
+     node tests/smooth.js save.txt [scenes=still,fast,…] [top=8] [look=80] [out=file.json] [page=folder of another copy] [cores=4] [view=1920x1080]
 
+   cores=n gives the page a server and a computer with 16 cores, n of them for the game, so that the helpers work as they do in the app. Without it the page comes from the disk and is alone.
    A frame is everything the page's own thread did in JavaScript from one picture to the next: the ticks, the drawing, the panels, timers, the sweeping up of memory.
    Without a graphics card the browser paints canvases on the same thread, so the numbers are higher than on a real computer. Compare them with each other only.
    Columns: frames seen; ms of a usual frame (middle one), of a slow one (95 of 100 are faster), of the slowest; frames above 30, 50 and 100 ms; ticks lived and ms per tick;
@@ -14,8 +15,11 @@ const SCENES = {
   load: { say: 'the first look at a town after loading', first: true, ms: 5000, go: () => { G.game.importText(window.saved); G.game.setSpeed(1); } },
   still: { say: 'standing still, speed 1', settle: 4000, ms: 9000, ready: () => { G.game.setSpeed(1); }, go: () => {} },
   midnight: { say: 'speed 1 over midnight', settle: 400, ms: 6000, ready: () => { G.game.setSpeed(0); while (G.S.tick % 480 !== 468) G.tick(); G.game.setSpeed(1); }, go: () => {} },
+  dawn: { say: 'speed 10 from midnight on', settle: 400, ms: 7000, ready: () => { G.game.setSpeed(0); while (G.S.tick % 480 !== 478) G.tick(); G.game.setSpeed(10); }, go: () => {} },
   season: { say: 'speed 1, a new season overnight', settle: 400, ms: 9000, ready: () => { G.game.setSpeed(0); const s = G.date().season; let n = 0; G.S.flow = 23; while (n++ < 12) { while (G.S.tick % 480 !== 475) G.tick(); const d = G.dateAt ? G.dateAt((G.S.cal || G.calDay(Math.floor(G.S.tick / 480))) * 480 + 24 * 480) : null; if (!d || d.season !== s) break; G.tick(); while (G.S.tick % 480 !== 475) G.tick(); } G.game.setSpeed(1); G.S.flow = 23; }, go: () => {} },
   fast: { say: 'speed 30', settle: 1500, ms: 10000, ready: () => { G.game.setSpeed(30); }, go: () => {} },
+  three: { say: 'speed 3', settle: 1500, ms: 8000, ready: () => { G.game.setSpeed(3); }, go: () => {} },
+  ten: { say: 'speed 10', settle: 1500, ms: 8000, ready: () => { G.game.setSpeed(10); }, go: () => {} },
   weeks: { say: 'Weeks', settle: 1500, ms: 10000, ready: () => { G.game.setSpeed(30, 7); }, go: () => {} },
   travel: { say: 'a journey to another year', settle: 500, ms: 12000, ready: () => { G.game.setSpeed(1); }, go: () => { G.game.travel(G.date().year + 60); }, after: () => { G.game.stay(); } },
   scroll: { say: 'scrolling across the land and over its edge', settle: 1500, ms: 10000, ready: () => { G.game.setSpeed(1); G.view.home(); }, go: () => { let t0 = 0; const step = now => { if (!t0) t0 = now; if (now - t0 > 9800) return; const leg = Math.floor((now - t0) / 2450); G.view.pan(leg === 0 || leg === 1 ? 14 : -14, leg === 1 ? 6 : leg === 2 ? -6 : 0); requestAnimationFrame(step); }; requestAnimationFrame(step); }, after: () => { G.view.home(); } },
@@ -38,12 +42,19 @@ const pad = (s, n, left) => { s = String(s); return left ? s.padEnd(n) : s.padSt
 
 (async () => {
   const names = (o.scenes ? o.scenes.split(',') : Object.keys(SCENES)).filter(k => SCENES[k]).sort((a, b) => (SCENES[b].first ? 1 : 0) - (SCENES[a].first ? 1 : 0));
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +o.w || 1280, height: +o.h || 800 } }), errors = new Set(), rows = [];
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +o.w || +(o.view || '').split('x')[0] || 1280, height: +o.h || +(o.view || '').split('x')[1] || 800 } }), errors = new Set(), rows = [];
   p.on('pageerror', e => errors.add(e.message + ' ' + (e.stack || '').split('\n')[1])); p.on('console', m => { if (m.type() === 'error' && !/ERR_FILE|Failed to load/.test(m.text())) errors.add(m.text()); });
   const cdp = await p.context().newCDPSession(p); let got = []; cdp.on('Tracing.dataCollected', d => { for (const e of d.value) got.push(e); });
   const start = () => cdp.send('Tracing.start', { transferMode: 'ReportEvents', bufferUsageReportingInterval: 0, traceConfig: { recordMode: 'recordUntilFull', traceBufferSizeInKb: 400000, includedCategories: ['devtools.timeline', 'v8', 'disabled-by-default-v8.cpu_profiler'], excludedCategories: ['*'] } });
   const stop = async () => { const done = new Promise(r => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done; const l = got; got = []; return l; };
-  await p.goto('file://' + path.join(path.resolve(o.page), 'index.html')); await p.waitForTimeout(700);
+  let server = null, at = 'file://' + path.join(path.resolve(o.page), 'index.html');
+  if (+o.cores) {
+    const root = path.resolve(o.page), TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+    server = require('http').createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(root, u === '/' ? 'index.html' : u); if (!f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
+    await new Promise(r => server.listen(0, '127.0.0.1', r)); at = 'http://127.0.0.1:' + server.address().port + '/';
+    await p.addInitScript(n => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 16 }); localStorage.setItem('garden-cores', n); }, +o.cores);
+  }
+  await p.goto(at); await p.waitForTimeout(700);
   await p.evaluate(s => { const q = JSON.parse(s); window.saved = typeof q === 'string' ? q : s; }, fs.readFileSync(save, 'utf8'));
   if (!names.some(k => SCENES[k].first)) await p.evaluate(() => { G.game.importText(window.saved); G.game.setSpeed(1); });
   console.log(pad('', 11, 1) + pad('frames', 7) + pad('usual', 7) + pad('slow', 7) + pad('worst', 8) + pad('>30', 5) + pad('>50', 5) + pad('>100', 5) + pad('ticks', 7) + pad('ms each', 9) + pad('ms/s', 7));
@@ -58,7 +69,7 @@ const pad = (s, n, left) => { s = String(s); return left ? s.padEnd(n) : s.padSt
   }
   if (errors.size) console.log([...errors].slice(0, 6).join('\n')); else console.log('no errors');
   if (o.out) fs.writeFileSync(o.out, JSON.stringify(rows.map(r => Object.assign({}, r, { inclusive: undefined, alone: undefined }))));
-  await b.close();
+  await b.close(); if (server) server.close();
 })();
 
 /* From the browser's own record of what it did: which thread is the page's, when each picture began, what JavaScript cost in between, and what the profiler saw meanwhile. */
@@ -74,7 +85,7 @@ function read(ev) {
   own.filter(e => e.name === 'CpuProfiler::StartProfiling').forEach(e => { const q = frames.find(q => e.ts >= q.from && e.ts < q.to); if (q) q.ms = Math.max(0, q.ms - (e.tdur === undefined ? e.dur : e.tdur) / 1000); });       // that was this test itself
   const nodes = new Map(), samples = []; let at = 0, id = null;                      // the profile comes in pieces: new nodes, then which node was seen when
   ev.filter(e => (e.name === 'Profile' || e.name === 'ProfileChunk') && e.pid === +main[0].split(':')[0]).sort((a, b) => a.ts - b.ts).forEach(e => {
-    const d = e.args.data; if (e.name === 'Profile') { if (id === null) { id = e.id; at = d.startTime; } return; } if (id !== null && e.id !== id) return;
+    const d = e.args.data; if (e.name === 'Profile') { if (id === null && e.pid + ':' + e.tid === main[0]) { id = e.id; at = d.startTime; } return; } if (id !== null && e.id !== id) return;
     ((d.cpuProfile && d.cpuProfile.nodes) || []).forEach(n => nodes.set(n.id, { name: nameOf(n.callFrame), up: n.parent, own: /\/js\//.test(n.callFrame.url || '') }));
     ((d.cpuProfile && d.cpuProfile.samples) || []).forEach((n, i) => { at += (d.timeDeltas || [])[i] || 0; samples.push([at, n, (d.timeDeltas || [])[i] || 0]); });
   });
