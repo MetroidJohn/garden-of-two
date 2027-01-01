@@ -268,7 +268,7 @@
   var ROAD = { rain: 0.9, storm: 0.5, snow: 0.75, blizzard: 0.2, fog: 0.6, heat: 0.85, wind: 0.95 }, SAIL = { wind: 1.3, storm: 0.75, fog: 0.55, snow: 0.9, blizzard: 0.5, heat: 0.8 }, STEAM = { storm: 0.85, fog: 0.7, blizzard: 0.6 };
   G.wayAir = function (t) {
     if (!t.over || (G.S.tick + t.id) % 40 === 0) t.over = G.skyAt(t.x, t.y); if ((G.S.tick + t.id) % 30 === 0) onTheWay(t);
-    return ((t.sea ? (t.k === 'ship' && G.S.known.steam_engine ? STEAM : SAIL) : ROAD)[t.over]) || 1;
+    return ((t.sea ? (t.k === 'ship' && G.S.known.steam_engine && !t.sails ? STEAM : SAIL) : ROAD)[t.over]) || 1;
   };
 
   /* ================================================================ what they do about it */

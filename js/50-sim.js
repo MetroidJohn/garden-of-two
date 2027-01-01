@@ -117,7 +117,8 @@
     for (j = 0; j < S.towns.length; j++) {
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
       G.enterTown(town); part(G.animalsTick, undefined, town);
-      if (t === C.DUSK - 14) part(feedFires, undefined, town);
+      part(G._.fires, town, town);                                 // every fire burns down, and somebody has to feed it: js/49-fire.js
+      if (t === C.DUSK - 14) part(dusk, undefined, town);
       G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) step(p, town); } G.living = 0;
       if (S.tick % 60 === 30) part(pileUp, undefined, town);
       if (G.boats && S.tick % 30 === 10) part(G.boats.tick, town, town);                // is anybody on the other side of the water, and no boat? js/42-boats.js
@@ -224,7 +225,8 @@
   /* Some things are there to be used up. */
   function usedUp() {
     var pop = G.ownFolk().length;
-    [['candle', pop / 16], ['soap', pop / 20], ['coal', G.share() * (G.built('steam_engine').length * 0.6 + G.built('generator').length * (G.built('dam').length ? 0 : 0.8) + G.built('steam_train').length * 0.4)], ['oil', G.share() * G.built('car').length * 0.5]].forEach(function (u) {
+    if (G._.burnDay) G._.burnDay(G.hereTown());                    // engines, lamps, the bathhouse: what somebody has brought there: js/49-fire.js
+    [['candle', pop / 16], ['soap', pop / 20]].forEach(function (u) {
       var n = Math.floor(u[1]) + (G.chance(u[1] % 1) ? 1 : 0); if (n && has(u[0])) G.addStock(u[0], -Math.min(n, has(u[0])));
     });
   }
@@ -255,13 +257,7 @@
     if (G.law('watch')) { list = G.folk().filter(function (p) { return G.age(p) >= 18 && G.age(p) < 62 && !p.sick && !p.preg && !p.leaving && !p.guest && (!T.watch || p.id !== T.watch.id) && !p.kids.some(function (id) { var q = G.byId(S.people, id); return q && G.age(q) < 2; }); }); if (list.length > 3) T.watch = { id: G.pick(list).id, day: d.days }; }
     if (G.law('lights') && T.darkAt !== key && S.sky.kind === 'clear') { T.dark = d.days; if (T.darkAt === undefined) G.log('law', 'All lamps in ' + T.name.replace(/^The /, 'the ') + ' stayed dark tonight, and everybody came out to look up. Nobody had known there were so many.', { who: [] }); T.darkAt = key; }
   }
-  function feedFires() {
-    evenings();
-    G.built('campfire').forEach(function (b) {
-      if (has('stick') >= 2) { G.addStock('stick', -2); b.state = 0; } else if (has('log') >= 1) { G.addStock('log', -1); b.state = 0; } else b.state = 1;
-      if (b.state === 0) { if (has('ash') < 8) G.addStock('ash', 1); } else G.folk().forEach(function (p) { G.bother(p, 'warmth', 8); });
-    });
-  }
+  function dusk() { evenings(); if (G._.fireEvening) G._.fireEvening(); }
   function weather() {
     var S = G.S, s = G.date().season, r = G.rnd(), k = r < 0.58 ? 'clear' : r < 0.76 ? 'cloud' : s === 3 ? 'snow' : r < (s === 1 ? 0.84 : 0.94) ? 'rain' : 'cloud';
     S.sky = { kind: k, until: S.tick + G.int(110, k === 'clear' ? 620 : 300) };
@@ -427,7 +423,7 @@
     var S = G.S, day = G.darkness() === 0, odds = { car: 0.12, airplane: 0.06, balloon: G.staysIn || S.sky.kind === 'clear' ? 0.07 : 0, steam_train: 0.14, sailboat: 0.08, canoe: 0.06, rocket: 0.004 };
     S.builds.forEach(function (b) {
       if (odds[b.k] === undefined || !G.owns(b.town)) return;
-      if (b.state === 1) { if (S.tick >= (b.until || 0)) b.state = 0; } else if (day && G.chance(odds[b.k]) && !(G.staysIn && G.staysIn(b))) { b.state = 1; b.until = S.tick + G.int(140, 260); }
+      if (b.state === 1) { if (S.tick >= (b.until || 0)) b.state = 0; } else if (day && G.chance(odds[b.k]) && !(G.staysIn && G.staysIn(b)) && (!G._.canGo || G._.canGo(b))) { b.state = 1; b.until = S.tick + G.int(140, 260); if (G._.wentOff) G._.wentOff(b); }
     });
   }
   function pileUp() {
@@ -715,7 +711,7 @@
     parts = Object.keys(it.uses).map(function (k) { var ids = G.either(k), h = Math.min(it.uses[k], pr.have[k] || 0); have += h; need += it.uses[k]; return { key: k, id: ids.filter(function (x) { return has(x); })[0] || ids[0], have: h, need: it.uses[k] }; });
     return {
       parts: parts, tools: it.with.map(function (t) { return { id: t, ok: has(t) >= 1 || (G.owned && G.owned(t) >= 1) || (G.INV[t] && G.INV[t].tool && Object.keys(G.INV[t].tool).some(function (r) { return G.toolFor(r).power >= G.INV[t].tool[r]; })) }; }),
-      place: it.at ? { id: it.at, ok: G.built(it.at).length > 0 } : null, share: G.clamp((need ? have / need : 1) * (it.w ? 0.5 : 0.85) + (site ? (site.done || 0) * 0.5 : 0), 0, 1), site: site ? site.done : null
+      place: it.at ? { id: it.at, ok: G.built(it.at).length > 0 && !(G._.coldAt && G._.coldAt(it.at, it)) } : null, share: G.clamp((need ? have / need : 1) * (it.w ? 0.5 : 0.85) + (site ? (site.done || 0) * 0.5 : 0), 0, 1), site: site ? site.done : null
     };
   };
   G.comfort = function () {

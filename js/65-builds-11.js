@@ -142,7 +142,7 @@
     /* the door of the boiler, a round window, coal and a shovel */
     lay(px, q => { for (y = 70; y < 88; y++) for (x = 35; x < 52; x++) { const d = Math.hypot(x - 43, Math.min(0, y - 77)); if (d < 6.2) q.set(x, y, 'k'); else if (d < 8.2) q.set(x, y, (Math.floor(d < 7.2 ? y + x : y - x) % 4 === 0) ? 'V' : x < 41 ? 'J' : x > 47 ? 'W' : 't'); } q.rect(37, 82, 13, 1, '4').rect(37, 83, 13, 5, 'I'); [38, 41, 44, 47].forEach(a => q.rect(a, 83, 1, 5, 'k')); });
     lay(px, q => { for (y = 54; y < 65; y++) for (x = 26; x < 38; x++) { const d = Math.hypot(x - 31.5, y - 59); if (d < 5.4) q.set(x, y, d > 3.9 ? (x + y < 90 ? '1' : '4') : o.night ? (d < 2 ? 'X' : 'x') : x + y < 89 ? 'o' : 'm'); } q.rect(31, 56, 1, 7, '3').rect(28, 59, 8, 1, '3'); });
-    px.glow(43, 86, o.night ? 9 : 5).coals(38, 80, 11, 0); lay(px, q => q.stamp(53, 82, ['...5I5...', '..54kI5..', '.5kI4kI4.', '5I4kI5kI5', 'kIkI4kIkI']).line(60, 74, 62, 86, 'd').stamp(61, 84, ['343', '345', '.4.'])); if (cold) px.rect(55, 81, 5, 1, 'w');
+    if (o.state !== 9) px.glow(43, 86, o.night ? 9 : 5).coals(38, 80, 11, 0);          /* 9: nothing left to burn */ lay(px, q => q.stamp(53, 82, ['...5I5...', '..54kI5..', '.5kI4kI4.', '5I4kI5kI5', 'kIkI4kIkI']).line(60, 74, 62, 86, 'd').stamp(61, 84, ['343', '345', '.4.'])); if (cold) px.rect(55, 81, 5, 1, 'w');
     /* the barrel of the pump, a gutter for the water */
     lay(px, q => { stud(q, 4, 58, 87, 9, 'JtWV'); for (y = 58; y < 88; y++) q.set(5, y, 'e').set(6, y, 'J').set(11, y, 'V').set(12, y, 'a'); [58, 68, 80].forEach(a => q.rect(3, a, 11, 3, 'v').rect(3, a, 11, 1, 'x').rect(3, a + 2, 11, 1, 't').rect(12, a, 2, 3, 't')); q.rect(13, 72, 5, 3, 't').rect(13, 72, 5, 1, 'J').rect(17, 73, 2, 3, 'W'); });
     lay(px, q => { q.rect(14, 82, 18, 6, 'c').rect(14, 82, 18, 1, 'e').rect(14, 87, 18, 1, 'a').rect(15, 83, 16, 2, 'm').rect(15, 83, 16, 1, 'l'); for (x = 14; x < 32; x += 6) q.rect(x, 85, 1, 3, 'b'); });
@@ -150,10 +150,10 @@
     grass(px, o, [[2, 89, 2], [34, 89, 0], [63, 89, 1]]);
   }, parts: [
     { x: 0, y: 0, w: 34, h: 62, n: 12, ms: 170, fast: true, draw(px, f) { nodding(px, f); } },
-    { x: 14, y: 74, w: 18, h: 11, n: 6, ms: 90, fast: true, draw(px, f) { px.falling(3, 0, 8, 3, f, 6).water(1, 9, 16, 2, f, 6, { deep: 0, seed: 3 }); px.set(2 - f % 2, 9, 'w').set(6 + f % 2, 9, 'O'); } },
-    { x: 36, y: 68, w: 15, h: 14, n: 8, ms: 100, draw(px, f) { px.fire(3, 13, 9, 9, f, 8, 3).coals(2, 12, 11, f); } },
+    { hot: 1, x: 14, y: 74, w: 18, h: 11, n: 6, ms: 90, fast: true, draw(px, f) { px.falling(3, 0, 8, 3, f, 6).water(1, 9, 16, 2, f, 6, { deep: 0, seed: 3 }); px.set(2 - f % 2, 9, 'w').set(6 + f % 2, 9, 'O'); } },
+    { hot: 1, x: 36, y: 68, w: 15, h: 14, n: 8, ms: 100, draw(px, f) { px.fire(3, 13, 9, 9, f, 8, 3).coals(2, 12, 11, f); } },
     /* every stroke lets off a little steam */
-    { x: 24, y: 22, w: 20, h: 24, n: 12, ms: 170, fast: true, draw(px, f) { if (f < 9) px.puff(7 + f * 0.9, 18 - f * 1.7, f < 5 ? 1.2 + f * 0.5 : 3.4 - (f - 5) * 0.8, 'w12'); } }
+    { hot: 1, x: 24, y: 22, w: 20, h: 24, n: 12, ms: 170, fast: true, draw(px, f) { if (f < 9) px.puff(7 + f * 0.9, 18 - f * 1.7, f < 5 ? 1.2 + f * 0.5 : 3.4 - (f - 5) * 0.8, 'w12'); } }
   ] });
 
   /* ================================================================ the oil well: a derrick of poles with a chisel that falls and falls, later the iron horse that nods all day. Foot of 2 x 2 */

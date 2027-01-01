@@ -286,7 +286,7 @@
     t.sent = Math.round(now()); S.founding = S.tick; if (place.site) S.sites = S.sites.filter(function (s) { return s !== place.site; }); if (!trip.sea && !trip.ship) ride(t, trip); G.emit('parting', { what: 'leaves', parting: q, town: t, trip: trip }); return trip;
   }
   /* In later ages nobody walks for weeks with a wardrobe: they take the train as far as it goes, or the car. */
-  function ride(t, trip) { var e = G.eraOf(t).id, far = trip.len > 300; if (!far) return; if (G.knows(t, 'car') && e > 7) trip.ride = 'car'; else if (G.knows(t, 'steam_train') && e > 5) trip.ride = 'train'; }
+  function ride(t, trip) { var e = G.eraOf(t).id, far = trip.len > 300; if (!far) return; if (G.knows(t, 'car') && e > 7 && (!G._.fuelRide || G._.fuelRide(t, 'car'))) trip.ride = 'car'; else if (G.knows(t, 'steam_train') && e > 5 && (!G._.fuelRide || G._.fuelRide(t, 'train'))) trip.ride = 'train'; }
   var wayPace = G.wayPace; G.wayPace = function (t) { return (wayPace ? wayPace(t) : 1) * (t.ride === 'car' ? 4 : t.ride === 'train' ? 3 : 1); };
   /* js/48-voyage.js: the last bundle is on somebody's back. */
   G.wentOut = function (t, crew, home) {

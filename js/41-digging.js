@@ -214,7 +214,7 @@
   function effort(m, c) { var k = G.cellAt(m, c[0], c[1]), h = G.CELL[k].hard, n = 10 + 14 * h + (ORE[k] ? 22 : 0); return h > m.hard ? n * 3 : h > 4 && (m.gear.powder || m.gear.drill) ? n * 0.45 : n; }
   function pace(p, tool) {
     var a = G.age(p), v = (a < 18 ? 0.85 : a < 60 ? 1 : 0.75) * (p.need.food < 15 || p.need.rest < 12 ? 0.7 : 1);
-    return (1 + 0.05 * G.level('gather')) * (0.75 + (p.skill.gather || 0) * 0.008) * v * (G.rulePace ? G.rulePace('gather') : 1) * Math.max(0.5, G.toolFor('mine').power, G.toolFor('dig').power * 0.6);
+    return (1 + 0.05 * G.level('gather')) * (0.75 + (p.skill.gather || 0) * 0.008) * v * ((mineOfAct(p) || {}).dim ? 0.75 : 1) * (G.rulePace ? G.rulePace('gather') : 1) * Math.max(0.5, G.toolFor('mine').power, G.toolFor('dig').power * 0.6);
   }
   function mineOfAct(p) { return p.act && p.act.dig ? G.byId(G.S.mines, p.act.dig.m) : null; }
   function entry(m, p) { return G.byId(m.inside, p.id); }
@@ -233,7 +233,7 @@
       if (p.carry && p.carry.n >= want && push >= 0) return done(p, a, m, item, want);
       if (push >= 0) { pay(m); if (bare(m)) { settle(m); if (!p.carry && G.chance(0.25)) G.noteFeeling(p, 'wood', 'log', fill(G.pick(POSTS), words(m, p))); } }
       if (push >= 0 ? closed(m) || bare(m) || t > C.DUSK || t < 8 : !m.stuck) return p.carry ? done(p, a, m, item, want) : -1;
-      p.in = m.build; m.inside.push(e = { id: p.id, cx: MID, cy: 0, item: item || null, st: 'walk' }); if (m.inside.length === 1) G.fx('puff', m.x + 0.5, m.y + 0.3);
+      p.in = m.build; m.inside.push(e = { id: p.id, cx: MID, cy: 0, item: item || null, st: 'walk' }); if (m.inside.length === 1) G.fx('puff', m.x + 0.5, m.y + 0.3); if (m.gear.lamp && G._.lampFat) { if (G._.lampFat()) delete m.dim; else m.dim = 1; }          // wax or fat for the lamp, or down into the dark with one hand on the wall
       a.label = push < 0 ? 'Digging in ' + m.name + ', as fast as they can' : (m.k === 'quarry' ? 'Down in ' : 'Deep in ') + m.name + (item ? ', after ' + G.oreWord(item) : '');
       return next(p, a, m, e, item, push);
     }
@@ -414,7 +414,8 @@
   function gear(m, t) {
     var id, g; if (m.k !== 'mine') return;
     for (id in GEAR) { g = GEAR[id]; if (m.gear[g] || !(has(id) >= 1) || (g === 'cart' && G.reach(m).open < 22)) continue; G.addStock(id, -1); m.gear[g] = true; if (g === 'windlass') m.wood += 2; if (g === 'cart') m.owed.plank = (m.owed.plank || 0) + G.reach(m).open / 8; tell(m, FITTED[g], person((G.S.known[id] || {}).by) || G.pick(grown()), null, { what: id, small: G.minesOf(t).some(function (q) { return q !== m && q.gear[g]; }) }); G.emit('mine', { what: 'gear', mine: m, town: t, gear: g }); }
-    if (m.gear.pump && has('coal') > 0 && G.chance(G.share() * 0.45)) G.addStock('coal', -1);
+    /* An engine that has nothing left to burn does not pump, and the water comes back as far as it always came (js/49-fire.js). With coal under the boiler it goes out again. */
+    if (m.gear.pump && !m.drained) { g = G.built('mine_pump').filter(function (b) { return b.mine === m.id; })[0]; if (g && g.dim && m.water === null && m.depth > G.waterRow(m)) { m.water = G.waterRow(m); m.inside.forEach(function (e) { if (e.cy >= m.water) { e.cx = MID; e.cy = Math.max(0, m.water - 1); } }); tell(m, PUMP_OUT, null, null, { small: true }); } else if (g && !g.dim && m.water !== null) { m.water = null; tell(m, PUMP_ON, null, null, { small: true }); } }
   }
   function grown() { return G.ownFolk().filter(function (p) { return G.age(p) >= 16; }); }
   function pumps(t) {
@@ -530,6 +531,8 @@
     drill: ['The drill in {m} does in a morning what took {n} a month. It also wakes the dead.', 'There is a machine in {m} that bites. The rock had not expected that.', '{n} let go of the hammer in {m} and held on to the drill. {He} has not stopped shaking yet.']
   };
   var PUMPED = ['The engine at {m} pumped for nine days, and then there was a floor again.', 'What used to be a lake at the bottom of {m} is only wet boots now. The engine sees to it, day and night.', 'They put an engine beside {m}, and it drank the place dry. It will never be allowed to stop.'];
+  var PUMP_OUT = ['The engine at {m} has stopped. There is nothing left to burn, and the water is coming back, in no hurry.', 'It is quiet at {m} for the first time in years. Somebody went to look at the coal, and there was none.'],
+    PUMP_ON = ['The engine at {m} is running again. The floor came back after a while.', 'There is coal at {m} again, and the water has gone where it goes.'];
   var PUMP_DRY = ['There is an engine beside {m} now, for the water that will surely come.', 'The engine at {m} pumps whatever drips. The lamps like it better that way.', 'An engine stands ready beside {m}. The water can come whenever it likes.'];
   var WATER = ['{n} struck a wall in {m}, and the wall struck back with water. From {r} down everything is a lake now.', 'Water broke into {m}. They saved the tools, both lamps and one shoe. The lowest galleries are gone.', 'There is a pond at the bottom of {m} now, {r} down, black and very still. The work goes on above it.', 'It had been dripping in {m} for days. Today it stopped dripping and began to run. Nobody goes below {r} anymore.'];
   var FALL = ['{n} heard the posts creak in {m} and walked out, not fast, so as not to upset them. Then it came down.', 'In {m} the roof sat down on the floor, {r} down. It will have to be dug out again.', 'A piece of {m} came down, {r} deep. {n} had just gone to see about the noise somewhere else.', 'The wall of a gallery in {m} gave way. {n} was the only one near it, and now has a very good story and a bad ear.', 'Some of {m} fell in. Nobody was under it. They have put in twice as many posts, and look up a lot.'];

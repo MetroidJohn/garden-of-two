@@ -39,6 +39,7 @@ seed|node tests/seed-page.js $E/seed.png
 child|node tests/child-page.js $W/y91b.txt $E/child.png
 menu|node tests/menu-page.js $W/y91b.txt $E/menu.png
 chatter|node tests/chatter-test.js
+fire|node tests/fire-test.js
 chatter-page|node tests/chatter-page.js $W/w5.txt $E/chatter.png
 gear|node tests/gear-test.js part=tools,carry,ways,leave,wait,old,save
 gear-sum|node tests/gear-test.js part=sum

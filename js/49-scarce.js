@@ -68,9 +68,9 @@
   }
   G.leftOf = left;
   function sum(q) { return q ? q.open + q.below : 0; }
-  /* What engines eat in a year (js/50-sim.js, usedUp). */
+  /* What engines eat in a year (js/49-fire.js, PLACE). */
   function burns(t, item) {
-    var n = 0; if (item !== 'coal' && item !== 'oil') return 0; G.S.builds.forEach(function (b) { if (b.town !== t.id) return; n += item === 'oil' ? (b.k === 'car' ? 0.5 : 0) : b.k === 'steam_engine' ? 0.6 : b.k === 'generator' ? 0.8 : b.k === 'steam_train' ? 0.4 : 0; }); return n * 8;
+    var n = 0; if (item !== 'coal' && item !== 'oil') return 0; G.S.builds.forEach(function (b) { if (b.town !== t.id) return; n += item === 'oil' ? (b.k === 'car' ? 0.5 : b.k === 'airplane' ? 0.3 : b.k === 'rocket' ? 0.1 : 0) : b.k === 'steam_engine' ? 0.6 : b.k === 'generator' ? 0.8 : b.k === 'steam_train' ? 0.4 : b.k === 'mine_pump' ? 0.45 : 0; }); return n * 8;
   }
   function perYear(t, item, folk) { return Math.max(0.05, STUFF[item].use * folk * (law('basket', t) ? 0.75 : 1) * (G.custom && G.custom('frugal', t, item) ? 0.7 : 1) * (law('melt', t) && /_ore$/.test(item) ? 0.7 : 1) + burns(t, item)); }
   /* What a neighbor's hill adds, for as long as they may dig there. */

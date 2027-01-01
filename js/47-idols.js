@@ -645,7 +645,6 @@
       if (!o.up) lie(o, f, t); else if (list.length && (o.up.tries || 0) > 10) { s = place(t, meets(t, f)); if (s) { lift(o); stand(o, t, s, 2); o.up.tries = 0; } }            // nobody can get to it there
       if (list.length && G.chance(0.2)) think(G.pick(list), o, 'lying'); return;
     }
-    if (o.look.theme === 'flame' && has('stick', 6)) G.addStock('stick', -1);       // the fire in the bowl is a real one
     if (!o.stage && G.since(o.made) > 9 && S.sky.kind !== 'clear' && G.rare(0.002)) { G._.toppleIdol(o, null); return; }                       // wood and clay do not stand forever
     if (f) plot(o, f, t);
   }

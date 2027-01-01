@@ -157,8 +157,9 @@
     { x: 8, y: 24, w: 28, h: 6, n: 16, ms: 320, when: function (q) { return !q.night && q.season !== 3; }, draw: function (px, f) { var x = f < 8 ? 2 + f * 3 : 23 - (f - 8) * 3, y = 3 - Math.round(2 * Math.abs(x - 13) / 11); px.set(x, y, 'r').set(x + 1, y, f % 2 ? 'q' : 'r').set(f < 8 ? x + 2 : x - 1, y, 'k'); } }
   ] });
 
+  /* The campfire. state (G._.fireLook in js/49-fire.js): 0 it burns, 3 it burns low, with little wood left, 2 only embers that breathe under the ash, 1 cold ash. */
   G.defBuild('campfire', { sw: 28, sh: 42, frames: 8, ms: 110, line: false, snow: false, lights: [[14, 28, 3]], smoke: [14, 14], draw: function (px, o) {
-    var cold = o.state === 1, f = o.frame + 2, n = kind(o), set = n % 2 ? [[4, 5, 24], [2, 11, 22], [4, 17, 24], [3, 0, 27], [1, 20, 26]] : [[2, 4, 23], [4, 11, 22], [2, 17, 23], [1, 1, 27], [3, 20, 27]];
+    var cold = o.state === 1, low = o.state === 3, red = o.state === 2, f = o.frame + 2, n = kind(o), set = n % 2 ? [[4, 5, 24], [2, 11, 22], [4, 17, 24], [3, 0, 27], [1, 20, 26]] : [[2, 4, 23], [4, 11, 22], [2, 17, 23], [1, 1, 27], [3, 20, 27]];
     function ring(l) { l.forEach(function (q) { lay(px, function (p) { p.stamp(q[1], q[2], STONES[q[0]]); if (cold && o.season === 3) p.snow(1); }); }); }
     function logs(from) {                                              // two logs that lie with their thick ends outside, and burn where they meet
       lay(px, function (p) { p.limb([[22, 34], [22 - from, 34 - from * 0.62]], 5, 'cba').limb([[5, 34], [5 + from, 34 - from * 0.62]], 5, 'dcb').stamp(20, 32, LOGEND).stamp(3, 32, LOGEND); if (cold && o.season === 3) p.snow(1); });
@@ -166,15 +167,20 @@
     px.oval(13.5, 31, 10, 6, 'a'); ring(set);
     for (var y = 27; y <= 35; y++) for (var x = 6; x <= 21; x++) {     // embers that breathe, or pale ash
       var d = (x - 13.5) * (x - 13.5) / 62 + (y - 31) * (y - 31) / 17, p = hash(x, y, 3); if (d > 1) continue;
-      px.set(x, y, cold ? '554332221w'[G.clamp(Math.floor((1 - d) * 7 + p * 3.4 - (y < 29 ? 2 : 0)), 0, 9)] : 'apqruvxx'[G.clamp(Math.floor((1 - d) * 3.4 + p * 2.2 + 0.5 * Math.sin((f / 8 + p) * 6.283)), 0, 7)]);
+      if (red && hash(x >> 1, y, 6) < 0.34 + d * 0.3) { px.set(x, y, '55443'[G.clamp(Math.floor((1 - d) * 3 + p * 2.4), 0, 4)]); continue; }          // ash has begun to cover them
+      px.set(x, y, cold ? '554332221w'[G.clamp(Math.floor((1 - d) * 7 + p * 3.4 - (y < 29 ? 2 : 0)), 0, 9)] : 'apqruvxx'[G.clamp(Math.floor((1 - d) * (red ? 2.6 : 3.4) + p * (red ? 1.8 : 2.2) + (red ? 0.9 : 0.5) * Math.sin((f / 8 + p) * 6.283)), 0, 7)]);
     }
     if (cold) { px.line(9, 31, 16, 28, '5').line(9, 32, 16, 29, 'k').line(12, 30, 18, 32, 'I').line(12, 31, 18, 33, 'k').set(16, 28, '4').set(18, 27, 'k').set(17, 28, 'k'); logs(4); for (y = 27; y < 36; y++) for (x = 9; x <= 18; x++) px.set(x, y, { a: 'k', b: 'k', c: 'I', d: '4' }[px.get(x, y)] || px.get(x, y)); ring([[0, 6, 35], [1, 14, 35]]); return; }
+    if (red) {                                                          // what is left of the logs: black, with a red edge that goes and comes
+      px.glow(13.5, 31, 5); logs(4); for (y = 27; y < 36; y++) for (x = 9; x <= 18; x++) px.set(x, y, { a: 'k', b: 'k', c: 'a', d: 'p' }[px.get(x, y)] || px.get(x, y)); [[9, 32], [11, 31], [12, 33], [15, 31], [16, 33], [18, 32], [13, 30], [14, 34]].forEach(function (q, i) { px.set(q[0], q[1], 'kpqruvrq'[(i * 3 + f) % 8]); }); ring([[0, 6, 35], [1, 14, 35]]); return;
+    }
+    if (low) { px.glow(13.5, 30, 6); logs(9); blaze(px, 13.5, 31, 9, 11, f, 8, 3 + n, 1); logs(6); [[12, 30], [13, 31], [15, 30], [16, 31], [11, 31], [14, 31]].forEach(function (q, i) { px.set(q[0], q[1], 'karqkvkr'[(i * 3 + (f >> 1)) % 8]); }); blaze(px, 14.5, 33, 5, 5, f + 3, 8, 7, 0, 'uuvxXw'); ring([[0, 6, 35], [1, 14, 35]]); px.lit(10, 35, 7, 1, 1, '12'); return; }
     px.glow(13.5, 28, 7.5); logs(12); blaze(px, 13.5, 31, 15, 23, f, 8, 3 + n); logs(6);
     [[12, 29], [11, 30], [13, 30], [15, 29], [16, 30], [14, 31], [12, 31], [10, 31], [17, 31], [13, 28], [14, 28]].forEach(function (q, i) { px.set(q[0], q[1], 'kaurkavkru'[(i * 3 + (f >> 1)) % 10]); });
     blaze(px, 13.5, 33, 8, 9, f + 3, 8, 7, 0, 'uuvxXw'); ring([[0, 6, 35], [1, 14, 35]]); px.lit(9, 35, 9, 1, 1, '12');
   }, parts: [
     /* sparks that go up, and from a fire that went out one last thread of smoke */
-    { x: 4, y: 0, w: 20, h: 28, n: 12, ms: 100, draw: function (px, f, o) { if (o.state) { px.steam(9, 26, 17, f, 12, 2); return; } for (var i = 0; i < 4; i++) { var a = (f / 12 + i * 0.27) % 1, x = 9 + (i - 1.5) * 2.2 + Math.sin(a * 7 + i * 2) * 2.6 * a, y = 20 - a * 20; if (a < 0.86) px.set(x, y, a < 0.3 ? 'x' : a < 0.6 ? 'v' : 'u'); } } }
+    { x: 4, y: 0, w: 20, h: 28, n: 12, ms: 100, draw: function (px, f, o) { if (o.state === 1 || o.state === 2) { px.steam(9, 26, o.state === 1 ? 17 : 13, f, 12, 2); return; } for (var i = 0; i < (o.state ? 2 : 4); i++) { var a = (f / 12 + i * 0.27) % 1, x = 9 + (i - 1.5) * 2.2 + Math.sin(a * 7 + i * 2) * 2.6 * a, y = 20 - a * 20; if (a < 0.86) px.set(x, y, a < 0.3 ? 'x' : a < 0.6 ? 'v' : 'u'); } } }
   ] });
 
   /* The lean-to: poles that lean on a ridge between two forked posts, leaves, bark or hides over them, and the open side toward us, where people sleep in full view on a fur (their feet five rows above the lower edge, one a quarter from the left, one a quarter from the right). */
@@ -599,7 +605,7 @@
     { x: 28, y: 51, w: 6, h: 9, n: 6, ms: 110, draw: function (px, f) { px.falling(1, 0, 5, 2, f, 6).set((f * 2) % 5, 6, 'w').set((f * 3 + 2) % 6, 7, 'O').set((f + 4) % 6, 6, 'O'); } },
     /* somebody up to the neck in it, who drifts a little and closes their eyes */
     { x: 8, y: 53, w: 44, h: 14, n: 20, ms: 260, when: 'use', draw: function (px, f, o) { var x = 4 + Math.round(3 + 3 * Math.sin(f / 20 * 6.2832)), y = 2 + (f % 10 < 5 ? 0 : 1), who = BATHER[kind(o)], shut = f % 10 > 6; lay(px, function (p) { p.stamp(x, y, shut ? who.map(function (r, j) { return j === 3 ? r.replace(/k/g, who[4][1] === '9' ? '0' : '9') : r; }) : who); }); px.rect(x - 2, y + 5, 10, 1, 'H').rect(x - 3 + f % 3, y + 6, 4, 1, 'D').rect(x + 5 - f % 3, y + 6, 4, 1, 'H'); } },
-    { x: 0, y: 18, w: 60, h: 44, n: 12, ms: 190, draw: function (px, f, o) { [[14, 41, 2], [29, 40, 5], [44, 42, 9], [37, 38, 7]].forEach(function (q, i) { px.smoke(q[0], q[1], (f + q[2]) % 12, 12, { puffs: 3, high: 26, far: 5, size: 3.3, tones: 'w1' + (o.night ? '2' : 'O') }); }); } }
+    { hot: 1, x: 0, y: 18, w: 60, h: 44, n: 12, ms: 190, draw: function (px, f, o) { [[14, 41, 2], [29, 40, 5], [44, 42, 9], [37, 38, 7]].forEach(function (q, i) { px.smoke(q[0], q[1], (f + q[2]) % 12, 12, { puffs: 3, high: 26, far: 5, size: 3.3, tones: 'w1' + (o.night ? '2' : 'O') }); }); } }
   ] });
 
   /* ---- a building site. It takes the size of the footprint, o.w by o.h in tiles, and belongs to what is being built there (o.what): behind the scaffold stands that very house, as far as it has come (o.done, 0 to 1).

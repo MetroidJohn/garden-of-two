@@ -159,6 +159,26 @@
       "Everybody tells the truth to a fire.", "There is an onion in there. I can wait.", "Leave the coals. They know tomorrow's bread."],
     late: ["The poker's mine. Nobody touches the poker.", "I own a lamp, and here I sit with the fire.", "I'm on page nine. I was on page nine at six.", "It sounds like someone folding paper.", "My socks are steaming. That's a good sign.", "One more log. That was the last one, too."]
   });
+  G.chat('feed_fire', {
+    early: ["Eat, fire. Eat.", "Here. Stick. More later.", "Fire hungry. Like me.", "Not my hand. Stick. Good.", "You eat, we warm. Good deal.", "Big one for night.", "Smoke go left. Me go right.", "Mine. Mine. Yours. Mine."],
+    old: ["It eats more than all of us together.", "One for supper, one for the dark.", "Small ones first, or it sulks.", "Lay it across, not on top. Across.", "My turn again. It is always my turn.", "If it spits at me, it gets the wet one.", "There. Now it owes me an evening.", "Tomorrow somebody else feeds you."],
+    late: ["That was the good wood. Too late.", "It ate the chair leg. It was a bad chair.", "Nobody told me there'd be a schedule.", "One more, and then I'm off duty.", "I didn't get up. I was standing anyway.", "Look at it. It has no manners at all."]
+  });
+  G.chat('light_fire', {
+    early: ["Turn, stick. Turn, turn.", "Smoke. Smoke. Where fire?", "Hands hot. Wood cold. Why?", "Come out. We know you there.", "Blow. Cough. Blow.", "Last time, two breaths. Now?", "No rain now. Please, no rain."],
+    old: ["It smokes. That is not yet a promise.", "Dry moss, dry stick, and nobody talks to me.", "If I stop now, I begin again.", "Stand there. No, there. You are my wall.", "I saw a spark. It saw me, too.", "Who let it go out? I am only asking.", "My father did this in ten turns. He said."],
+    late: ["There's a trick to it. I forgot the trick.", "People did this every day once. Every day.", "I'm blowing. It's blowing back.", "Nobody look at me until it burns.", "My hands smell like a whole winter.", "It was smoking a second ago. I have witnesses."]
+  });
+  G.chat('fire_low', {
+    early: ["Fire small now.", "Who go? You go.", "Red eyes in ash. Look.", "Fire sleepy. Wake it.", "Me sit closer. Still cold.", "No more stick? No more stick."],
+    old: ["Somebody should get up. Somebody else.", "It wants wood, and I want to sit.", "There is still something red in there.", "The woodpile is shorter than the evening.", "I brought the last one. I remember it well.", "When it hums like that, it is asking.", "One breath more, and it is only a warm spot."],
+    late: ["If we all look at it, somebody will go.", "I'll go when this story is over.", "It's down to the quiet part.", "We're out of wood, and nobody says it.", "Three of us, and one log. Who's hungry?"]
+  });
+  G.chat('fire_out', {
+    early: ["Fire gone. Where?", "Ash. Cold. Ash.", "Who sleep? All sleep.", "Black stick. Good for draw.", "Now dark. Who there?", "Poke. Nothing. Poke."],
+    old: ["Ash to the elbow, and not one spark.", "Yesterday it was here, and very much alive.", "I told you to look at it. I told me, too.", "Somebody has the drill. I have the blisters.", "Without it, the evening has no middle.", "We had one, and we were not grateful."],
+    late: ["Whose turn was it? There was a list.", "Good for the roses, at least.", "It went out while we were discussing it.", "And now everybody is looking at me.", "I can see my breath. That's never good."]
+  });
   G.chat('shade', {
     early: ["Shade walk. Me walk after.", "Move, ant. We share.", "Best place. Bird above. Hm.", "Tree make dark. Cool dark.", "Here good. Sun, stay there."],
     old: ["Whoever planted this one was thinking of me.", "My work is over there. I can see it fine.", "Another acorn. I can take a hint.", "The shade was here. I was here. It left.", "Cool as the inside of a jug.",

@@ -250,7 +250,7 @@
   /* ================================================================ what people want for themselves */
   /* What is still missing to make one: true if it could be made right now, false if there is no place for it, or the first thing that is not there. */
   function ready(id) {
-    var it = G.item(id), took = {}, k, i, ids, n, h; if (!it || (it.at && !G.built(it.at).length)) return false;
+    var it = G.item(id), took = {}, k, i, ids, n, h; if (!it || (it.at && (!G.built(it.at).length || (G._.coldAt && G._.coldAt(it.at, it))))) return false;
     for (k in it.uses) { n = it.uses[k]; ids = G.either(k); for (i = 0; i < ids.length && n > 0; i++) { h = Math.min(n, has(ids[i]) - (took[ids[i]] || 0)); if (h > 0) { took[ids[i]] = (took[ids[i]] || 0) + h; n -= h; } } if (n > 0) return ids.filter(G.gettable)[0] || false; }
     return true;
   }

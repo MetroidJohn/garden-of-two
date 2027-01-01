@@ -1701,7 +1701,7 @@
     if (b.k === 'skep' && G.hiveWords) return G.hiveWords(b).join(' ');
     if (G.overgrown && G.overgrown(b)) return ['', 'Nobody lives here. Something green has come up through the floor.', 'Nobody has lived here for years. There is a birch in the kitchen.', 'Nobody has lived here for a long time, but for a birch. It has gone out through the roof.'][G.overgrown(b)];
     if (b.k === 'field') return ['The ground is bare.', 'It has been sown.', 'The grain is growing.', 'The grain is ripe.'][b.state] || '';
-    if (b.k === 'campfire') return b.state ? 'It has gone out.' : 'It is burning.';
+    if (G.fireWords) { const burns = G.fireWords(b); if (burns) return burns; }          // how long the wood will last, or what it needs: js/49-fire.js
     if (b.k === 'pole') return 'It carries wires across the village.';
     if (b.k === 'lamp') return b.state ? 'It lights the way at night, without a flame.' : 'It lights the way at night.';
     if (b.k === 'stock') return 'Everything they gather and make is kept here, for everybody.';

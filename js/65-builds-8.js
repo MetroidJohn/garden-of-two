@@ -532,7 +532,7 @@
   }
   G.defBuild('idol', { sw: W, sh: H, frames: 16, ms: 130, line: false, snow: false, lights: [], draw: function (px, o) {
     var f = known(o.look), s = still(f, o), k = o.frame || 0; px.blit(s.base, 0, 0);
-    if (o.state === 2) fallen(px, s.raw, f, o); else { px.blit(s.q, 0, 0); if (s.fire) G._.blaze(px, s.fire.x, s.fire.y, s.fire.w, s.fire.h, k & 7, 8, 3, f.stage ? 2 : 1); if (s.glint && k > 10 && k < 14) px.star(s.glint[0], s.glint[1], k - 10); }
+    if (o.state === 2) fallen(px, s.raw, f, o); else { px.blit(s.q, 0, 0); if (s.fire && !(o.b && o.b.dim)) G._.blaze(px, s.fire.x, s.fire.y, s.fire.w, s.fire.h, k & 7, 8, 3, f.stage ? 2 : 1); if (s.glint && k > 10 && k < 14) px.star(s.glint[0], s.glint[1], k - 10); }
     if (f.ground) grass(px, 13, 32, H - 2, o); else if (f.stage < 2) grass(px, 9, 37, H - 1, o);
     gifts(px, o, f.gifts, f.stage, f.ground);
   } });
