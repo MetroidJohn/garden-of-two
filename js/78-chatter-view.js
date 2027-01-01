@@ -45,11 +45,11 @@
     var m = K.margin, d = at.dpr, x = (r.x * at.Z - at.left) / d, y = (r.y * at.Z - at.top) / d, i, w, far = WALKS[r.p.pose] ? 100 : 26; for (i = 0; i < walls.length; i++) { w = walls[i]; if (x > w.x - far && x < w.x + w.w + far && y > w.y - far * 0.7 && y < w.y + w.h + far * 0.7 + 70) return false; }
     return x > m.left + 26 && x < at.W / d - m.right - 26 && y > m.top + 96 && y < at.H / d - m.bottom - 6;
   }
-  /* The plates and panels that lie over the land, looked up twice a second. What lets the pointer through is only a frame around them. */
+  /* The plates and panels that lie over the land, looked up twice a second, and five times while somebody has something to say. What lets the pointer through is only a frame around them. */
   var walls = K.walls = [], looked = -1e9, watched = null;          // and at once when a note comes up: nobody talks from behind it
   function plates(ms) {
     var root = document.getElementById('ui'), notes; if (!watched && window.MutationObserver && (notes = root && root.querySelector('.notes'))) { watched = new MutationObserver(function () { looked = -1e9; }); watched.observe(notes, { childList: true }); }
-    if (ms - looked < 500 && ms >= looked) return; looked = ms; walls.length = 0; if (root) down(root, 0);
+    if (ms - looked < (on.size ? 200 : 500) && ms >= looked) return; looked = ms; walls.length = 0; if (root) down(root, 0);
     function down(e, n) {
       for (var c = e.firstElementChild, s, r; c; c = c.nextElementSibling) {
         s = getComputedStyle(c); if (s.display === 'none' || s.visibility === 'hidden') continue; if (s.pointerEvents === 'none' || s.display === 'contents') { if (n < 7) down(c, n + 1); continue; }
