@@ -138,19 +138,20 @@
   /* ================================================================ journeys: js/48-voyage.js asks while it looks for a way */
   /* From a town to a place: is it shorter through one of the passes? w: the way without them, or null; exit: where that one leaves the town's land. Gives a road as js/48-voyage.js makes them, or null. */
   var roads = new Map(), roadsOf = null;
-  G.viaPass = function (t, x, y, w, exit) {
+  G.viaPass = function (t, x, y, w, exit) { return G._.atOnce(G._.viaPassOn(t, x, y, w, exit)); };
+  G._.viaPassOn = function* (t, x, y, w, exit) {                              // one pass after the other, for whoever has the time to do it in pieces: js/48-voyage.js
     if (of !== G.S) fresh(); if (!open.length) return null; if (roadsOf !== open) { roads.clear(); roadsOf = open; }
     var name = t.id + ':' + Math.round(x / 6) + ':' + Math.round(y / 6), c = campOf(t), straight = P.dist(c.x, c.y, x, y), now, best = null, r = roads.get(name); if (r !== undefined && (!r || r.when === G.date().year)) return r && copy(r);
     now = w ? inTown(t, function () { return G.stepsTo(exit.x, exit.y); }) + w.len + CLIMB * rockOn(w.pts) : straight * 2.4 + 200;
     if (exit && inTown(t, function () { return G._.passHere(exit.x, exit.y); })) now = straight * 2.4 + 200;          // whoever leaves by the pass has to follow it to the end
-    open.forEach(function (q) { for (var s = 0; s < 2; s++) { r = by(q, s); if (r && r.cost < now - 6) { now = r.cost; best = r; } } });
+    for (var l = open, i = 0, s; i < l.length; i++) for (s = 0; s < 2; s++) { r = yield* by(l[i], s); if (r && r.cost < now - 6) { now = r.cost; best = r; } yield; }
     if (best) best.when = G.date().year; roads.set(name, best); return best && copy(best);
-    function by(q, s) {
+    function* by(q, s) {
       var a = q.ends[s], b = q.ends[1 - s], n = q.tiles.length, o = owner(x, y), own = inland(t, a[0], a[1]), first, last, l, i, e, pts, len = 0, cost = n; if (P.dist(c.x, c.y, a[0], a[1]) + n + P.dist(b[0], b[1], x, y) > now) return null; if (own && inland(t, b[0], b[1])) return null;
       if (own) { l = local(t, a[0], a[1]); i = inTown(t, function () { return G.stepsTo(l.x, l.y); }); if (!(i < 400)) return null; cost += i; for (i = 0; i < n; i++) { l = q.tiles[s ? n - 1 - i : i]; if (!inland(t, l[0], l[1])) break; e = l; } e = local(t, (e || a)[0], (e || a)[1]); pts = [a[0] + 0.5, a[1] + 0.5]; }
-      else { e = inTown(t, function () { return G.exitTo(P.dx(c.x, a[0]), a[1] - c.y); }); if (!e) return null; l = origin(t); first = G.wayOver(l.x + e.x + 0.5, l.y + e.y + 0.5, a[0] + 0.5, a[1] + 0.5, false); if (!first) return null; pts = first.pts.slice(); len += first.len; cost += inTown(t, function () { return G.stepsTo(e.x, e.y); }) + first.len + CLIMB * rockOn(first.pts); }
+      else { e = inTown(t, function () { return G.exitTo(P.dx(c.x, a[0]), a[1] - c.y); }); if (!e) return null; l = origin(t); first = yield* G._.wayOn(l.x + e.x + 0.5, l.y + e.y + 0.5, a[0] + 0.5, a[1] + 0.5, false); if (!first) return null; pts = first.pts.slice(); len += first.len; cost += inTown(t, function () { return G.stepsTo(e.x, e.y); }) + first.len + CLIMB * rockOn(first.pts); }
       pts.push(b[0] + 0.5, b[1] + 0.5); len += n + 1;
-      if (o && inland(o, b[0], b[1])) { i = P.dist(b[0], b[1], x, y) * 1.15; pts.push(P.wrap(x), y); len += i; cost += i; } else { last = G.wayOver(b[0] + 0.5, b[1] + 0.5, x, y, false); if (!last) return null; pts = pts.concat(last.pts.slice(2)); len += last.len; cost += last.len + CLIMB * rockOn(last.pts); }
+      if (o && inland(o, b[0], b[1])) { i = P.dist(b[0], b[1], x, y) * 1.15; pts.push(P.wrap(x), y); len += i; cost += i; } else { last = yield* G._.wayOn(b[0] + 0.5, b[1] + 0.5, x, y, false); if (!last) return null; pts = pts.concat(last.pts.slice(2)); len += last.len; cost += last.len + CLIMB * rockOn(last.pts); }
       return { cost: cost, exit: { x: e.x, y: e.y, w: 1, h: 1 }, pts: pts, len: len };
     }
     function copy(r) { return { exit: Object.assign({}, r.exit), legs: [{ pts: r.pts.slice(), len: r.len, sea: false }], len: r.len, k: 'walk' }; }

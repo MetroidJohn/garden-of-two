@@ -608,16 +608,17 @@
   });
 
   /* ================================================================ every day, and now and then */
-  /* js/50-sim.js, when a new day has begun everywhere. */
-  G.on('day', function () {
-    var S = G.S, back = G.hereTown(), k; if (!S.more) return;
-    S.towns.forEach(function (t) {
+  /* js/50-sim.js, when a new day has begun everywhere. One town after the other, and a picture may be drawn in between (js/05-faults.js, G._.inPieces). */
+  G.on('day', G._.inPieces(function* () {
+    var S = G.S, back = G.hereTown(), k, i, l; if (!S.more) return;
+    for (l = S.towns, i = 0; i < l.length; i++) { morning(l[i]); yield; }
+    G.enterTown(back || S.towns[0]); for (k in S.ties || {}) between(S.ties[k]); letters();
+    function morning(t) {
       G.enterTown(t); if (!t.sown) sow(t); if (t.air && t.air.dry) remember(t, 'drought'); planted(t); quarrels(t); news(t); purses(t); copied(t); plans(t); if (has(t, 'thermometer')) nurse(t); feast(t);
       if ((has(t, 'cistern') || has(t, 'dam')) && (S.woe || NONE).some(function (w) { return w.k === 'drought' && w.town === t.id && w.st === 'on'; })) G.built('field').forEach(function (b) { b.wet = true; });          // somebody has been there with a bucket before the sun was up
       S.towns.forEach(function (o) { if (o !== t && G._knowing) passOn(t, o, G._knowing.contact(t, o) * 0.8, 'friend'); });
-    });
-    G.enterTown(back || S.towns[0]); for (k in S.ties || {}) between(S.ties[k]); letters();
-  });
+    }
+  }));
   /* Where there is a calendar the feast of the harvest is held, also after a poor year. */
   function feast(t) {
     var S = G.S, food = 0, id, it, d = G.date(), n; if (!has(t, 'calendar') || !G.harvestIn || !G.harvestIn() || t.feast === d.days || !G.built('campfire').length || (n = G.ownFolk().length) < 4) return;

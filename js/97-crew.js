@@ -20,10 +20,14 @@
 
   /* The logic files, in the order in which the page has loaded them. */
   function files() { return Array.prototype.map.call(document.querySelectorAll('script[src]'), function (s) { return s.src; }).filter(function (s) { return /\/([0-4]\d|50)-[^\/]*\.js(\?|$)/.test(s); }); }
+  /* In a frame that is shut off from its own address (a sandbox) a helper may not come from a file, but it may come from a few words that fetch the file. */
+  function helper(here) {
+    try { return new Worker(here); } catch (e) { if (!/^http/.test(here)) throw e; var u = URL.createObjectURL(new Blob(['importScripts(' + JSON.stringify(here) + ');'], { type: 'text/javascript' })), w = new Worker(u); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); return w; }
+  }
   function start(n) {
     var l = files(), here = l.length && l[0].replace(/[^\/]*$/, 'helper.js'), i, mine = null; workers = []; waited = 0; rushed = false;
-    try { for (i = 0; i < n; i++) workers.push(new Worker(here)); } catch (e) { refused = true; end(); return; }          // a page from a disk may not do that
-    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return G.steps() > 1 ? C.DAY / 8 : g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, check: function () { return mine && mine.round % 25 === 4 ? G.sameness() : 0; }, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
+    try { for (i = 0; i < n; i++) workers.push(helper(here)); } catch (e) { refused = true; end(); return; }          // a page from a disk may not do that
+    mine = crew = G.crew(workers.map(function (w) { return function (m) { w.postMessage(m); }; }), { long: function () { var g = G.game; return G.steps() > 1 ? C.DAY / 8 : g.speed >= 30 || g.trip ? C.DAY : C.DAY / 4; }, page: 1.5, check: function () { return mine && mine.round % 25 === 4 ? G._.samenessOn() : 0; }, before: before, hold: function () { return !!(G.game.keeping && G.game.keeping()); } });
     workers.forEach(function (w, i) {
       w.onmessage = function (e) { if (crew !== mine) return; waited = 0; mine.hear(i + 1, e.data); };
       w.onerror = function (e) { if (crew !== mine) return; if (e && e.preventDefault) e.preventDefault(); if (!mine.round) refused = true; mine.broken = String((e && e.message) || 'a helper did not start'); }; w.postMessage({ do: 'logic', files: l });
@@ -38,6 +42,9 @@
     crew.rest = soon || !fast() || !!crew.more || !helpers();
   }
 
+  /* One step, or as much of it as there is time for: js/50-sim.js. True when it is over. */
+  function one(until) { var t = now(), r; do r = G._.tickOn(); while (!r && !(now() > until)); if (crew) crew.lived(now() - t); return r; }
+
   G.cores = {
     /* Asked in every picture. */
     look: function (dt) {
@@ -49,7 +56,7 @@
     late: function (y) { lag += ((y ? 1 : 0) - lag) * 0.02; },
     /* One tick more, if there may be one now; false if the page has to wait for the others or has to put the world together, until the next picture. */
     tick: function (until) {
-      var st, t; if (!crew) { G.tick(); return true; } st = crew.step(until, now); if (st === 'live') { t = now(); G.tick(); crew.lived(now() - t); return true; } if (st === 'alone') { if (!fast()) return false; G.tick(); return true; }
+      var st; if (!crew || G._.halfway()) return one(until); st = crew.step(until, now); if (st === 'live') return one(until); if (st === 'alone') return fast() && one(until);
       if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Garden of Two goes on with one core: ' + trouble); } end(); room(); G.emit('cores'); } return false;
     },
     whole: function () { return !crew || crew.whole; },

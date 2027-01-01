@@ -46,6 +46,8 @@
   }
 
   G.fault = function (e, who) { if (G.strict) throw e; try { note(e, who); } catch (x) { /* nothing may go wrong in here */ } };
+  /* A listener that has a lot to do (fn is a function*): whoever calls it gets all of it at once, and G._.dawn in js/50-sim.js goes through its pieces and lets a picture be drawn in between. */
+  G._.inPieces = function (fn) { var all = function (a) { var g = fn(a); while (!g.next().done); }; all.pieces = fn; all.toString = function () { return String(fn); }; return all; };
   G.each = function (l, fn, gone) {
     var i, x, n; if (Array.isArray(l)) for (i = l.length - 1; i >= 0; i--) {
       x = l[i]; if (!x || typeof x !== 'object') continue; try { fn(x, i); if (often.has(x)) often.delete(x); } catch (e) {

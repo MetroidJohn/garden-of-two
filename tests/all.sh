@@ -97,6 +97,8 @@ catalog|node tools/check-catalog.js
 tree|node tools/tree-check.js
 brain|node tests/brain-test.js
 room|node tests/room-test.js
+pieces-of-day|node tests/pieces-of-day-test.js
+sandbox|node tests/sandbox-page.js
 pieces|node tests/pieces-test.js
 twice|node tests/twice-test.js
 fault|node tests/fault-test.js part=healthy,feast,step

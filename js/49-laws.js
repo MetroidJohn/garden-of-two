@@ -359,11 +359,14 @@
   }
 
   /* ================================================================ once a day, at dawn */
-  G.lawsDaily = function () {
-    var S = G.S, k;
+  G.lawsDaily = G._.inPieces(function* () {                                     // js/05-faults.js
+    var S = G.S, k, i, l;
     S.ties = S.ties || {};
-    G.idealsDaily(); if (G.causesDaily) G.causesDaily();
-    S.towns.forEach(function (t) {
+    G.idealsDaily(); yield; if (G.causesDaily) G.causesDaily(); yield;
+    for (l = S.towns, i = 0; i < l.length; i++) { rules(l[i]); yield; }
+    if (G.feudsDaily) G.feudsDaily(); yield;                                   // who is not talking to whom inside the towns: js/49-feuds.js
+    if (S.towns.length > 1) { i = 0; for (k in S.ties) { between(S.ties[k]); if (++i % 8 === 0) yield; } yield; G.underDaily(); aid(); if (S.towns.length > 2) league(false); }
+    function rules(t) {
       var r, here, s; G.enterTown(t); G.decidingDaily(t); r = t.rule; if (!r) return; here = G.sidesIn(t).filter(function (q) { return G.membersOf(q, t).length > 2; });
       if (r.promise && G.chance(0.3)) { s = G.byId(S.sides, r.side); r.promise = null; if (s && here.indexOf(s) >= 0) { t.lawAt = S.tick; asks(t, s, true); return; } }        // what somebody had promised before the vote
       if (G.since(t.lawAt || r.since) > 0.8 && G.chance(0.15)) {
@@ -371,10 +374,8 @@
         s = here.length ? here.sort(function (a, b) { return weight(b) - weight(a); })[G.chance(0.62) ? 0 : Math.floor(G.rnd() * here.length)] : null; if (s && G.chance(0.56) && asks(t, s)) return; proposal(t);
       } else if (r.laws.length > 2 && G.since(t.reviewAt || r.since) > 1.8 && G.chance(0.06)) { t.reviewAt = S.tick; review(t); }
       function weight(q) { return G.membersOf(q, t).length + (r.side === q.id ? 6 : 0) - (q.lost - q.won) * 0.3; }
-    });
-    if (G.feudsDaily) G.feudsDaily();                                          // who is not talking to whom inside the towns: js/49-feuds.js
-    if (S.towns.length > 1) { for (k in S.ties) between(S.ties[k]); G.underDaily(); aid(); if (S.towns.length > 2) league(false); }
-  };
+    }
+  });
   /* What people of one town are to each other, for the panels: {word, tie}. */
   G.tieWord = function (tie) { return tie.war ? 'At war' : tie.closed ? 'Not on speaking terms' : tie.row ? 'Quarreling' : tie.warmth > 78 ? 'Like family' : tie.warmth > 62 ? 'Good friends' : tie.warmth > 45 ? 'Friendly' : tie.warmth > 28 ? 'Polite' : 'Cool'; };
 })();
