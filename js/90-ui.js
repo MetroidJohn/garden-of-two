@@ -1757,7 +1757,7 @@
     v.tell = function () {
       paint(c, art(), c._scale);
       if (lives) { const l = G.plantWords(n, G.town(G.focus)); keep(lives, l, s => s, s => el('p', 'dim', s)); } else
-      put(word, n.cut ? 'Only a stump now. It will grow back in a few years.' : n.out ? 'Empty. What was in here is in pots and knives now, and it does not grow back.' : def.once ? 'What is taken from here is gone for good. It does not grow back.' : def.solid ? 'Grows back what they take, a little every day.' : 'Free for anybody who walks by.');
+      put(word, G._.nodeWords(n));                                          // js/28-gone.js
       keep(list, Object.keys(def.gives), k => k, k => { const t = el('span', 'dim'), li = el('li', '', button('person', () => openItem(k), icon(k, 2), el('span', 'words', el('b', 'name', name(k, 2)), t))); li._t = t; return li; },
         (li, k) => put(li._t, (n.young && !(n.have[k] >= 1) ? 'Nothing yet' : n.cut || !(n.have[k] >= 1) ? 'None left' : Math.floor(n.have[k]) + (def.once ? ' left' : ' to take')) + (def.gives[k].role ? '. Needs ' + ROLE[def.gives[k].role] + '.' : '')));
     };

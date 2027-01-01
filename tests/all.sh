@@ -86,6 +86,8 @@ sounds-page|node tests/sounds-page.js secs=20 world=$W/w5.txt
 save|node tests/save-test.js 10
 climate|node tests/climate-test.js
 nature|node tests/nature-test.js
+usedup|node tests/usedup-test.js part=last,trees,banks,water,birds,old,learn,sow,custom,dreams,words
+usedup2|node tests/usedup-test.js part=towns,travel,moves,save,cores,first
 y30|node tests/old-live.js $W/y30.txt
 dream|node tests/dream-test.js
 under|node tests/under-test.js

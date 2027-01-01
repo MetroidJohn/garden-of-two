@@ -1784,7 +1784,7 @@
     e = things.get(what.id); if (!e || e.type !== what.type) return null;
     box.x = e.px; box.y = e.py; box.w = e.pw; box.h = e.ph;
     if (e.trip && e.trip.on) { box.x += e.trip.x; box.y += e.trip.y - e.trip.up; }
-    box.name = e.type === 'node' ? (G.NODE[e.k] ? G.NODE[e.k].name : e.k) : buildName(e.o);
+    box.name = e.type === 'node' ? (G._.nodeName ? G._.nodeName(e.o) : G.NODE[e.k] ? G.NODE[e.k].name : e.k) : buildName(e.o);          // and how much is left of it, when it is not much: js/28-gone.js
     return box;
   }
   function buildName(b) {
