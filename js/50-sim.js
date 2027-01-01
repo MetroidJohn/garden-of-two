@@ -1,6 +1,11 @@
 /* Garden of Two — the turning of the world: days and seasons, weather, fields, homes, dreams, words, and saving. */
 (function () {
   'use strict';
+  /* Everything on four legs or wheels, as often in a tick as people take a step. For the picture they come from where they were before all of it. */
+  function beasts() {
+    var n = G._.strides(), l, k, a, from; if (n < 2) { G.animalsTick(); return; } l = G.S.animals.concat(G.S.beasts || []); from = l.map(function (a) { return [a.x, a.y]; });
+    while (n--) G.animalsTick(); for (k = 0; k < l.length; k++) { a = l[k]; if (a.px !== undefined && Math.abs(a.x - from[k][0]) < 6) { a.px = from[k][0]; a.py = from[k][1]; } }
+  }
   var C = G.C;
   function known(id) { return !!G.S.known[id]; }
   function low(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
@@ -127,7 +132,7 @@
     for (i = 0; i < list.length; i++) if (!list[i].day || list[i].town === undefined) part(fit, list[i]);
     for (j = 0; j < S.towns.length; j++) {
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
-      G.enterTown(town); part(G.animalsTick, undefined, town);
+      G.enterTown(town); part(beasts, undefined, town);
       part(G._.fires, town, town);                                 // every fire burns down, and somebody has to feed it: js/49-fire.js
       if (t === C.DUSK - 14) part(dusk, undefined, town);
       G.living = n; for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at) step(p, town); } G.living = 0;
@@ -151,7 +156,7 @@
     G.living = G.steps();
     for (j = 0; j < S.towns.length; j++) {
       town = S.towns[j]; if (M && !M.towns[town.id]) continue; if (M && M.begin) M.begin(town);
-      G.enterTown(town); part(G.animalsTick, undefined, town); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) step(p, town); }
+      G.enterTown(town); part(beasts, undefined, town); for (i = 0; i < list.length; i++) { p = list[i]; if (p.town === town.id && !p.at && p.day) step(p, town); }
       if (M && M.end) M.end(town);
     }
     G.living = 0; G.enterTown(G.town(G.focus));
