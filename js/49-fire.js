@@ -399,7 +399,8 @@
   function some(n, one_, many) { return n < 1.5 ? 'one more ' + one_ : 'about ' + num(Math.round(n)) + ' more ' + many; }
   /* Until when, by the light: n ticks from now. */
   function until(n) {
-    var h = hour() + n, d = h >= DAY; h = h % DAY; return n < 16 ? 'for a few more minutes' : n < 36 ? 'for another hour or so' : h < 16 ? 'until first light' : h < 140 ? (d ? 'until tomorrow morning' : 'until the middle of the morning') : h < 215 ? 'until noon' : h < 290 ? 'until the afternoon' : h < 345 ? 'until the evening' : h < 385 ? 'until it is dark' : h < 440 ? 'for half the night' : 'for most of the night';
+    var h = hour() + n, d = h >= DAY; h = h % DAY; if (n >= DAY) return n < DAY * 1.5 ? 'for a whole day' : 'for ' + num(Math.round(n / DAY)) + ' days';
+    return n < 16 ? 'for a few more minutes' : n < 36 ? 'for another hour or so' : h < 16 ? 'until first light' : h < 140 ? (d ? 'until tomorrow morning' : 'until the middle of the morning') : h < 215 ? (d ? 'until noon tomorrow' : 'until noon') : h < 290 ? (d ? 'until tomorrow afternoon' : 'until the afternoon') : h < 345 ? (d ? 'until tomorrow evening' : 'until the evening') : h < 385 ? 'until it is dark' : h < 440 ? 'for half the night' : 'for most of the night';
   }
   function lastFed(b) { var f = b.fed, p = f && G.person(f[0]), it; if (!p || G.S.tick - f[3] > DAY) return ''; it = G.item(f[1]); return f[1] === 'light' ? ' ' + p.name + ' lit it.' : it ? ' ' + p.name + ' put on the last of it: ' + (f[2] > 1 ? num(f[2]) + ' ' + low(G.nameOf(f[1], 2)) : G.an(f[1]).replace(/^(coal|charcoal)$/, 'a load of $1')) + '.' : ''; }
   function fireCard(b) {
