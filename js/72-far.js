@@ -224,9 +224,19 @@
 
   /* ---- a ship under way, with its wake ---- */
   var HULL = ['.....k......', '..kk.kkkkk..', '.kUUkkUUUUk.', '.kUYkkUrrUUk', '.kUYkkUrrUYk', '.kYYkkUYYYYk', '..kk.kkkkkk.', 'kkkkkckkkkkk', 'kedddddddcbk', '.kdcccccbbk.', '..kkkkkkkk..'];
-  function ship(t) {
+  var CANOE = ['....kkk.....', '...k999k....', '...k77kk....', 'kk.kqqkek.kk', 'kekkqqkkkkek', 'keeeeeeeeeek', '.kddddddddk.', '..kkkkkkkk..'], BOAT = ['.....k......', '....kkk.....', '...kUUkk....', '..kUUUkUk...', '.kUUUUkUUk..', '.kUUUUkUUUk.', '.kYYYYkYYYYk', '..kkkkkkkkk.', 'keddddddddek', '.kdccccccdk.', '..kkkkkkkk..'],
+    PLANE = ['....kkkkkkk.....', '...kxXXXXvvk....', '....kkkkkkk..kk.', '.k..k..k....kqk.', 'kIkkkkkkkkkkrqk.', 'kIkrrrrrrrrrrrk.', 'kIkqrrrrrrqqqkk.', '.k.kkkkkkkkkk...', '..kxXXXvvk......', '..kkkkkkkk......', '....kIk.........'];
+  /* An airplane on the map: high over its own shadow, with a propeller that turns. */
+  function plane(t) {
     return function (g, q, hot) {
-      var f = t.face < 0 ? -1 : 1, up = calm ? 0 : Math.round(Math.sin(clock / 420 + t.id)), i, a, c = mini('ship' + f, function () { var p = G.Px.rows(HULL); return f < 0 ? p.flip() : p; }), w = t.st === 'stay' ? 0 : 9;
+      var f = t.face < 0 ? 1 : -1, n = calm || t.held ? 0 : Math.floor(clock / 90) & 1, up = t.held || t.st === 'stay' ? 0 : 17 + (calm ? 0 : Math.round(Math.sin(clock / 520 + t.id) * 1.5)), c = mini('plane' + f + n, function () { var p = G.Px.rows(PLANE.map(function (r, i) { return n && i > 2 && i < 8 ? (i === 5 ? 'w' : 'O') + r.slice(1) : r; })); return f < 0 ? p.flip() : p; });
+      box(q.x - 9, q.y, 18, 3, 'rgba(12,8,30,0.4)'); box(q.x - 4, q.y - 2, 8, 7, 'rgba(12,8,30,0.28)'); show(c, q.x, q.y + 2 - up, true); if (hot) box(q.x - 13, q.y + 5, 26, 2, G.PAL.x);
+    };
+  }
+  function ship(t) {
+    if (t.k === 'airplane') return plane(t); var own = t.k === 'canoe' ? CANOE : t.k === 'sailboat' ? BOAT : HULL;
+    return function (g, q, hot) {
+      var f = t.face < 0 ? -1 : 1, up = calm ? 0 : Math.round(Math.sin(clock / 420 + t.id)), i, a, c = mini(t.k + f, function () { var p = G.Px.rows(own); return f < 0 ? p.flip() : p; }), w = t.st === 'stay' ? 0 : 9;
       for (i = 0; i < w; i++) { a = i + (calm ? 0 : clock / 260 % 1); cx.globalAlpha = Math.max(0, 0.95 - a * 0.1); box(q.x - f * (10 + a * 5) - 3, q.y - 2 - a * 1.5, 5, 2, G.PAL[i % 2 ? 'o' : 'w']); box(q.x - f * (10 + a * 5) - 3, q.y + a * 1.5, 5, 2, G.PAL[i % 2 ? 'w' : 'o']); } cx.globalAlpha = 1;
       show(c, q.x, q.y + 2 + up, true); box(q.x - 11, q.y, 22, 2, G.PAL.O); if (hot) { box(q.x - 13, q.y + 4, 26, 2, G.PAL.x); }
     };

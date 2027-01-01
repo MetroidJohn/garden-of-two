@@ -174,9 +174,11 @@
     LETBE = ['{p} does not talk about leaving {t} anymore. The bundles have been unpacked, one thing at a time.', 'Nothing has come of the new town that {p} of {t} had in mind. The name for it goes to a goat.', '{p} has stayed in {t} after all. {He} says that somebody has to feed the hens.', 'The people who wanted to leave {t} with {p} have married, planted something or changed their minds. {p} has planted something as well.'],
     LEFT = ['{names} left {t} this morning, {w}. {T} came along as far as the last fence.', 'With {n} people, {c} and a pot, {names} set out from {t} to build a town {w}.', '{names} have gone from {t} to live {w}. One of the dogs could not decide and ran back and forth for a while.', '{names} shouldered their bundles and left {t}, {w}. Those who stayed waved until it began to feel silly.', 'There are {n} fewer people in {t} since this morning. {names} are on their way {w}, to stay there.', '{names} are gone, {w}. In {t} somebody has already asked whether anybody needs their shelf.'],
     LEFTSEA = ['{names} went aboard in {t} with everything they own. The ship sat low in the water, and nobody spoke until the harbor was small.', 'The ship that left {t} today will come back without them: {names} are going to stay on the other side.', '{names} sailed from {t} to live somewhere {w}. The last thing they took aboard was a bag of soil.'],
+    LEFTAIR = ['{names} climbed into the airplane in {t} with one bag each, to live somewhere {w}. The cat was counted as a bag.', 'The airplane that left {t} today will come back almost empty: {names} are going to live {w}.'],
     FLED = ['{names} left {t} before it was light, with what they could carry. It was because of {x}.', '{names} have gone from {t}, because of {x}. Nobody tried to talk them out of it.'],
     CARRY = ['a goat', 'two goats', 'a hen in a basket', 'seven blankets', 'an old map', 'one good axe', 'a bag of seeds', 'a cat that nobody had asked', 'a ladder', 'a very old dog'];
   var HERE = ['{names} set down their bundles, looked at the water and the trees, and said: here. They call it {x}.', 'They wanted to go on for another hour, but {p} sat down and took off {his} shoes. So that is where {x} is.', '{names} have arrived. For a while nobody said anything, and then they all began to talk about where the well goes. It is called {x}.', 'The first thing in {x} was a fire, and the second was an argument about where the smoke goes. {names} live there now.', '{names} drove a post into the ground {w} of {t}. Around that post there is going to be a town, and its name is {x}.', 'Nobody had ever slept in this valley with a roof in mind. {names} are the first, and they call it {x}.', '{p} poured the last water from home onto the ground, and that was the ceremony. {x} has {n} people.', 'It smells different here, said one of the children. {names} smelled it, too, and stayed. The place is called {x}.', '{names} have found the place. It was exactly as described, except for the mosquitoes. They call it {x}.'],
+    HEREAIR = ['{names} had picked the valley from above, like a cake behind a window. From the ground it is larger. They call it {x}.', 'The airplane went up again, circled once and was gone. {names} stood in the grass and listened to how quiet {x} is.'],
     HERESEA = ['{names} waded ashore with their shoes in their hands. The first thing they built was a fire, and the second was a name: {x}.', 'The ship waited for a day, in case they changed their minds. {names} stayed on the beach and waved. The place is called {x}.'],
     HERECO = ['By noon there was a street of tents, by evening a sign. {x}, it says, and below it, smaller: mind the crates. {names} have arrived.', '{n} people, sixty crates and a plan. In {x} the first house stood before the soup was warm, and it was the office.'],
     AGAIN = ['{names} pushed open a door in {x} that nobody had opened for {y} years. There was a nest behind it. They swept around the nest.', 'There is smoke over {x} again. {names} found walls up to the knee, a path under the grass, and a name in an old story, and kept all three.', '{names} thought that they were the first, until one of them stumbled over a doorstep. {x} had been empty for {y} years. It is not empty now.'],
@@ -188,10 +190,10 @@
   /* How far people go on foot to live somewhere, in tiles: a week at first, and farther with every age. */
   function reach(t) { return [430, 460, 560, 680, 840, 1050, 1400, 2000, 2800][G.eraOf(t).id] + 8 * G.levelIn(t, 'travel'); }
   G.placeFor = function (t, k, crew, x) {
-    var S = G.S, w = WHY[k] || WHY.rule, a = spotOf(t), R = reach(t), ship = V.shipHere(t), r = G.realmOf && G.realmOf(t), l, i, q, road, o; x = x || {}; if (full()) return null;
+    var S = G.S, w = WHY[k] || WHY.rule, a = spotOf(t), T = G._.travel, seats = T && crew ? T.heads(crew) : 9, ship = V.shipHere(t, seats), wings = !!(T && T.plane(t, seats)), R = reach(t) * (wings ? 1.6 : ship ? (ship.k === 'ship' ? 1.35 : 1.1) : 1), r = G.realmOf && G.realmOf(t), l, i, q, road, o; x = x || {}; if (full()) return null;
     o = x.to && town(x.to); o = o && spotOf(o);
     l = (S.sites || NONE).map(function (s) {
-      var g = V.goalOf(s), d = P.dist(a.x, a.y, g.x, g.y), v, u, old, near = 1e9; if (!V.clear(s.cx, s.cy) || (d > R * 1.25 && !ship) || d > 9500) return null;
+      var g = V.goalOf(s), d = P.dist(a.x, a.y, g.x, g.y), v, u, old, near = 1e9; if (!V.clear(s.cx, s.cy) || (d > R * 1.25 && !ship && !(wings && d < T.RANGE)) || d > 9500) return null;
       v = s.score * 0.25 - d / R * (w.far < 0 ? 3.2 : 2) + w.far * Math.min(1.6, d / R) * 2.2 + G.rnd();
       S.towns.forEach(function (q) { if (q === t) return; u = P.dist(g.x, g.y, (q.cx || 0) * P.CW + q.camp.x, (q.cy || 0) * P.CH + q.camp.y); if (G.oneCountry && G.oneCountry(q, t)) near = Math.min(near, u); if (u < 400) v -= G.oneCountry && G.oneCountry(q, t) ? 0.1 : 0.8; });
       if (k === 'ore' && x.item) v += s.ore && s.ore[x.item] >= G.STUFF[x.item].much * 0.6 ? 6 : -4;
@@ -202,7 +204,7 @@
       if (s.by && crew && crew.some(function (p) { return p && p.id === s.by; })) v += 1; return [v, s, g, d];
     }).filter(Boolean).sort(function (p, q) { return q[0] - p[0]; });
     if (k === 'ore' && l.length && l[0][0] < 1) l = []; if (o && l.length && l[0][0] < 1) l = [];
-    for (i = 0; i < l.length && i < 3; i++) { q = l[i]; road = V.route(t, q[2].x, q[2].y, Math.min(2800, Math.max(700, R * 1.3))); if (road && (road.k !== 'walk' || road.len < R * 2)) return { goal: q[2], road: road, site: q[1] }; }
+    for (i = 0; i < l.length && i < 3; i++) { q = l[i]; road = V.route(t, q[2].x, q[2].y, Math.min(2800, Math.max(700, R * 1.3)), crew ? { n: seats } : null); if (road && (road.k !== 'walk' || road.len < R * 2)) return { goal: q[2], road: road, site: q[1] }; }
     return w.flight || x.anywhere ? wild(t, w.far, R) : null;
   };
   /* Nobody has told them about a place, and they go all the same, until it is good. */
@@ -279,23 +281,23 @@
     go(t, q, crew, place);
   }
   /* Of everything there are at least two of, one goes along, and food for the first weeks. A company brings more. */
-  function load(t, crew, k) {
-    var stock = t.stock, cargo = {}, i, n, it, big = k === 'company' ? 3 : 1, part = G.clamp(crew.length / Math.max(8, folk(t).length) + 0.12, 0.2, 0.5);
+  function load(t, crew, k, by) {
+    var stock = t.stock, cargo = {}, i, n, it, big = (k === 'company' ? 3 : 1) * (by === 'ship' ? 2 : by === 'sailboat' ? 1.5 : 1), part = G.clamp(crew.length / Math.max(8, folk(t).length) + 0.12, 0.2, 0.5);
     for (i in stock) { it = G.item(i); if (!it || it.kind === 'raw' || it.kind === 'food' || !(stock[i] >= 2)) continue; n = Math.min(2 * big, Math.floor(stock[i] / 2)); cargo[i] = n; stock[i] -= n; }
     for (i in stock) { it = G.item(i); if (!it || !(it.food || /^(stick|stone|fiber|cord|log|leaf|clay|plank|brick|nails|cloth)$/.test(i))) continue; n = Math.min(26 * big, Math.floor(stock[i] * part)); if (n > 0) { cargo[i] = (cargo[i] || 0) + n; stock[i] -= n; } if (!(stock[i] > 0)) delete stock[i]; }
     cargo.berry = Math.max(cargo.berry || 0, 14 + crew.length); cargo.nut = Math.max(cargo.nut || 0, 10 + crew.length); cargo.stick = Math.max(cargo.stick || 0, 10); return cargo;
   }
   function go(t, q, crew, place) {
-    var S = G.S, trip = V.start({ why: 'settle', town: t, crew: crew, road: place.road, goal: place.goal, cargo: load(t, crew, q.k) }), i = S.partings.indexOf(q); if (i >= 0) S.partings.splice(i, 1);
+    var S = G.S, trip = V.start({ why: 'settle', town: t, crew: crew, road: place.road, goal: place.goal, cargo: load(t, crew, q.k, place.road.k) }), i = S.partings.indexOf(q); if (i >= 0) S.partings.splice(i, 1);
     q.x.w = whereTo(t, place.goal, place.road.len); trip.part = { k: q.k, by: q.by, name: q.name, x: q.x }; if (q.realm) trip.part.realm = q.realm; if (q.to) trip.part.to = q.to; if (q.id2) { trip.part.id = q.id2; trip.part.name2 = q.name2; } if (q.item) trip.part.item = q.item; if (q.u) trip.part.u = 1;
     t.sent = Math.round(now()); S.founding = S.tick; if (place.site) S.sites = S.sites.filter(function (s) { return s !== place.site; }); if (!trip.sea && !trip.ship) ride(t, trip); G.emit('parting', { what: 'leaves', parting: q, town: t, trip: trip }); return trip;
   }
   /* In later ages nobody walks for weeks with a wardrobe: they take the train as far as it goes, or the car. */
   function ride(t, trip) { var e = G.eraOf(t).id, far = trip.len > 300; if (!far) return; if (G.knows(t, 'car') && e > 7 && (!G._.fuelRide || G._.fuelRide(t, 'car'))) trip.ride = 'car'; else if (G.knows(t, 'steam_train') && e > 5 && (!G._.fuelRide || G._.fuelRide(t, 'train'))) trip.ride = 'train'; }
-  var wayPace = G.wayPace; G.wayPace = function (t) { return (wayPace ? wayPace(t) : 1) * (t.ride === 'car' ? 4 : t.ride === 'train' ? 3 : 1); };
+  var wayPace = G.wayPace; G.wayPace = function (t) { return (wayPace ? wayPace(t) : 1) * (t.ride === 'car' ? (t.car ? 2.2 : 4) : t.ride === 'train' ? 3 : 1); };
   /* js/48-voyage.js: the last bundle is on somebody's back. */
   G.wentOut = function (t, crew, home) {
-    var q = t.part, p = person(q.by) || crew[0], grown = crew.filter(function (o) { return G.age(o) >= 14; }), o = words(home, q, p), l = q.k === 'woe' || q.k === 'war' ? FLED : t.sea && G.chance(0.7) ? LEFTSEA : LEFT; o.w = q.x.w || whereTo(home, t.goal, t.len); o.names = names(grown.length ? grown : crew); o.n = crew.length > 12 ? crew.length : count(crew.length); o.c = G.pick(CARRY); o.T = G.cap(o.t); o.x = q.x.x || 'what happened';
+    var q = t.part, p = person(q.by) || crew[0], grown = crew.filter(function (o) { return G.age(o) >= 14; }), o = words(home, q, p), l = q.k === 'woe' || q.k === 'war' ? FLED : t.k === 'airplane' ? LEFTAIR : t.sea && G.chance(0.7) ? LEFTSEA : LEFT; o.w = q.x.w || whereTo(home, t.goal, t.len); o.names = names(grown.length ? grown : crew); o.n = crew.length > 12 ? crew.length : count(crew.length); o.c = G.pick(CARRY); o.T = G.cap(o.t); o.x = q.x.x || 'what happened';
     tell('leave', fill(one(l), o).replace(/, near /g, ' and are going to live near '), crew, true);
   };
   /* Somebody would like to look for a place themselves: they are the first to go exploring. */
@@ -316,7 +318,7 @@
     if (p) t.founders = [p.id].concat(grown.filter(function (o) { return o !== p; }).map(function (o) { return o.id; })).slice(0, 4);
     text = q.k === 'law' && q.u ? 'They had had enough of carrying baskets to {h}.' : G.pick(saying(q.k, 'why')); t.why = { k: q.k, by: q.by, name: q.name, text: tidy(fill(text, o)) }; if (called) t.named = called; if (trip.goal) o.w = whereTo(home, trip.goal, trip.len);
     o.names = names(grown.length ? grown : crew); o.x = t.name; o.n = crew.length > 12 ? crew.length : count(crew.length); o.y = y < 13 ? count(y) : y; o.w = String(o.w || 'far away').replace(/^near /, 'not far from ');
-    l = old && called === 'again' ? AGAIN : q.k === 'company' ? HERECO : trip.anchor || (trip.legs[0] && trip.legs[0].sea) ? HERESEA : HERE; o.q = other ? other.name : o.p; text = fill(one(l), o).replace(/for one years/g, 'for a year');
+    l = old && called === 'again' ? AGAIN : q.k === 'company' ? HERECO : trip.k === 'airplane' ? HEREAIR : trip.anchor || (trip.legs[0] && trip.legs[0].sea) ? HERESEA : HERE; o.q = other ? other.name : o.p; text = fill(one(l), o).replace(/for one years/g, 'for a year');
     if (called && l !== AGAIN && NAMED[called] && G.chance(0.4)) text += ' ' + tidy(fill(G.pick(NAMED[called]), o));
     tell('town', text, crew, true); stir(0.14); t.care = { d: Math.round(8 + 10 * G.hash(t.id, 2, 7)), n: crew.length, beds: 0 }; crew.forEach(function (c) { c.bother.travel = 0; c.need.joy = Math.min(100, c.need.joy + 12); });
     if (S.partings) S.partings = S.partings.filter(function (w) { return !crew.some(function (c) { return c.id === w.by; }); });

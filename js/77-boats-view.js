@@ -108,8 +108,8 @@
     }
   }
   function great(q) {
-    var r = q.r, dark = K.sky.dark > 0.5, f = K.calm() ? 0 : Math.floor((clock.life + r.off) / 420) & 3, img = kept('ship' + f + (dark ? 'n' : ''), function () { return G._.buildArt(r.b.k, { frame: f, season: 1, night: dark, state: 0, v: 0.5 }); }), x, y; if (!img) return;
-    x = Math.round(r.x - img.width / 2); y = Math.round(r.y - img.height) + (K.calm() ? 0 : Math.round(Math.sin((clock.life + r.off) / 900))); K.put(img, x, y); [0, 1].forEach(function (i) { var p = (G.art.builds[r.b.k].parts || [])[i]; if (p) K.put(G._.partArt(r.b.k, i, K.calm() ? 0 : Math.floor(clock.life / p.ms) % p.n, { season: 1, night: dark, state: 0, v: 0.5 }), x + p.x, y + p.y); });          // its flags
+    var r = q.r, dark = K.sky.dark > 0.5, f = K.calm() ? 0 : Math.floor((clock.life + r.off) / 420) & 3, img = kept(r.b.k + f + K.season() + (dark ? 'n' : ''), function () { return G._.buildArt(r.b.k, { frame: f, season: r.b.k === 'airplane' ? K.season() : 1, night: dark, state: 0, v: 0.5 }); }), x, y; if (!img) return;
+    x = Math.round(r.x - img.width / 2); y = Math.round(r.y - img.height) + (K.calm() || r.b.k === 'airplane' ? 0 : Math.round(Math.sin((clock.life + r.off) / 900))); K.put(img, x, y); [0, 1].forEach(function (i) { var p = (G.art.builds[r.b.k].parts || [])[i]; if (p) K.put(G._.partArt(r.b.k, i, K.calm() ? 0 : Math.floor(clock.life / p.ms) % p.n, { season: 1, night: dark, state: 0, v: 0.5 }), x + p.x, y + p.y); });          // its flags
   }
   function inView(x, y) { var s = K.see; return x > s.x0 - 40 && x < s.x1 + 40 && y > s.y0 - 10 && y < s.y1 + 66; }
   /* Where it belongs there are two posts, and nothing between them. */

@@ -3,7 +3,7 @@
    later across the sea. Between towns, traders go back and forth.
 
    S.trips: everybody who is away. A trip is plain data:
-   {id, k: 'walk' | 'canoe' | 'sailboat' | 'ship', why: 'explore' | 'settle' | 'trade' | 'envoy' | 'war', home, to: town ids, crew: [person ids], st: 'gather' (setting out) | 'out' | 'stay' |
+   {id, k: 'walk' | 'canoe' | 'sailboat' | 'ship' | 'airplane' (js/48-travel.js), why: 'explore' | 'settle' | 'trade' | 'envoy' | 'war', home, to: town ids, crew: [person ids], st: 'gather' (setting out) | 'out' | 'stay' |
     'pack' (setting out again) | 'back', legs: [{sea, pts: [x, y, ...]}], leg, i: where on the way, x, y: place on the planet, cargo, since, until, title}
    People on a trip have p.at (the trip's id) and belong to no land until they arrive; before they have left, p.leaving. */
 (function () {
@@ -78,14 +78,15 @@
   }
   /* The best boat of a town that can go to sea now and has room for n people, or null. */
   function shipHere(town, n) { return inTown(town, function () { return G.built('ship').concat(bySea(G.built('sailboat')), bySea(G.built('canoe'))).filter(function (b) { return !(n > SEATS[b.k]) && !gone(b); })[0] || null; }); }
-  function gone(b) { return !!b.doomed || G.S.trips.some(function (t) { return t.ship === b.id; }) || !!(G.boats && G.boats.out(b)); }          // with others, or somebody has only gone over to the other bank in it: js/42-boats.js
+  function gone(b) { return !!b.doomed || b.back > G.cal() || G.S.trips.some(function (t) { return t.ship === b.id; }) || !!(G.boats && G.boats.out(b)); }          // with others, or somebody has only gone over to the other bank in it: js/42-boats.js
   function bySea(list) { return list.filter(function (b) { var q = planet(G.hereTown(), b.x + b.w / 2, b.y + b.h / 2), w = waterBy(q.x, q.y, 50); return !!w && !!G.coast() && G.dist(b.x, b.y, G.coast().x, G.coast().y) < 60; }); }
   var REACH = { canoe: 420, sailboat: 1500, ship: 9000 }, SEATS = { canoe: 3, sailboat: 6, ship: 60 };
   /* How fast somebody from a town gets on: on foot, or in a boat of this kind. And how many days a whole way takes: walkers sleep at night, sailors take turns; and it takes a while until everything is aboard, and off it again. */
-  function swift(town, k) { return !k ? 0.21 * (1 + 0.035 * Math.min(20, G.levelIn(town, 'travel'))) : k === 'ship' ? (G.knows(town, 'steam_engine') ? 0.95 : 0.6) : k === 'sailboat' ? 0.42 : 0.24; }
+  function swift(town, k) { return !k ? 0.21 * (1 + 0.035 * Math.min(20, G.levelIn(town, 'travel'))) : k === 'airplane' ? 2.4 : (k === 'ship' ? (G.knows(town, 'steam_engine') ? 1.05 : 0.7) : k === 'sailboat' ? 0.5 : 0.32) * (1 + 0.012 * Math.min(20, G.levelIn(town, 'travel'))); }
   function daysOf(town, road, o) {
-    var foot = swift(town) * 0.72 * (road.k === 'walk' && o && !o.trade && G.mountsFor ? G.mountsFor(town, o.n) : 1) * (road.k === 'walk' && o && o.to && G.pavedTo && G.pavedTo(town.id, o.to) ? 1.25 : 1);
-    return road.legs.reduce(function (n, l) { return n + l.len / (l.sea ? swift(town, road.k) : foot); }, 0) / (P.WALK * C.DAY) + (road.k === 'walk' ? 0 : 0.12);
+    var car = road.k === 'walk' && o && o.to && road.len >= 300 && G._.travel ? G._.travel.wheels(town, o.to, o.n || 1) : null; if (car) return road.len / (swift(town) * 0.72 * car.v) / (P.WALK * C.DAY);
+    var foot = swift(town) * 0.72 * (road.k === 'walk' && o && G.mountsFor ? Math.max(1, G.mountsFor(town, o.n) * (o.trade ? 0.6 : 1)) : 1) * (road.k === 'walk' && o && o.to && G.pavedTo && G.pavedTo(town.id, o.to) ? 1.25 : 1);
+    return road.legs.reduce(function (n, l) { return n + l.len / (l.sea ? swift(town, road.k) : foot); }, 0) / (P.WALK * C.DAY) + (road.k === 'walk' ? 0 : road.river ? 0.07 : road.k === 'airplane' ? 0.05 : 0.12);
   }
   /* How to get from a town to a place: [{sea, pts, len}, ...] with its exit, or null. Over land if that can be done, otherwise by ship and the rest on foot. Whoever says how many they are gets the faster of the two: o = {n, trade, to: the town}. */
   function route(town, x, y, most, o) {
@@ -94,13 +95,13 @@
       exit = inTown(town, function () { return G.exitTo(dx, dy); });
       if (exit) { at = planet(town, exit.x + 0.5, exit.y + 0.5); w = way(at.x, at.y, x, y, false); if (G.viaPass && (r = G.viaPass(town, x, y, w, exit))) foot = r; else if (w && w.len < straight * 2.4 + 200) foot = { exit: { x: exit.x, y: exit.y, w: 1, h: 1 }, legs: [w], len: w.len, k: 'walk' }; }
     }
-    if (foot && (!o || foot.len < 240)) return foot; b = shipHere(town, foot ? o.n : 0); if (!b) return foot;
-    r = byShip(town, b, x, y, foot, o); return r || foot;
+    if (foot && (!o || foot.len < 240)) return foot; b = shipHere(town, foot ? o.n : 0);
+    r = (b && byShip(town, b, x, y, foot, o)) || foot; return G._.travel ? G._.travel.better(town, x, y, foot, o, r) : r;
   }
   /* By boat along the coast, ashore where sailing and walking together take the fewest days, and on by foot. That may be the water nearest to the goal, or the other side of the headland, or any place along the way one would walk.
-     The three that look best from afar are worked out. foot: the way without a boat, if there is one; then the boat has to save more than a tenth. */
-  function byShip(town, b, x, y, foot, o) {
-    var at = planet(town, b.x + b.w / 2, b.y + b.h / 2), s = waterBy(at.x, at.y, 90), l = [], vs = swift(town, b.k), vl = swift(town) * 0.72, top = foot ? daysOf(town, foot, o) * 0.9 : 1e9, best = null, tried = [], i, j, d, q, p, rest = 0, u, v, n, c, w, r;
+     The three that look best from afar are worked out. from: where the sea begins for a boat that comes down a river, {x, y, pts: the way to there}. foot: the way without a boat, if there is one; then the boat has to save more than a tenth; with goods it only has to be as quick, because it carries more. */
+  function byShip(town, b, x, y, foot, o, from) {
+    var at = planet(town, b.x + b.w / 2, b.y + b.h / 2), s = from || waterBy(at.x, at.y, 90), l = [], vs = swift(town, b.k), vl = swift(town) * 0.72, top = foot ? daysOf(town, foot, o) * (o && o.trade ? 1.05 : 0.9) : 1e9, best = null, tried = [], i, j, d, q, p, rest = 0, u, v, n, c, w, r;
     if (!s) return null; function add(q, rest, on) { if (q) l.push({ x: q.x, y: q.y, on: on, t: P.dist(s.x, s.y, q.x, q.y) * 1.1 / vs + rest / vl }); }
     q = waterBy(x, y, 330); if (q) add(q, P.dist(q.x, q.y, x, y) * 1.1, null);
     for (i = 0; i < 8; i++) for (j = 2; j < 15; j++) { u = x + Math.cos(i * 0.7854) * j * 26; v = y + Math.sin(i * 0.7854) * j * 26; if (P.sea(u, v) && P.sea(u + Math.cos(i * 0.7854) * 22, v + Math.sin(i * 0.7854) * 22)) { add({ x: u, y: v }, j * 28.6, null); break; } }
@@ -110,7 +111,7 @@
     l.sort(function (a, b) { return a.t - b.t; });
     for (i = 0; i < l.length && tried.length < 3; i++) {
       c = l[i]; if (c.t / (P.WALK * C.DAY) + 0.12 >= top || P.dist(s.x, s.y, c.x, c.y) > REACH[b.k] || tried.some(function (z) { return P.dist(z.x, z.y, c.x, c.y) < 50; })) continue; tried.push(c);
-      w = way(s.x, s.y, c.x, c.y, true); if (!w || w.len > REACH[b.k] * 1.3) continue; w.pts.unshift(at.x, at.y);
+      w = way(s.x, s.y, c.x, c.y, true); if (!w || w.len > REACH[b.k] * 1.3) continue; if (from) { for (j = 2, q = from.pts.concat(s.x, s.y); j < q.length; j += 2) w.len += P.dist(q[j - 2], q[j - 1], q[j], q[j + 1]); w.pts = from.pts.concat(w.pts); } else w.pts.unshift(at.x, at.y);
       if (c.on) { r = { pts: [P.wrap(c.x), c.y].concat(c.on), len: 0, sea: false }; for (j = 2; j < r.pts.length; j += 2) r.len += P.dist(r.pts[j - 2], r.pts[j - 1], r.pts[j], r.pts[j + 1]); } else r = way(c.x, c.y, x, y, false); if (!r) continue;
       r = { exit: { x: b.x, y: b.y, w: b.w, h: b.h }, legs: [w, r], len: w.len + r.len, k: b.k, ship: b.id }; d = daysOf(town, r, o); if (d < top) { top = d; best = r; }
     }
@@ -134,7 +135,7 @@
   var TITLE = { move: ', moving away', explore: ' exploring', settle: ' and families, looking for a new home', trade: ' with goods', envoy: ' carrying a message', war: ', armed', dig: ', with picks' };
   function start(o) {
     var t = { id: G.id(), k: o.road.k, why: o.why, home: o.town.id, to: o.to || null, crew: o.crew.map(function (p) { return p.id; }), st: 'gather', exit: o.road.exit, legs: o.road.legs, leg: 0, i: 0, x: 0, y: 0, ship: o.road.ship || null, cargo: o.cargo || {}, since: G.S.tick, until: 0, title: '', goal: o.goal || null, sea: false, face: 1, news: [], len: Math.round(o.road.len) }, at;
-    if (o.word) t.word = o.word;
+    if (o.word) t.word = o.word; if (o.road.river) t.river = 1;
     if (t.to) { edgeOf(t, G.town(t.to)); t.door = t.door || 0; }
     if (!t.ship) t.gate = { x: t.exit.x, y: t.exit.y }; else if ((at = G.byId(G.S.builds, t.ship)) && at.lies) at.lies = at.keep = undefined;          // somebody has brought it round to the harbor
     at = planet(o.town, t.exit.x + 0.5, t.exit.y + 0.5); t.x = at.x; t.y = at.y; t.title = G.list(o.crew.slice(0, 2).map(function (p) { return p.name; })) + (o.crew.length > 2 && o.why !== 'settle' ? ' and ' + (o.crew.length - 2) + ' more' : '') + TITLE[o.why];
@@ -182,10 +183,10 @@
   function setOut(t) {
     var b = t.ship && G.byId(G.S.builds, t.ship), home = G.town(t.home), first = t.st === 'gather';
     t.st = first ? 'out' : 'back'; t.leg = 0; t.i = 0; t.sea = t.legs[0].sea; t.x = t.legs[0].pts[0]; t.y = t.legs[0].pts[1];
-    if (b && first) b.state = 1;
+    if (b && first) { b.state = 1; if (G._.travel) G._.travel.gone(b); }
     if (first) {
       if (t.left && G.wentApart) G.wentApart(t, crewOf(t), home);                             // js/49-feuds.js has the words for this
-      else if (t.why === 'explore') G.log('voyage', names(t) + (t.sea ? ' sailed out to see what lies beyond the water.' : ' walked out past the last hill to see what is there.'), { who: t.crew });
+      else if (t.why === 'explore') G.log('voyage', names(t) + (t.k === 'airplane' ? ' took off in the airplane to see what is behind everything they know.' : t.river ? ' went off by boat to see where the river goes.' : t.sea ? ' sailed out to see what lies beyond the water.' : ' walked out past the last hill to see what is there.'), { who: t.crew });
       else if (t.part && t.why === 'settle' && G.wentOut) G.wentOut(t, crewOf(t), home);          // js/49-yonder.js knows why
       else if (t.why === 'settle') G.log('voyage', names(t) + ' left ' + low2(home.name) + ' to build a home somewhere new. Everybody came to see them off.', { who: t.crew, big: true });
       else if (t.why === 'war') G.marched(t);
@@ -193,7 +194,7 @@
     }
   }
   function low2(name) { return String(name).replace(/^The /, 'the '); }
-  function pace(t) { return t.sea && t.sails ? 0.6 : swift(G.town(t.home), t.sea ? t.k : null); }          // sails: a steamer without coal (js/49-fire.js)
+  function pace(t) { return t.sea && t.sails ? 0.7 : swift(G.town(t.home), t.sea ? t.k : null); }          // sails: a steamer without coal (js/49-fire.js)
   /* A journey takes the same number of days of the calendar whether every day is lived or one stands for many: nobody on the road loses the days that nobody watched. So everything about
      journeys, how far they get, how long they rest and how often somebody sets out, counts how many days this one stands for. */
   function many() { return Math.max(1, G.S.flow || 1); }                         // days of the calendar that this one stands for
@@ -201,6 +202,7 @@
   G.tripDays = many;
   function move(t) {
     var l = t.legs[t.leg], nx, ny, dx, dy, d, x0, y0, n = many() * P.WALK / G.steps(), v = pace(t) * (G.starPace ? G.starPace(t) : 1) * (G.wayPace ? G.wayPace(t) : 1);                    // whoever knows the pictures in the stars walks straighter
+    if (G._.travel && G._.travel.held(t)) return;                                // beside the airplane, until it is light and the storm is over
     if (!t.sea && G.darkness() > 0.75) { t.camp = true; return; }                // walkers sleep at night, sailors take turns
     if (!t.sea && n < 40) again(t); l = t.legs[t.leg]; t.camp = false; if (!t.sea && G.steepAt) v *= G.steepAt(t);                  // bare rock has to be climbed
     if (!t.sea && G.tripRide) v *= G.tripRide(t);                              // on horseback: js/29-herds.js
@@ -213,7 +215,7 @@
       if (Math.abs(dx) > 0.5) t.face = dx < 0 ? -1 : 1;
       t.up = Math.abs(dy) > Math.abs(dx) * 1.4 ? (dy < 0 ? -1 : 1) : 0;
       if (d <= x0) { t.x = nx; t.y = ny; t.i++; v -= d; y0 = d; if (!t.sea && G.wentTo) G.wentTo(t, l.pts[t.i * 2 - 2], l.pts[t.i * 2 - 1], nx, ny); } else { t.x = P.wrap(t.x + dx / d * x0); t.y += dy / d * x0; v -= x0; y0 = x0; }
-      if ((t.seen = Math.round(((t.seen || 0) + y0) * 100) / 100) >= 10) { t.seen = 0; look(t); }
+      if ((t.seen = Math.round(((t.seen || 0) + y0) * 100) / 100) >= (t.sea && t.k === 'airplane' ? 30 : 10)) { t.seen = 0; look(t); }
     }
   }
   /* About every half day they sit down and look at the rest of the way again. Is there a pass by now, or has it been a detour from the beginning? What saves less than a tenth is not worth the argument. At most one party looks for a way in the same moment. */
@@ -225,8 +227,8 @@
     w = way(Math.round(t.x), Math.round(t.y), x1, y1, false); if (G.passOn) w = G.passOn(Math.round(t.x), Math.round(t.y), x1, y1, w ? Math.min(w.len, rest * 0.9) : rest * 0.9) || w; if (!w || w.len * 1.1 > rest) return;
     p = p.slice(0, t.i * 2 + 2).concat([t.x, t.y], w.pts.slice(2)); for (i = 2, n = 0; i < p.length; i += 2) n += P.dist(p[i - 2], p[i - 1], p[i], p[i + 1]); t.len = Math.round(t.len - l.len + n); t.legs[t.leg] = { sea: false, pts: p, len: n }; t.shorter = (t.shorter || 0) + 1;
   }
-  function look(t) { P.discover(t.x, t.y, t.sea ? 30 : 20 + (G.knows(G.town(t.home), 'lens') ? 6 : 0)); notice(t); }
-  function landed(t) { t.anchor = { x: t.x, y: t.y }; if (t.why === 'explore') G.emit('voyage', { ship: t, what: 'land' }); }
+  function look(t) { P.discover(t.x, t.y, t.sea ? (t.k === 'airplane' ? 52 : 30) : 20 + (G.knows(G.town(t.home), 'lens') ? 6 : 0)); notice(t); }
+  function landed(t) { t.anchor = { x: t.x, y: t.y }; if (t.why === 'explore' && !t.river) G.emit('voyage', { ship: t, what: 'land' }); }
 
   /* The end of the way: a new place, a town, or home again. */
   function reach(t) {
@@ -246,20 +248,23 @@
     if (G.meetTowns) G.meetTowns(t, town);
     for (k in t.cargo) { inTown(town, function () { G.addStock(k, t.cargo[k]); }); got.push(k); }
     t.cargo = {};
-    if (t.why === 'trade') t.cargo = goods(town, G.town(t.home));
+    if (t.why === 'trade') t.cargo = goods(town, G.town(t.home), hold(t));
     if (G.guestsAt) G.guestsAt(t, town, got);                                  // they look around, and are looked at
-    if (got.length && t.why === 'trade') G.log('trade', names(t) + ' reached ' + low2(town.name) + ' with ' + G.list(got.slice(0, 3).map(function (k) { return low(G.nameOf(k, 2)); })) + '.', { who: t.crew });
+    if (got.length && t.why === 'trade' && !(G._.travel && G._.travel.first(t, G.town(t.home), town))) G.log('trade', names(t) + ' reached ' + low2(town.name) + (t.ship || t.ride ? ' ' + G._.travel.how(t) : '') + ' with ' + G.list(got.slice(0, 3).map(function (k) { return low(G.nameOf(k, 2)); })) + '.', { who: t.crew });
   }
   G.landIn = function (t, town) { enter(t, town); };
   /* Everybody aboard walks into a town, from the side they came. */
   function enter(t, town) {
     var door = town.id === t.to ? t.door : t.ship ? null : t.gate || endOf(t, town), crew = crewOf(t);
-    var spot = inTown(town, function () { if (door && G.canStand(door.x, door.y) && G.stepsTo(door.x, door.y) < 400) return door; var c = campOf(town), b = t.sea || t.anchor ? G.coast() : null, e = b || G.exitTo(P.dx(c.x, G.P.wrap(cameFrom(t).x)), cameFrom(t).y - c.y); return e || town.camp; });
+    var spot = inTown(town, function () { if (door && G.canStand(door.x, door.y) && G.stepsTo(door.x, door.y) < 400) return door; var c = campOf(town), v = town.id === t.home && t.ship && G.byId(G.S.builds, t.ship), b = v && (t.river || t.k === 'airplane') ? beside(v, town) : t.k !== 'airplane' && !t.river && (t.sea || t.anchor) ? G.coast() : null, e = b || G.exitTo(P.dx(c.x, G.P.wrap(cameFrom(t).x)), cameFrom(t).y - c.y); return e || town.camp; });
     t.exit = { x: spot.x, y: spot.y, w: 1, h: 1 };
     if (G.inARow && G.inARow(t, crew)) crew = crew.slice(0, 1);                  // a band comes in one behind the other: js/49-warpath.js
     crew.forEach(function (p, i) { setFoot(t, town, p, i); });
     G.folkChanged();
   }
+  /* Dry ground beside a boat or an airplane that has come home. */
+  function beside(b, town) { var r, i, u, v; for (r = 1; r < 9; r++) for (i = 0; i < 16; i++) { u = Math.round(b.x + b.w / 2 + Math.cos(i * 0.3927) * (r + b.w / 2)); v = Math.round(b.y + b.h / 2 + Math.sin(i * 0.3927) * (r + b.h / 2)); if (G.canStand(u, v) && G.stepsTo(u, v) < 400) return { x: u, y: v }; } return null; }
+  function hold(t) { return G._.travel ? G._.travel.load(t.ride || t.k) : 1; }          // how much more goes along than on somebody's back
   /* Where the way itself ends, if that is on this town's land. */
   function endOf(t, town) { var l = t.legs[t.legs.length - 1].pts, x = Math.floor(P.dx((town.cx || 0) * P.CW, l[l.length - 2])), y = Math.floor(l[l.length - 1] - (town.cy || 0) * P.CH), m = town.map; return m && x >= 0 && y >= 0 && x < m.w && y < m.h ? { x: x, y: y } : null; }
   function setFoot(t, town, p, i) {
@@ -336,8 +341,8 @@
   function daysFrom(t) { var h = G.byId(G.S.towns, t.home), c = h && campOf(h); return c ? Math.round(P.dist(c.x, c.y, t.x, t.y) / P.STEP) : 0; }
   function notice(t) {
     var S = G.S, k = G.landAt(t.x, t.y, 8), kind = null, near, called, who, i, x, y, c;
-    if (t.sea) return;
-    if (t.anchor && !t.told) { t.told = true; kind = 'shore'; }
+    if (t.sea && t.k !== 'airplane') return;
+    if (t.anchor && !t.told && t.k !== 'airplane' && !t.river) { t.told = true; kind = 'shore'; }
     else {
       for (i = 0; i < 4 && !kind; i++) { x = t.x + [26, -26, 0, 0][i]; y = t.y + [0, 0, 22, -22][i]; if (P.sea(x, y)) kind = 'sea'; }
       if (kind !== 'sea') { kind = KIND[k]; if (kind && G.landAt(t.x + 30, t.y, 8) !== k && G.landAt(t.x - 30, t.y, 8) !== k) kind = null; }
@@ -348,7 +353,7 @@
     who = crewOf(t).map(function (p) { return p.name; }); called = G.naming.land(kind, who, G.rnd(), t.anchor ? 0 : daysFrom(t));
     var land = { id: G.id(), name: G.cap(called.name), x: t.x, y: t.y, tick: S.tick, by: who, kind: kind };
     S.lands.push(land); t.news.push(A[kind]);
-    G.log('discover', SAID[kind][c % 3].replace('{n}', names(t)).replace('{c}', called.name) + why(called, land.id), { who: t.crew, big: c === 0 });
+    G.log('discover', (t.k === 'airplane' ? G._.travel.seen[c % 3].replace('{what}', A[kind]) : SAID[kind][c % 3]).replace('{n}', names(t)).replace('{c}', called.name) + why(called, land.id), { who: t.crew, big: c === 0 });
     G.emit('discover', { land: land });
   }
 
@@ -363,19 +368,21 @@
     });
   }
   function explore(town) {
-    var S = G.S, crew, c = campOf(town), i, j, a, d, best = null, bs = -1e9, s, x, y, road, ship = shipHere(town), far, was, l;
+    var S = G.S, crew, c = campOf(town), i, j, a, d, best = null, bs = -1e9, s, x, y, m, road, ship = shipHere(town), far, was, l, out;
     if (away(town, 'explore').length || !G.knows(town, 'basket') && !G.knows(town, 'water_skin')) return;
     crew = wanderers(town, G.chance(0.6) ? 2 : 1); if (!crew.length) return;
     far = inTown(town, function () { return G.folk().length; });                 // the more of them there are, the farther somebody goes to look for a place
     d = (80 + 38 * G.eraOf(town).id + 5 * G.levelIn(town, 'travel') + G.clamp(far - 14, 0, 26) * 15) * G.range(0.7, 1.25) * 3;
-    if (ship && ship.k === 'ship' && G.chance(0.6)) {       // out to sea, until there is land again
-      crew = wanderers(town, 3); a = G.rnd() * 6.2832;
+    if (G._.travel && (out = G._.travel.look(town, crew))) return start({ why: 'explore', town: town, crew: crew, road: out.road, goal: out.goal });          // up the river, or through the air
+    l = ship && ship.k !== 'ship' ? Math.floor(REACH[ship.k] * 0.8 / 60) : 90; if (ship && crew.length > SEATS[ship.k]) ship = null;
+    if (ship && G.chance(0.6)) {                             // out to sea, until there is land again; in a small boat not farther than it goes
+      if (ship.k === 'ship') crew = wanderers(town, 3); a = G.rnd() * 6.2832; m = ship.k === 'ship' ? 5 : 2;
       for (i = 0; i < 14; i++, a += 0.45) {
-        for (j = 5, was = 0; j < 90; j++) { x = c.x + Math.cos(a) * j * 60; y = c.y + Math.sin(a) * j * 60; if (y < P.TOP + 700 || y > P.TOP + P.H - 700) break; if (P.sea(x, y)) was++; else if (was >= 5) { if (!P.been(x, y)) { s = -j - G.rnd() * 25 + was * 0.3; if (s > bs) { bs = s; best = { x: x, y: y }; } } break; } }
+        for (j = m, was = 0; j < l; j++) { x = c.x + Math.cos(a) * j * 60; y = c.y + Math.sin(a) * j * 60; if (y < P.TOP + 700 || y > P.TOP + P.H - 700) break; if (P.sea(x, y)) was++; else if (was >= m) { if (!P.been(x, y)) { s = -j - G.rnd() * 25 + was * 0.3; if (s > bs) { bs = s; best = { x: x, y: y }; } } break; } }
       }
-      if (G.towardLine && (l = G.towardLine(c))) best = l;                     // where does the warm come from? js/21-climate.js
+      if (ship.k === 'ship' && G.towardLine && (l = G.towardLine(c))) best = l;                     // where does the warm come from? js/21-climate.js
       if (best) { road = route2(town, best, 60 + G.rnd() * 90); if (road) return start({ why: 'explore', town: town, crew: crew, road: road, goal: best }); }
-      return;
+      if (ship.k === 'ship') return; best = null; bs = -1e9;
     }
     for (i = 0; i < 12; i++) {
       a = G.rnd() * 6.2832; x = c.x + Math.cos(a) * d; y = c.y + Math.sin(a) * d * 0.8; if (P.sea(x, y) || y < P.TOP + 200 || y > P.TOP + P.H - 200) continue;
@@ -492,7 +499,7 @@
   function goalOf(s) { return { x: P.wrap(s.cx * P.CW + s.x), y: s.cy * P.CH + s.y, cx: s.cx, cy: s.cy, lx: s.x, ly: s.y }; }
   /* They have come to another town, and this time they stay. */
   function moveIn(t) {
-    var town = G.town(t.to), b = t.ship && G.byId(G.S.builds, t.ship), crew = crewOf(t), k; enter(t, town); if (b) b.state = 0;
+    var town = G.town(t.to), b = t.ship && G.byId(G.S.builds, t.ship), crew = crewOf(t), k; enter(t, town); if (b) b.state = 0; if (b && G._.travel) G._.travel.sentBack(t, b);
     for (k in t.cargo) inTown(town, function () { G.addStock(k, t.cargo[k]); });
     G.S.trips.splice(G.S.trips.indexOf(t), 1); if (G.movedIn) G.movedIn(t, town, crew); G.emit('voyage', { ship: t, what: 'home' });
   }
@@ -514,7 +521,7 @@
     G.buildsChanged(); G.refreshGrid();
     crew.forEach(function (p, i) { p.at = null; p.town = town.id; p.home = null; p.act = null; p.in = null; var a = i / crew.length * 6.2832; p.x = p.px = g.lx + 0.5 + Math.cos(a) * 2.2; p.y = p.py = g.ly + 0.5 + Math.sin(a) * 1.6; p.dir = 0; });
     G.folkChanged(); G.reveal(g.lx, g.ly, 15); G.growAnimals(); G.homesChanged = true;
-    b = t.ship && G.byId(S.builds, t.ship); if (b) b.state = 0;                                                    // the ship goes back with the tide
+    b = t.ship && G.byId(S.builds, t.ship); if (b) b.state = 0; if (b && G._.travel) G._.travel.sentBack(t, b);          // the ship goes back with the tide
     S.trips.splice(S.trips.indexOf(t), 1); S.founding = S.tick;
     if (G.tie) G.tie(home, town, 78);
     if (t.left) town.left = t.left;
@@ -542,21 +549,21 @@
 
   /* ================================================================ trade
      Two towns that know the way to each other send people with what the one has and the other lacks. */
-  function goods(from, to) {
-    var out = {}, n = 0, it, have, theirs, fresh = function (k) { return !!to.known && !to.known[k] && !G.RAW[k]; };
+  function goods(from, to, room) {
+    var out = {}, n = 0, most = Math.round(5 * Math.sqrt(room = room || 1)), part = Math.min(0.55, 0.35 * Math.max(1, Math.sqrt(room))), it, have, theirs, fresh = function (k) { return !!to.known && !to.known[k] && !G.RAW[k]; };
     Object.keys(from.stock).sort(function (a, b) { return (fresh(b) ? 1 : 0) - (fresh(a) ? 1 : 0); }).forEach(function (k) {                    // first what nobody over there can make
-      have = from.stock[k]; theirs = to.stock[k] || 0; it = G.item(k); if (!it || n >= 5) return;
-      if (it.kind === 'raw' ? have >= 14 && theirs < 5 : it.kind === 'food' ? have >= 30 && theirs < 8 : have >= (fresh(k) ? 2 : 4) && theirs < 1) { out[k] = it.kind === 'raw' || it.kind === 'food' ? Math.min(12, Math.floor(have * 0.35)) : 1; from.stock[k] -= out[k]; n++; }
+      have = from.stock[k]; theirs = to.stock[k] || 0; it = G.item(k); if (!it || n >= most) return;
+      if (it.kind === 'raw' ? have >= 14 && theirs < 5 : it.kind === 'food' ? have >= 30 && theirs < 8 : have >= (fresh(k) ? 2 : 4) && theirs < 1) { out[k] = it.kind === 'raw' || it.kind === 'food' ? Math.max(1, Math.min(Math.round(12 * room), Math.floor(have * part))) : 1; from.stock[k] -= out[k]; n++; }
     });
     if (G.rareGoods) G.rareGoods(from, to, out);                                 // what has run out over there, and what is given for it: js/49-scarce.js
     return out;
   }
   G.goodsFor = goods;
   function trade() {
-    var S = G.S, i, j, a, b, tie, crew, road, swap, c, list = [], N = S.towns.length, k, near;
-    if (S.trips.length > 6 + N / 2) return;
+    var S = G.S, i, j, a, b, tie, crew, road, swap, c, list = [], N = S.towns.length, k, near, ports = {}, cargo;
+    if (S.trips.length > 6 + N / 2) return; if (N > 9) S.builds.forEach(function (b) { if (b.k === 'harbor' || b.k === 'ship') ports[b.town] = ports[b.town] || 1; else if (b.k === 'airplane') ports[b.town] = 2; });
     for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
-      a = S.towns[i]; b = S.towns[j]; if (a.over || b.over) continue; tie = G.tie ? (S.ties || {})[a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id] : null; near = N > 9 ? P.dist((a.cx || 0) * P.CW, (a.cy || 0) * P.CH, (b.cx || 0) * P.CW, (b.cy || 0) * P.CH) : 0;
+      a = S.towns[i]; b = S.towns[j]; if (a.over || b.over) continue; tie = G.tie ? (S.ties || {})[a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id] : null; near = N > 9 ? P.dist((a.cx || 0) * P.CW, (a.cy || 0) * P.CH, (b.cx || 0) * P.CW, (b.cy || 0) * P.CH) * (ports[a.id] === 2 || ports[b.id] === 2 || (ports[a.id] && ports[b.id]) ? 0.5 : 1) : 0;          // between two harbors it is not as far
       if (near > 1500 && !(tie && tie.trades)) { if (G.rnd() < 0.985) continue; }                       // somebody has to have heard of somebody first
       if (tie && (tie.closed || S.tick < (tie.next || 0)) || G.noTrade && G.noTrade(a, b)) continue; list.push([(near / 900 - (tie ? Math.min(1.2, (S.tick - (tie.next || 0)) / C.DAY / 12) : 0)) + G.rnd() * (N > 9 ? 0.9 : 0), a, b]);
     }
@@ -568,9 +575,10 @@
       if (G.chance(0.5)) { swap = a; a = b; b = swap; }
       crew = wanderers(a, G.chance(0.4) ? 2 : 1); if (!crew.length || inTown(a, function () { return G.ownFolk().length; }) < 6) continue;
       c = campOf(b); road = route(a, c.x, c.y, 2600, { n: crew.length, to: b.id, trade: 1 }); if (!road) { if (tie) tie.next = S.tick + C.DAY * 12; if (N > 9) return; continue; }
-      if (tie) tie.next = S.tick + Math.round((C.DAY * G.range(6, 11) + road.len / P.STEP * C.DAY) / Math.pow(many(), 0.7));
+      cargo = goods(a, b, hold(road)); if (road.k === 'airplane' && !Object.keys(cargo).length) { road = route(a, c.x, c.y, 2600, { n: crew.length, to: b.id, trade: 1, noair: 1 }); if (!road) return; }          // nobody flies there with nothing
+      if (tie) tie.next = S.tick + Math.round((C.DAY * G.range(6, 11) * (road.k === 'walk' ? 1 : 0.7) + (road.k === 'walk' ? road.len / P.STEP : daysOf(a, road, null)) * C.DAY) / Math.pow(many(), 0.7));
       if (tie && G.nearer) tie.next = S.tick + Math.round((tie.next - S.tick) * G.nearer(a, b));       // one country, or friends for good
-      start({ why: 'trade', town: a, to: b.id, crew: crew, road: road, cargo: goods(a, b) });
+      start({ why: 'trade', town: a, to: b.id, crew: crew, road: road, cargo: cargo });
       return;
     }
   }
@@ -600,22 +608,24 @@
   G.voyagesDaily = function (step) {
     var S = G.S, d = G.date(), N = S.towns.length, t = S.towns[step - 1], n;
     function size(t) { return inTown(t, function () { return G.ownFolk().length; }); }
-    if (step === 0) { S.trips = S.trips || []; S.lands = S.lands || []; S.people.forEach(function (p) { if (p.at) { p.need = { food: 72, water: 72, rest: 74, warm: 72, company: 70, joy: 76 }; if (p.sick) p.sick = 0; } }); }
+    if (step === 0) { if (G._.travel && S.trips) G._.travel.daily(); S.trips = S.trips || []; S.lands = S.lands || []; S.people.forEach(function (p) { if (p.at) { p.need = { food: 72, water: 72, rest: 74, warm: 72, company: 70, joy: 76 }; if (p.sick) p.sick = 0; } }); }
     else if (step <= N) { if (!t) return; if (G.partings) { G.partings(t); if (S.towns[step - 1] !== t || t.over) return; } if ((G.seasonOf ? G.seasonOf(t) : d.season) === 3) return; if (N > 9 && (step + d.days) % 7 === 0) scout(t); n = inTown(t, function () { return G.ownFolk().filter(function (p) { return G.age(p) >= 16; }).length; }); if (n >= 6 && G.chance(1 - Math.pow(1 - (0.05 + Math.min(0.09, n * 0.006)) * 0.45, Math.pow(many(), 0.7)))) explore(t); }
     else if (step === N + 1) scout();
     else if (step === N + 2) { if (G.partings) return; t = S.towns.slice().sort(function (a, b) { return size(b) - size(a); }); t = t[G.chance(0.6) ? 0 : G.int(0, Math.min(t.length, 6) - 1)]; if ((G.seasonOf ? G.seasonOf(t) : d.season) !== 3) leave(t); }          // mostly the largest, now and then another one that has seen a good place
     else if (N > 1) for (n = Math.ceil(Math.pow(many(), 0.7) / 4); n > 0; n--) trade();
   };
-  G._voyage = { campOf: campOf, goalOf: goalOf, pace: pace, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle, notice: notice, said: SAID, why: WHY, byShip: byShip, daysOf: daysOf, swift: swift, again: again, move: move };          // for js/49-yonder.js, js/49-meeting.js and tests
+  G._voyage = { campOf: campOf, goalOf: goalOf, pace: pace, route: route, placeIn: placeIn, green: green, clear: clear, start: start, shipHere: shipHere, waterBy: waterBy, scout: scout, settle: settle, notice: notice, said: SAID, why: WHY, byShip: byShip, ashore: ashore, daysOf: daysOf, swift: swift, again: again, move: move };          // for js/49-yonder.js, js/49-meeting.js and tests
   /* Words for the panels. */
   G.tripName = function (t) { return t.title; };
+  function by(t) { var s = G._.travel ? G._.travel.how(t) : ''; return s ? ', ' + s : ''; }
   G.tripDoing = function (t) {
     var home = low2(G.town(t.home).name), to = t.to ? low2(G.town(t.to).name) : null;
     if (G.bandDoing && G.bandDoing(t)) return G.bandDoing(t);                    // friends who go to somebody else's war, and heads who meet halfway
     if (t.hole && G.siegeWords && G.siegeWords(t)) return G.siegeWords(t);
     if (t.why === 'war') return t.fight && !t.fight.over ? 'Fighting at ' + to + '.' : t.wait ? 'Waiting outside ' + to + ' for the morning.' : t.st === 'gather' ? 'Gathering in ' + home + '.' : t.st === 'out' ? (t.camp ? (t.fire === 0 ? 'Awake in the dark, without a fire.' : 'Awake around a small fire.') : 'On the way to fight ' + to + '.') : t.st === 'back' ? 'Going home to ' + home + '.' : 'Leaving ' + to + '.';
+    if (t.held) return 'Waiting beside the airplane for ' + (G.darkness() > 0.5 ? 'the morning.' : 'better weather.');
     if (t.why === 'dig' && t.st !== 'gather' && t.st !== 'back') return t.camp ? 'Asleep beside the rock.' : t.st === 'stay' ? 'Digging a way through the mountain.' : 'On the way to the mountain, with picks.';
-    return t.st === 'gather' ? 'Saying goodbye in ' + home + '.' : t.st === 'back' ? 'On the way back to ' + home + '.' : t.st === 'pack' ? 'Getting ready to go home.' : t.st === 'stay' ? (to ? 'Guests in ' + to + '.' : 'Resting, and looking around.')
-      : t.camp ? (t.fire === 0 ? 'Asleep in the dark. There was nothing to burn.' : t.fire ? 'Asleep around a small fire.' : 'Asleep under the open sky.') : t.why === 'settle' ? 'Looking for the place somebody told them about.' : to ? 'On the way to ' + to + '.' : t.sea ? 'Sailing where nobody has sailed before.' : 'Walking where nobody has walked before.';
+    return t.st === 'gather' ? 'Saying goodbye in ' + home + '.' : t.st === 'back' ? 'On the way back to ' + home + by(t) + '.' : t.st === 'pack' ? 'Getting ready to go home.' : t.st === 'stay' ? (to ? 'Guests in ' + to + '.' : 'Resting, and looking around.')
+      : t.camp ? (t.fire === 0 ? 'Asleep in the dark. There was nothing to burn.' : t.fire ? 'Asleep around a small fire.' : 'Asleep under the open sky.') : t.why === 'settle' ? 'Looking for the place somebody told them about.' : to ? 'On the way to ' + to + by(t) + '.' : t.sea && t.k === 'airplane' ? 'Flying where nobody has flown before.' : t.river ? 'On the water, to see where it goes.' : t.sea ? 'Sailing where nobody has sailed before.' : 'Walking where nobody has walked before.';
   };
 })();
