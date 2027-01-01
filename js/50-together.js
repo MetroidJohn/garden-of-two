@@ -309,7 +309,7 @@
       var j; for (j = 0; j < copies; j++) if (j !== copy && got[j] === undefined) return false; for (j = 0; j < copies; j++) G._.atOnce(G._.adding(j === copy ? parts : JSON.parse(got[j]), j === copy)); G.agreed(); parts = null; got = {}; return true;
     }
     function live(m) {
-      var t0 = now(), n = m.ticks, t1, t2, e, q, same, which = m.check === 2 ? {} : null; if (m.between) { G._.atOnce(G._.adding(JSON.parse(m.between))); G.agreed(); } G.focus = m.focus; G.S.tick = m.tick; G.S.flow = m.flow; same = m.check ? G.sameness(which) : 0; G._.refreshed(); t1 = now();
+      var t0 = now(), n = m.ticks, t1, t2, e, q, same, which = m.check === 2 ? {} : null; if (m.between) { G._.atOnce(G._.adding(JSON.parse(m.between))); G.agreed(); } G.focus = m.focus; G.S.tick = m.tick; G.S.flow = m.flow; if (m.lively) G._.lively = m.lively; same = m.check ? G.sameness(which) : 0; G._.refreshed(); t1 = now();
       if (m.steps) G.C.STEPS = m.steps; copy = m.copy; copies = m.copies; heard = []; G._.partBegin(m); n += m.tick; while (G.S.tick < n - 1e-6) G.tick(); e = G._.partEnd(); /* a tick may have several steps: js/00-core.js */ t2 = now(); q = G._.atOnce(G._.changes(false)); parts = q.parts;
       send({ is: 'part', round: m.round, copy: copy, text: q.text, told: heard, spent: e.spent, next: e.next, beasts: e.beasts, same: same, which: which, faults: G.faults.hand(), ms: [t1 - t0, t2 - t1, now() - t2] }); heard = null;          /* faults: js/05-faults.js */
     }
@@ -342,7 +342,7 @@
         if (G._.owesChores()) { crew.whole = false; yield* G._.lateChores(); } crew.whole = true; if (o.before) o.before(); while (o.hold && o.hold()) yield 'whole'; if (crew.rest || !G._.canPart()) { alone = true; yield 'alone'; continue; }
         crew.whole = false; if (S.tick % C.DAY === C.DAY - 1) { yield* G._.firstChores(); yield; } if ((S.trips || []).some(function (t) { return t.knock; })) G.letIn(); G.enterTown(G.town(G.focus)); q = yield* G._.changes(true); G.agreed(); text = q.text === '[]' ? '' : q.text; G._.refreshed(alone); alone = false;
         crew.round++; parts = {}; share = crew.share = (o.shares || G._.shareOut)(copies, cost, busy, o.page); streams = G._.streams(null); n = G._.spanEnd(o.long()) - S.tick; crew.same = yield* check();
-        ports.forEach(function (p, j) { p({ do: 'span', round: crew.round, copy: j + 1, copies: copies, towns: share[j + 1], tick: S.tick, ticks: n, steps: G.C.STEPS, flow: S.flow, focus: G.focus, streams: streams, between: text, check: crew.same ? (o.odd ? 2 : 1) : 0 }); });
+        ports.forEach(function (p, j) { p({ do: 'span', round: crew.round, copy: j + 1, copies: copies, towns: share[j + 1], tick: S.tick, ticks: n, steps: G.C.STEPS, flow: S.flow, lively: G._.lively, focus: G.focus, streams: streams, between: text, check: crew.same ? (o.odd ? 2 : 1) : 0 }); });
         crew.out = true; crew.from = S.tick; took = 0; G._.partBegin({ towns: share[0], copy: 0, copies: copies, streams: streams }); while ((crew.left = Math.ceil((crew.from + n - S.tick) * G.steps() - 1e-6)) > 0) yield 'live'; /* by the clock: how many steps a tick has may change on the way */ ends = G._.partEnd(); cost = ends.spent; busy = took; for (j in cost) { busy -= cost[j]; cost[j] /= n; } busy = Math.max(0, busy / n);
         /* everybody tells, the page first */
         q = yield* G._.changes(true); all({ do: 'part', copy: 0, text: q.text }); q = null; while (!crew.broken) { for (j = 1; j < copies && parts[j]; j++); if (j === copies) break; yield 'wait'; } if (crew.broken) break;
