@@ -253,7 +253,7 @@
   const TRAIT = { curious: 'Curious', hardy: 'Hardy', kind: 'Kind', playful: 'Playful', careful: 'Careful' };
   const NEEDS = [['food', 'Food', 'ui_food'], ['water', 'Water', 'ui_water'], ['rest', 'Rest', 'ui_rest'], ['warm', 'Warmth', 'ui_warmth'], ['company', 'Company', 'ui_company'], ['joy', 'Joy', 'ui_joy']];
   const ROLE = { cut: 'a sharp edge', chop: 'an axe', dig: 'a digging tool', mine: 'a pick', smoke: 'smoke, to calm the bees', fish: 'a spear, a hook or a net', hunt: 'a spear or a bow' };
-  const BEAST = { deer: 'Deer', rabbit: 'Rabbit', boar: 'Wild boar', goat: 'Wild goat', duck: 'Duck', hen: 'Hen', bird: 'Songbird', butterfly: 'Butterfly' };
+  const BEAST = { deer: 'Deer', rabbit: 'Rabbit', boar: 'Wild boar', goat: 'Wild goat', duck: 'Duck', hen: 'Hen', bird: 'Songbird', butterfly: 'Butterfly', bear: 'Bear', wolf: 'Wolf', cougar: 'Cougar', snake: 'Snake' };
   const SEASON = ['ui_spring', 'ui_summer', 'ui_autumn', 'ui_winter'];
 
   /* What an invention does for them, in one plain line. */

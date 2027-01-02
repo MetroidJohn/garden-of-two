@@ -167,7 +167,7 @@
   });
   /* The boar scrapes the ground with a forefoot. */
   move('paw', { n: 8 }, [115, [0, 0, 0, 1, 2, 3, 4, 1, 2, 3, 4, 5, 0, 0, 6, 7, 6, 0]], (J, f, S) => {
-    const z = S.size; J.low = 0.62; J.bare = 1; J.tilt = -14; J.pitch = -0.1; J.up = -0.3 * z; J.head = [(f > 5 ? 1.6 : 0.4) * z, (f === 7 ? 1.8 : 0) * z]; J.feet = [[[0, 0, 0], [3, 1.6, 0.7], [3.4, 0, 0], [0.4, 0, 0.7], [-2.6, 0.4, 0.7], [-0.6, 1, 0.7], [0, 0, 0], [0, 0, 0]][f].map((v, i) => i < 2 ? v * z : v), [1.4 * z, 0, 0], [-1.6 * z, 0, 0], [0.8 * z, 0, 0]]; J.tail = f & 1 ? 1 : -0.6; J.breath = f & 1;
+    const z = S.size; J.low = 0.62; J.bare = 1; if (/boar|pig/.test(S.k)) J.tilt = -14; J.pitch = -0.1; J.up = -0.3 * z; J.head = [(f > 5 ? 1.6 : 0.4) * z, (f === 7 ? 1.8 : 0) * z]; J.feet = [[[0, 0, 0], [3, 1.6, 0.7], [3.4, 0, 0], [0.4, 0, 0.7], [-2.6, 0.4, 0.7], [-0.6, 1, 0.7], [0, 0, 0], [0, 0, 0]][f].map((v, i) => i < 2 ? v * z : v), [1.4 * z, 0, 0], [-1.6 * z, 0, 0], [0.8 * z, 0, 0]]; J.tail = f & 1 ? 1 : -0.6; J.breath = f & 1;
   });
   /* At full speed with the head down. */
   move('charge', { n: 8, by: 'feet' }, null, (J, f, S) => { K.gallop(J, f, S, 1); J.bare = 1; J.low = S.k === 'boar' ? 0.5 : 0.24; J.tilt = S.k === 'boar' ? -10 : 0; if (S.k === 'wolf') J.then = hackles; });
@@ -185,7 +185,23 @@
   move('dead', { n: 3 }, [200, [2]], (J, f, S) => {
     const z = S.size, k = [0.35, 0.8, 1][f]; J.up = lerp(0, 0.4 * z - S.belly, k); J.sleep = k === 1 ? 1 : 0; J.low = 0.9 * k; J.flat = 1; J.eyes = 0; J.ear = -30; J.pitch = [-0.16, -0.08, 0][f]; J.still = k === 1; J.tail = -0.4; J.tilt = k === 1 ? 14 : -20; J.feet = [[4 * k * z, 0, 0], [3 * k * z, 0, 0], [-3.4 * k * z, 0, 0], [-2 * k * z, 0, 0]]; if (f === 2) { const a = (S.fore.p + S.fore.q) * 1.02, b = (S.hind.p + S.hind.q) * 1.02; J.paws = [[a, 0.4 - S.fore.top[1] + S.belly - 0.4 * z], [a * 0.86, 1.6 * z], [-b * 0.8, 0.4 - S.hind.top[1] + S.belly - 0.4 * z], [-b, 1.4 * z]]; }
   });
-  G._.THREAT = { bear: 'rear', wolf: 'snarl', cougar: 'crouch', boar: 'paw', snake: 'coil' }; G._.STRIKE = { bear: 'swipe', wolf: 'bite', cougar: 'bite', boar: 'bite', snake: 'strike' };
+  /* ---- those who would rather be left alone ---- */
+  /* Head up as high as it goes, ears forward, not a hair moves; then a forefoot stamps. */
+  move('alert', { n: 5 }, [170, [0, 0, 0, 1, 1, 0, 0, 2, 2, 2, 0, 0, 3, 4, 3, 0, 0, 1, 1, 0]], (J, f, S) => { const z = S.size; J.head = [-0.6 * z, (1.8 + (f === 1 ? 0.3 : 0)) * z]; J.breath = f === 1 ? 1 : 0; J.ear = f === 2 ? 26 : -8; J.tail = f > 1 ? 1 : 0; J.feet = [[(f === 3 ? 1.6 : f === 4 ? 1 : 0) * z, (f === 3 ? 2.6 : 0) * z, f === 3 ? 0.7 : 0], [0.8 * z, 0, 0], [-1.4 * z, 0, 0], [0.4 * z, 0, 0]]; });
+  /* Away in great leaps, all four feet in the air, the white of the tail up. */
+  move('bound', { n: 8, by: 'feet' }, null, (J, f, S) => { K.gallop(J, f, S, 1); const z = S.size, h = Math.max(0, Math.cos(TAU * (f / 8 - 0.94))) * 5 * z; J.up += h; J.feet = J.feet.map(q => [q[0], q[1] + h * 0.9, q[2]]); J.head[1] += 2.4 * z; J.head[0] -= 1.2 * z; J.pitch *= 1.7; });
+  /* Head down, horns first. */
+  move('rush', { n: 8, by: 'feet' }, null, (J, f, S) => { K.gallop(J, f, S, 0.86); J.gore = -1.3; J.low = S.k === 'deer' ? 0.66 : 0.62; J.head = [J.head[0] * 0.6 + 1.4 * S.size, J.head[1] * 0.4]; });
+  /* The head goes under, and is thrown up with the weight of the whole neck. */
+  move('toss', { n: 6 }, [95, [0, 0, 1, 2, 3, 3, 4, 5]], (J, f, S) => { const z = S.size; J.gore = -1.3; J.low = [0.86, 0.8, 0.5, 0, 0.2, 0.62][f]; J.pitch = [-0.12, -0.08, 0.06, 0.18, 0.1, 0][f]; J.flex = [-0.8, 0.8, 1.4, 1, 0.4, 0][f] * z; J.head = [[0, 0], [2.4, 0], [3, 0], [0.6, 1.6], [0, 1], [0, 0]][f].map(v => v * z); J.feet = [[(f === 1 || f === 2 ? 3 : 1.4) * z, 0, 0], [0.8 * z, 0, 0], [-2.4 * z, 0, 0], [-0.4 * z, 0, 0]]; J.ear = -24; J.tail = f & 1 ? 1 : -1; });
+  /* A horse defends itself at both ends: up with the forelegs beating the air, and round with both hind hooves. */
+  move('kick', { n: 7 }, [100, [0, 1, 2, 1, 2, 0, 3, 4, 5, 5, 6]], (J, f, S) => {
+    const z = S.size; if (f < 3) { upright(J, S, [0.44, 0.84, 0.8][f]); J.paws = f ? [[(f === 1 ? 6 : 4) * z, (f === 1 ? 0.6 : -4) * z, 1], [(f === 1 ? 3.6 : 6.4) * z, (f === 1 ? -4 : 1) * z, 1]] : [[4 * z, -5 * z, 1], [3 * z, -5.6 * z, 1]]; J.head = [1.6 * z, -1.4 * z]; J.tilt = f ? -12 : 0; J.jaw = f ? 1 : 0; J.wind = 0.8; J.ear = -30; J.tail = f - 1; return; }
+    const k = [0.3, 0.8, 1, 0.3][f - 3]; J.pitch = -0.3 * k; J.up = 1.4 * k * z; J.head = [0, -1.4 * k * z]; J.feet = [[0, 0, 0], [1.6 * z, 0, 0], [0, 0, 0], [0, 0, 0]]; if (k > 0.5) J.paws = [null, null, [-(4 + 4 * k) * z, -(3.4 - 2.6 * k) * z, 1], [-(3 + 4 * k) * z, -(4.6 - 2.4 * k) * z, 1]]; J.ear = -30; J.wind = k * 0.8; J.tail = 1;
+  });
+  G._.THREAT = { bear: 'rear', wolf: 'snarl', dog: 'snarl', cougar: 'crouch', boar: 'paw', pig: 'paw', snake: 'coil', deer: 'alert', horse: 'alert', donkey: 'alert', sheep: 'alert', cow: 'paw', aurochs: 'paw', goat: 'paw' };
+  G._.STRIKE = { bear: 'swipe', wolf: 'bite', dog: 'bite', cougar: 'bite', boar: 'bite', pig: 'bite', snake: 'strike', deer: 'toss', cow: 'toss', aurochs: 'toss', goat: 'toss', sheep: 'toss', horse: 'kick', donkey: 'kick' };
+  G._.RUSH = { deer: 'rush', cow: 'rush', aurochs: 'rush', goat: 'rush', sheep: 'rush', horse: 'run', donkey: 'run' };          // how they come at somebody; all others: charge
   TIMES.coil = [110, [0, 1, 2, 1, 0, 3, 4, 3, 0, 1, 2, 1, 0, 0, 5, 5, 0, 3, 4, 3]]; TIMES.strike = [70, [0, 0, 1, 2, 2, 3, 4, 5]];
 
   /* ================================================================ the snake

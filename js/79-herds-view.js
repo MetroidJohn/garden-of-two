@@ -74,6 +74,7 @@
 
   function drawBeast(r) {
     if (r.hid === stamp) return; if (r.b.k === 'hen') { drawFlock(r); return; }
+    if ((r.b.mood || r.struck) && r.still !== stamp && V.wild && wild(r)) return;
     var led = r.b.st === 'led' && r.b.with, moves = r.pose === 'walk' || r.pose === 'run', pose = r.still === stamp ? 'stand' : moves ? r.how : led ? 'stand' : mood(r, r.pose), dir = r.still === stamp ? r.side : r.dir, f = frameOf(r, pose), a, x = Math.round(r.x), y = Math.round(r.y), p, h, glad = 0, late = sky.dark > 0.5, doze;
     if (r.o.k === 'dog' && !moves && (pose === 'sit' || pose === 'stand') && !late && glads(r)) { glad = 4; f = K.calm() ? 0 : G._.beastNow('dog', 'wag', clock.life + r.off); } doze = late && pose === 'stand' && r.still !== stamp && r.b.k !== 'dog'; if (doze && !led) f = f === 1 ? 1 : 0;
     a = pic(r, pose, f, dir, led ? 1 : doze ? 3 : glad);
@@ -82,6 +83,8 @@
     if (r.how !== 'walk' && moves && r.pose === 'run' && o.speed > 0 && o.speed < 4 && !K.calm() && hash(r.id, clock.frame, 72) < 0.09) K.burst('dust', x, y - 1, 1, 8);
     if (led && (p = K.folk.get(r.b.with)) && p.out && Math.abs(p.x - x) < 84 && Math.abs(p.y - y) < 60) { h = handOf(p); dots(x - a.ax + a.tx, y - a.ay + a.ty, Math.round(p.x) + h[0], Math.round(p.y) + h[1], 'e', Math.max(1, 5 - Math.abs(p.x - x) / 12)); }
   }
+  /* A wild one that threatens somebody, butts, kicks or bolts: js/79-wild-view.js says how. */
+  function wild(r) { var d = V.wild.how(r, r.b, r.o.k, r.pose === 'walk' || r.pose === 'run'), a; if (!d) return false; a = pic(r, d.how, d.f, d.dir, 0); place(r, a, Math.round(r.x), Math.round(r.y)); mark(r, a, Math.round(r.x), Math.round(r.y)); return true; }
   /* Is somebody near whom this dog likes? Looked up now and then. */
   function glads(r) { var i, p, l; if (clock.now - (r.gladAt || -1e9) < 900 && clock.now >= r.gladAt) return r.glad; r.gladAt = clock.now; r.glad = false; l = K.all; for (i = 0; i < l.length && !r.glad; i++) { p = l[i]; if (p.out && Math.abs(p.x - r.x) < 34 && Math.abs(p.y - r.y) < 26 && p.p.pose !== 'sleep') r.glad = true; } return r.glad; }
   /* Where the hand with the rope is, from the ground under their feet. */
@@ -231,6 +234,7 @@
   /* Somebody walks ahead with a rope in the hand behind them. */
   function drawLeader(r) { var d = r.p.dir & 3, x = Math.round(r.x), y = Math.round(r.y); if (deep(r)) return false; K.put(K.shade(8, 2), x - 6, y - 3); put(person(r, 'lead', d, o.speed === 0 ? 0 : Math.floor((r.leg || 0) / 4 * 8) % 8), x, y); return true; }
   V.herds = {
+    find: function (id) { var r = recs.get(id); return r && r.mark >= stamp - 1 ? r : null; },
     ms: 0, shown: shown, inWater: inWater,
     /* True when this person has been drawn here, with the animal they are with. */
     person: function (r) {
