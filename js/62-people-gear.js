@@ -125,7 +125,7 @@
   var LONG = { chop: 1, mine: 1, dig: 1, farm: 1, reap: 1, hunt: 1 };
   function long(id) { var t = G.INV && G.INV[id] && G.INV[id].tool, k; if (/hammer/.test(shape(id))) return true; if (!t || /knife|hook|net/.test(id)) return false; for (k in t) if (LONG[k]) return true; return !!t.fight; }
   /* The picture of a tool that somebody only has with them: iron tools are an axe on the way to the wood. */
-  function slim(id) { var m = B.metalOf(id); return /^(iron_tools|bronze_tools|stone_axe|copper_axe)$/.test(id) ? '_axe ' + m : id === 'stone_pick' ? '_pick stone' : id === 'hoe' ? '_hoe iron' : id === 'sickle' ? '_sickle iron' : /spear/.test(id) ? '_spear ' + (id === 'wooden_spear' ? 'wood' : 'stone') : id === 'digging_stick' || id === 'stick' || id === 'lever' ? '_pole' : id === 'saw' ? '_saw bronze' : /knife/.test(id) ? '_knife ' + m : /hammer/.test(id) ? '_hammer ' + m : /shovel/.test(shape(id)) ? '_spade ' + m : /rake/.test(shape(id)) ? '_hoe wood' : id; }
+  function slim(id) { var m = B.metalOf(id); return /^(iron_tools|bronze_tools|stone_axe|copper_axe)$/.test(id) ? '_axe ' + m : id === 'stone_pick' ? '_pick stone' : id === 'hoe' ? '_hoe iron' : id === 'sickle' ? '_sickle iron' : /spear/.test(id) ? '_spear ' + (id === 'wooden_spear' || id === 'spear_thrower' ? 'wood' : 'stone') : id === 'digging_stick' || id === 'stick' || id === 'lever' ? '_pole' : id === 'saw' ? '_saw bronze' : /knife/.test(id) ? '_knife ' + m : /hammer/.test(id) ? '_hammer ' + m : /shovel/.test(shape(id)) ? '_spade ' + m : /rake/.test(shape(id)) ? '_hoe wood' : id; }
   B.slim = slim;
 
   /* Movements in which the hands are free for whatever somebody has with them, and those in which one sees nothing of it at all. */
@@ -136,7 +136,9 @@
     if (o.looks && free && !p.carry && !p.umbrella) J.N = { on: 'head', h: s ? [4.4, 0, 0.4] : [2.6, -1.4, -0.2], e: [-0.2, 1, -0.2] };
     if (o.band) J.band = o.band; if (g && g.wrap && use(g.wrap) === 'warm' && shape(g.wrap) === 'mittens') J.mitt = tones(g.wrap);
     if (v.umbrella && (free || /^sit|^listen/.test(name))) { umbrella(J, v, view, s); return J; }
+    if ((p.tool === 'bow' || a && a.w === 'bow' || g && g.hand === 'bow') && !(g && g.back) && v.stage !== 'child') quiver(J, s, back);
     if (a) arms(J, name, f, v, view, p, o, free, walks, s, back);
+    else if (free && !p.carry && !J.load && /^(bow|sling|bolas)$/.test(p.tool)) { J.tool = null; if (p.tool === 'bow') lowBow(J, s, back); else dangle(J, p.tool, f, walks, s, back); }
     if (!g) return J;
     /* ---- on the back ---- */
     if (g.back && shape(g.back) !== 'shield') {
@@ -161,7 +163,7 @@
       else if (k === 'medicine_chest' || k === 'bucket' || k === 'basket' || (carries(id) && !tool(id))) { basket(J, id, k, has === 'hand' ? load : null, s, back); }
       else if (use(id) === 'stick') stick(J, f, s, back, walks, id);
       else if (use(id) === 'light' && k !== 'torch') { J.N = { h: s ? [4.4, 0, -5] : [2.4, 1.2, -6.4] }; if (!back) add(J, 'after', function (P, q) { var h = q.at(q.aN[1]); hangs(P, h[0], h[1] + 1, 'lantern', id, null); }); }
-      else if (id === 'bow') lowBow(J, s, back);
+      else if (id === 'bow') lowBow(J, s, back); else if (id === 'sling' || id === 'bolas') dangle(J, id, f, walks, s, back);
       else if (long(id) || use(id) === 'build') shoulder(J, slim(id), s, back);
       else if (tool(id) && !G._.bulky(id)) { J.tool = { id: slim(id), deg: s ? 60 : 30 }; J.N = { h: s ? [3.4, 0, -6.4] : [2, 1, -7] }; }
     }
@@ -199,12 +201,19 @@
     var a = p.armed, w = p.tool === a.w || !p.tool ? a.w : null; if (a.s) shield(J, s, back, o, free, name); if (!w || !free || J.load || p.carry) return; J.tool = null;
     if (/spear|lever|digging|hoe|stick/.test(w)) { J.N = { h: s ? [4.4, 0, -4.4 + (walks ? f & 1 : 0) * 0.4] : [3, 1.4, -4.6], e: [-0.7, 0.9, -0.2] }; J.tool = { id: slim(w), deg: s ? 5 : 0 }; }
     else if (w === 'musket') { J.N = { h: s ? [3.4, 0, -5.4] : [3.4, -0.6, -5.4] }; J.tool = { id: w, deg: s ? -20 : 0 }; }
-    else if (w === 'bow') lowBow(J, s, back);
+    else if (w === 'bow') lowBow(J, s, back); else if (w === 'sling' || w === 'bolas') dangle(J, w, f, walks, s, back);
     else { J.N = { h: s ? [2.6 + (walks ? [-2, -1, 0, 1, 1.6, 1, 0, -1][f] : 0), 0, -7.4] : [1.4, 1.4, -7.4] }; J.tool = { id: slim(w), deg: s ? 65 : 40 }; }
     if (back && J.tool) J.tool.deg = 20;
   }
   /* A bow in the hand of somebody who does not shoot right now. */
   function lowBow(J, s, back) { J.N = { h: s ? [3, 0, -6] : [1.4, 1.4, -7] }; add(J, back ? 'under' : 'after', function (P, q) { B.bow(P, q.at(q.aN[1]), s ? q.m : back ? 1 : -1, 3); }); }
+  /* Arrows on the back, their feathers over the shoulder. */
+  function quiver(J, s, back) {
+    add(J, s || !back ? 'under' : 'over', function (P, q) { var h = q.at(q.neck), m = s ? q.m : back ? -1 : 1, x = h[0] - m * (s ? 5 : 3), y = h[1] + (back ? 1 : 0), i; if (!s && !back) x = h[0] + 5; for (i = 0; i < 10; i++) P.set(x - (i > 5 ? m : 0), y + i, i === 1 ? 'x' : 'J').set(x + 1 - (i > 5 ? m : 0), y + i, i === 1 ? 'v' : 't').set(x + 2 - (i > 5 ? m : 0), y + i, i === 1 ? 't' : 'W'); [[0, 3], [1, 5], [2, 4]].forEach(function (k, n) { for (i = 1; i <= k[1]; i++) P.set(x + k[0] + (i > 3 ? m : 0), y - i, i > 1 ? (n === 1 ? 'r' : 'w') : 'e'); }); });
+    if (!s && !back) add(J, 'over', function (P, q) { var h = q.at(q.neck), i; for (i = 0; i < 8; i++) P.set(h[0] + 3 - i, h[1] + 1 + i, 'W'); });
+  }
+  /* A sling or the three stones, hanging from the hand and swinging with every step. */
+  function dangle(J, id, f, walks, s, back) { J.N = { h: s ? [2.4, 0, -6.6] : [1.6, 1.4, -7] }; add(J, back ? 'under' : 'after', function (P, q) { var h = q.at(q.aN[1]), w = walks ? [0, 1, 1, 0, 0, -1, -1, 0][f & 7] : 0, n = id === 'sling' ? 1 : 3, i, j, x, y; for (i = 0; i < n; i++) { for (j = 1; j < 6 - (i & 1); j++) P.set(h[0] + Math.round(((n > 1 ? i - 1 : 0) * 1.4 + w) * j / 5), h[1] + j, j & 1 ? 'E' : 'd'); x = h[0] + Math.round((n > 1 ? i - 1 : 0) * 2 + w); y = h[1] + 6 - (i & 1); if (n > 1) P.set(x, y, '2').set(x + 1, y, '4').set(x, y + 1, '4'); else P.set(x - 1, y, 't').set(x, y, '2').set(x + 1, y, 'W').set(x, y + 1, 'W'); } }); }
   /* A round shield in the colors of the side they are on. */
   var ROUND = ['...1111...', '.11222211.', '.12222223.', '1222442223', '1224114223', '1224145223', '1222442233', '.12222233.', '.12222333.', '...3333...'];
   function shield(J, s, back, o, free, name) {

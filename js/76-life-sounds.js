@@ -384,7 +384,7 @@
   function working(p, a, s, beat) {
     var k = s && s[0], q, b, it, w, tool = p.tool; if (k === 'pick') { q = G.nodeById && G.nodeById(s[1]); return q && q.k === 'digging' ? 'pick' : taking(s[2], s[4]); }
     if (k === 'fire') return s[1] === 'spin' ? 'scrape' : s[1] === 'strike' ? 'knap' : s[1] === 'put' ? 'snap' : 'rustle';          // js/49-fire.js
-    if (k === 'raise') { q = G.byId(G.S.projects || [], s[1]); return raising(item(q && q.what), p, beat); } if (k === 'wreck') return 'pry'; if (k === 'under') return 'pick'; if (k === 'fight') return null;          // blows are heard when they land: the event clash
+    if (k === 'raise') { q = G.byId(G.S.projects || [], s[1]); return raising(item(q && q.what), p, beat); } if (k === 'wreck') return 'pry'; if (k === 'under') return 'pick'; if (k === 'shoot') return G._.aiming ? G._.aiming(s[2] || tool, beat) : null; if (k === 'stab') return null; if (k === 'fight') return null;          // blows are heard when they land: the event clash
     if (k === 'attend' || (k === 'pose' && a.type === 'meet')) return 'pebble'; if (a.type === 'war') return 'knot'; if (a.type === 'tug') return 'grunt'; if (a.type === 'hunt') return /spear/.test(tool || '') ? 'throw' : 'bowdraw'; if (a.type === 'drill') return 'steady'; if (a.type === 'pan') return 'pan'; if (a.type === 'dig') return 'pick';
     if (k === 'craft' || k === 'pose') {
       if ((q = after(a, ['made', 'finish']))) { if (q[1] === 'finish') { w = G.byId(G.S.projects || [], q[2]); it = item(w && w.what); } else it = item(q[2]); if (it) return making(it); }

@@ -1047,7 +1047,8 @@
      js/62-people-art.js says which movements there are (G._.MOVES), which one somebody makes right now (G._.moveOf) and draws them with everything they wear, hold and carry (G._.personArt). All of it is described in design/ART.md. */
   function pictureOf(r, m) {
     var n = m.seq ? m.seq.length : m.n || 1, ms = m.ms || 120, f; if (n < 2) return 0;
-    if (m.by === 'feet') f = Math.floor((r.leg || 0) / 4 * n) % n;
+    if (m.once) f = Math.min(n - 1, Math.max(0, Math.floor((clock.life - (r.since || 0)) / ms)));          // shown a single time, from r.since on: js/79-wild-view.js
+    else if (m.by === 'feet') f = Math.floor((r.leg || 0) / 4 * n) % n;
     else if (m.by === 'blow') f = Math.floor((beat(ms, ms / n * 0.75) + r.off / ms + 0.393) % 1 * n);          // picture 0 is the moment it lands, when it is heard: 0.607 of the way through the beat
     else if (m.by === 'life') f = calm ? 0 : Math.floor((clock.life + r.off) / ms) % n;                       // only as fast as an eye can follow, however fast time runs
     else f = Math.floor(beat(ms) + r.off / ms) % n;
@@ -1070,7 +1071,7 @@
   function drawPerson(r) {
     if (V.boats && V.boats.person(r)) return;                                 // in a boat: js/77-boats-view.js
     if (V.herds && V.herds.person(r)) return;                                 // on a horse, milking, in front of a wagon: js/79-herds-view.js
-    var l = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = l[name] || l.stand, dir = m.dir !== undefined ? m.dir : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null, wade = r.bed || m.wet || m.lies || r.part || name === 'skate' ? 0 : wading(r);
+    var l = G._.MOVES, p = r.p, name = G._.moveOf(p, r, clock.life), m = l[name] || l.stand, dir = m.dir !== undefined ? m.dir : r.faces > -1 && p.pose !== 'walk' ? r.faces : p.dir & 3, x = r.x, y = r.y, f, i, img, w, now = holds(p), looks = !!(G.looksOut && G.looksOut(p)), band = p.armed && V.more && V.more.band ? V.more.band(p) : null, wade = r.bed || m.wet || m.lies || r.part || name === 'skate' ? 0 : wading(r);
     if (looks) now += '?'; if (band) now += band.join(''); if (wade) now += 'w' + wade; if (now !== r.holds) { r.holds = now; r.arts.length = 0; } if (r.part) { y -= r.lift || 0; if (typeof r.part === 'number') dir = r.part - 10; else if (p.pose === 'talk') { name = r.part; m = l[name]; } }          // before the jar, or on a stump with something to say
     f = m.by === 'feet' && speed() === 0 ? (p.pose === 'walk' || p.pose === 'carry' ? Math.floor((r.leg || 0) / 4 * m.n) % m.n : 0) : pictureOf(r, m); if (m.no === undefined) m.no = Object.keys(l).indexOf(name);
     i = (m.no * 4 + dir) * 32 + f; img = r.arts[i]; r.low = m.lies ? r.tall - 12 : G._.lowOf(name, r.stage) - (p.umbrella && !p.carry ? 11 : p.carry && p.carry.id && G._.onHead(p, r.stage) ? 14 : 0) + wade;
@@ -1095,6 +1096,7 @@
     r.look = r.look || G._.wildLook(r.p, shown); img = safely(r.p.k, 12, 10, function () { var a = G._.beastArt(r.p.k, Object.assign({}, r.look, { pose: how, frame: frame, dir: dir })), c = a.img; c.ax = a.ax; c.ay = a.ay; c.tx = a.tx; return c; }); return (r.arts[key] = img);
   }
   function drawBeast(r) {
+    if (V.wild && V.wild.beast(r)) return;                                    // one that threatens, charges, bites: js/79-wild-view.js
     var a = r.p, k = a.k, how = r.how || 'stand', t = clock.life + r.off, dir = a.face === 1 ? 3 : 2, flies = k === 'bird' || k === 'butterfly', frame, img, w, x = r.x, y = r.y;
     if (k === 'butterfly') { how = 'fly'; frame = calm ? 0 : r.goes ? [0, 1, 2, 1][Math.floor(beat(80) + r.off / 80) % 4] : [0, 0, 0, 1, 2, 2, 2, 1][Math.floor(t / 260) % 8]; }          // on a flower it opens and shuts its wings slowly
     else if (k === 'bird') { how = r.up > 3 ? 'fly' : 'sit'; frame = how === 'fly' ? Math.floor(beat(70) + r.off / 70) % 6 : calm ? 0 : G._.beastNow(k, 'sit', t); }
@@ -2185,6 +2187,6 @@
   /* For whoever paints over the whole picture: js/73-weather-view.js. */
   V.kit.sheet = function () { return { cx: cx, W: W, H: H, Z: Z, left: left, top: top, midX: middleX(), midY: middleY() }; };
   V.kit.dice = dice; V.kit.held = heldPic; V.kit.beat = beat; V.kit.probe = function () { return { beats: beats, beasts: beasts, cars: works.filter(function (e) { return e.trip; }).map(function (e) { return { id: e.id, on: e.trip.on, t: e.trip.t }; }) }; };          // for tests/speeds-page.js
-  V.kit.room = room; V.kit.margin = margin; V.kit.wading = wading; V.kit.shore = shore; V.kit.sip = sip; V.kit.fading = function () { return coming >= 0; };
+  V.kit.flash = flash; V.kit.beast = function (id) { return beastBy.get(id); }; V.kit.room = room; V.kit.margin = margin; V.kit.wading = wading; V.kit.shore = shore; V.kit.sip = sip; V.kit.fading = function () { return coming >= 0; };
   V.kit.words = function () { return talkers.slice(0, talking).map(function (r, i) { var l = laid[i]; return { id: r.id, soft: !!r.soft, text: r.sayText, x: l.x, y: l.y, w: l.w, h: l.h, over: r.over || 0 }; }); };          // the bubbles in view, in device pixels, for tests
 })();
