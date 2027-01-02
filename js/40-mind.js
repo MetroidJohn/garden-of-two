@@ -460,7 +460,7 @@
     if (n.water < 72) opt((100 - n.water) * 0.8 + (n.water < 25 ? 45 : 0), actDrink);
     if (G.custom && (G.custom('enough') || G.law('share')) && a >= 14 && !(n.food < 30) && holdsBack(n.food, t < 60 || evening)) { /* they leave it for somebody else */ }
     else if (n.food < 70 || (n.food < 84 && (t < 60 || evening))) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + (evening || t < 60 ? 8 : 0), actEat);
-    if (n.food < 60 && n.water > 14 && a >= 12 && !p.sick && !night) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + 14, actField);          // a ripe field waits, or an empty one in spring, and there is next to nothing in the store
+    if (n.food < 60 && n.water > 14 && a >= 12 && !p.sick && !night && fieldJob(p)) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + 14, actField);          // a ripe field waits, or an empty one in spring, and there is next to nothing in the store
     if (night) opt(74 + (100 - n.rest) * 0.4, actSleep); else if (n.rest < 16) opt(92 - n.rest, actSleep);
     var up = upAgain(p); if (p.sick && !night) opt(up ? (n.rest < 50 ? 40 : 18) : 70, actSleep);
     var wish = p.hint && G.hintAct ? weigh(G.hintAct, p, night) : null; if (wish) opt(wish.u, function () { return wish.act; });      // what they were told in a dream: js/44-hints.js
@@ -707,9 +707,13 @@
   function kindles(p, j) { return (j.k === 'gather' && j.id === 'stick' || j.k === 'fire' && j.what === 'feed') && known('campfire') && has('stick') < 8 && (known('flatbread') ? has('grain') + has('flour') : 0) + has('meat') + has('fish') + has('root') > 10; }
   function order(j) { return j.k === 'reap' ? 4 : j.k === 'make' ? 3 : j.k === 'sow' ? 2 : 1; }
   /* Hunger sends them to the field, and not only to the berries: the harvest first, then the seed. */
-  function actField(p) {
-    for (var jobs = board(), i = 0, j, best = null, act; i < jobs.length; i++) { j = jobs[i]; if (j.done || !(j.k === 'reap' && j.u > 70 || j.k === 'sow' && j.u > 70 || bakes(p, j) || kindles(p, j))) continue; if (!best || order(j) > order(best)) best = j; }
-    act = best && JOB[best.k](p, best); return act || null;
+  function fieldJob(p) {
+    var l = G.built('field'), few = has('grain') < G.ownFolk().length * 8, i, j, best = null, jobs, bake = (known('flatbread') ? has('grain') + has('flour') : 0) + has('meat') + has('fish') + has('root') > 0;
+    for (i = 0; i < l.length; i++) if (few && (l[i].state === 3 || l[i].state === 0)) break; if (i >= l.length && !bake) return null;          // nothing of the kind: do not even look
+    for (jobs = board(), i = 0; i < jobs.length; i++) { j = jobs[i]; if (j.done || !(j.k === 'reap' && j.u > 70 || j.k === 'sow' && j.u > 70 || bakes(p, j) || kindles(p, j))) continue; if (!best || order(j) > order(best)) best = j; }
+    return best;
+  }
+  function actField(p) { var j = fieldJob(p); return j && JOB[j.k](p, j) || null;
   }
   function actWork(p) {
     var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45, sore = !!p.sick;
