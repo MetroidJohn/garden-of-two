@@ -907,10 +907,10 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
      herd: how many live around the village, and beyond: how many more on the far side of the world. step and run in tiles a tick
      (people walk about 0.2), roam: how far from home, shy: how near people may come, rest: ticks */
   var BEASTS = {
-    deer: { herd: 5, beyond: 2, step: 0.045, run: 0.13, roam: 8, shy: 8, rest: 90, wild: 1 }, boar: { herd: 3, beyond: 1, step: 0.04, run: 0.11, roam: 6, shy: 5.2, rest: 100, wild: 1 },
+    deer: { herd: 5, beyond: 2, step: 0.045, run: 0.13, roam: 8, shy: 8, rest: 90, wild: 1 }, boar: { herd: 3, beyond: 1, step: 0.04, run: 0.11, roam: 6, shy: 5.2, rest: 100, wild: 2 },
     rabbit: { herd: 7, beyond: 3, step: 0.07, run: 0.14, roam: 5, shy: 6, rest: 55 }, goat: { herd: 4, beyond: 3, step: 0.035, run: 0.11, roam: 6, shy: 5.4, rest: 90, wild: 1 },
     duck: { herd: 4, beyond: 3, step: 0.03, run: 0.08, roam: 5, shy: 4.2, rest: 70, swims: true }, hen: { herd: 0, beyond: 0, step: 0.035, run: 0.08, roam: 3, shy: 0.9, rest: 30 },
-    bear: { herd: 0, beyond: 0, step: 0.035, run: 0.2, roam: 9, shy: 0, rest: 130, wild: 1 }, wolf: { herd: 0, beyond: 0, step: 0.055, run: 0.24, roam: 10, shy: 0, rest: 70, wild: 1 }, cougar: { herd: 0, beyond: 0, step: 0.045, run: 0.26, roam: 10, shy: 0, rest: 110, wild: 1 }, snake: { herd: 0, beyond: 0, step: 0.015, run: 0.05, roam: 3, shy: 0, rest: 190, wild: 1 },          // js/29-wild.js
+    bear: { herd: 0, beyond: 0, step: 0.035, run: 0.2, roam: 9, shy: 0, rest: 130, wild: 2 }, wolf: { herd: 0, beyond: 0, step: 0.055, run: 0.24, roam: 10, shy: 0, rest: 70, wild: 2 }, cougar: { herd: 0, beyond: 0, step: 0.045, run: 0.26, roam: 10, shy: 0, rest: 110, wild: 2 }, snake: { herd: 0, beyond: 0, step: 0.015, run: 0.05, roam: 3, shy: 0, rest: 190, wild: 2 },          // js/29-wild.js
     bird: { herd: 4, beyond: 3, step: 0.17, run: 0.2, roam: 14, shy: 3, rest: 110, flies: true }, butterfly: { herd: 6, beyond: 2, step: 0.05, run: 0.05, roam: 5, shy: 0, rest: 14, flies: true }
   };
   var BEYOND = 42;                                                           // tiles from the camp where the far lands begin, for animals
@@ -923,7 +923,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
       if (!b) continue;
       try {
       if (a.hx === undefined) settle(a, a.x, a.y);
-      if (b.wild && G._.wildStep && G._.wildStep(a, b, beat)) continue;        // it has something in mind: js/29-wild.js
+      if (b.wild && (b.wild > 1 && (beat + a.id) % 9 === 0 || a.mood !== undefined || a.goal !== undefined || a.next !== undefined) && G._.wildStep && G._.wildStep(a, b)) continue;        // it has something in mind: js/29-wild.js
       if (a.st === 'flee' && !a.run) { bolt(a, b, 5.5); alarm(a, b); }                        // startled by something outside this file, such as a missed shot
       else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && (k = senses(a, b))) { if (k > 0.99) { bolt(a, b, G.range(3.4, b.run > 0.12 ? 7 : 4.6)); alarm(a, b); } else bolt(a, b, G.range(2, 3.4)); }          // from somebody who simply walks up, all of them run, and far
       if (a.st !== 'stand') stride(a, b); else if (now >= a.t) decide(a, b, now);

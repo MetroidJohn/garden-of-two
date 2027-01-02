@@ -190,12 +190,12 @@
   function house(p, a) { var c = G.S.map.camp, d = G.dist(p.x, p.y, c.x, c.y), dark = night(); return a && a.bluff && a.k !== 'snake' ? !dark && d < 7 : (!dark && d < 12) || (dark && (fireNear(p.x, p.y, 8) || (d < 15 && walls()))); }
   function walls() { return G.built('palisade').length > 2 || !!(G.wallOf && G.wallOf(here()) > 2); }
 
-  G._.wildStep = function (a, b, beat) {
+  G._.wildStep = function (a) {
     var now = G.S.tick, p, s;
     if (a.mood) { act(a); return true; }
     if (a.goal) { stalk(a); return true; }
     if (a.next !== undefined && now >= a.next) { s = a.bluff; a.next = undefined; if (!begin(a) && !fast() && now % DAY < DAY - 90) { a.next = now + 45; a.bluff = s; } return !!(a.mood || a.goal); }          // nobody is out there: later, perhaps
-    if ((beat + a.id) % 9 || now < a.calm || K[a.k].mild || fast() || (a.k === 'boar' && (G.date().season !== 0 || !G.chance(0.05)))) return false;
+    if ((G.beat() + a.id) % 9 || now < a.calm || K[a.k].mild || fast() || (a.k === 'boar' && (G.date().season !== 0 || !G.chance(0.05)))) return false;
     p = G._.beasts.near(a, a.k === 'snake' ? 1.6 : a.k === 'boar' ? 2.8 : 5); if (!p || !reachable(p) || house(p) || G.age(p) < 3 || (p.act && p.act.type === 'wild')) return false;          // somebody walks right into it
     s = book(here()); a.bluff = young() || !often(0.55) ? 1 : undefined; if (a.bluff && now - (s.seen === undefined ? -DAY : s.seen) < DAY * 0.8) { a.bluff = undefined; a.calm = now + DAY * 0.1; return false; } s.seen = now; a.met = now; watch(a, p); return true;          // not every day
   };
@@ -379,10 +379,10 @@
   /* Somebody who has been there, or has listened with their mouth open, thinks of something for the next time. The older thing first, and now and then the better one. */
   function think(t, p) {
     var w = book(t), l, q; if (!G.haveIdea || G.eraOf(t).id > 4 || (w.idea !== undefined && G.cal() < w.idea)) return; l = ['wooden_spear', 'stone_spear', 'bow'].concat(OURS).filter(function (id) { return G.INV[id] && !known(id) && G.feasible(G.INV[id]) && (G.INV[id].more || !G.timeFor || G.timeFor(G.INV[id]) > 0.3); });
-    if (w.n.hurt + w.n.dead > 2 && !known('palisade') && G.feasible(G.INV.palisade)) l.push('palisade'); if (!l.length || G.S.projects.some(function (x) { return x.first && OURS.indexOf(x.what) >= 0; })) return; l.sort(function (a, b) { return G.INV[b].old - G.INV[a].old; }); q = p && able(p) ? p : G.folk().filter(able).sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; if (!q) return;
+    if (w.n.hurt + w.n.dead > 2 && !known('palisade') && G.feasible(G.INV.palisade)) l.push('palisade'); if (!l.length || G.S.projects.filter(function (x) { return x.first; }).length > 1 || G.S.projects.some(function (x) { return x.first && OURS.indexOf(x.what) >= 0; })) return; l.sort(function (a, b) { return G.INV[b].old - G.INV[a].old; }); q = p && able(p) ? p : G.folk().filter(able).sort(function (a, b) { return b.trait.curious - a.trait.curious; })[0]; if (!q) return;
     w.idea = Math.round(G.inYears(w.idea === undefined ? 0.06 : G.range(0.3, 0.9))); G.haveIdea(q, l[l.length > 1 && G.chance(0.3) ? 1 : 0], 'safe', null);
   }
-  function able(q) { return G.age(q) >= 12 && !q.idea && !q.guest && !q.at && !q.leaving && q.died === undefined; }
+  function able(q) { return G.age(q) >= 12 && !q.idea && !q.guest && !q.at && !q.leaving && q.died === undefined && !q.dreamIdea && !(q.dream && q.dream.state !== 'dreamt'); }          // whoever has a dream to think about thinks about that
   /* js/40-mind.js: not there, for some weeks. */
   var shun = { S: null, t: 0, at: -1, n: -1, l: null };
   G._.wildShun = function (p, map) {
