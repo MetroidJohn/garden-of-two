@@ -10,6 +10,7 @@ const SLOTS = { rule: 'name', vote: 'name', law: 'law', town: 'town', row: 'town
 SLOTS.how = SLOTS.hush = 'thing athing town';
 'comet eclipse redmoon shower lights'.split(' ').forEach(k => { SLOTS['heaven_' + k] = 'sign'; }); SLOTS.sign = 'sign';          // js/46-talk-sky.js
 Object.assign(SLOTS, { beast_lost: 'beast' }); 'wolf wild dog goat milk horse born new breed hay'.split(' ').forEach(k => { SLOTS['beast_' + k] = ''; });          // js/46-talk-herds.js
+Object.assign(SLOTS, { wild_near: '', wild_hurt: '', wild_tell: '', wild_won: '' });          // js/46-talk-wild.js
 SLOTS.wheels_race = SLOTS.wheels_ride = '';          // js/46-talk-wheels.js
 Object.assign(SLOTS, { short: 'x', digthere: 'x town', dighere: 'x town' });      // js/46-talk-scarce.js
 Object.assign(SLOTS, { bare: 'x', leavesome: 'x', sowing: 'x', greener: 'x town' });      // js/46-talk-land.js

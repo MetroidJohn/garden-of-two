@@ -556,4 +556,16 @@
       ["I blame the wind.", "For the weather or for your hair?"], ["The paper says it's sunny here.", "Look up. Keep the paper for the fish."], ["We always end up on the weather.", "It's the only thing we both have."], ["Look at that sky.", "I've seen it. It's been up there all day."],
       ["It's never normal anymore.", "It's never been normal. It's been outside."]]
   });
+
+  /* somebody and a bear, and somebody who has met one: js/29-wild.js */
+  G.chat('beast_near', {
+    early: ["Nice beast. Go home.", "Me big. Very big. Look.", "Legs, do not run.", "It show teeth. Me show teeth.", "Me taste bad. Ask anybody.", "One of us leave now."],
+    old: ["Slowly. It can hear my heart.", "I was never here. You were never here.", "Please let somebody be behind me.", "Eyes on it. Feet behind. Breathe.", "I have a mother. You have a mother.", "I will never complain about the roof again."],
+    late: ["Okay. Okay. What did the sign say?", "I'm backing up. This is me, backing up.", "Good morning. I was just leaving.", "How do I not look like food?", "I should have taken the bus.", "Nobody is going to believe this."]
+  });
+  G.chat('beast_after', {
+    early: ["All fingers here. Count again.", "Not go there. Never.", "Every bush look at me now.", "Want bigger stick.", "Who scream? Me scream."],
+    old: ["I hear it every time a branch moves.", "My knees have only just come home.", "Next time with a spear. Or with two.", "I can still smell it on my sleeve.", "I was not afraid. My teeth were."],
+    late: ["I jumped at a garden hose today.", "I'm fine. I walk on the other side now.", "Every shadow's a cougar. Great.", "I've told it four times. It keeps growing.", "I only go out with slower people now."]
+  });
 })();

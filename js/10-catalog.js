@@ -151,6 +151,12 @@ G.GAME = {
   inv('bone_needle', 'Bone needle', 'tool', 1, 'warmth', { uses: { bone: 1 }, with: ['rock_knife'], fx: { craft: 1 } });
   inv('fish_hook', 'Fish hook', 'tool', 1, 'food', { uses: { bone: 1, cord: 1 }, with: ['rock_knife'], tool: { fish: 1.5 }, fx: { food: 1 } });
   inv('bow', 'Bow and arrows', 'tool', 2, 'food', { uses: { stick: 2, cord: 1, feather: 1, flint: 1 }, with: ['rock_knife'], needs: ['stone_spear'], tool: { hunt: 2.2 }, fx: { food: 1 } });
+  /* Against what comes out of the woods (js/29-wild.js). more: they come in between, when somebody has been afraid, and do not make an age any longer. */
+  inv('throwing_stick', 'Throwing stick', 'tool', 1, 'safe', { uses: { stick: 1 }, with: ['rock_knife'], tool: { hunt: 0.9 }, more: true });
+  inv('club', 'Club', 'tool', 1, 'safe', { uses: { log: 1 }, with: ['hand_axe'], tool: { fight: 1 }, more: true });
+  inv('spear_thrower', 'Spear thrower', 'tool', 2, 'safe', { uses: { stick: 2, bone: 1, flint: 1 }, with: ['rock_knife'], needs: ['stone_spear'], tool: { hunt: 1.9 }, more: true });
+  inv('bolas', 'Bolas', 'tool', 2, 'safe', { uses: { stone: 2, cord: 1, hide: 1 }, with: ['rock_knife'], needs: ['cord'], tool: { hunt: 1.2 }, more: true });
+  inv('sling', 'Sling', 'tool', 2, 'safe', { uses: { cord: 1, hide: 1 }, with: ['rock_knife'], needs: ['cord'], tool: { hunt: 1.3 }, more: true });
   inv('lever', 'Lever', 'tool', 2, 'craft', { uses: { log: 1 }, with: ['stone_axe'], needs: ['lean_to'], fx: { craft: 1, gather: 1 } });      // lifts stones, and takes old buildings apart
   inv('sledge', 'Sledge', 'tool', 2, 'carry', { uses: { log: 2, cord: 2 }, with: ['stone_axe'], fx: { carry: 2 } });
 

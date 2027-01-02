@@ -296,9 +296,9 @@
   /* Wolves in a hard winter, a sickness now and then, hunger, and old age. */
   function trouble(t, h, season) {
     var w = cold(t), here = G.beastsOf(t).filter(function (b) { return b.land === t.id; }), dogs = here.filter(function (b) { return b.k === 'dog' && grownUp(b); }).length, l, v, k, p;
-    if (season === 3 && w > 0.3 && here.length > 3 && odds(0.4 * w * (book().bands.some(function (q) { return q.k === 'dog' && q.land === t.id; }) ? 2 : 0.8) * (dogs ? 0.3 : 1))) {
+    if (season === 3 && w > 0.3 && here.length > 3 && odds(0.4 * w * (book().bands.some(function (q) { return q.k === 'dog' && q.land === t.id; }) || (G._.wildOf && G._.wildOf(t, 'wolf')) ? 2 : 0.8) * (dogs ? 0.3 : 1))) {
       l = here.filter(function (b) { return (b.k === 'sheep' || b.k === 'goat' || (b.k !== 'dog' && b.k !== 'hen' && !grownUp(b))) && !sleepsIn(b, 'stable') && !b.with; }); v = l.length ? pick(l) : null;
-      if (v) { p = person(v.own); tell('wolf', slots(t, p || knower(t), v), 5); if (p) note(p, 'wolfed', 'ui_heart', slots(t, p, v)); gone(v, 'died', p); } } else if (season === 3 && dogs && w > 0.3 && here.length > 3 && odds(0.12)) { v = pick(here.filter(function (b) { return b.k === 'dog'; })); storyOf(v, fill(one('kept_s'), slots(t, null, v))); tell('kept', slots(t, null, v), 8); }
+      if (v) { p = person(v.own); tell('wolf', slots(t, p || knower(t), v), 5); if (G._.wildFear) G._.wildFear(t, 'wolf', 0.8); if (p) note(p, 'wolfed', 'ui_heart', slots(t, p, v)); gone(v, 'died', p); } } else if (season === 3 && dogs && w > 0.3 && here.length > 3 && odds(0.12)) { v = pick(here.filter(function (b) { return b.k === 'dog'; })); storyOf(v, fill(one('kept_s'), slots(t, null, v))); tell('kept', slots(t, null, v), 8); }
     if (here.length > 6 && odds(G.S.known.vaccine ? 0.012 : 0.05)) {
       k = pick(here.filter(function (b) { return b.k !== 'dog'; })) || null; if (k) { l = here.filter(function (b) { return b.k === k.k && chance(0.7); }); l.forEach(function (b) { b.sick = Math.round(G.cal() + DAY * range(20, 50)); }); if (l.length > 1) tell('sick', slots(t, knower(t), k, { k: K[k.k].many }), 6); }
     }
@@ -536,7 +536,7 @@
     if (w === 'saddle') { if (b && !b.with && b.land === t.id) lead(b, p, 'ridden', a); return 1; }
     if (w === 'off') { if (b && b.with === p.id) free(b); return 1; }
     if (w === 'gather') { (book().out.filter(function (r) { return r.trip === s[3]; })[0] || { ids: [] }).ids.map(G.beast).forEach(function (x) { if (x && !x.with && x.land === t.id) lead(x, p, 'led', a); }); return 1; }
-    if (w === 'shot') { if (!b || b.st !== 'wild') return -1; if (!G.chance(0.45 + p.skill.hunt * 0.004 + (G.houndHelps(p) ? 0.1 : 0))) return -1; q = pal(b); p.carry = { id: 'meat', n: Math.round(q.meat * (0.6 + 0.8 * b.g.size)), also: { hide: q.hide, bone: 2 } }; G.fx('puff', b.x, b.y); gone(b, 'gone', p); return 1; }
+    if (w === 'shot') { if (!b || b.st !== 'wild' || b.mood) return -1; w = G.chance(0.45 + p.skill.hunt * 0.004 + (G.houndHelps(p) ? 0.1 : 0)); if (G._.wildShot) G._.wildShot(p, b, G.toolFor('hunt').id, w); if (!w) return G._.wildTurns && G._.wildTurns(b, p) ? 1 : -1; q = pal(b); p.carry = { id: 'meat', n: Math.round(q.meat * (0.6 + 0.8 * b.g.size)), also: { hide: q.hide, bone: 2 } }; G.fx('puff', b.x, b.y); gone(b, 'gone', p); return 1; }
     if (w === 'rustle') return rustle(p, t, b);
     return 1;
   };
@@ -690,7 +690,8 @@
   function home(b) { var t = town(b.town) || G.S.towns[0]; free(b); delete b.tied; b.town = b.town && t.id; b.land = t.id; b.x = t.camp.x + 1; b.y = t.camp.y + 2; touch(); }
   function herdsTick(t) {
     var S = G.S, now = S.tick, l, i, seen; if (!t || !Array.isArray(S.beasts)) return; if (now % 5 === 2 && t === (G.mine ? G.mine.first : S.towns[0])) { audit(); parties(); if (now % 10 === 2) { if (S.trips && S.trips.length) raiders(); wakers(); } } l = G._.beastsAt(t); if (!l.length) return;
-    seen = t.id === G.focus; if (!seen && (now + t.id) % 40) return; for (i = 0; i < l.length; i++) try { live(l[i]); if (seen) stride(l[i], t, now); else put(l[i], t, now); } catch (e) { G.fault(e, l[i].k); }
+    if (t.wild && t.wild.mad && (i = G.beast(t.wild.mad)) && i.land === t.id) try { live(i); i.px = i.x; i.py = i.y; G._.wildBeast(i); } catch (e) { G.fault(e, i.k); }          // one of the wild ones has lowered its head: js/29-wild.js
+    seen = t.id === G.focus; if (!seen && (now + t.id) % 40) return; for (i = 0; i < l.length; i++) try { if (l[i].mood || l[i].goal) continue; live(l[i]); if (seen) stride(l[i], t, now); else put(l[i], t, now); } catch (e) { G.fault(e, l[i].k); }
   }
   var plainTick = G.animalsTick; G.animalsTick = function () { plainTick(); herdsTick(G.hereTown()); };
 

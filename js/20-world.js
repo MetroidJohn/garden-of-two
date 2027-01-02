@@ -907,23 +907,25 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
      herd: how many live around the village, and beyond: how many more on the far side of the world. step and run in tiles a tick
      (people walk about 0.2), roam: how far from home, shy: how near people may come, rest: ticks */
   var BEASTS = {
-    deer: { herd: 5, beyond: 2, step: 0.045, run: 0.13, roam: 8, shy: 4.4, rest: 90 }, boar: { herd: 3, beyond: 1, step: 0.04, run: 0.11, roam: 6, shy: 3, rest: 100 },
-    rabbit: { herd: 7, beyond: 3, step: 0.07, run: 0.14, roam: 5, shy: 3.4, rest: 55 }, goat: { herd: 4, beyond: 3, step: 0.035, run: 0.11, roam: 6, shy: 3, rest: 90 },
-    duck: { herd: 4, beyond: 3, step: 0.03, run: 0.08, roam: 5, shy: 2.4, rest: 70, swims: true }, hen: { herd: 0, beyond: 0, step: 0.035, run: 0.08, roam: 3, shy: 0.9, rest: 30 },
+    deer: { herd: 5, beyond: 2, step: 0.045, run: 0.13, roam: 8, shy: 8, rest: 90, wild: 1 }, boar: { herd: 3, beyond: 1, step: 0.04, run: 0.11, roam: 6, shy: 5.2, rest: 100, wild: 1 },
+    rabbit: { herd: 7, beyond: 3, step: 0.07, run: 0.14, roam: 5, shy: 6, rest: 55 }, goat: { herd: 4, beyond: 3, step: 0.035, run: 0.11, roam: 6, shy: 5.4, rest: 90, wild: 1 },
+    duck: { herd: 4, beyond: 3, step: 0.03, run: 0.08, roam: 5, shy: 4.2, rest: 70, swims: true }, hen: { herd: 0, beyond: 0, step: 0.035, run: 0.08, roam: 3, shy: 0.9, rest: 30 },
+    bear: { herd: 0, beyond: 0, step: 0.035, run: 0.2, roam: 9, shy: 0, rest: 130, wild: 1 }, wolf: { herd: 0, beyond: 0, step: 0.055, run: 0.24, roam: 10, shy: 0, rest: 70, wild: 1 }, cougar: { herd: 0, beyond: 0, step: 0.045, run: 0.26, roam: 10, shy: 0, rest: 110, wild: 1 }, snake: { herd: 0, beyond: 0, step: 0.015, run: 0.05, roam: 3, shy: 0, rest: 190, wild: 1 },          // js/29-wild.js
     bird: { herd: 4, beyond: 3, step: 0.17, run: 0.2, roam: 14, shy: 3, rest: 110, flies: true }, butterfly: { herd: 6, beyond: 2, step: 0.05, run: 0.05, roam: 5, shy: 0, rest: 14, flies: true }
   };
   var BEYOND = 42;                                                           // tiles from the camp where the far lands begin, for animals
 
   G.animalsTick = function () {
-    ready(); outN = -1;
-    var list = S.animals, now = S.tick, beat = G.beat(), i, a, b, tame = G.tame && (!G.customs || G.customs('tame').length > 0);
+    ready(); outN = -1; if (G._.wildTick) G._.wildTick();
+    var list = S.animals, now = S.tick, beat = G.beat(), i, k, a, b, tame = G.tame && (!G.customs || G.customs('tame').length > 0);
     for (i = 0; i < list.length; i++) {
       a = list[i]; b = BEASTS[a.k]; a.px = a.x; a.py = a.y;
       if (!b) continue;
       try {
       if (a.hx === undefined) settle(a, a.x, a.y);
-      if (a.st === 'flee' && !a.run) bolt(a, b, 5.5);                        // startled by something outside this file, such as a missed shot
-      else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && nearestPerson(a, b.shy)) bolt(a, b, G.range(2, 3.4));
+      if (b.wild && G._.wildStep && G._.wildStep(a, b, beat)) continue;        // it has something in mind: js/29-wild.js
+      if (a.st === 'flee' && !a.run) { bolt(a, b, 5.5); alarm(a, b); }                        // startled by something outside this file, such as a missed shot
+      else if (b.shy && !a.run && (beat + a.id) % 5 === 0 && now >= a.calm && !(tame && G.tame(a.k)) && (k = senses(a, b))) { if (k > 0.99) { bolt(a, b, G.range(3.4, b.run > 0.12 ? 7 : 4.6)); alarm(a, b); } else bolt(a, b, G.range(2, 3.4)); }          // from somebody who simply walks up, all of them run, and far
       if (a.st !== 'stand') stride(a, b); else if (now >= a.t) decide(a, b, now);
       } catch (e) { G.fault(e, a.k); settle(a, a.x, a.y); }                    // js/05-faults.js
     }
@@ -973,6 +975,18 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var l = people(), i, p, n = 0; if (l.length > outX.length) { outX = new Float64Array(l.length * 2); outY = new Float64Array(l.length * 2); }
     for (i = 0; i < l.length; i++) { p = l[i]; if (p.in) continue; outX[n] = p.x; outY[n] = p.y; outWho[n++] = p; } outWho.length = outN = n;
   }
+  /* Does it notice anybody? shy: from how far away it notices somebody who simply walks along. Whoever stalks it, bent low and with the wind in the face, gets a good deal closer, and so does whoever stands or sits still.
+     0: nobody, 1: somebody who takes no care, in between: a hunter. */
+  function sneaks(p) { var a = p.act, s = a && a.steps[a.i], k = s && s[0]; return a && (a.type === 'hunt' || a.hunt) && (k === 'stalk' || k === 'craft' || k === 'do' || k === 'shoot') ? 0.55 - (p.skill.hunt || 0) * 0.0011 : p.pose === 'sit' || p.pose === 'sleep' ? 0.5 : p.pose === 'stand' ? 0.7 : 1; }
+  function senses(a, b) {
+    if (outN < 0) outdoors(); var far = b.shy * 1.1, i, dx, dy, d, n, t, got = 0, x = a.x, y = a.y; for (i = 0; i < outN; i++) {
+      dy = outY[i] - y; if (dy > far || -dy > far) continue; dx = G.dx(x, outX[i]); if (dx > far || -dx > far) continue; d = Math.sqrt(dx * dx + dy * dy); if (d >= far) continue; n = sneaks(outWho[i]);
+      if (n < 0.56 && (t = G.hereTown()) && t.nature && t.nature.wind !== undefined) n *= 1 + 0.12 * Math.cos(t.nature.wind - Math.atan2(-dy, -dx)); if (d < b.shy * n) { if (n >= 1) return 1; got = n; }
+    }
+    return got;
+  }
+  /* One of them runs, and then all of them do. */
+  function alarm(a, b) { var l = S.animals, i, q; if (b.swims || b.flies) return; for (i = 0; i < l.length; i++) { q = l[i]; if (q !== a && q.k === a.k && !q.run && !q.mood && !q.goal && q.hx !== undefined && S.tick >= q.calm && G.dist(a.x, a.y, q.x, q.y) < 6) { bolt(q, b, G.range(3.4, 6)); } } }
   function nearestPerson(a, r) {
     if (outN < 0) outdoors(); var best = -1, bd = r * r, i, dx, dy, d, x = a.x, y = a.y;
     for (i = 0; i < outN; i++) { dy = outY[i] - y; if (dy * dy >= bd) continue; dx = G.dx(x, outX[i]); d = dx * dx + dy * dy; if (d < bd) { bd = d; best = i; } }
@@ -983,6 +997,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     var p = nearestPerson(a, 9), turn = p ? Math.atan2(a.y - p.y, G.dx(p.x, a.x)) : G.rnd() * 6.283, side = G.rnd() < 0.5 ? 1 : -1, i;
     a.run = 1;
     for (i = 0; i < 7; i++) if (head(a, b, turn + (i + 1 >> 1) * 0.5 * (i % 2 ? side : -side), i > 4 ? far * 0.6 : far)) { if (!b.flies) a.st = 'flee'; return; }
+    if (p && G._.wildCorner && G._.wildCorner(a, p)) return;                 // nowhere to go: js/29-wild.js
     a.calm = G.soon(40); halt(a, 20);
   }
 
@@ -1011,6 +1026,10 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     if (cost[i] === 0 || t === T.SHALLOW || t === T.ICE || foot[i] || inGarden(colOf[i], rowOf[i])) return false;
     if (k === 'deer') return away > 13 && (t === T.WOODS || t === T.GRASS) && woodsNear(i);
     if (k === 'boar') return away > 15 && t === T.WOODS;
+    if (k === 'bear') return away > 24 && (t === T.WOODS || (t === T.GRAVEL && woodsNear(i)));
+    if (k === 'wolf') return away > 27 && (t === T.WOODS || t === T.GRASS || t === T.DRY || t === T.MEADOW);
+    if (k === 'cougar') return away > 23 && (t === T.WOODS || t === T.JUNGLE || t === T.GRAVEL || t === T.DRY);
+    if (k === 'snake') return away > 14 && (t === T.GRASS || t === T.DRY || t === T.MEADOW || t === T.JUNGLE || t === T.GRAVEL);
     if (k === 'rabbit') return away > 9 && (t === T.GRASS || t === T.MEADOW || t === T.DRY);
     if (k === 'goat') return away > 14 && (t === T.MEADOW || t === T.DRY || t === T.GRAVEL);
     return t !== T.GRAVEL;
@@ -1049,13 +1068,14 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   G.growAnimals = function () {
     ready(); label();
     var due = map.due = map.due || [], k, far, have, want, i;
-    for (k in BEASTS) for (far = 0; far < 2; far++) {
+    for (k in BEASTS) for (far = 0; far < 2 && BEASTS[k].herd; far++) {          // those with no herd come and go by themselves: js/29-wild.js
       have = S.animals.filter(function (a) { return a.k === k && a.hx !== undefined && isBeyond(a) === !!far; });
       want = herdSize(k, !!far);
       for (i = have.length + due.filter(function (d) { return d.k === k && !d.far === !far; }).length; i < want; i++) due.push({ k: k, at: S.tick + Math.round(C.DAY * (G.GAME[k] ? G.range(1, 2) : G.range(0, 1))), far: far });
       if (!G.GAME[k]) have.slice(want).forEach(function (a) { S.animals.splice(S.animals.indexOf(a), 1); });         // butterflies are gone by winter
     }
     for (i = due.length - 1; i >= 0; i--) if (S.tick >= due[i].at) comeIn(due.splice(i, 1)[0]);
+    if (G._.wildDaily) G._.wildDaily(G.hereTown());
   };
   function comeIn(d) {
     var pen = d.k === 'hen' && mine().filter(function (b) { return b.k === 'pen'; })[0], home = pen ? at(pen.x + G.int(0, pen.w - 1), pen.y + pen.h) : pickHome(d.k, 4, !!d.far);
@@ -1091,6 +1111,11 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     S.animals.push(a); settle(a, colOf[home], rowOf[home]);
     return a;
   }
+  /* For js/29-wild.js: one more of a kind, out of sight and on its way to a place that suits it, or right beside where its mother lives; and how it walks. */
+  G._.beasts = {
+    come: function (k, by) { ready(); label(); var h = by ? at(by.hx, by.hy) : pickHome(k, 2, false); return h === null || h === N ? null : newAnimal(k, by ? at(by.x, by.y) : outOfSight(k, h), h); },
+    bolt: function (a) { bolt(a, BEASTS[a.k], BEASTS[a.k].swims ? 3 : 7); }, stride: function (a) { stride(a, BEASTS[a.k]); }, rest: halt, near: nearestPerson, kinds: BEASTS
+  };
   function populate() {
     label();
     for (var k in BEASTS) for (var far = 0; far < 2; far++) for (var i = 0, p; i < herdSize(k, !!far); i++) if ((p = pickHome(k, far ? 2 : i % 2 ? 1 : 5, !!far)) !== null) newAnimal(k, p, p);

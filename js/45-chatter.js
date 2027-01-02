@@ -199,7 +199,7 @@
     d = p.dream; if (h > 14 && h < 90 && !(d && d.state === 'dreamt' && tick - (d.woke || 0) < 2 * DAY)) put(2.4, 'dream');          // one that was sent has become something, and they talk about that: js/45-talk.js
     d = p.goals && p.goals[p.goals.length - 1]; if (d && d.how === 'reached' && tick - d.until < 3 * DAY) put(8, 'proud_day');
     if (y === 'idle' || y === 'stroll') put(1.4, 'idle'); if (p.pose === 'think' || y === 'think') put(4, 'think'); if (p.pose === 'dance' && (y === 'feast' || y === 'rite' || y === 'together')) put(8, 'dance');
-    if (f.war) put(5, 'afraid'); if (f.woe && f.woe.st !== 'after') put(f.woe.st === 'on' ? 24 : 9, 'afraid'); if (y === 'hide') put(30, 'afraid');
+    if (f.war) put(5, 'afraid'); if (f.woe && f.woe.st !== 'after') put(f.woe.st === 'on' ? 24 : 9, 'afraid'); if (y === 'hide') put(30, 'afraid'); if (y === 'wild' && (p.act.backs || p.act.stands || p.act.runs)) put(34, 'beast_near'); else if (p.scare && p.scare.k !== 'bees' && tick - p.scare.t < 4 * DAY) put(7, 'beast_after');
   }
 
   /* ================================================================ what they see */
