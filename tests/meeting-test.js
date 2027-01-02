@@ -20,7 +20,7 @@ function weapons() {
   G.S.people.forEach(p => { if (p.gear) for (const s in p.gear) if (s !== 'of') add(p.gear[s], 1); for (const k in p.own || {}) add(k, p.own[k]); if (p.carry && p.carry.id) add(p.carry.id, p.carry.n); });
   G.S.trips.forEach(t => { for (const k in t.cargo) add(k, t.cargo[k]); for (const k in t.load || {}) { const p = G.byId(G.S.people, +k); if (!p || p.at || !p.carry || p.carry.id !== t.load[k].id) add(t.load[k].id, t.load[k].n); } }); (G.S.battles || []).forEach(b => { if (b.st !== 'over') ['a', 'd'].forEach(s => { for (const k in b.sides[s].drop) add(k, b.sides[s].drop[k]); }); }); return n;
 }
-const differ = (a, b) => ARMS.filter(k => (a[k] || 0) !== (b[k] || 0)).map(k => `${k} ${a[k] || 0} > ${b[k] || 0}`), making = () => G.S.people.some(p => p.act && p.act.type === 'make'), worn = () => JSON.stringify([G.S.worn || {}, G.S.people.map(p => p.own || 0)]);
+const differ = (a, b) => ARMS.filter(k => (a[k] || 0) !== (b[k] || 0)).map(k => `${k} ${a[k] || 0} > ${b[k] || 0}`), making = () => G.S.people.some(p => p.act && (p.act.type === 'make' || p.act.deal !== undefined)) /* or for somebody, because of a deal */, worn = () => JSON.stringify([G.S.worn || {}, G.S.people.map(p => p.own || 0)]);
 let last = null;
 let mark = null; const marked = {}; G.on('field', e => { if (o.keep && !marked[part + e.what]) mark = e.what; });
 function watch() {
