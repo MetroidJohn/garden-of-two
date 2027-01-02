@@ -1010,9 +1010,9 @@
   }
   /* An old wall does not stay beside a new one. As soon as half of the new one stands the old one is taken down, a few stretches at a time, and what is still good goes back to the stores: js/40-mind.js sees to that (b.doomed). The same goes for
      stretches that belong to nothing anymore, for an older ring around the same town, and for the palisades, once there is a whole wall. */
-  var WALLED = /^(wall|post|gate)_/;
+  function walled(b) { var q = PART[b.k]; return !!q && !!(q.wall || q.gate); }          // and not by its name: a post house is no post
   function oldWalls(t) {
-    var l = builtHere(), some = l.filter(function (b) { return WALLED.test(b.k) || b.k === 'palisade'; }), works, ring = null, used = {}, go = [], n = 0; if (!some.length) return;
+    var l = builtHere(), some = l.filter(function (b) { return walled(b) || b.k === 'palisade'; }), works, ring = null, used = {}, go = [], n = 0; if (!some.length) return;
     some.forEach(function (b) { if (b.doomed) n++; }); if (n > 3) return; works = all().filter(function (w) { return w.town === t.id; });
     works.forEach(function (w) { if (w.k === 'wall' && !(w.state === 'given up') && within(w, t.camp.x, t.camp.y) && standing(w) >= 0.5 && (!ring || (w.moved || w.since || 0) > (ring.moved || ring.since || 0))) ring = w; });
     works.forEach(function (w) {
