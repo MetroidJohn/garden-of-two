@@ -69,7 +69,7 @@
       });
     },
     report: function () {
-      var S = G.S, l = G.faults.list().filter(function (q) { return q.n; }), out = ['Garden of Two, update ' + G.UPDATE + ' from ' + G.BUILD], d = S && today(), c = G.cores && G.cores.state && G.cores.state(), when = function (t) { return 'year ' + t.year + ', day ' + t.day; };
+      var S = G.S, l = G.faults.list().filter(function (q) { return q.n; }), out = ['Life, update ' + G.UPDATE + ' from ' + G.BUILD], d = S && today(), c = G.cores && G.cores.state && G.cores.state(), when = function (t) { return 'year ' + t.year + ', day ' + t.day; };
       if (S) out.push('The world: seed ' + S.seed + ', ' + when(d) + ', ' + S.people.length + ' people in ' + S.towns.length + ' towns' + (G.game ? ', at ' + (G.game.trip ? 'full speed' : G.game.speed + 'x') : '') + (c && c.helpers ? ' on ' + (c.helpers + 1) + ' cores' : '') + ', ' + G.steps() + ' steps to a tick');
       if (c && c.trouble) out.push('A helper stopped: ' + c.trouble); out.push(l.length ? 'What went wrong: ' + all + ' times in ' + l.length + (l.length === 1 ? ' place' : ' places') : 'Nothing went wrong.');
       l.forEach(function (q, i) { out.push('', (i + 1) + '. ' + q.n + (q.n === 1 ? ' time, ' + when(q.last) : ' times, from ' + when(q.first) + ' to ' + when(q.last)) + ', update ' + q.u, '   ' + q.text); if (q.what) out.push('   ' + q.what); q.where.forEach(function (w) { out.push('   at ' + w); }); });

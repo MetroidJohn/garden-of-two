@@ -1,4 +1,4 @@
-# Working on Garden of Two
+# Working on Life (until January 2, 2027: Garden of Two)
 
 An 8-bit simulation of life in plain JavaScript. The person it belongs to plays it and does not program: speak plainly, say what changed in the game, not in the code.
 
@@ -8,7 +8,7 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 2. `node --check` every file you touched, then the tests of that part, then the whole round: `bash tests/all.sh <folder for logs>` (about ten minutes, three at a time). A failing test gets understood, not loosened.
 3. Set `G.BUILD` in `js/00-core.js` to the day of the update and count `G.UPDATE` up by one. The menu shows both.
 4. Merge into `main` with a commit whose title begins with `App update YYYY-MM-DD:` and says what is new, and push. (Tags cannot be pushed from a cloud session.)
-5. Update the Claude artifact "Garden of two" (slug `86c2443c-9dff-409c-bddf-2ce91617ad77`) with the changed files of `index.html`, `css`, `js`, `fonts` and, if they changed, the recordings in `sounds` (they are only there and not in this repository, see `design/SOUNDS.md`; only the packs that `node tools/pack-sounds.js` makes of them, because the storage of the app holds at most 512 files), and nothing else. At most 256 files at a time. An open game keeps its version until it is reopened.
+5. Update the Claude artifact "Life" (slug `86c2443c-9dff-409c-bddf-2ce91617ad77`) with the changed files of `index.html`, `css`, `js`, `fonts` and, if they changed, the recordings in `sounds` (they are only there and not in this repository, see `design/SOUNDS.md`; only the packs that `node tools/pack-sounds.js` makes of them, because the storage of the app holds at most 512 files), and nothing else. At most 256 files at a time. An open game keeps its version until it is reopened.
 6. Saved worlds must always load. Every new field needs a sensible value for a world that never had it (`tests/save-test.js`, `tests/old-live.js`).
 
 ## How the code is built
@@ -32,7 +32,7 @@ An 8-bit simulation of life in plain JavaScript. The person it belongs to plays 
 
 ## When the player pastes a report
 
-It begins with "Garden of Two, update N" and comes from the menu, "Behind the scenes". Every entry has how often, from when to when, the message, what somebody was doing, and the places it came through, the innermost first: `free 43-gear.js:98:12` is line 98, column 12 of `js/43-gear.js` as it was in that update (`git log --oneline main` shows which commit that was). Lines are long, so the column matters. `node tests/damage-test.js` breaks saved worlds in random places and is a good way to find something similar.
+It begins with "Life, update N" and comes from the menu, "Behind the scenes". Every entry has how often, from when to when, the message, what somebody was doing, and the places it came through, the innermost first: `free 43-gear.js:98:12` is line 98, column 12 of `js/43-gear.js` as it was in that update (`git log --oneline main` shows which commit that was). Lines are long, so the column matters. `node tests/damage-test.js` breaks saved worlds in random places and is a good way to find something similar.
 
 ## Rules of this world, given by the person who plays it
 

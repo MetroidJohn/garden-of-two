@@ -85,7 +85,7 @@
     dayAhead: function () { var t = game.trip, left; if (!t) return false; left = leftOf(t); G.S.flow = flowOf(t, left); return left - G.S.flow <= 1e-6 && G.S.tick % C.DAY === C.DAY - 1; },
     exportText: function () { return G.pack(); },
     importText: function (text) {
-      try { G.unpack(text); } catch (e) { throw new Error(/Garden of Two/.test(e.message) ? e.message : 'This file could not be read. It may not be a saved garden.'); }
+      try { G.unpack(text); } catch (e) { throw new Error(/does not hold a world/.test(e.message) ? e.message : 'This file could not be read. It may not be a saved garden.'); }
       size = text.length; sizeAt = performance.now(); game.hasSave = summary(); enter();      // the size of this world, not of the one before it
       return true;
     },

@@ -29,7 +29,7 @@ const idea = (name, extra) => Object.assign({ name, kind: 'goods', want: 'joy', 
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } }); let p = await open(ctx);
   await p.waitForFunction(() => G.game && G.game.hasSave === false, null, { timeout: 12000 }); await p.waitForTimeout(300);
   assert(await p.getByText('Install on this computer').first().isVisible(), 'the install button is there');
-  await p.getByText('Install on this computer').first().click(); await p.waitForTimeout(400); assert(await p.getByText(/It is installed\. Look for .Garden of two./).first().isVisible(), 'the game says where it was installed');
+  await p.getByText('Install on this computer').first().click(); await p.waitForTimeout(400); assert(await p.getByText(/It is installed\. Look for .Life./).first().isVisible(), 'the game says where it was installed');
   await p.locator('.name-box input').first().fill('Mara'); await p.getByRole('button', { name: 'Begin' }).click();
   await p.waitForFunction(() => G.S.pool.length === 6, null, { timeout: 8000 });
   console.log('Began. Claude was asked once (' + asked[0].length + ' characters) and six ideas wait:', await p.evaluate(() => G.S.pool.map(i => G.item(i).name).join(', ')));
