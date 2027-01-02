@@ -1,0 +1,30 @@
+/* Roots and all: what can be dug out and what cannot, a wall that goes through trees and bushes, a second wish for a wall, and a wall with a hole in it.   node tests/uproot-test.js [part=roots,wall,gaps] */
+'use strict';
+const path = require('path'), fs = require('fs'), assert = require('assert'), J = path.join(__dirname, '../js'); for (const f of fs.readdirSync(J).sort()) if (/^([0-4]\d|50)-.*\.js$/.test(f)) require(path.join(J, f));
+require('./land-shim.js'); G.strict = true; const C = G.C, want = (process.argv.slice(2).find(a => /^part=/.test(a)) || '').slice(5), does = k => !want || want.split(',').includes(k); let S, t;
+const world = (seed, year) => { C.STEPS = 1; G.newWorld({ seed }); S = G.S; t = S.towns[0]; S.noWar = true; S.flow = C.LEAP; S.brisk = 1; while (G.date().year < year) G.tick(); S.flow = 1; S.brisk = undefined; C.STEPS = 8; G.enterTown(t); };
+const give = () => { for (const k of ['log', 'stick', 'cord', 'stone', 'plank']) t.stock[k] = Math.max(t.stock[k] || 0, 60); S.people.forEach(p => { for (const k in p.need) p.need[k] = Math.max(p.need[k], 70); }); };
+const live = (days, until) => { for (const end = S.tick + days * C.DAY; S.tick < end && !(until && until());) { if (Math.floor(S.tick) % 40 === 0) give(); G.tick(); G.enterTown(t); } };
+const isWall = b => b.town === t.id && !b.doomed && G.PART[b.k] && (G.PART[b.k].wall || G.PART[b.k].gate), tiles = () => { const m = new Set(); S.builds.filter(isWall).forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) m.add(x + ',' + y); }); return m; };
+/* from the fire outward, over everything one could climb over if it has no wall on it and is no water or rock: does one get out? */
+const closed = () => { const m = tiles(), q = [[t.camp.x, t.camp.y]], seen = new Set([q[0].join()]); while (q.length) { const [x, y] = q.pop(); if (x < 2 || y < 2 || x > C.W - 3 || y > C.H - 3) return false; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const k = (x + a) + ',' + (y + b), g = G.tileAt(x + a, y + b); if (seen.has(k) || m.has(k) || g === G.T.SHALLOW || g === G.T.DEEP || g === G.T.CLIFF || g === G.T.SEA) return; seen.add(k); q.push([x + a, y + b]); }); } return true; };
+const wish = text => { const p = S.people.find(q => G.age(q) > 18 && !q.at), w = G._.wishFromDream(p, text); assert(w, text); w.state = 'agreed'; w.next = 0; w.want = 100; live(70, () => { w.want = 100; return w.state === 'done'; }); assert.strictEqual(w.state, 'done', w.note); return w; };
+if (does('roots')) {
+  world(35062520, 7); const p = S.people.find(q => G.age(q) > 18), kinds = {}, all = t.nodes.slice(); all.forEach(n => { if (!kinds[n.k]) kinds[n.k] = n; });
+  ['rocks', 'oldtree'].forEach(k => assert(kinds[k] && !G._.hasRoots(kinds[k]) && G._.uproot(p, kinds[k].id) === -1 && G.nodeById(kinds[k].id), k + ' stays'));
+  for (const k of ['oak', 'appletree', 'hazel', 'berrybush']) { const n = kinds[k]; assert(n, k); const had = [t.stock.log || 0, t.stock.stick || 0], logs = Math.floor(n.have.log || 0); assert.strictEqual(G._.uproot(p, n.id), 1); assert(!G.nodeById(n.id) && G.canStand(n.x, n.y), k + ' is gone'); const got = [(t.stock.log || 0) - had[0], (t.stock.stick || 0) - had[1]]; assert(got[1] > 0 && (k === 'berrybush' ? !got[0] : got[0] > logs), k + ' gives more than only felled: ' + got); console.log(k + ': ' + got[0] + ' logs, ' + got[1] + ' sticks'); }
+  /* somebody digs out a stump when wood is short, and it is told what they do */
+  const oaks = t.nodes.filter(n => n.k === 'oak' && !n.cut && G.dist(n.x, n.y, t.camp.x, t.camp.y) < 18).slice(0, 3); oaks.forEach(n => { n.cut = Math.max(1, Math.floor(S.tick)); for (const k in n.have) n.have[k] = 0; }); if (oaks.length) { t.stock.log = t.stock.stick = 0; const j = G.rootJob(t); assert(j && j.u > 40, 'wood is short'); const a = G.rootAct(p, j); assert(/stump/.test(a.label), a.label); G.release(p); p.act = a; live(1, () => !G.nodeById(a.steps[2][2])); assert(!G.nodeById(a.steps[2][2]), 'dug out'); }
+  assert.strictEqual((G.hintOf('uproot the trees', p) || {}).k, 'uproot'); assert.strictEqual((G.hintOf('Dig out the stumps', p) || {}).k, 'uproot'); assert.notStrictEqual((G.hintOf('do not remove the trees', p) || {}).k, 'uproot');
+  const text = G.pack(); G.unpack(text); assert.strictEqual(G.pack(), text, 'saved as it is');
+}
+if (does('wall')) {
+  world(5, 7); const before = t.nodes.filter(n => G._.hasRoots(n)).map(n => [n.id, n.x, n.y]); let dug = 0; const up = G._.uproot; G._.uproot = function () { const r = up.apply(this, arguments); if (r > 0) dug++; return r; }; const w = wish('build a wall around the town'); G._.uproot = up; assert(closed(), 'all the way around'); assert(dug > 0, 'something was in the way');
+  const m = tiles(); before.forEach(([id, x, y]) => assert(!m.has(x + ',' + y) || !G.nodeById(id), 'a tree in the wall')); console.log('wall: ' + w.parts.length + ' pieces, closed, ' + dug + ' trees, bushes and stumps dug out for it');
+  const n = tiles().size; wish('build a wall around the town'); live(20); assert(closed(), 'still closed after the second wish'); assert(tiles().size > n * 0.85, 'and nothing was torn down: ' + n + ' and ' + tiles().size); console.log('twice: still closed');
+}
+if (does('gaps')) {
+  world(35062520, 5); const w = wish('build a wall around the town'), xs = S.builds.filter(isWall), x1 = Math.max(...xs.map(b => b.x)), y1 = Math.max(...xs.map(b => b.y)); assert(closed()); S.builds = S.builds.filter(b => !(isWall(b) && (b.x >= x1 - 1 && b.y > t.camp.y - 9 || b.y >= y1 - 1))); G.buildsChanged(); assert(!closed(), 'a hole');
+  w.parts = w.parts.filter(q => S.builds.some(b => b.id === q.build)); const had = tiles().size; S.flow = C.LEAP; S.brisk = 1; C.STEPS = 1; live(30, () => w.state === 'building'); S.flow = 1; S.brisk = undefined; C.STEPS = 8; assert.strictEqual(w.state, 'building', 'they have noticed'); live(60, () => w.state === 'done'); assert(closed(), 'the hole is closed'); console.log('gaps: ' + had + ' tiles were left, now ' + tiles().size + ', and closed. ' + S.log.filter(l => /gate\. They|goose|except where/.test(l.text)).map(l => l.text)[0]);
+}
+console.log('All good.');

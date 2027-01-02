@@ -51,6 +51,7 @@ It begins with "Life, update N" and comes from the menu, "Behind the scenes". Ev
 - Wild animals can hurt and kill people who go unprepared. Wounds heal a little every day, and the lightly hurt go on helping.
 - Buildings wear out and are mended only when hardly anything is left, at about 15 in a hundred, and then altogether.
 - A world begins with two couples (`S.pairs`), and the first thing each of them does on day 1 is to slip away together: both women come back expecting (js/41-dawn.js). Nobody ever wanders in. While there are few people, families are large and girls and boys even out (`G._.few`). Worlds from before keep their strangers.
+- Whatever has roots can be dug out, stumps too (`G._.uproot`, js/27-woods.js): for a wall, or for the wood in it. Rocks and the old tree cannot. A second wish for a wall keeps what stands and fills the gaps, and every year a town closes the holes in its wall.
 - To the first people the player is like a god, and a dream moves them strongly. With time and every generation that grows weaker.
 - Boats and planes explore, settle and trade. Ports on connected water trade with each other.
 - A tool helps only whoever holds or wears it. Who has none can wait, make one, ask, trade, negotiate, steal or fight for it.
