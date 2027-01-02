@@ -123,3 +123,5 @@ const part = {
   }
 };
 const names = (o.part || Object.keys(part).join()).split(','); for (const k of names) { const t0 = Date.now(); part[k](); if (o.show) say('   ' + k + ' ' + (Date.now() - t0) + ' ms'); } say('All good.');
+/* how full it is, for the card: never changed by looking */
+{ const q = G._.fire.PLACE, e = { k: 'steam_engine', fuel: q.steam_engine.most / 4 }, c = { k: 'campfire', state: 0, fuel: G._.fire.MOST / 2 }; require('assert')(G._.fuelLeft(e) === 0.25 && G._.fuelLeft(c) === 0.5 && G._.fuelLeft({ k: 'campfire', state: 2, fuel: 0 }) === 0 && G._.fuelLeft({ k: 'hut' }) === null); const n = { k: 'forge' }; G._.fuelLeft(n); require('assert')(n.fuel === undefined); console.log('fuel: a bar for everything that burns'); }

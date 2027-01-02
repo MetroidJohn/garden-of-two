@@ -421,6 +421,8 @@
   /* For whoever draws it. A campfire: 0 a fire, 3 a small one, 2 embers, 1 ash. Everything else as it is, or 9: nothing burns in it, and nobody is working there (use) with a fire of their own. */
   G._.unlit = function (b) { var q = PLACE[b.k]; return !!b.dim || (b.k === 'campfire' ? b.state === 1 : !!q && !!q.heat && b.fuel !== undefined && b.fuel < q.heat); };
   var DARK = { oven: 1, kiln: 1, smelter: 1, forge: 1, bathhouse: 1, lighthouse: 1, torch_post: 1, steam_engine: 1, generator: 1, steam_train: 1, mine_pump: 1 };
+  /* How full it is, 0 to 1, for a bar on its card and the label under the pointer; null for whatever needs no fuel. Of a campfire: 1 is as much wood as it can hold. Nothing is changed by asking. */
+  G._.fuelLeft = function (b) { var q; if (!b || b.k === 'site') return null; if (b.k === 'campfire') return b.state === 2 || b.state === 1 && !(b.fuel > 0) ? 0 : G.clamp((b.fuel === undefined ? FIRST : b.fuel) / MOST, 0, 1); q = placeOf(b); return !q ? null : G.clamp((b.fuel === undefined ? (q.first || 0) : b.fuel) / q.most, 0, 1); };
   G._.fireLook = function (b, use) { return b.k === 'campfire' ? (b.state ? b.state : b.fuel !== undefined && b.fuel < LOW * pace() ? 3 : 0) : DARK[b.k] && G._.unlit(b) && !(use && !b.dim) ? 9 : b.state || 0; };
 
   /* An old world: what runs there has run for years, and does not stop at once. */
