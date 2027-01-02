@@ -451,7 +451,7 @@
 
   /* ================================================================ learning to work: a rider, a plow, a cart, two bags
      t.herd.teach = {id, by, next}. A horse throws people off, now and then. */
-  function able(b) { return grownUp(b) && !b.sick && !b.with && !(b.young && b.young.due - G.cal() < DAY * 60) && !(b.ate < 0.35); }
+  function able(b) { return grownUp(b) && !b.sick && !b.with && !(G._.wheels && G._.wheels.planned(b)) && /* promised to a carriage */ !(b.young && b.young.due - G.cal() < DAY * 60) && !(b.ate < 0.35); }
   function lesson(t, h) {
     var l = G.beastsOf(t).filter(function (b) { return b.land === t.id && able(b) && !(b.can >= 1) && b.trust > 0.42 && (b.k === 'horse' || b.k === 'donkey' || (b.k === 'cow' && b.sex === 'm' && (known('plow') || known('cart')) && G.beastsOf(t).filter(function (x) { return x.k === 'cow' && x.can > 0; }).length < 2 + G.folk().length / 14)); }), b, p;
     if (!l.length) return; b = best(l, function (x) { return calm(x) + (x.k === 'horse' ? 0.4 : 0) + (x.can || 0); }); p = person(b.own); if (!p || !fitFor(p, b.k) || p.town !== t.id) p = tamer(t, b.k); if (p) h.teach = { id: b.id, by: p.id, next: G.S.tick + 40 };
