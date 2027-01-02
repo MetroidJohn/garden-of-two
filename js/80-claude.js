@@ -307,7 +307,7 @@
         (plenty() ? '\nPlenty in store: ' + plenty() : '') + (lately(1) ? '\nLately: ' + lately(size.story) : '') +
         '\nRAW: ' + Object.keys(G.RAW).filter(function (id) { return raws[id]; }).join(' ') + madeLists(size.own) + queuedIdeas() +
         '\nSOON, about in this order: ' + near.join(' ') + (size.later && later(near, 1) ? '\nLATER: ' + later(near, size.later) : '');
-      return 'You are where new ideas come from in Garden of Two, a small 8-bit world. One woman and one man woke in a garden with nothing, and their family climbs, one invention after another, from a rock knife to a rocket. ' +
+      return 'You are where new ideas come from in Life, a small 8-bit world. Two couples woke in a garden with nothing, and their families climb, one invention after another, from a rock knife to a rocket. ' +
         'This is their world today. Give them ' + all + ' new invention' + (all > 1 ? 's' : '') + ', each with its own picture.\n\n<world>\n' + world + '\n</world>\n' + FENCE +
         (asks.length ? '\n\nFirst, somebody is stuck: they need something that nothing they know can give them.\n' + asks.map(askLine).join('\n') +
           '\nMake one invention for each, with "for" set to its number. It has to truly solve the need, use only RAW and MADE (nothing from SOON), and its spark is spoken by that person.' +
@@ -333,7 +333,7 @@
 
   /* For one person who is stuck: one invention, from what is really at hand. */
   function helpPrompt(a) {
-    return 'In Garden of Two, a small 8-bit world, a family that woke in a garden with nothing climbs from a rock knife to a rocket, one invention after another. Somebody is stuck: they need something that nothing they know can give them. Make it for them, one new invention with its own picture.\n\n<world>\n' +
+    return 'In Life, a small 8-bit world, people whose families woke in a garden with nothing climb from a rock knife to a rocket, one invention after another. Somebody is stuck: they need something that nothing they know can give them. Make it for them, one new invention with its own picture.\n\n<world>\n' +
       today() + ' ' + land() + '\nNEED ' + askLine(a) + '\nRAW: ' + Object.keys(found()).join(' ') + madeLists(12) + '\n</world>\n' + FENCE +
       '\n\n- It truly solves the need, would really work, and hands like theirs once made such things.\n' +
       '- It can be made today: every id comes from RAW or MADE, and at least one of them is an invention from MADE.\n' +
@@ -355,7 +355,7 @@
   function notePrompt(p, note) {
     var kin = G.kin ? G.kin(p) : {}, near = [kin.partner].concat(kin.children || [], kin.parents || []).filter(Boolean).slice(0, 4).map(function (q) { return data(q.name, 16); });
     var worn = (G.bothers ? G.bothers(p) : []).slice(0, 2).map(function (b) { return low(data(b.text, 70)); }), short = namesThing(note), name = data(p.name, 16);
-    return 'In Garden of Two, a small 8-bit world, a family that woke in a garden with nothing climbs from a rock knife to a rocket. The player watches over them and has written a little note to one of them, who will dream it the next time they rest. Read the note the way that person would dream it.\n\n<world>\n' +
+    return 'In Life, a small 8-bit world, people whose families woke in a garden with nothing climb from a rock knife to a rocket. The player watches over them and has written a little note to one of them, who will dream it the next time they rest. Read the note the way that person would dream it.\n\n<world>\n' +
       today() + '\nTHE DREAMER: ' + portrait(p) + (near.length ? '. Close to: ' + near.join(', ') : '') + (worn.length ? '. Wearing on them: ' + worn.join('; ') : '') +
       (short ? '' : '\n' + land() + '\nRAW: ' + Object.keys(found()).join(' ') + madeLists(8)) +
       '\nNOT YET MADE: ' + Object.keys(G.INV).filter(function (id) { return !known(id) && (!G.INV[id].war || (G.S.wars || []).length || (G.warsNow && G.warsNow().length)); }).join(' ') +
@@ -1399,7 +1399,7 @@ flag             machine          wheel
   /* A copy of the world as a file. True when it was handed over, false when the person said no or it did not work. Call it from a click. */
   L.saveFile = function (name, text) {
     var a, url, r;
-    name = String(name || 'garden-of-two').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\.json$/i, '').slice(0, 100) + '.json';
+    name = String(name || 'life').replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\.json$/i, '').slice(0, 100) + '.json';
     if (files) {
       try { r = files.save({ filename: name, data: String(text) }); } catch (e) { r = Promise.reject(e); }
       return Promise.resolve(r).then(function () { return true; }, function (e) {

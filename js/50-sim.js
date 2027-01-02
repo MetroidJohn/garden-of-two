@@ -821,7 +821,7 @@
     if (o && o.v === 1 && o.map && o.land && Array.isArray(o.towns) && o.towns.length) {           // a world from the first days of this program, when there was only the garden
       Object.assign(o.towns[0], { map: o.map, land: o.land, animals: o.animals || [], cx: 0, cy: 0 }); o.towns.length = 1; o.v = 2; delete o.land; delete o.map;
     }
-    if (!o || o.v !== 2 || !Array.isArray(o.people) || !Array.isArray(o.towns) || !o.towns.length || !o.towns[0].map || !o.towns[0].land) throw new Error('This file does not hold a Garden of Two world.');
+    if (!o || o.v !== 2 || !Array.isArray(o.people) || !Array.isArray(o.towns) || !o.towns.length || !o.towns[0].map || !o.towns[0].land) throw new Error('This file does not hold a world from Life.');
     ['builds', 'gone', 'pool', 'asks', 'trials', 'log', 'talks', 'thoughts', 'faiths', 'ships', 'lands', 'trips', 'wars', 'sides', 'meets', 'feuds', 'grudges', 'frays', 'idols', 'causes'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; });
     ['known', 'custom', 'found', 'shelved', 'worn', 'seasons', 'trod', 'ties'].forEach(function (k) { if (!o[k]) o[k] = {}; });
     if (!Array.isArray(o.works)) o.works = [];

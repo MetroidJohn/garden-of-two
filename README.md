@@ -1,10 +1,12 @@
-# Garden of Two
+# Life
 
-An 8-bit simulation of life. One man and one woman begin with nothing, in a garden that feeds them. When something bothers them for long enough, they get an idea. When they have the parts, they make it. They fall in love, have children, grow old, found towns, laws, faiths and countries, and climb from the first stone knife to about today. It only runs while it is open.
+*Until January 2, 2027 it was called Garden of Two, and the repository still carries that name.*
+
+An 8-bit simulation of life. Two couples begin with nothing, in a garden that feeds them. When something bothers them for long enough, they get an idea. When they have the parts, they make it. They fall in love, have children, grow old, found towns, laws, faiths and countries, and climb from the first stone knife to about today. It only runs while it is open.
 
 ## Playing it
 
-- **The app:** "Garden of two" in Claude, installed on the desktop. When it is opened with internet, it is always the newest version.
+- **The app:** "Life" in Claude, installed on the desktop. When it is opened with internet, it is always the newest version.
 - **Without the app:** on this page choose *Code*, then *Download ZIP*, unpack it, and double-click `index.html`. Everything works that way except the connection to Claude, which only the app has. A world lives where it was started. To take it along, use *Save a copy* and *Open a copy* in the menu.
 
 ## What is where

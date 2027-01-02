@@ -1836,7 +1836,7 @@
   function saveCopy(out) {
     let text, d = null;
     try { text = G.game.exportText(); d = G.S && G.date(); } catch (e) { return put(out, 'There is no world to save yet.'); }
-    const file = 'garden-of-two' + (d ? '-year-' + d.year + '-day-' + d.day : '') + '.json';
+    const file = 'life' + (d ? '-year-' + d.year + '-day-' + d.day : '') + '.json';
     if (G.claude && G.claude.saveFile) {
       put(out, 'Saving a copy.');
       return Promise.resolve().then(() => G.claude.saveFile(file, text)).then(r => put(out, r === false ? 'The copy was not saved.' : 'Saved as ' + file + '.'), () => put(out, 'The copy could not be saved here.'));
@@ -1879,7 +1879,7 @@
     return null;
   }
   /* Where the installed game is to be found, or why there is none: nobody looks for what nobody has told them about. */
-  const WHERE = /Win/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d on your desktop, or in the Start menu under Claude Apps.' : /Mac/.test(navigator.userAgent) ? 'Look for \u201cGarden of two\u201d among your apps.' : 'Look for \u201cGarden of two\u201d among your programs.';
+  const WHERE = /Win/.test(navigator.userAgent) ? 'Look for \u201cLife\u201d on your desktop, or in the Start menu under Claude Apps.' : /Mac/.test(navigator.userAgent) ? 'Look for \u201cLife\u201d among your apps.' : 'Look for \u201cLife\u201d among your programs.';
   let installSaid = '', installLines = [];
   function tellInstall(s) {
     installSaid = s === 'installed' ? 'It is installed. ' + WHERE : s === 'failed' || s === 'unavailable' ? 'That did not work. In the Claude desktop app, open the page of this game and choose Install as app in its menu.' : '';
@@ -1960,40 +1960,32 @@
 
   /* ================================================================ the title */
 
-  /* The name of the world, lettered by hand. Its two o's are figs: one whole, one cut. */
+  /* The name of the game, lettered by hand. The dot on the i is a fig, cut open. */
   const LETTERS = {
-    G: ['...########...', '..##########..', '.############.', '#####....#####', '####......####', '####..........', '####..........', '####...#######', '####...#######', '####...#######', '####......####', '####......####', '#####....#####', '.############.', '..##########..', '...########...'],
-    a: ['..######.####', '.############', '#############', '#####...#####', '####.....####', '####.....####', '####.....####', '#####...#####', '#############', '.############', '..######.####'],
-    r: ['####.####', '#########', '#########', '######.##', '#####....', '####.....', '####.....', '####.....', '####.....', '####.....', '####.....'],
-    d: ['.........####', '.........####', '.........####', '.........####', '.........####', '..######.####', '.############', '#############', '#####...#####', '####.....####', '####.....####', '####.....####', '#####...#####', '#############', '.############', '..######.####'],
-    e: ['...#######...', '..#########..', '.###########.', '#####...#####', '####.....####', '#############', '#############', '####.........', '#####...####.', '.###########.', '..#########..'],
-    n: ['####.######.', '############', '############', '#####..#####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####', '####....####'],
+    L: ['####.........', '####.........', '####.........', '####.........', '####.........', '####.........', '####.........', '####.........', '####.........', '####.........', '####.........', '####......###', '#############', '#############', '#############', '#############'],
+    i: ['#####', '#####', '#####', '.####', '.####', '.####', '.####', '.####', '.####', '#####', '#####'],
     f: ['...######', '..#######', '.########', '.#####...', '.####....', '#########', '#########', '#########', '.####....', '.####....', '.####....', '.####....', '.####....', '.####....', '.####....', '.####....'],
-    T: ['##############', '##############', '##############', '##############', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....', '.....####.....'],
-    w: ['####.......####', '####.......####', '####..###..####', '####..###..####', '####..###..####', '####.#####.####', '####.#####.####', '#####.....#####'.replace(/\./g, '#'), '.#############.', '.######.######.', '..####...####..'],
-    O: ['......gh......', '......ghi.....', '.....zyzz.....', '....zzzyzz....', '...zAzzzyzz...', '..zAAzzzzyzy..', '.zAAzzzzyzzyy.', '.zAzzzzzzyzyy.', 'zAAzzzzyzzzyyy', 'zAzzzzzzyzzyyy', 'zzzzzzzyzzyyyy', '.zzzzzzzyzyyy.', '.yzzzzzyzyyyy.', '..yyzzyyyyyy..', '....yyyyyy....'],
+    e: ['...#######...', '..#########..', '.###########.', '#####...#####', '####.....####', '#############', '#############', '####.........', '#####...####.', '.###########.', '..#########..'],
     o: ['......gh......', '......ghi.....', '.....yEEz.....', '....yEssEz....', '...yEssssEz...', '..yEsrxrssEz..', '.yEssrrrxrsEz.', '.yEsxrqqrrsEz.', 'yEsrrqqqqrxsEz', 'yEsxrqqqqrrsEz', 'yEssrrqqrxssEz', '.yEsrxrrrrsEz.', '.yyEssrxrsEyz.', '..yyEEssEEyy..', '....yyyyyy....']
   };
   const LEAF = ['....hii.', '..hhiiij', '.ghhhiij', 'gghhhii.', 'ggghh...', 'fgg.....'];
   function logoArt() {
-    const px = new G.Px(190, 40), base = 30;
-    let x = 5;
+    const px = new G.Px(80, 46), base = 36;
+    let x = 6;
     const put1 = (c, gap) => {
-      const rows = LETTERS[c], fig = c === 'o' || c === 'O', y = base - rows.length;
-      if (fig) px.stamp(x, y, rows);
-      else rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') {      // cream above, straw in the lower part, a lit edge at the top left
+      const rows = LETTERS[c], y = base - rows.length;
+      rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') {      // cream above, straw in the lower part, a lit edge at the top left
         const lit = (j === 0 || rows[j - 1][i] !== '#') || (i === 0 || r[i - 1] !== '#');
         px.set(x + i, y + j, lit ? 'w' : base - 1 - (y + j) < 5 ? 'e' : 'E');
       } });
-      x += rows[0].length + (gap === undefined ? 2 : gap);
+      x += rows[0].length + gap;
     };
-    'Garden'.split('').forEach((c, i) => put1(c, i === 5 ? 9 : undefined));
-    put1('O', 1); put1('f', 8); put1('T', -1); put1('w', 1); put1('o', 0);
-    const w = x + 5, h = 40, out = new G.Px(w, h), body = new G.Px(w, h);
+    put1('L', 4); px.stamp(x - 5, base - 28, LETTERS.o); put1('i', 4); put1('f', 2); put1('e', 0);
+    const w = x + 6, h = 46, out = new G.Px(w, h), body = new G.Px(w, h);
     body.blit(px, 0, 0);
     for (let k = 3; k > 0; k--) { const low = body.clone(); low.d = low.d.map(c => c === '.' ? '.' : k > 2 ? 'p' : 'q'); out.blit(low, 0, k); }      // the thickness of the letters, in fig flesh
     out.blit(body, 0, 0);
-    [[1, 9, 0], [62, 7, 1], [128, 8, 0]].forEach(v => { const l = G.Px.rows(LEAF); out.blit(v[2] ? l : l.flip(), v[0], v[1]); });
+    [[2, 15, 0]].forEach(v => { const l = G.Px.rows(LEAF); out.blit(v[2] ? l : l.flip(), v[0], v[1]); });
     const done = out.outline().outline(), c = done.canvas(), film = f => {                       // a gleam runs over the letters, and then for a long time nothing
       if (f > 15) return c; const p = done.clone(), at = f * 16 - 14; for (let y = 0; y < p.h; y++) for (let i = 0; i < 9; i++) { const u = at - y + i, q = p.get(u, y); if (q === 'e' || q === 'E' || q === 'w') p.set(u, y, i > 1 && i < 6 ? 'w' : 'X'); } return p.canvas();
     };
@@ -2002,7 +1994,7 @@
 
   const title = { node: null, box: null, state: '' };
   function makeTitle() {
-    title.logo = named(attr(el('h1', 'logo'), 'role', 'heading'), 'Garden of Two');
+    title.logo = named(attr(el('h1', 'logo'), 'role', 'heading'), 'Life');
     title.art = pic(new G.Px(1, 1).canvas(), 1); title.logo.append(title.art);
     title.box = el('div', 'title-box panel');
     title.node = el('div', 'title-screen', title.logo, title.box);

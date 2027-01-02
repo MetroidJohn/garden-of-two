@@ -57,7 +57,7 @@
     /* One tick more, if there may be one now; false if the page has to wait for the others or has to put the world together, until the next picture. */
     tick: function (until) {
       var st; if (!crew || G._.halfway()) return one(until); st = crew.step(until, now); if (st === 'live') return one(until); if (st === 'alone') return fast() && one(until);
-      if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Garden of Two goes on with one core: ' + trouble); } end(); room(); G.emit('cores'); } return false;
+      if (st === 'end') { if (crew.broken && !refused) { trouble = crew.broken; if (typeof console !== 'undefined') console.warn('Life goes on with one core: ' + trouble); } end(); room(); G.emit('cores'); } return false;
     },
     whole: function () { return !crew || crew.whole; },
     /* As soon as the world is whole: at once, if it is. */

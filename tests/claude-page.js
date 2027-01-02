@@ -101,7 +101,7 @@ function standIn(o) {
 }
 
 let browser;
-const HTML = '<!DOCTYPE html><html><head><title>Garden of two</title></head><body>' + FILES.map(f => `<script src="/${f}"></script>`).join('') + '</body></html>';
+const HTML = '<!DOCTYPE html><html><head><title>Life</title></head><body>' + FILES.map(f => `<script src="/${f}"></script>`).join('') + '</body></html>';
 /* A computer: its own storage, one platform behind it. */
 async function computer(platform, before) {
   const ctx = await browser.newContext();
