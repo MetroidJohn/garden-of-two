@@ -496,6 +496,7 @@
     if (T.feast === G.date().days && evening && a >= 2) opt(90, actFeast);
     var urge = G.workUrge ? weigh(G.workUrge, p, evening, night) : null; if (urge) opt(urge.u, urge.act);          // something they want to build, or something great that has been built: js/49-works.js
     var beast = G.herdUrge && a >= 5 ? weigh(G.herdUrge, p, evening, night) : null; if (beast) opt(beast.u, beast.act);          // somebody sits with the wild ones, or goes out with a dog: js/29-herds.js
+    var wild = G._.wildUrge && a >= 16 ? weigh(G._.wildUrge, p) : null; if (wild) opt(wild.u, wild.act);          // they are going after it together: js/29-wild.js
     var thing = G.thingUrge ? weigh(G.thingUrge, p, evening, night) : null; if (thing) opt(thing.u, thing.act);          // a pond to look after, a ring to step into, ice to fall on: js/50-things.js
     opts.sort(function (x, y) { return y[0] - x[0]; });
     for (i = 0; i < opts.length; i++) {
@@ -741,7 +742,8 @@
   var TIME = { stick: 9, leaf: 8, fruit: 8, berry: 8, nut: 9, flower: 7, fiber: 11, reed: 10, stone: 13, flint: 15, clay: 14, sand: 10, shell: 10, mushroom: 9, herb: 10, egg: 9, feather: 9, flax: 11, grain: 10, root: 15, bark: 18, resin: 18, log: 44, wax: 20, honey: 20, copper_ore: 30, tin_ore: 30, coal: 24, iron_ore: 32, gold: 40, fish: 30, rubber: 18, oil: 20 };
   function gives(id, n) { return G.NODE[n.k].gives[id]; }
   /* What somebody walks past when they look for something: where somebody else is at it, the last old trees (js/26-nature.js), and a patch with only the last few on it (js/49-tending.js). */
-  function passBy(p, id) { return id === 'log' && G.spareTrees ? G.spareTrees(R.busyNode) : G._.leaving ? G._.leaving(p, id, R.busyNode) : R.busyNode; }
+  function passBy(p, id) { return id === 'log' && G.spareTrees ? G.spareTrees(R.busyNode) : shunned(p, G._.leaving ? G._.leaving(p, id, R.busyNode) : R.busyNode); }
+  function shunned(p, l) { return G._.wildShun ? G._.wildShun(p, l) : l; }          // and where something has bitten somebody: js/29-wild.js
   function forGoal(goal) { var it = goal && G.item(goal); return it ? ' for ' + G.the(goal) : ''; }
 
   var JOB = {
@@ -870,7 +872,7 @@
     stalk: function (p, a, s) {
       var q = G.byId(G.S.animals, s[1]);
       if (!q || ++a.n > s[2]) return -1;
-      if (G.dist(p.x, p.y, q.x, q.y) < 3.6) { face(p, q.x, q.y); return 1; }
+      if (G.dist(p.x, p.y, q.x, q.y) < (G._.wildReach ? G._.wildReach(p, a) : 3.6)) { face(p, q.x, q.y); return 1; }
       if (a.n % 12 === 1) X.paths[p.id] = null;
       var r = walk(p, a, Math.floor(q.x), Math.floor(q.y), 1, 1, 1);
       return r === 1 ? 0 : r;
@@ -916,6 +918,8 @@
     hide: function (p, a, s) { var t = G.trip(s[1]); p.pose = 'sit'; return !t || !t.fight || t.fight.over && G.stepsSince(t.fight.over) >= p.id % 11 * 7 ? 1 : 0; },          // the doors open one after the other
     fire: function (p, a, s) { return G._.fireStep ? G._.fireStep(p, a, s) : 1; },                                    // kneeling at a fire, with wood or with a drill: js/49-fire.js
     splash: function (p, a, s) { p.pose = 'dance'; if (a.n % 10 === 0) G.fx('splash', p.x, p.y); return ++a.n >= s[1] ? 1 : 0; },
+    /* Somebody and a wild animal: from afar, from close up, and everything around it: js/29-wild.js */
+    shoot: function (p, a, s) { return wildly(p, a, s); }, stab: function (p, a, s) { return wildly(p, a, s); }, wild: function (p, a, s) { return wildly(p, a, s); },
     woe: function (p, a, s) { return G.woeStep ? G.woeStep(p, a, s) : 1; },
     war: function (p, a, s) { return G.warStep ? G.warStep(p, a, s) : 1; },                                             // to the stores for a weapon, waiting for the others, and all of it back again: js/49-warpath.js
     under: function (p, a, s) { return G.underStep ? G.underStep(p, a, s) : 1; },                                       // a tunnel out of a cellar: js/42-under.js
@@ -992,6 +996,7 @@
     },
     'do': function (p, a, s) { return DO[s[1]](p, a, s); }
   };
+  function wildly(p, a, s) { return G._.wildAct ? G._.wildAct(p, a, s, function (x, y) { if (a.n % 14 === 1) X.paths[p.id] = null; return walk(p, a, Math.floor(x), Math.floor(y), 1, 1, 1); }) : 1; }
   var LINE = 25;                                       // ticks per spoken line, two and a half seconds at normal speed
   var TOPIC = { war: 'ui_war', fought: 'ui_war', field: 'ui_war', peace: 'ui_peace', idea: 'ui_idea', help: 'ui_question', stuck: 'ui_question', thanks: 'ui_heart', sweet: 'ui_heart', pair: 'ui_heart', news_birth: 'ui_baby', news_death: 'ui_grave', news_arrive: 'ui_traveler', welcome: 'ui_traveler', dream: 'ui_sleep', kids: 'ui_joy', rain: 'ui_rain', storm: 'ui_storm', blizzard: 'ui_blizzard', fog: 'ui_fog', heat: 'ui_heat', wind: 'ui_wind', wet: 'ui_rain', dry: 'ui_sun', line: 'ui_sun', night: 'ui_moon', spring: 'ui_spring', summer: 'ui_summer', autumn: 'ui_autumn', winter: 'ui_winter', faith: 'sy_star', doubt: 'ui_question', rite: 'sy_flame', story: 'ui_scroll', teach: 'ui_book' };
   var SPOILS = { leaf: 0, reed: 0.2, clay: 0, cord: 0.3, stick: 0.6, log: 0.7, stone: 0.9, brick: 0.75, plank: 0.7, nails: 0.5, glass: 0.5, steel: 0.9, concrete: 0, wire: 0.6, fiber: 0, flower: 0 };      // how much survives being taken apart
@@ -1220,8 +1225,11 @@
     },
     shoot: function (p, a, s) {
       var q = G.byId(G.S.animals, s[2]), t = G.toolFor('hunt'), g, id, also = {};
-      if (!q) return -1;
-      if (!G.chance(0.42 + t.power * 0.12 + p.skill.hunt * 0.004 + (G.houndHelps && G.houndHelps(p) ? 0.05 : 0))) { bother(p, 'food', 8); q.st = 'flee'; if (++a.tries > 1 || !G.chance(0.6)) return -1; a.tries = a.tries || 1; a.steps.splice(a.i + 1, 0, ['stalk', q.id, 110], ['craft', 9, t.id], ['do', 'shoot', q.id]); return 1; }
+      if (!q || q.mood) return -1;
+      var hit = G.chance(0.42 + t.power * 0.12 + p.skill.hunt * 0.004 + (G.houndHelps && G.houndHelps(p) ? 0.05 : 0)); if (G._.wildShot) G._.wildShot(p, q, t.id, hit);
+      if (!hit) {
+        if (G._.wildTurns && G._.wildTurns(q, p)) return 1;          /* it was not running away */
+        bother(p, 'food', 8); q.st = 'flee'; if (++a.tries > 1 || !G.chance(0.6)) return -1; a.tries = a.tries || 1; a.steps.splice(a.i + 1, 0, ['stalk', q.id, 110], ['craft', 9, t.id], ['do', 'shoot', q.id]); return 1; }
       g = G.GAME[q.k]; G.fx('puff', q.x, q.y); G.removeAnimal(q.id); useTool(t.id, p); skillUp(p, 'hunt', 4);
       for (id in g) if (id !== 'meat') also[id] = g[id];
       p.carry = { id: 'meat', n: g.meat, also: also };

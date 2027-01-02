@@ -51,6 +51,21 @@
   r("bow", { stick: 1, cord: 1, feather: 1, flint: 1 }, ["rock_knife", "stone"], null, ["stone_spear"], 1,
     "When I let go of that bent branch, it flung a twig farther than I can throw. What else could it fling?",
     "Hits deer and ducks from far away.", "A stave of elm or yew was shaved to shape with flint blades and strung with cord, and its arrows were given flint tips and feathers.", "about 60,000 years ago");
+  r("throwing_stick", { stick: 1 }, ["rock_knife"], null, [], 1,
+    "I threw the first thing in my hand, and it was a stick, and the growling stopped. I would like to choose the stick next time.",
+    "Flies farther than an arm is long, and can be picked up again.", "A piece of spruce was split, scraped smooth and pointed at both ends, so that it turned in the air. One as long as an arm lay beside a lake at Sch\u00f6ningen, among the bones of horses.", "about 300,000 years ago, at Sch\u00f6ningen");
+  r("club", { log: 1 }, ["hand_axe"], null, [], 1,
+    "It came close enough to smell. I do not want to do that again with empty hands.",
+    "Keeps teeth at the length of an arm. It is heavy, and it does not miss much.", "A young trunk was cut where the root makes it thick, and the thin end was scraped until it lay well in the hand. Wood rots, and so nobody has the first one. What is left is a skull from Atapuerca with two dents of the same shape.", "perhaps about 430,000 years ago: two blows on a skull from Atapuerca");
+  r("spear_thrower", { stick: 2, bone: 1, flint: 1 }, ["rock_knife"], null, ["stone_spear"], 1,
+    "My arm is too short to throw that far. What if I had a longer arm, for only as long as I throw?",
+    "Throws a light spear twice as far, and hard enough for a bear.", "A hook was carved from antler or bone and tied to a stick as long as a forearm. The end of a light spear sat in the hook, and the stick went on pushing when the arm had already stopped.", "about 17,500 years ago, at Combe Sauni\u00e8re");
+  r("bolas", { stone: 2, cord: 1, hide: 1 }, ["rock_knife"], null, ["cord"], 1,
+    "It ran, and I ran, and it has four legs. Somebody should tie two of them together, from back here.",
+    "Wraps itself around the legs. Whatever it was, it stops for a while.", "Round stones with a groove, or stones in small bags of hide, were tied to the ends of a few cords. One held the middle, swung them overhead and let go.", "about 14,500 years ago, at Monte Verde");
+  r("sling", { cord: 1, hide: 1 }, ["rock_knife"], null, ["cord"], 1,
+    "I swung the bag around, and a pebble flew out of it and over the river. I have been looking for that pebble ever since, and for a bag that does it again.",
+    "Throws a pebble farther than any arm. There are pebbles everywhere, and some of them can be found again.", "Two cords were tied to a small cradle of hide or braided fiber. A round stone lay in it, went around once or twice, and flew when one of the cords was let go. Heaps of stones made for it have been found in the oldest villages.", "about 8,000 years ago; the oldest one that is left lay in a cave in Nevada, and is 4,500 years old");
   r("lever", { log: 1 }, ["stone_axe"], null, ["lean_to"], 1,
     "The old hut is in the way, and so is that rock. I leaned on a pole, and the whole thing lifted.",
     "Lifts stones, and takes old buildings apart.", "A strong pole laid across a small stone lifts a weight many times heavier than the person who leans on it.", "at least 5,000 years ago");

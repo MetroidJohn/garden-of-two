@@ -30,7 +30,7 @@
      What can be carried along, and where. Everything else stands in a house, in a workshop or on a hill, and helps everybody. */
   var SLOT = G._.SLOT = {}, PLACES = G._.PLACES = ['hand', 'back', 'belt', 'face', 'feet', 'wrap'], FORM = {}, USE = {}, base = {}, nope = {};
   function all(o, v, ids) { ids.split(' ').forEach(function (id) { o[id] = v; }); }
-  all(SLOT, 'hand', 'rock_knife hand_axe digging_stick wooden_spear stone_spear stone_axe stone_pick bone_needle fish_hook bow lever net hoe sickle plow copper_axe bronze_knife bronze_tools saw iron_tools gold_pan sword musket torch basket cart lantern medicine_chest bone_flute drum lyre');
+  all(SLOT, 'hand', 'rock_knife hand_axe digging_stick wooden_spear stone_spear stone_axe stone_pick bone_needle fish_hook bow throwing_stick club sling spear_thrower bolas lever net hoe sickle plow copper_axe bronze_knife bronze_tools saw iron_tools gold_pan sword musket torch basket cart lantern medicine_chest bone_flute drum lyre');
   all(SLOT, 'back', 'sledge shield'); all(SLOT, 'belt', 'water_skin compass hide_map astrolabe'); all(SLOT, 'face', 'spectacles'); all(SLOT, 'feet', 'ice_skates'); all(SLOT, 'wrap', 'umbrella');
   all(FORM, 'hand', 'tray wheelbarrow bucket hammer walking_stick crutch fruit_pole rake shovel'); all(FORM, 'back', 'shoulder_bag yoke backpack'); all(FORM, 'belt', 'pouch'); all(FORM, 'feet', 'snowshoes skis'); all(FORM, 'wrap', 'mittens scarf');
   /* What something is good for that has nothing to do with felling and digging. */
@@ -233,6 +233,7 @@
       if (raining() && (useOf(g.wrap) === 'rain' || here) && (x = first(p, ['umbrella'])) && !INDOORS[a.type]) w.wrap = x; else if (chilly() && ((g.wrap && useOf(g.wrap) !== 'rain') || here)) w.wrap = (useOf(g.wrap) !== 'rain' && g.wrap) || first(p, formsHere('mittens').concat(formsHere('scarf'))) || undefined;
       if (!w.hand) { if (limps(p)) w.hand = useOf(g.hand) === 'stick' ? g.hand : here ? first(p, formsHere('walking_stick').concat(formsHere('crutch'), custom('stick'))) || undefined : undefined; if (!w.hand && dark() && here && G.age(p) > 13 && (lit = first(p, ['lantern'].concat(custom('light'), 'torch')))) w.hand = lit; }
     }
+    if (G._.wildTake) G._.wildTake(p, a, w, here, canGet);                     /* whoever goes far takes something along: js/29-wild.js */
     if (a.prop === 'ice_skates' && canGet(p, 'ice_skates')) w.feet = 'ice_skates';
     return w;
   }
@@ -243,7 +244,7 @@
     if (u === 'light') return dark() && !INDOORS[a.type]; if (of) return true; t = homeOf(p);          // what was lent stays until the morning
     return jobTool(p, id) && !turnsOn(t, id) && G.owned(id) > 1 && !waited(t, id);
   }
-  var JOBS = { builder: 'hammer iron_tools bronze_tools copper_axe stone_axe', mason: 'lever hammer', miner: 'iron_tools bronze_tools stone_pick', hunter: 'bow stone_spear', fisher: 'net fish_hook', farmer: 'hoe sickle', tailor: 'bone_needle', tanner: 'rock_knife bronze_knife', forager: 'basket', potter: 'basket', healer: 'medicine_chest', toolmaker: 'hammer saw rock_knife', smith: 'hammer', trader: 'compass', shipwright: 'saw', singer: 'lyre bone_flute drum', sculptor: 'bronze_knife rock_knife' };
+  var JOBS = { builder: 'hammer iron_tools bronze_tools copper_axe stone_axe', mason: 'lever hammer', miner: 'iron_tools bronze_tools stone_pick', hunter: 'bow spear_thrower sling stone_spear', fisher: 'net fish_hook', farmer: 'hoe sickle', tailor: 'bone_needle', tanner: 'rock_knife bronze_knife', forager: 'basket', potter: 'basket', healer: 'medicine_chest', toolmaker: 'hammer saw rock_knife', smith: 'hammer', trader: 'compass', shipwright: 'saw', singer: 'lyre bone_flute drum', sculptor: 'bronze_knife rock_knife' };
   function jobTool(p, id) { var j = p.job; return !!j && j.level > 0 && !!JOBS[j.k] && JOBS[j.k].split(' ').indexOf(kindOf(id)) >= 0; }
   function waited(t, id) { return !!t.queue && t.queue.some(function (q) { q = person(q); return q && q.want && fits(id, q.want.need); }); }
   function ready(p, a) {
@@ -256,7 +257,7 @@
     if (!may(p)) { fit(p, a); return a; }
     for (i = a.i; i < Math.min(a.steps.length, a.i + 2); i++) if (isPile(a.steps[i], b)) { a.steps.splice(i + 1, 0, ['do', 'gear', 'take']); return a; }          // they come past the stores anyway
     must = w.tool && miss.some(function (s) { return w[s] === w.tool; }) && a.steps.some(function (s) { return s[0] === 'pick' ? role(s) : /^(craft|stalk)$/.test(s[0]) && (a.type === 'make' || a.type === 'hunt'); });
-    if (!must && a.type !== 'sleep' && !worth(p, a, w, b)) { fit(p, a); return a; }
+    if (!must && !w.wary && a.type !== 'sleep' && !worth(p, a, w, b)) { fit(p, a); return a; }
     a.steps.splice(a.i, 0, toPile(), ['do', 'gear', 'take']); return a;
   }
   function mineOr(p, id) { return !!has(p, id) || !!(p.own && p.own[id] > 0); }
@@ -270,6 +271,7 @@
   function arrange(p, w, drop) {
     var g; drop.forEach(function (s) { if (p.gear && p.gear[s]) put(p, s); });
     g = p.gear; if (g && ((w.hand && g.belt === w.hand) || (w.belt && g.hand === w.belt))) { var x = strip(p, g.belt && g.belt === w.hand ? 'belt' : 'hand'), y = x.id === w.hand ? 'hand' : 'belt'; hold(p, x.id, y, x.of); }          // from the belt into the hand
+    if (w.hand && p.gear && p.gear.back === w.hand && p.gear.hand !== w.hand) { x = strip(p, 'back'); hold(p, x.id, 'hand', x.of); }          // or from the back
     PLACES.forEach(function (s) { if (w[s] && !(p.gear && p.gear[s] === w[s])) { if (p.gear && p.gear[s] && !canGet(p, w[s])) return; if (p.gear && p.gear[s]) put(p, s); take(p, w[s], s); } });
   }
   /* They carry as much as they can with what they really have. */
