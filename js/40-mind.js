@@ -400,6 +400,7 @@
       if (S.sky.kind !== 'rain') for (l = G.built('field'), i = 0; i < l.length; i++) if ((l[i].state === 1 || l[i].state === 2) && !l[i].wet) { jobs.push({ k: 'water', build: l[i].id, u: 36 }); break; }
       if (season < 2 && known('digging_stick')) jobs.push({ k: 'plant', u: 22 });
       var spade = G.replantJob ? G.replantJob(T) : null; if (spade) jobs.push(spade);          // where a tree has been felled: js/27-woods.js
+      if (G.rootJob && (spade = G.rootJob(T))) jobs.push(spade);
     }
 
     for (id in gather) jobs.push(gather[id]);
@@ -836,6 +837,7 @@
       var b = buildById(j.build), w = G.waterNear(p.x, p.y); j.done = true;
       return b && w && A('water', 'Watering the field', [goSpot(w), ['pose', 'work', 10], toBuild(b, 0), ['craft', 24, 'ui_water'], ['do', 'watered', b.id]], { at: b.id, skill: 'farm', small: true });
     },
+    root: function (p, j) { return G.rootAct(p, j); },
     replant: function (p, j) { return G.replantAct ? G.replantAct(p, j, A) : null; },
     fire: function (p, j) { return G._.fireAct ? G._.fireAct(p, j) : null; },          // wood for the fire, coal for the engine, oil for the lamps: js/49-fire.js
     plant: function (p, j) {
@@ -1242,6 +1244,7 @@
     forMending: function (p, a, s) { return G._.forMending(p, s[2]); },
     watered: function (p, a, s) { var b = buildById(s[2]); if (b) { if (!b.wet || G.share() > 0.5) b.grow = (b.grow || 0) + 0.3 * G.share(); b.wet = true; G.fx('splash', b.x + 1, b.y + 1); } skillUp(p, 'farm'); return 1; },
     moment: function (p, a) { return G._.moment(p, a); },          // js/41-dawn.js
+    uproot: function (p, a, s) { var r = G._.uproot(p, s[2]); if (r > 0) { skillUp(p, 'gather', 3); bother(p, 'craft', 1); } return r; },          // js/27-woods.js
     fellfruit: function (p, a, s) { return G._.fellFruit(p, s[2]); },          // js/28-orchard.js
     replanted: function (p, a, s) { if (G.replanted && G.replanted(p, s[2], s[3], s[4])) { skillUp(p, 'farm', 2); took(p, 'joy', 8); } return 1; },
     planted: function (p, a) {                          // the village slowly fills with flowers and trees of its own

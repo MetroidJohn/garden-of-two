@@ -110,6 +110,8 @@ orchard|node tests/orchard-test.js
 dawn|node tests/dawn-test.js
 heal|node tests/heal-test.js
 walls|node tests/walls-test.js
+uproot|node tests/uproot-test.js part=roots,gaps
+uproot2|node tests/uproot-test.js part=wall
 wild-art|node tests/wild-art-test.js
 weeks|node tests/weeks-test.js
 upkeep|node tests/upkeep-test.js

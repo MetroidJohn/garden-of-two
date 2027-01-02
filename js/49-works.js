@@ -118,6 +118,8 @@
   /* ================================================================ where it goes
      Everything here looks at the town whose turn it is (G.enterTown). A plan is a list of pieces: {k, x, y, w, h, done: 0, build: null, ...}. */
   var T = G.T, FELL = { oak: 1, pine: 1 };
+  /* For a wall everything that has roots can go, stumps, too. Not a rock, and never the old tree: js/27-woods.js digs them out. */
+  function rooted(n) { return !!(G._.hasRoots && G._.hasRoots(n)); }
   function town() { return G.hereTown(); }
   function wet(x, y) { var g = G.tileAt(x, y); return g === T.SHALLOW || g === T.DEEP; }
   function onMap(x, y) { return x > 0 && y > 0 && x < C.W - 1 && y < C.H - 1; }
@@ -125,10 +127,11 @@
   /* What stands on every tile: {"x,y": building}. */
   function footprints(but) { var m = {}; builtHere().forEach(function (b) { if (b === but) return; for (var y = 0; y < b.h; y++) for (var x = 0; x < b.w; x++) m[(b.x + x) + ',' + (b.y + y)] = b; }); return m; }
   /* Ground one can build on, apart from what stands there. */
-  function firm(x, y) { var g; if (!onMap(x, y) || !G.seenAt(x, y)) return false; g = G.tileAt(x, y); return g !== T.SHALLOW && g !== T.DEEP && g !== T.CLIFF && g !== T.HEDGE && g !== T.ICE && g !== T.SEA; }
+  function firm(x, y) { return onMap(x, y) && G.seenAt(x, y) && solid(x, y); }
+  function solid(x, y) { var g; if (!onMap(x, y)) return false; g = G.tileAt(x, y); return g !== T.SHALLOW && g !== T.DEEP && g !== T.CLIFF && g !== T.HEDGE && g !== T.ICE && g !== T.SEA; }
   /* May this rectangle be built on now? Trees that are felled for their wood anyway do not count. over: those things may be built over. */
-  function open(q, map) {
-    for (var y = q.y; y < q.y + q.h; y++) for (var x = q.x; x < q.x + q.w; x++) { var n = G.nodeAt(x, y); if (!firm(x, y) || map[x + ',' + y] || (n && G.NODE[n.k].solid && !FELL[n.k])) return false; }
+  function open(q, map, wall) {
+    for (var y = q.y; y < q.y + q.h; y++) for (var x = q.x; x < q.x + q.w; x++) { var n = G.nodeAt(x, y); if (!firm(x, y) || map[x + ',' + y] || (n && G.NODE[n.k].solid && !FELL[n.k] && !(wall && rooted(n)))) return false; }
     return true;
   }
   /* The place a note was about, or somewhere near the fire. */
@@ -213,18 +216,19 @@
     }
     return out;
   }
-  /* What lies on every tile, looked up once: 0 good ground, 1 water, 2 rock or hedge, 3 something built, 4 a tree or rock to keep, 5 one that can go, 6 the old tree. beside: next to something built. */
+  /* What lies on every tile, looked up once: 0 good ground, 1 water, 2 rock or hedge, 3 something built, 4 a tree or rock to keep, 5 one that can go, 6 the old tree, 7 one that bears something and can go. beside: next to something built. */
   function survey() {
-    var W = C.W, H = C.H, m = { on: new Uint8Array(W * H), way: new Uint8Array(W * H), beside: new Uint8Array(W * H) }, x, y, k, n;
+    var W = C.W, H = C.H, m = { on: new Uint8Array(W * H), way: new Uint8Array(W * H), beside: new Uint8Array(W * H), wall: new Uint8Array(W * H) }, x, y, k, n;
     builtHere().forEach(function (b) { var q = PART[b.k]; if (q && (q.wall || q.gate)) return; for (y = b.y - 1; y <= b.y + b.h; y++) for (x = b.x - 1; x <= b.x + b.w; x++) if (onMap(x, y)) { if (y >= b.y && y < b.y + b.h && x >= b.x && x < b.x + b.w) m.on[y * W + x] = 3; else m.beside[y * W + x] = 1; } });
-    for (y = 1, k = W; y < H - 1; y++) for (x = 0; x < W; x++, k++) { if (m.on[k]) continue; if (!firm(x, y)) { m.on[k] = wet(x, y) ? 1 : 2; continue; } if (G.wearAt(x, y) >= 90) m.way[k] = 1; n = G.nodeAt(x, y); if (n && G.NODE[n.k].solid) m.on[k] = n.k === 'oldtree' ? 6 : FELL[n.k] ? 5 : 4; }
+    for (y = 1, k = W; y < H - 1; y++) for (x = 0; x < W; x++, k++) { if (m.on[k]) continue; if (!solid(x, y)) { m.on[k] = wet(x, y) ? 1 : 2; continue; }          /* seen or not: what nobody has looked at yet is no rock */ if (G.wearAt(x, y) >= 90) m.way[k] = 1; n = G.nodeAt(x, y); if (n && G.NODE[n.k].solid) m.on[k] = n.k === 'oldtree' ? 6 : FELL[n.k] || n.cut && rooted(n) ? 5 : rooted(n) ? 7 : 4; }
+    builtHere().forEach(function (b) { var q = PART[b.k]; if (!q || !(q.wall || q.gate) || b.doomed) return; for (y = b.y; y < b.y + b.h; y++) for (x = b.x; x < b.x + b.w; x++) if (onMap(x, y)) m.wall[y * W + x] = 1; });
     return m;
   }
-  var COST = [0.4, 0.15, 0.15, 38, 4, 0.8, 60];
+  var COST = [0.4, 0.15, 0.15, 38, 4, 0.8, 60, 2];
   /* What it would be like to build along this line: the less, the better. */
-  function price(R, m) {
+  function price(R, m) {          // R.hug: along what already stands, where that is possible
     var l, s = (R.x1 - R.x0 + R.y1 - R.y0) * 0.9, i, q, k, on, was = false, solid = true, way; if (R.x0 < 3 || R.y0 < 3 || R.x1 > C.W - 4 || R.y1 > C.H - 4) return 1e6;
-    for (l = line(R), i = 0; i < l.length; i++) { q = l[i]; k = q.y * C.W + q.x; on = m.on[k]; s += COST[on] + (q.c ? (on && on !== 5 ? 5 : 1.5) : 0); way = !on && m.way[k] === 1; if (way) s += was ? 4 : q.c ? 6 : 0.2; if (m.beside[k] && on !== 3) s += 3; was = way; on = on === 0 || on === 5; if (on !== solid) s += 1.6; solid = on; }          // and not in little bits
+    for (l = line(R), i = 0; i < l.length; i++) { q = l[i]; k = q.y * C.W + q.x; on = m.on[k]; if (on === 7) { s += 1.2; on = 5; } s += COST[on] + (q.c ? (on && on !== 5 ? 5 : 1.5) : 0); if (R.hug && m.wall[k]) s -= 1.4; way = !on && m.way[k] === 1; if (way) s += was ? 4 : q.c ? 6 : 0.2; if (m.beside[k] && on !== 3) s += 3; was = way; on = on === 0 || on === 5; if (on !== solid) s += 1.6; solid = on; }          // and not in little bits
     return s;
   }
   /* Is everybody who belongs inside still inside, with room to walk around the house? */
@@ -234,25 +238,49 @@
       return !(c[0][0] && l <= R.x0 + c[0][0] && t <= R.y0 + c[0][1]) && !(c[1][0] && r >= R.x1 - c[1][0] && t <= R.y0 + c[1][1]) && !(c[2][0] && r >= R.x1 - c[2][0] && b >= R.y1 - c[2][1]) && !(c[3][0] && l <= R.x0 + c[3][0] && b >= R.y1 - c[3][1]);
     });
   }
-  function ring(t, big) {
+  function ring(t, big, hug) {
+    var A = circle(t, big, null, hug), m, B; if (!hug) return A; m = standsNow(t); if (!m) return A; B = circle(t, big, m, hug); return B.price < A.price + 6 ? B : A;
+  }
+  /* The box and the corners of the wall that stands here, or what is left of it. Null if that is hardly anything. */
+  function standsNow(t) {
+    var l = [], x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1, c = t.camp, cut; builtHere().forEach(function (b) { var q = PART[b.k], x, y; if (!q || !(q.wall || q.gate) || b.doomed) return; for (y = b.y; y < b.y + b.h; y++) for (x = b.x; x < b.x + b.w; x++) l.push([x, y]); });
+    if (l.length < 12) return null; l.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); if (!(c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1)) return null;
+    cut = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(function (k) {
+      var a = 99, b = 99; l.forEach(function (q) { if (q[1] === k[1]) a = Math.min(a, Math.abs(q[0] - k[0])); if (q[0] === k[0]) b = Math.min(b, Math.abs(q[1] - k[1])); }); return a > 2 && b > 2 && a < (x1 - x0) * 0.46 && b < (y1 - y0) * 0.46 ? [a, b] : [0, 0];
+    });
+    return { x0: x0, x1: x1, y0: y0, y1: y1, cut: cut };
+  }
+  function circle(t, big, from, hug) {
     var R = boxOf(t, big), m = survey(), best, roll = G.seeded(t.id * 31 + R.kept.length), n, s, k, i, v, was, W, H, still = 0;
-    R.cut = [cutOf(R, -1, -1), cutOf(R, 1, -1), cutOf(R, 1, 1), cutOf(R, -1, 1)]; best = price(R, m) + (holdsAll(R) ? 0 : 500);
+    if (hug) R.hug = 1; if (from) {          // as far out as it has to be for everybody who lives inside, and no farther
+      R.x0 = from.x0; R.x1 = from.x1; R.y0 = from.y0; R.y1 = from.y1; if (!big) R.kept = R.kept.filter(function (q) { var x = q.x + q.w / 2, y = q.y + q.h / 2; return !q.k || x > from.x0 - 3 && x < from.x1 + 4 && y > from.y0 - 3 && y < from.y1 + 4; });
+      R.kept.forEach(function (q) { R.x0 = Math.min(R.x0, q.x - 2); R.x1 = Math.max(R.x1, q.x + q.w + 1); R.y0 = Math.min(R.y0, q.y - 3); R.y1 = Math.max(R.y1, q.y + q.h + 1); });
+    }
+    R.cut = from ? from.cut : [cutOf(R, -1, -1), cutOf(R, 1, -1), cutOf(R, 1, 1), cutOf(R, -1, 1)]; best = price(R, m) + (holdsAll(R) ? 0 : 500);
     for (n = 0; n < 2600 && still < 900; n++) {                              // a little here, a little there, and whatever makes it better stays
       v = (roll() < 0.6 ? 1 : 1 + Math.floor(roll() * 4)) * (roll() < 0.5 ? -1 : 1); i = Math.floor(roll() * 12); W = R.x1 - R.x0; H = R.y1 - R.y0;
       if (i < 4) { k = ['x0', 'y0', 'x1', 'y1'][i]; was = R[k]; R[k] += v; if (roll() < 0.4) { var j = [[0, 3], [0, 1], [1, 2], [2, 3]][i][roll() < 0.5 ? 0 : 1], c = R.cut[j], o = c.slice(); if (c[0]) c[i % 2] = Math.max(3, c[i % 2] + (i < 2 ? -v : v)); s = price(R, m); if (s < best - 0.01 && holdsAll(R)) { best = s; still = 0; } else { R[k] = was; R.cut[j] = o; still++; } continue; } }
       else { c = R.cut[(i - 4) >> 1]; o = c.slice(); if (!c[0] && roll() < 0.8) { still++; continue; } if (!c[0]) { c[0] = 4 + Math.floor(roll() * 5); c[1] = 4 + Math.floor(roll() * 4); } else c[i % 2] += v; if (c[0] < 3 || c[1] < 3) c[0] = c[1] = 0; if (c[0] > W * 0.46 || c[1] > H * 0.46) { R.cut[(i - 4) >> 1] = o; still++; continue; } }
       s = price(R, m); if (s < best - 0.01 && holdsAll(R)) { best = s; still = 0; continue; } still++; if (i < 4) R[k] = was; else R.cut[(i - 4) >> 1] = o;
     }
-    R.price = best; return R;
+    R.price = best; delete R.hug; return R;
   }
   /* The line cut into pieces: posts at the corners and wherever the wall comes to an end, gates where the paths go out, and stretches in between. */
-  function wallParts(t, R, m) {
-    var l = line(R), map = footprints(), n = l.length, i, j, k, q, runs = [], gates = [], parts = [], main, run, c = t.camp;
+  function wallParts(t, R, m, keep) {          // keep: what stands on the line already stays, and only the gaps are filled
+    var l = line(R), map = footprints(), n = l.length, kept = [], i, j, k, q, runs = [], gates = [], parts = [], main, run, c = t.camp;
+    l.forEach(function (q) { if (onMap(q.x, q.y) && !G.seenAt(q.x, q.y)) G.reveal(q.x, q.y, 3); });          // they pace it out before they build
     l.forEach(function (q) {
       var b = map[q.x + ',' + q.y], g = G.nodeAt(q.x, q.y);
-      q.ok = firm(q.x, q.y) && (!b || !!(PART[b.k] && (PART[b.k].wall || PART[b.k].gate))) && !(g && G.NODE[g.k].solid && !FELL[g.k]); q.way = G.canStand(q.x, q.y) ? G.wearAt(q.x, q.y) : 0;
+      q.ok = firm(q.x, q.y) && (!b || !!(PART[b.k] && (PART[b.k].wall || PART[b.k].gate))) && !(g && G.NODE[g.k].solid && !rooted(g)); q.way = G.canStand(q.x, q.y) ? G.wearAt(q.x, q.y) : 0;
     });
-    function across(i, size) { for (var j = 0; j < size; j++) { q = l[(i + j) % n]; if (!q || q.c || !q.ok || q.gate || q.s !== l[i].s) return false; } return !l[(i + n - 1) % n].gate && !l[(i + size) % n].gate; }
+    if (keep) (function () {
+      var on = {}, i; for (i = 0; i < n; i++) on[l[i].x + ',' + l[i].y] = i;
+      builtHere().forEach(function (b) {
+        var q = PART[b.k], x, y, at = [], way = 0; if (!q || !(q.wall || q.gate) || b.doomed) return; for (y = b.y; y < b.y + b.h; y++) for (x = b.x; x < b.x + b.w; x++) { if (on[x + ',' + y] === undefined) return; at.push(on[x + ',' + y]); }
+        at.forEach(function (i) { l[i].kept = 1; l[i].ok = true; way = Math.max(way, l[i].way || 0); if (q.gate) l[i].gate = 1; }); i = at.length > 1 && Math.max.apply(null, at) - Math.min.apply(null, at) > n / 2 ? Math.max.apply(null, at) : Math.min.apply(null, at); kept.push({ b: b, at: i }); if (q.gate) gates.push({ at: i, size: at.length, way: way, s: l[i].s, kept: 1 });
+      });
+    })();
+    function across(i, size) { for (var j = 0; j < size; j++) { q = l[(i + j) % n]; if (!q || q.c || !q.ok || q.gate || q.kept || q.s !== l[i].s) return false; } return !l[(i + n - 1) % n].gate && !l[(i + size) % n].gate; }
     function apart(i) { return gates.every(function (g) { var d = Math.abs(g.at - i); return Math.min(d, n - d) >= 9; }); }
     function gate(i) {                                                       // wide enough for a cart; toward us or away from us it has to be longer, or nobody would see it
       var up = l[i].s === 'e' || l[i].s === 'w', size = up ? 3 : 2, o, at = null; if (!apart(i)) return false;
@@ -262,7 +290,7 @@
     l.map(function (q, i) { return [q.way, i]; }).filter(function (q) { return q[0] >= 90 && !l[q[1]].c; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).forEach(function (q) { if (gates.length < 6) gate(q[1]); });
     /* No path on that side yet: where somebody would walk if they wanted to go there. */
     ['n', 'e', 's', 'w'].forEach(function (s) {
-      var mid = l.filter(function (q) { return q.s === s && q.ok && !q.c; }), out = s === 'n' ? [0, -7] : s === 's' ? [0, 7] : s === 'e' ? [7, 0] : [-7, 0], way, u; if (!mid.length || gates.length > 4 || gates.some(function (g) { return g.s === s; })) return;
+      var mid = l.filter(function (q) { return q.s === s && q.ok && !q.c && !q.kept; }), out = s === 'n' ? [0, -7] : s === 's' ? [0, 7] : s === 'e' ? [7, 0] : [-7, 0], way, u; if (!mid.length || gates.length > 4 || gates.some(function (g) { return g.s === s; })) return;
       mid = mid[mid.length >> 1]; way = onMap(mid.x + out[0], mid.y + out[1]) && G.path(c.x, c.y, { x: mid.x + out[0], y: mid.y + out[1], w: 1, h: 1, near: 3 }); if (!way) return;
       for (u = 0; u < way.length; u += 2) for (i = 0; i < n; i++) if (l[i].x === way[u] && l[i].y === way[u + 1] && l[i].s === s && gate(i)) return;
     });
@@ -270,7 +298,8 @@
     if (!gates.length) return [];                                            // there has to be a way in
     main = gates.sort(function (a, b) { return b.way - a.way; })[0];
     function put(k, i, size, more) { var a = l[i], b = l[(i + size - 1) % n], x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); parts.push(Object.assign({ k: k, x: x, y: y, w: Math.abs(a.x - b.x) + 1, h: Math.abs(a.y - b.y) + 1, done: 0, build: null, at: (i - main.at + n) % n }, more)); }
-    gates.forEach(function (g) { put('gate_' + m, g.at, g.size, { s: g.s }); [(g.at + n - 1) % n, (g.at + g.size) % n].forEach(function (i) { if (l[i].ok && !l[i].gate) { put('post_' + m, i, 1, { state: 1 }); l[i].post = 1; } }); });      // with a tower on each side
+    kept.forEach(function (q) { parts.push({ k: q.b.k, x: q.b.x, y: q.b.y, w: q.b.w, h: q.b.h, done: 1, build: q.b.id, was: 1, at: (q.at - main.at + n) % n }); }); l.forEach(function (q) { if (q.kept) q.post = 1; });
+    gates.forEach(function (g) { if (g.kept) return; put('gate_' + m, g.at, g.size, { s: g.s }); [(g.at + n - 1) % n, (g.at + g.size) % n].forEach(function (i) { if (l[i].ok && !l[i].gate && !l[i].kept) { put('post_' + m, i, 1, { state: 1 }); l[i].post = 1; } }); });      // with a tower on each side
     for (i = 0; i < n; i++) if (l[i].c && l[i].ok && !l[i].post) { put('post_' + m, i, 1); l[i].post = 1; }
     for (i = 0; i < n; i++) if (l[i].ok && !l[i].post && !l[i].gate && [n - 1, 1].some(function (d) { return !l[(i + d) % n].ok; })) { put('post_' + m, i, 1); l[i].post = 1; }        // where it meets the water, a rock or a house
     for (i = 0; i < n; i++) {
@@ -295,7 +324,11 @@
     return best;
   }
   var PLAN = {
-    wall: function (w, way) { return wallParts(town(), ring(town(), w.big > 0), way.m); },
+    wall: function (w, way) {
+      var t = town(), parts = wallParts(t, ring(t, w.big > 0, true), way.m, true), mine = {}, rest; parts.forEach(function (q) { if (q.was) mine[q.build] = 1; });
+      if (!parts.length) return parts; rest = builtHere().filter(function (b) { return walled(b) && !b.doomed && !mine[b.id]; }).map(function (b) { return b.id; }); if (rest.length) w.after = rest;
+      all().forEach(function (o) { if (o !== w && o.k === 'wall' && o.town === t.id && o.state === 'done' && within(o, t.camp.x, t.camp.y)) o.into = w.id; }); return parts;          // this is the wall of the town from now on
+    },
     /* Stones around the fire, in rings, as far as there is room. Whatever stands there already stays where it is. */
     square: function (w) {
       var c = placeOf(w), map = footprints(), out = [], used = {}, rx = w.big > 0 ? 6 : w.big < 0 ? 3 : 4, ry = w.big > 0 ? 5 : w.big < 0 ? 2 : 3, x, y, sizes = [[3, 2], [2, 2], [3, 1], [2, 1], [1, 2], [1, 1]];
@@ -659,6 +692,7 @@
     shy: ['{p} never told anybody about {work}. One can see it in the way {she} looks at that place.', '{p} had the sentence ready for months. Then the moment was over, and with it {work}.', 'There is a drawing of {work} under the bed of {p}. Nobody has ever been shown it.'],
     never: ['{p} waited for years for somebody to find out how one makes such a thing. Nobody did.', 'What {p} dreamed of has no name yet. Perhaps it will have one some day.', '{work}, that was the wish. The time for it has not come, and {p} has stopped looking out for it.']
   };
+  var GAPS = ['Somebody in {town} has walked all the way around the wall, and came in again without using a gate. They are going to close it.', 'A goose walked into {town} today, right through the wall, or rather through where there is none. They are filling in what is missing.', 'There is a wall around {town}, except where there is not. They have begun to count the gaps.'];
   var OUTGROWN = ['{town} has grown right through its wall. They are going to build a wider one.', 'There are houses outside the wall of {town} now, and whoever lives in them has asked a question. The wall will be moved.', 'The wall of {town} has become too small, like a shirt. They are measuring for a new one.'], RENEWED = ['The posts have gone soft at the feet. {town} is putting up its wall again, in stone this time.', 'Somebody leaned against the wall of {town}, and it leaned back. They are going to build it in stone.', 'Wood has had its turn. The wall of {town} will be made of stone from now on, one piece after the other.'], STURDIER = ['A goat has eaten a piece of the wall of {town}. The next one will be made of something else.', 'The wall of {town} has begun to put out leaves. It was a good wall for people who had nothing. Now they know better ones.', 'One can look through the wall of {town}, and walk through it with some patience. They are putting up a real one in its place.'], SAFE = ['The new wall of {town} is closed, and the old one has begun to come down inside it.', '{town} fits inside its wall again.', 'The wall of {town} is whole again, and this time it will last.'];
   /* They wished for something that needs water, and there is none that would do. It becomes the nearest thing. */
   var DRY = ['There is no place for {odd} anywhere around {town}. {p} lay awake until it had turned into {work}.', '{p} went out before breakfast to find a place for {odd}, and came back with wet shoes and another idea: {work}.', 'For {odd} you need the right kind of water, and {town} does not have it. {p} thinks {work} come{s} closest.'];
@@ -890,7 +924,7 @@
   function drop(w, q) { var i = w.parts.indexOf(q); w.parts.splice(i, 1); projectsOf(w).forEach(function (pr) { if (pr.part > i) pr.part--; }); }
   /* Is the place still free, and could everybody still get everywhere? A wall that would lock somebody in, or out, becomes a gate. */
   function stands(q, map) {
-    var it = PART[q.k], cut; if (it.flat !== undefined && it.w > 1 && /^steps/.test(q.k)) return free(q, map); if (!open(q, map)) return false;
+    var it = PART[q.k], cut; if (it.flat !== undefined && it.w > 1 && /^steps/.test(q.k)) return free(q, map); if (!open(q, map, it.wall || it.gate)) return false;
     if (it.flat !== undefined || it.thin) return true;
     cut = G.cutsOff ? G.cutsOff(q.x, q.y, q.w, q.h) : 0; if (cut <= 4) return true; if (!it.wall || /^post/.test(q.k)) return false;
     q.k = q.k.replace(/^wall_(.)\d$/, 'gate_$1'); q.s = q.w > q.h ? 'n' : 'e'; return true;
@@ -908,10 +942,12 @@
       s = q; map = footprints(q.old ? build(q.old) : null); if (w.after) w.after.forEach(function (id) { var o = build(id), i, j; if (o) for (j = 0; j < o.h; j++) for (i = 0; i < o.w; i++) delete map[(o.x + i) + ',' + (o.y + j)]; }); if (q.build && build(q.build)) map = {}; else if (!digs(w) && !stands(q, map)) { if (pr.what !== q.k) pr.what = q.k; pr.stuck = (pr.stuck || 0) + 1; if (pr.stuck > 3) { G.setProjects(G.S.projects.filter(function (x) { return x !== pr; })); give(pr); drop(w, q); } return null; }
       if (pr.what !== q.k) { pr.what = q.k; return null; }
     }
+    if (w.k === 'wall' && !q.build && (b = inTheWay(s.x, s.y, q.w, q.h)) && (b = G._.uprootAct(p, b, 'build', ' for the wall', { project: pr.id }))) { j.done = true; return b; }          // first whatever stands there has to go, roots and all
     j.done = true;
     return { type: 'build', label: (q.build ? 'Going on with ' : 'Marking out ') + the(w), steps: [['go', s.x, s.y, q.w, q.h, 1], ['craft', 20, 'stick'], ['do', 'mark', pr.id, s.x, s.y, q.w, q.h]], i: 0, n: 0, project: pr.id, skill: 'build' };
   };
   function give(pr) { for (var k in pr.have) G.addStock(G.either(k)[0], pr.have[k]); pr.have = {}; }
+  function inTheWay(x0, y0, w, h) { var x, y, n; for (y = y0; y < y0 + h; y++) for (x = x0; x < x0 + w; x++) if ((n = G.nodeAt(x, y)) && rooted(n)) return n; return null; }
   /* The place is marked: b is the new building site. */
   G.workMarked = function (pr, b) {
     var w = work(pr.work), q = w && w.parts[pr.part], x, y, n, old; if (!q) return; b.work = w.id; q.site = b.id; if (q.x === null) { q.x = b.x; q.y = b.y; }
@@ -1023,10 +1059,16 @@
     go.slice(0, 4 - n).forEach(function (b) { b.doomed = Math.max(1, Math.floor(G.S.tick)); b.wreck = 0; }); if (go.length) G.buildsChanged(); if (ring && ring.after) { ring.after = ring.after.filter(function (id) { var b = build(id); return b && !b.doomed; }); if (!ring.after.length) delete ring.after; }
   }
   function spoils(b) { var it = G.item(b.k), k, n; for (k in (it && it.uses) || {}) if ((n = Math.floor(it.uses[k] * 0.5)) > 0) G.addStock(G.either(k)[0], n); }          // what is still good
-  function standing(w) { var n = 0; if (!w.parts || !w.parts.length) return 0; w.parts.forEach(function (q) { if (q.done >= 1) n++; }); return n / w.parts.length; }
+  function standing(w) { var n = 0; if (!w.parts || !w.parts.length) return 0; var l = w.parts.filter(function (q) { return !q.was; }); if (!l.length) return 1; l.forEach(function (q) { if (q.done >= 1) n++; }); return n / l.length; }
+  /* A wall with a hole in it is no wall. Once a year they look at what stands, and fill in what is missing: where a tree was in the way, where somebody has taken a stretch down, or where the river has been. */
+  function gaps(w, t, p) {
+    var way, parts, have = 0, miss = 0, all1 = 0; if ((w.mended || 0) > 5 || !within(w, t.camp.x, t.camp.y)) return false; way = wayOf('wall'); way = way ? way.m : /_s/.test((w.parts[0] || {}).k) ? 's' : w.m || 'w';
+    builtHere().forEach(function (b) { if (walled(b) && !b.doomed) all1 += b.w * b.h; }); parts = wallParts(t, ring(t, false, true), way, true); parts.forEach(function (q) { if (q.was) have += q.w * q.h; else miss += q.w * q.h; });
+    if (miss < 1 || have < 12 || have < all1 * 0.6) return false; w.mended = (w.mended || 0) + 1; w.parts = parts; delete w.after; w.heir = p.id === w.by ? undefined : p.id; w.state = 'building'; w.moved = G.S.tick; w.told = 1; w.half = 1; w.m = way; tell(w, GAPS, null, true); say(w, 'agreed'); return true;
+  }
   /* A town that has outgrown its wall builds a wider one, and one that has learned to lay stone does not trust in wood forever. */
   function overhaul(w, t) {
-    var p, out, R, m, keep, now, parts; if (load(t, w) || hard(t) || G.since(w.finished) < 2) return; p = person(w.heir || w.by) || K.headOf(t); if (!p) return;
+    var p, out, R, m, keep, now, parts; if (w.into && work(w.into) || !w.parts.length) return; if (load(t, w) || hard(t)) return; p = person(w.heir || w.by) || K.headOf(t); if (!p) return; if (gaps(w, t, p) || G.since(w.finished) < 2) return;
     out = builtHere().filter(function (b) { return belongs(b) && !within(w, b.x + b.w / 2, b.y + b.h / 2) && G.dist(b.x, b.y, t.camp.x, t.camp.y) < 34 && (G.item(b.k) || {}).kind; }); m = wayOf('wall'); m = m ? m.m : w.m === 'b' ? 'b' : 'w';
     if (out.filter(function (b) { return G.item(b.k).beds; }).length > 1 && G.since(w.finished) > 4 && G.chance(0.5)) {
       R = ring(t, true); if (R.price > 1e5) return; now = {}; w.parts.forEach(function (q) { var b = build(q.build); if (b) now[q.x + ',' + q.y + ',' + q.w + ',' + q.h] = q; }); parts = wallParts(t, R, m);
