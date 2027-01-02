@@ -37,7 +37,7 @@
      mild: it has nothing against anybody, as a rule. turn: how likely it turns around when a hunter has missed it. */
   var K = {
     bear: { name: 'bear', many: 'bears', tough: 3, bite: [22, 40], bites: 2, run: 0.33, prowl: 0.14, brave: 0.5, warn: 64, charge: 0.52, fatal: 0.17, most: 2, young: 0.3, come: [5, 12], rate: 0.036, meat: 6, hide: 2, bone: 3 },
-    wolf: { name: 'wolf', many: 'wolves', tough: 1.05, bite: [10, 19], bites: 2, run: 0.37, prowl: 0.19, brave: 0.45, warn: 54, charge: 0.5, fatal: 0.12, most: 4, young: 0.5, come: [4, 9], rate: 0.06, meat: 1, hide: 1, bone: 1 },
+    wolf: { name: 'wolf', many: 'wolves', tough: 1.05, bite: [10, 19], bites: 2, run: 0.37, prowl: 0.19, brave: 0.45, warn: 54, charge: 0.5, fatal: 0.085, most: 4, young: 0.5, come: [4, 9], rate: 0.06, meat: 1, hide: 1, bone: 1 },
     cougar: { name: 'cougar', many: 'cougars', tough: 1.4, bite: [18, 34], bites: 2, run: 0.42, prowl: 0.16, brave: 0.4, warn: 30, charge: 0.58, fatal: 0.14, most: 1, young: 0, come: [6, 13], rate: 0.036, meat: 2, hide: 1, bone: 1 },
     snake: { name: 'snake', many: 'snakes', tough: 0.3, bite: [7, 13], bites: 1, run: 0.05, prowl: 0.02, brave: 0.3, warn: 26, charge: 0.4, fatal: 0.11, most: 3, young: 0.8, come: [2, 6], rate: 0.055, meat: 1, hide: 1, bone: 0 },
     boar: { name: 'wild boar', many: 'wild boars', tough: 1.6, bite: [12, 24], bites: 2, run: 0.31, prowl: 0.1, brave: 0.6, warn: 34, charge: 0.5, fatal: 0.07, turn: 0.34, rate: 0.012, meat: 4, hide: 1, bone: 2 },
