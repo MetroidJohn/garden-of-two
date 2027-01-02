@@ -54,6 +54,7 @@ whisper|node tests/whisper-page.js $W/y91b.txt $E/whisper.png
 rest|node tests/rest-test.js from=$W/y91b.txt
 realms|node tests/realms-test.js seed=5 years=70 limit=45
 sky|node tests/sky-test.js
+sky-around|node tests/sky-around.js
 switch|node tests/war-switch.js $W/f1.txt
 journey|node tests/year-jump.js $W/s2.txt 50 $E/journey
 idols|node tests/idols-test.js part=1

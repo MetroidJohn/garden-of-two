@@ -190,7 +190,7 @@
   function drawMoon(s) {
     var o = s.over, q = place(o.moon), r = moonSize(), p = s.phase, i, j, u, v, d, c = Math.cos(TAU * p), a, ex, ey, x, y, lit, day = 1 - soft(0.3, 0.75, s.dark), glow, t, e, k, col, red = s.red, side;
     s.moonAt = null; if (!q || o.moon[2] < -0.09 || (p > 0.965 || p < 0.035) || s.eclipse > 0.02) return;
-    t = place([o.moon[0] + o.west[0], o.moon[1] + o.west[1], o.moon[2] + o.west[2]]); ex = t.x - q.x; ey = t.y - q.y; d = Math.sqrt(ex * ex + ey * ey) || 1; ex /= d; ey /= d;         // toward the evening: there the sun has gone
+    t = place([o.moon[0] + o.west[0] * 0.04, o.moon[1] + o.west[1] * 0.04, o.moon[2] + o.west[2] * 0.04]) || { x: q.x + 1, y: q.y }; /* a step that way, and no more: farther off it may lie behind whoever is looking */ ex = t.x - q.x; ey = t.y - q.y; d = Math.sqrt(ex * ex + ey * ey) || 1; ex /= d; ey /= d;         // toward the evening: there the sun has gone
     x = Math.round(q.x); y = Math.round(q.y); a = (1 - s.veil * 0.85) * (o.moon[2] < 0.05 ? part(-0.09, 0.05, o.moon[2]) : 1); s.moonAt = { x: x, y: y, r: r }; if (x < -60 || x > w + 60) return;
     glow = (0.5 - 0.5 * c) * (1 - day) * a * (1 - red * 0.7);
     if (glow > 0.05) for (j = -44; j <= 44; j++) for (i = -44; i <= 44; i++) {                                 // three rings of light in the haze
@@ -221,7 +221,7 @@
     if (veil < 0.8) for (j = -r; j <= r; j++) for (i = -r; i <= r; i++) { d = Math.sqrt(i * i + j * j); if (d > r + 0.3) continue; light(x + i, y + j, d > r - 1.2 ? c1 : [255, mix(214, 252, hi), mix(130, 232, hi)], 1 - veil * 0.9); }
     if (cov <= 0.001) return;
     /* the moon comes over it, from the side it has been catching up from */
-    t = place([o.moon[0], o.moon[1], o.moon[2]]); v = o.eclipse; ex = t.x - q.x; ey = t.y - q.y; d = Math.sqrt(ex * ex + ey * ey); if (d < 0.01) { ex = 1; ey = 0; } else { ex /= d; ey /= d; } d = Math.abs(v) * (r * 2 + 2); ex *= d; ey *= d;
+    t = place([o.moon[0], o.moon[1], o.moon[2]]) || q; v = o.eclipse; ex = t.x - q.x; ey = t.y - q.y; d = Math.sqrt(ex * ex + ey * ey); if (d < 0.01) { ex = 1; ey = 0; } else { ex /= d; ey /= d; } d = Math.abs(v) * (r * 2 + 2); ex *= d; ey *= d;
     if (cov > 0.93) {
       if (!CORONA) rays(); k = part(0.93, 1, cov) * (1 - veil * 0.9);
       disc(x, y, r * 6.5, [16, 16, 30], k * 0.6, true); disc(x, y, r * 3.4, [34, 34, 48], k * 0.6, true); disc(x, y, r * 2, [70, 70, 84], k * 0.7, true);
