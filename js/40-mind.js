@@ -633,6 +633,7 @@
     s = spotNear(c.x, c.y, 6); return s && A('rest', 'Taking a rest', [goSpot(s), ['pose', 'sit', 50], ['do', 'enjoyed', 16]]);
   }
   function actPlay(p) {
+    var wood = G._.woodGame ? G._.woodGame(p) : null; if (wood) return wood;
     var c = camp(), a = spotNear(c.x, c.y, 7), b = spotNear(c.x, c.y, 7), friends = folk().filter(function (q) { return q !== p && G.age(q) < 14 && G.age(q) >= 2 && !q.in && near(q, p.x, p.y, 14); }), f = friends.length ? G.pick(friends) : null;
     if (!a || !b) return null;
     return A('play', f ? 'Playing with ' + f.name : has('toy') ? 'Playing with a carved toy' : 'Playing', f ? [['meet', f.id], ['pose', 'dance', 30], goSpot(a), goSpot(b), ['do', 'enjoyed', 30], ['do', 'talked', f.id]] : [goSpot(a), ['pose', 'dance', 26], goSpot(b), ['do', 'enjoyed', 24]]);
@@ -756,6 +757,7 @@
       if (j.id === 'ash') return null;                                      // the fire leaves it by itself
       var node = G.nearestNode(j.id, p.x, p.y, { skip: passBy(p, j.id) });
       if (!node && (j.id === 'log' || G._.takesLast && G._.takesLast(p, j.id))) node = G.nearestNode(j.id, p.x, p.y, { skip: R.busyNode });          // the last ones are left standing as long as there are others
+      var tree = j.id === 'log' && G._.wrongTree ? G._.wrongTree(p, node) : null; if (tree) { j.done = true; return tree; }          // an apple tree is a tree as well: js/28-orchard.js
       var far = G.boats ? G.boats.far(p, j.id, R.busyNode, node) : null; if (far) node = far;          // nothing within a sensible distance: is there some on the other side of the water, and a boat? js/42-boats.js
       if (!node) return null;
       var n = Math.min(G.carryCap(p), Math.max(1, Math.ceil(j.n))), g = gives(j.id, node), tool = g.role ? G.toolFor(g.role).id : G.RAW[j.id].food ? null : (j.id === 'reed' || j.id === 'grain' || j.id === 'fiber' || j.id === 'flax') ? (G.toolFor('reap').id || G.toolFor('cut').id) : j.id === 'clay' ? G.toolFor('dig').id : j.id === 'stone' ? G.toolFor('mine').id : null;
@@ -1222,6 +1224,7 @@
     mended: function (p, a, s) { var b = buildById(s[2]); if (p.carry && p.carry.parts) p.carry = null; if (b) { G._.mended(b, s[3]); G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); took(p, 'joy', 4); return 1; },
     forMending: function (p, a, s) { return G._.forMending(p, s[2]); },
     watered: function (p, a, s) { var b = buildById(s[2]); if (b) { if (!b.wet || G.share() > 0.5) b.grow = (b.grow || 0) + 0.3 * G.share(); b.wet = true; G.fx('splash', b.x + 1, b.y + 1); } skillUp(p, 'farm'); return 1; },
+    fellfruit: function (p, a, s) { return G._.fellFruit(p, s[2]); },          // js/28-orchard.js
     replanted: function (p, a, s) { if (G.replanted && G.replanted(p, s[2], s[3], s[4])) { skillUp(p, 'farm', 2); took(p, 'joy', 8); } return 1; },
     planted: function (p, a) {                          // the village slowly fills with flowers and trees of its own
       var x = Math.floor(p.x), y = Math.floor(p.y), tree = /tree/.test(a.label), k = tree ? G.pick(['appletree', 'figtree', 'hazel', 'oak']) : G.pick(['flowers', 'flowers', 'herbs', 'berrybush']), solid = G.NODE[k].solid, g = G.tileAt(x, y), i, j, r = tree ? 1 : 0;

@@ -47,6 +47,8 @@ It begins with "Garden of Two, update N" and comes from the menu, "Behind the sc
 - Whatever burns needs fuel that somebody brings: wood, charcoal, coal, oil. A campfire that has gone out takes new wood and a fire drill.
 - A building visibly takes its material out of the land.
 - Whoever builds a new wall takes the old one down.
+- Nobody is born knowing which trees feed them. The first two, and any child with an axe, may cut down a fruit tree or the old tree, and learn from it.
+- Wild animals can hurt and kill people who go unprepared. Wounds heal a little every day, and the lightly hurt go on helping.
 - Buildings wear out and are mended only when hardly anything is left, at about 15 in a hundred, and then altogether.
 - To the first two people the player is like a god, and a dream moves them strongly. With time and every generation that grows weaker.
 - Boats and planes explore, settle and trade. Ports on connected water trade with each other.
