@@ -2015,11 +2015,11 @@
   }
   function twoNames() {
     const s = G.game.suggested || {}, any = l => l && l.length ? l[Math.floor(Math.random() * l.length)] : null, n = G.names || {};
-    return { her: s.her || any(n.f) || 'Wren', him: s.him || any(n.m) || 'Ash' };
+    return { her: s.her || any(n.f) || 'Wren', him: s.him || any(n.m) || 'Ash', her2: s.her2 || any(n.f) || 'Maya', him2: s.him2 || any(n.m) || 'Rowan' };
   }
-  function nameBox(sex, words, value) {
-    const p = G.S && G.S.people.find(q => q.sex === sex && q.from === 'garden'), input = el('input');
-    input.type = 'text'; input.id = 'name-' + sex; input.value = value; input.maxLength = 24; input.autocomplete = 'off'; input.spellcheck = false;
+  function nameBox(sex, words, value, couple) {
+    const p = G.S && G.S.people.filter(q => q.sex === sex && q.from === 'garden')[couple], input = el('input');
+    input.type = 'text'; input.id = 'name-' + sex + (couple ? couple + 1 : ''); input.value = value; input.maxLength = 24; input.autocomplete = 'off'; input.spellcheck = false;
     input.addEventListener('focus', () => input.select());
     return { input, node: el('label', 'name-box', p ? face(p, 2) : null, el('span', '', el('span', 'dim', words), input)) };
   }
@@ -2031,7 +2031,7 @@
     const has = G.game.hasSave, c = G.claude && G.claude.state, key = [has === null || has === undefined ? 'looking' : has ? JSON.stringify(has) : 'new', c ? [c.sample === 'none', c.install, c.cloud === 'error'].join() : ''].join('|');
     if (key === title.state) return;
     title.state = key;
-    const line = el('p', 'lead', 'A man and a woman wake in a garden with nothing. What they make of it is up to them.');
+    const line = el('p', 'lead', 'Two couples wake in a garden with nothing. What they make of it is up to them.');
     if (has === null || has === undefined) { swap(title.box, line, attr(el('p', 'looking'), 'role', 'status')); add(title.box.lastChild, ['Looking for your world', el('span', 'dots', el('i'), el('i'), el('i'))]); return; }
     const extra = hasClaude() ? el('div', 'extra', claudeSwitch().node) : null;
     if (has) {
@@ -2039,18 +2039,18 @@
       swap(title.box, line, el('div', 'go', go, el('p', 'summary', summaryText(has))), c && c.cloud === 'error' ? el('p', 'dim', 'Your Claude account could not be reached. This is the copy kept on this computer.') : null,
         el('div', 'choices-row', button('plain', () => startOver(), 'Start a new world'), installKey()), installLine(), extra);
     } else {
-      const n = twoNames(), her = nameBox('f', 'Her name', n.her), him = nameBox('m', 'His name', n.him), wrong = attr(el('p', 'wrong'), 'role', 'alert');
-      const world = el('input'), roll = text => { G.game.suggested = { her: her.input.value.trim() || n.her, him: him.input.value.trim() || n.him }; const s = G.game.reseed(text); if (s) { title.state = ''; tellTitle(); } };
+      const n = twoNames(), boxes = { her: nameBox('f', 'Her name', n.her, 0), him: nameBox('m', 'His name', n.him, 0), her2: nameBox('f', 'Her name', n.her2, 1), him2: nameBox('m', 'His name', n.him2, 1) }, typed = () => Object.keys(boxes).reduce((o, k) => { o[k] = boxes[k].input.value.trim() || n[k]; return o; }, {}), wrong = attr(el('p', 'wrong'), 'role', 'alert');
+      const world = el('input'), roll = text => { G.game.suggested = typed(); const s = G.game.reseed(text); if (s) { title.state = ''; tellTitle(); } };
       world.type = 'text'; world.id = 'world-seed'; world.maxLength = 24; world.autocomplete = 'off'; world.spellcheck = false; world.value = G.S ? G.S.seedName || G.S.seed || '' : ''; world.addEventListener('focus', () => world.select());
       world.addEventListener('change', () => roll(world.value)); world.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); roll(world.value); } });
       const seeds = el('div', 'seed-row', el('label', 'name-box', el('span', '', el('span', 'dim', 'Their world: a number, or any word'), world)), button('plain', () => roll(), icon('ui_star', 1), 'Another world'));
-      const form = el('form', '', el('div', 'names', her.node, him.node), seeds, wrong, button('main big-key', () => {}, 'Begin'));
+      const form = el('form', '', el('div', 'names', boxes.her.node, boxes.him.node), el('div', 'names', boxes.her2.node, boxes.him2.node), seeds, wrong, button('main big-key', () => {}, 'Begin'));
       form.lastChild.type = 'submit';
       form.addEventListener('submit', e => {
         e.preventDefault();
-        const a = her.input.value.trim() || n.her, b = him.input.value.trim() || n.him;
-        if (a.toLowerCase() === b.toLowerCase()) { put(wrong, 'Give them two different names, so that you can tell them apart.'); return him.input.focus(); }
-        G.game.start({ her: a, him: b });
+        const names = typed(), all = Object.keys(names), twice = all.find((k, i) => all.slice(0, i).some(j => names[j].toLowerCase() === names[k].toLowerCase()));
+        if (twice) { put(wrong, 'Give them four different names, so that you can tell them apart.'); return boxes[twice].input.focus(); }
+        G.game.start(names);
         note(touch.matches ? 'Drag to look around, pinch to come closer, and tap anybody to meet them.' : 'Drag to look around, scroll to come closer, and click anybody to meet them.', { pic: 'ui_center', ms: 12000 });
       });
       swap(title.box, line, G.game.broken ? el('p', 'wrong', 'The world saved here could not be opened, so a new garden is waiting.') : null, form, extra, installKey(), installLine());

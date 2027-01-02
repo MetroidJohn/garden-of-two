@@ -1224,6 +1224,7 @@
     mended: function (p, a, s) { var b = buildById(s[2]); if (p.carry && p.carry.parts) p.carry = null; if (b) { G._.mended(b, s[3]); G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); took(p, 'joy', 4); return 1; },
     forMending: function (p, a, s) { return G._.forMending(p, s[2]); },
     watered: function (p, a, s) { var b = buildById(s[2]); if (b) { if (!b.wet || G.share() > 0.5) b.grow = (b.grow || 0) + 0.3 * G.share(); b.wet = true; G.fx('splash', b.x + 1, b.y + 1); } skillUp(p, 'farm'); return 1; },
+    moment: function (p, a) { return G._.moment(p, a); },          // js/41-dawn.js
     fellfruit: function (p, a, s) { return G._.fellFruit(p, s[2]); },          // js/28-orchard.js
     replanted: function (p, a, s) { if (G.replanted && G.replanted(p, s[2], s[3], s[4])) { skillUp(p, 'farm', 2); took(p, 'joy', 8); } return 1; },
     planted: function (p, a) {                          // the village slowly fills with flowers and trees of its own

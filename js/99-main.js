@@ -10,7 +10,7 @@
     var s = clean(text).toLowerCase(), h = 2166136261, i; if (!s) return 0; if (/^\d{1,10}$/.test(s)) return Math.max(1, +s % 2147483647);
     for (i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return Math.max(1, (h >>> 0) & 0x7fffffff);
   }
-  function names() { var n = G.names || { f: ['Wren'], m: ['Ash'] }, r = G.seeded(seed()); return { her: n.f[Math.floor(r() * n.f.length)], him: n.m[Math.floor(r() * n.m.length)] }; }
+  function names() { var n = G.names || { f: ['Wren'], m: ['Ash'] }, r = G.seeded(seed()); function two(l) { var i = Math.floor(r() * l.length), k = Math.floor(r() * (l.length - 1)); return [l[i], l[(i + 1 + k) % l.length]]; } var f = two(n.f), m = two(n.m); return { her: f[0], him: m[0], her2: f[1], him2: m[1] }; }
   function summary() {
     var d = G.date(), first = G.S.people.filter(function (p) { return p.from === 'garden'; }).concat(G.S.gone.filter(function (p) { return p.from === 'garden'; }));
     return { year: d.year, day: d.day, season: d.season, people: G.S.people.length, inventions: Object.keys(G.S.firsts || G.S.known).length, names: first.length ? first.map(function (p) { return p.name; }) : G.S.people.slice(0, 2).map(function (p) { return p.name; }), bytes: game.bytes() };
@@ -60,7 +60,7 @@
     /* Begin: the land behind the title is the land they get. */
     start: function (o) {
       o = o || {};
-      var word = G.S && G.S.seedName; G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him }); if (word) G.S.seedName = word;
+      var word = G.S && G.S.seedName; G.newWorld({ seed: G.S ? G.S.seed : seed(), her: clean(o.her) || game.suggested.her, him: clean(o.him) || game.suggested.him, her2: clean(o.her2) || game.suggested.her2, him2: clean(o.him2) || game.suggested.him2 }); if (word) G.S.seedName = word;
       enter();
     },
     /* Continue, or take the world back from another window. */
@@ -124,7 +124,7 @@
 
   /* What is seen behind the title: their own world if there is one, otherwise a new garden waiting for them. */
   function backdrop(n) {
-    G.newWorld({ seed: n || seed(), her: game.suggested.her, him: game.suggested.him });
+    G.newWorld({ seed: n || seed(), her: game.suggested.her, him: game.suggested.him, her2: game.suggested.her2, him2: game.suggested.him2 });
     if (G.view) { var c = G.S.map.camp; G.view.goTo(c.x + 0.5, c.y - 1, { ms: 0 }); }
   }
   function look() {

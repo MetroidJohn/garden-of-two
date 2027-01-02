@@ -15,7 +15,7 @@
   /* ------------------------------------------------------------ a new world */
   G.newWorld = function (o) {
     o = o || {};
-    var seed = (o.seed === undefined ? 1 : o.seed) | 0, S, c, her, him, spot, home;
+    var seed = (o.seed === undefined ? 1 : o.seed) | 0, S, c, her, him, her2, him2, all, spot, home;
     S = G.S = G.cast('world', {
       v: 1, cal: [[0, 0, 1]], flow: 1, pace: o.pace === undefined ? 1 : o.pace, seed: seed, rng: seed ^ 0x5f3759df, tick: 20, next: 1, map: null, sky: { kind: 'clear', until: C.DAY + 60 },
       nodes: [], animals: [], builds: [], people: [], gone: [], stock: {}, known: {}, projects: [], custom: {}, pool: [], asks: [], trials: [], log: [], talks: [], thoughts: [], faiths: [], sides: [], meets: [], grudges: [], feuds: [], frays: [], idols: [], causes: [], rite: null, towns: [], ships: [], lands: [], trips: [], ties: {}, wars: [], trod: {},
@@ -29,14 +29,16 @@
     S.builds.push({ id: G.id(), k: 'stock', x: c.x + 2, y: c.y - 2, w: 2, h: 1, tick: 0, by: null, v: 0.5, state: 0, town: home.id });
     her = G.newPerson({ name: o.her || 'Wren', sex: 'f', age: 20 + G.rnd() * 2, x: c.x - 0.5, y: c.y - 0.5, from: 'garden' });
     him = G.newPerson({ name: o.him || 'Ash', sex: 'm', age: 20 + G.rnd() * 3, x: c.x + 1.5, y: c.y - 0.5, from: 'garden' });
-    home.founders = [her.id, him.id];
-    [her, him].forEach(function (p) { fit(p); spot = { x: Math.floor(p.x), y: Math.floor(p.y) }; p.px = p.x; p.py = p.y; });
-    her.dir = 3; him.dir = 2;
-    if (!her.bond[him.id]) { her.bond[him.id] = 20; him.bond[her.id] = 20; }
-    her.bother = { craft: 10, rest: 8 }; him.bother = { craft: 12, carry: 6 };
+    her2 = G.newPerson({ name: o.her2, sex: 'f', age: 20 + G.rnd() * 2, x: c.x - 1.5, y: c.y + 0.5, from: 'garden' });
+    him2 = G.newPerson({ name: o.him2, sex: 'm', age: 20 + G.rnd() * 3, x: c.x + 2.5, y: c.y + 0.5, from: 'garden' });
+    all = [her, him, her2, him2]; home.founders = all.map(function (p) { return p.id; });
+    [[her, him], [her2, him2]].forEach(function (two) { two[0].mate = two[1].id; two[1].mate = two[0].id; two[0].bond[two[1].id] = two[1].bond[two[0].id] = 88; }); G.familyChanged();
+    all.forEach(function (p) { fit(p); spot = { x: Math.floor(p.x), y: Math.floor(p.y) }; p.px = p.x; p.py = p.y; });
+    [her, her2].forEach(function (p) { p.dir = 3; p.bother = { craft: 10, rest: 8 }; }); [him, him2].forEach(function (p) { p.dir = 2; p.bother = { craft: 12, carry: 6 }; });
+    all.forEach(function (p, i) { all.slice(i + 1).forEach(function (q) { if (!p.bond[q.id]) p.bond[q.id] = q.bond[p.id] = 20; }); });
     G.refreshGrid();
-    G.reveal(c.x, c.y, 13);
-    G.log('start', her.name + ' and ' + him.name + ' woke in the garden with nothing at all.', { who: [her.id, him.id], big: true });
+    G.reveal(c.x, c.y, 13); G._.firstMorning([[her, him], [her2, him2]]);
+    G.log('start', her.name + ' and ' + him.name + ', and ' + her2.name + ' and ' + him2.name + ', woke in the garden with nothing at all.', { who: home.founders.slice(), big: true });
     G.emit('loaded');
     return S;
   };
