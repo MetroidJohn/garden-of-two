@@ -917,7 +917,7 @@
     var w = work(pr.work), q = w && w.parts[pr.part], x, y, n, old; if (!q) return; b.work = w.id; q.site = b.id; if (q.x === null) { q.x = b.x; q.y = b.y; }
     if (w.k === 'more') return; b.v = Math.round(G.hash(q.x, q.y, 77) * 100) / 100;
     ['state', 's', 'o', 'floor', 'd'].forEach(function (k) { if (q[k] !== undefined) b[k === 'floor' ? 'state' : k] = q[k]; }); if (w.k === 'statue') b.figure = figureOf(w);
-    [q.old, q.build].forEach(function (id) { old = build(id); if (old) G.S.builds.splice(G.S.builds.indexOf(old), 1); }); delete q.old; q.build = null;          // the new piece goes up where the old one was
+    [q.old, q.build].forEach(function (id) { old = build(id); if (old) { G.S.builds.splice(G.S.builds.indexOf(old), 1); if (id === q.old) spoils(old); } }); delete q.old; q.build = null;          // the new piece goes up where the old one was
     if (w.after) w.after = w.after.filter(function (id) { var o = build(id); if (!o) return false; if (o.x + o.w <= b.x || b.x + b.w <= o.x || o.y + o.h <= b.y || b.y + b.h <= o.y) return true; G.S.builds.splice(G.S.builds.indexOf(o), 1); return false; });
     for (y = b.y; y < b.y + b.h; y++) for (x = b.x; x < b.x + b.w; x++) { n = G.nodeAt(x, y); if (n && FELL[n.k] && n.have.log >= 1) G.addStock('log', Math.floor(n.have.log)); }                          // a tree in the way is not wasted
   };
@@ -967,7 +967,6 @@
     if (w.k === 'statue' && w.who && w.who.id === p.id) line += ' It looks like ' + p.name + ', only more patient.';
     G.log('work', line.trim(), { who: [p.id], what: icon(w), big: w.k !== 'more' || w.parts.length > 1 });
     G.folk().forEach(function (v) { v.need.joy = Math.min(100, v.need.joy + (v === p ? 40 : 14)); if (v.bother[WORK[w.k].want]) v.bother[WORK[w.k].want] *= 0.55; }); G.note(p, 'feeling', icon(w), again ? 'It is whole again.' : 'It stands. ' + G.cap(the(w)) + (many(w) ? ' are' : ' is') + ' really there.', '', null);
-    if (w.k === 'wall' && w.after) { w.after.forEach(function (id) { var b = build(id); if (b) { b.doomed = G.S.tick; b.wreck = 0; } }); delete w.after; G.buildsChanged(); }
     if (w.to && w.to.town && G.tie) { q = G.tie(t, G.town(w.to.town)); q.paved = G.S.tick; if (K.warm) K.warm(q, 8); }
     say(w, 'done');
   }
@@ -1006,9 +1005,25 @@
       w = work(b.work); q = w && w.parts.filter(function (x) { return x.build === b.id; })[0]; if (G.folk().some(function (p) { return Math.abs(p.x - b.x - 0.5) < 1.2 && Math.abs(p.y - b.y - 0.5) < 1.2; })) return;
       S.builds.splice(S.builds.indexOf(b), 1); G.buildsChanged(); if (G.cutsOff && G.cutsOff(b.x, b.y, 1, 1) > 0) { if (q) drop(w, q); return; } n = G.addNode(b.tree || 'appletree', b.x, b.y, { planted: b.by, young: b.tick }); if (q) { q.build = null; q.node = n && n.id; }
     });
-    if (!G.today().newYear) return;
+    oldWalls(t); if (!G.today().newYear) return;
     all().forEach(function (w) { if (w.town === t.id && w.k === 'wall' && w.state === 'done') overhaul(w, t); });
   }
+  /* An old wall does not stay beside a new one. As soon as half of the new one stands the old one is taken down, a few stretches at a time, and what is still good goes back to the stores: js/40-mind.js sees to that (b.doomed). The same goes for
+     stretches that belong to nothing anymore, for an older ring around the same town, and for the palisades, once there is a whole wall. */
+  var WALLED = /^(wall|post|gate)_/;
+  function oldWalls(t) {
+    var l = builtHere(), some = l.filter(function (b) { return WALLED.test(b.k) || b.k === 'palisade'; }), works, ring = null, used = {}, go = [], n = 0; if (!some.length) return;
+    some.forEach(function (b) { if (b.doomed) n++; }); if (n > 3) return; works = all().filter(function (w) { return w.town === t.id; });
+    works.forEach(function (w) { if (w.k === 'wall' && !(w.state === 'given up') && within(w, t.camp.x, t.camp.y) && standing(w) >= 0.5 && (!ring || (w.moved || w.since || 0) > (ring.moved || ring.since || 0))) ring = w; });
+    works.forEach(function (w) {
+      if (w !== ring && ring && w.k === 'wall' && OVER[w.state] && within(w, t.camp.x, t.camp.y)) return;          // an older ring
+      (w.parts || []).forEach(function (q) { if (q.build) used[q.build] = 1; if (q.old) used[q.old] = 1; }); if (w.after && w !== ring) w.after.forEach(function (id) { used[id] = 1; });
+    });
+    some.forEach(function (b) { if (b.doomed || b.hurt && b.k === 'palisade' || b.k === 'site') return; if (b.k === 'palisade' ? ring && ring.state === 'done' : !used[b.id]) go.push(b); });
+    go.slice(0, 4 - n).forEach(function (b) { b.doomed = Math.max(1, Math.floor(G.S.tick)); b.wreck = 0; }); if (go.length) G.buildsChanged(); if (ring && ring.after) { ring.after = ring.after.filter(function (id) { var b = build(id); return b && !b.doomed; }); if (!ring.after.length) delete ring.after; }
+  }
+  function spoils(b) { var it = G.item(b.k), k, n; for (k in (it && it.uses) || {}) if ((n = Math.floor(it.uses[k] * 0.5)) > 0) G.addStock(G.either(k)[0], n); }          // what is still good
+  function standing(w) { var n = 0; if (!w.parts || !w.parts.length) return 0; w.parts.forEach(function (q) { if (q.done >= 1) n++; }); return n / w.parts.length; }
   /* A town that has outgrown its wall builds a wider one, and one that has learned to lay stone does not trust in wood forever. */
   function overhaul(w, t) {
     var p, out, R, m, keep, now, parts; if (load(t, w) || hard(t) || G.since(w.finished) < 2) return; p = person(w.heir || w.by) || K.headOf(t); if (!p) return;
