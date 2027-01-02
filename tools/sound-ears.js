@@ -39,5 +39,5 @@ function wav(ch, rate) {
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * c * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(c, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * c * 2, 28); b.writeUInt16LE(c * 2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * c * 2, 40);
   for (let i = 0; i < n; i++) for (let j = 0; j < c; j++) b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(ch[j][i] * 32767))), 44 + (i * c + j) * 2); return b;
 }
-function load() { const js = path.join(__dirname, '../js'); require(path.join(js, '00-core.js')); require(path.join(js, '76-life-sounds.js')); require(path.join(js, '76-life-sounds-2.js')); return globalThis.G; }
+function load() { const js = path.join(__dirname, '../js'); require(path.join(js, '00-core.js')); require(path.join(js, '76-life-sounds.js')); require(path.join(js, '76-life-sounds-2.js')); require(path.join(js, '76-wild-sounds.js')); return globalThis.G; }
 module.exports = { load, look, apart, wav, spectra, RATE };

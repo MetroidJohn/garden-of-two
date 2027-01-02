@@ -677,7 +677,7 @@
     const b = q.belly, up = u => b * legs * z + (u - b) * trunk * z, p = v => [v[0] * trunk * z, up(v[1])], limb = l => Object.assign({}, l, { x: l.x * trunk * z, at: p(l.at), top: p(l.top), r: l.r.map(v => v * trunk * z), p: (up(l.top[1]) - l.h) * l.p / (l.top[1] - l.h), q: (up(l.top[1]) - l.h) * l.q / (l.top[1] - l.h), w: trunk < 0.8 ? l.w.map(v => Math.max(1.6, v * 0.8)) : l.w, s: l.s * lerp(1, trunk, 0.8) * z, n: trunk < 0.8 ? Math.max(2, l.n - 1) : l.n });
     return Object.assign({}, q, { size: z * trunk, body: q.body.map(v => [v[0] * trunk * z, up(v[1]), v[2] * trunk * z, v[3] * trunk * z, v[4] * trunk * z, v[5]]), fore: limb(q.fore), hind: limb(q.hind), neck: Object.assign({}, q.neck, { at: p(q.neck.at), r: q.neck.r.map(v => v * trunk * z), arch: q.neck.arch * trunk }), poll: p(q.poll), low: [q.low[0] * trunk * z, Math.max(3, q.low[1] * lerp(legs, trunk, 0.7)) * z], down: q.down.map(v => v * trunk * z), rest: [q.rest[0] * trunk * z, Math.max(3, q.rest[1] * trunk * z)], mid: up(q.mid), top: up(q.top), belly: b * legs * z, front: q.front * trunk * z, rear: q.rear * trunk * z, seat: q.seat && p(q.seat), stride: { walk: q.stride.walk * legs * z, trot: (q.stride.trot || q.stride.walk * 1.6) * legs * z, run: q.stride.run * legs * z }, lift: q.lift * legs * z, reach: q.reach.map(v => v * trunk * z) });
   }
-  const whole = new Map();
+  const whole = new Map(), WILD = {};
   function being(k, o) {
     const c = o.coat || {}, key = [k, o.young ? 1 : 0, o.sex, o.bred | 0, o.big | 0, c.base, c.spots, c.mane, o.v | 0, o.wool, o.shorn ? 1 : 0, o.milk, o.season === 3 ? 1 : 0].join(); let S = whole.get(key); if (S) return S;
     const wild = k === 'aurochs' ? 'cow' : k, q = KIND[wild] || KIND.dog, y = o.young && YOUNG[wild], male = o.sex === 'm' && !y, bred = clamp(o.bred | 0, 0, 2), size = 1 + 0.06 * (y ? 0 : o.big | 0) + (k === 'aurochs' ? 0.08 : 0) + (male && /cow|aurochs|sheep|goat|deer|boar/.test(k) ? 0.04 : 0);
@@ -712,6 +712,7 @@
     if (wild === 'wolf') { const back = darker(r); paint = (t, F, U) => U < 0.3 ? pale : U > 0.72 ? back : null; pale = white ? r : 'ww12Z'; y = pale; z = pale.slice(0, 3); legs = [null, pale]; map.g = 'v'; map.E = 'k'; map.m = 'k'; S.under = pale; if (S.young) map.g = 'w'; } if (wild === 'boar') map.g = r[0]; S.night = map.e === '2'; if (S.young) { map.g = 'w'; map.e = 'k'; }
     if (wild === 'dog') { const points = spots === 'mask' ? (m === r || /^4/.test(m) ? RAMP.tan : m) : null; if (spots === 'wild') { paint = (t, F, U) => U < 0.24 ? pale : U > 0.8 ? darker(r) : null; y = pale; legs = [null, pale]; S.under = pale; } if (points) { paint = (t, F, U) => U < 0.3 || F > 0.94 && U < 0.6 ? points : null; y = points; z = points.slice(0, 3); legs = [points, points]; S.under = points; } if (!y) y = r; if (!z) z = (spots === 'blaze' || spots === 'patches' ? W2 : y).slice(0, 3); map.k = 'k'; map.m = 'k'; if (S.bred === 2 && spots === '') S.under = r; }
     if (S.young && !z) z = r[1] + r[2] + r[3]; if (white && !/dog|wolf|goat/.test(wild) && !S.young && !z) z = 'S8Z';
+    if (WILD[wild]) { const w = WILD[wild](r, o, map, darker, lighter); if (w.paint) paint = w.paint; if (w.legs) legs = w.legs; if (w.y) y = w.y; if (w.z) z = w.z; if (w.under) S.under = w.under; if (w.head) head = w.head; if (w.m) m = w.m; }          /* js/67-wild-art.js */
     S.r = r; S.coat = coat; S.m = m; S.paint = paint; S.legs = legs || [null, null]; S.headRamp = head; const half = q => q.length === 3 ? q : q.slice(1, 4);
     map.y = y ? half(y) : head[1] + head[2] + head[3]; map.z = z ? half(z) : head[1] + head[2] + head[3]; map.Z = map.Z || map.z[2]; map.M = /horse|donkey/.test(wild) ? half(m) : half(head); map.A = head[1] + head[2] + head[3]; map.B = map.A; S.map = map; S.pale = pale; S.ear = map.i; S.dark = dark; S.white = white; if (/[Ik5]/.test(head[2])) { map.e = '2'; map.g = 'w'; } if (wild === 'boar') map.g = r[0]; S.night = map.e === '2'; if (S.young) { map.g = 'w'; map.e = 'k'; }
   }
@@ -734,7 +735,7 @@
     const move = (f, s, u) => { f += (f < 0 ? -J.flex : J.flex * 0.4) * Math.min(1, Math.abs(f) / (8 * z)); u -= mid; return [f * co - u * si, s, f * si + u * co + mid + J.up]; }, rest = (f, u) => { const a = u - J.up - mid; return [f * co + a * si, a * co - f * si + mid]; }, at = p => cam.at(p[0], p[1], p[2]), sway = side ? 0 : J.sway * 0.7;
 
     /* ---- legs */
-    const near = i => side ? !(i & 1) : view === 0 ? i < 2 : i > 1, legs = [0, 1, 2, 3].map(i => { const hind = i > 1, l = hind ? S.hind : S.fore, s = (i & 1 ? -1 : 1) * l.s, g = J.feet[i]; return { i, hind, l, s, g, near: near(i), top: move(l.top[0] + (hind ? 0.12 : 0.2) * g[0], s, l.top[1]), from: move(l.at[0], s * 0.85, l.at[1]), ground: [l.x + g[0] + (i & 1 ? (hind ? 0.8 : 0.9) * z : 0), s, g[1]] }; });
+    const near = i => side ? !(i & 1) : view === 0 ? i < 2 : i > 1, legs = [0, 1, 2, 3].map(i => { const hind = i > 1, l = hind ? S.hind : S.fore, s = (i & 1 ? -1 : 1) * l.s, g = J.feet[i], top = move(l.top[0] + (hind ? 0.12 : 0.2) * g[0], s, l.top[1]), paw = J.paws && J.paws[i]; return { i, hind, l, s, g, near: near(i), top, from: move(l.at[0], s * 0.85, l.at[1]), ground: paw ? [top[0] + paw[0], s + (paw[2] || 0) * (i & 1 ? -1 : 1), top[2] + paw[1]] : [l.x + g[0] + (i & 1 ? (hind ? 0.8 : 0.9) * z : 0), s, g[1]] }; });
     const shades = (q, ramp) => q.near ? ramp.slice(1, 4) : ramp[4] === 'k' ? ramp[3] + ramp[3] + 'K' : ramp.slice(3) + (SHADE[ramp[4]] || ramp[4]);
     function leg(q) {
       const l = q.l, a = at(q.top), g = at(q.ground), tip = q.g[2], upper = shades(q, S.legs[0] || S.coat), lower = shades(q, S.legs[1] || S.legs[0] || S.coat), h = l.paw ? 1 : l.h; let ank, kn;
@@ -782,9 +783,9 @@
     };
 
     /* ---- the head: which one, how it is turned, its ears and horns */
-    const kind = !side ? 'us' : J.us ? 'us' : (J.low > 0.6 || J.sleep && S.nose) && S.face.down ? 'down' : 'side', tilt = kind === 'us' || kind === 'down' ? 0 : J.sleep && S.nose ? -30 : J.sleep ? S.tilt || 30 : J.howl ? 48 : J.low > 0.6 ? -36 : J.low > 0.3 ? -8 : 0;
+    const kind = !side ? 'us' : J.us ? 'us' : (J.low > 0.6 || J.sleep && S.nose) && S.face.down ? 'down' : 'side', tilt = kind === 'us' || kind === 'down' ? 0 : J.tilt === undefined ? (J.sleep && S.nose ? -30 : J.sleep ? S.tilt || 30 : J.howl ? 48 : J.low > 0.6 ? -36 : J.low > 0.3 ? -8 : 0) : J.tilt;
     function face() {
-      const q0 = S.face[kind], q = spun(q0, tilt), h = at([hd[0], sway, hd[2]]), hx = Math.round(h[0]), hy = Math.round(h[1]), flip = view === 3 && kind !== 'us', a = tilt * Math.PI / 180, away = view === 1, map = Object.assign({}, S.map); let hr = S.headRamp;
+      const q0 = J.bare && view !== 1 && S.face[kind + ' bare'] || S.face[kind], q = spun(q0, tilt), h = at([hd[0], sway, hd[2]]), hx = Math.round(h[0]), hy = Math.round(h[1]), flip = view === 3 && kind !== 'us', a = tilt * Math.PI / 180, away = view === 1, map = Object.assign({}, S.map); let hr = S.headRamp;
       if (S.night && kind === 'us' && !away) { const up = t => t.replace(/./g, c => /[3-6I]/.test(c) ? BR.LIT[c] || c : c); hr = up(hr); ['y', 'M', 'A', 'B'].forEach(c => { map[c] = up(map[c]); }); }          /* a black face before a black neck: one shade lighter, or nobody would see it */
       const spot = (x, y) => { const u = x - q0.ox, v = y - q0.oy, e = u * Math.cos(a) - v * Math.sin(a), g = u * Math.sin(a) + v * Math.cos(a); return [hx + (flip ? -e : e), hy + g]; }, path = (l, x, y, half) => l.map(v => { const e = (v[0] * Math.cos(a) - v[1] * Math.sin(a)) * (half || 1), g = v[0] * Math.sin(a) + v[1] * Math.cos(a); return [x + (flip ? -e : e), y + g, v[2]]; });
       if (S.night && kind === 'us') map.e = '1'; if (!J.eyes) { map.e = map.E = map.y; map.g = hr[2]; } if (o.halter || /saddle|collar|blanket/.test(o.tack || '')) { map.A = 'W'; map.B = 'V'; if (S.dark) { map.A = 'J'; map.B = 't'; } }
@@ -794,7 +795,7 @@
       const horns = !S.young && q0.horns && hornsOf(S, o), hornTones = HORN[wild], horn = i => {
         if (!horns || (i && horns.one && kind !== 'us')) return; const v = q0.horns[i], p = spot(v[0], v[1]), us = kind === 'us', far = !us && i === 1;
         if (horns === ANTLER) {          /* thin as they are, they get a dark side in place of a line, after everything else */
-          (us ? ANTLER.us : ANTLER.side).forEach((b, n) => { const g = b.map(c => { const e = (c[0] + (far ? 2.4 : 0)) * (us && i ? -1 : 1), a2 = kind === 'down' ? -0.5 : a, u2 = e * Math.cos(a2) - c[1] * Math.sin(a2), v2 = e * Math.sin(a2) + c[1] * Math.cos(a2); return [Math.round(p[0] + (flip ? -u2 : u2)), Math.round(p[1] + v2)]; }); (out.thin = out.thin || []).push([g, far, n]); }); return;
+          (us ? ANTLER.us : ANTLER.side).forEach((b, n) => { const g = b.map(c => { const e = (c[0] + (far ? 2.4 : 0)) * (us && i ? -1 : 1), a2 = kind === 'down' ? J.gore || -0.5 : a, u2 = e * Math.cos(a2) - c[1] * Math.sin(a2), v2 = e * Math.sin(a2) + c[1] * Math.cos(a2); return [Math.round(p[0] + (flip ? -u2 : u2)), Math.round(p[1] + v2)]; }); (out.thin = out.thin || []).push([g, far, n]); }); return;
         }
         const list = us ? horns.us.map(c => i ? [-c[0], c[1], c[2]] : c) : kind === 'down' ? horns.side.map(c => { const g = 0.7; return [c[0] * Math.cos(g) + c[1] * Math.sin(g), c[1] * Math.cos(g) - c[0] * Math.sin(g), c[2]]; }) : horns.side, l = us ? list.map(c => [p[0] + c[0], p[1] + c[1], c[2]]) : path(list, p[0], p[1]), t = far ? hornTones[1] + hornTones[2] + 'b' : hornTones, tip = l[l.length - 1];
         bone(P, l, (j, x, y) => wild === 'cow' && Math.hypot(x - tip[0], y - tip[1]) < 2.2 ? '5' : wild !== 'cow' && (x * 2 + y) % 4 === 0 && j ? SHADE[t[j]] || t[j] : t[j]);
@@ -804,7 +805,7 @@
       const set = new Map(), qw = q.r[0].length; if (!away) q.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] !== '.') (kind === 'side' ? [[0, 1]] : [[0, 1], [1, 0], [-1, 0], [0, -1]]).forEach(d => { const c = (q.r[j + d[1]] || '')[i + d[0]]; if (c !== undefined && c !== '.') return; const x = hx + (flip ? -(i + d[0] - q.ox) : i + d[0] - q.ox), y = hy + j + d[1] - q.oy, v = P.get(x, y); if (v !== '.') set.set(y * W + x, v); }); });
       if (o.jaw || J.jaw) { const row = q0.r.findIndex(l => /m/.test(l)); if (row > 0 && !tilt) { const l = q.r.slice(); l.splice(row, 0, l[row].replace(/[^.m]/g, 'm').replace(/^(\.*)m(m*)/, '$1$2.')); lay(P, Object.assign({}, q, { r: l }), hx, hy, { ramp: hr, flip, map }); } else lay(P, q, hx, hy, { ramp: hr, flip, map }); } else lay(P, q, hx, hy, { ramp: hr, flip, map });
       set.forEach((c, i) => { const x = i % W, y = (i / W) | 0; if (P.get(x, y) !== c) return; const d = 'wUY1E'.includes(c) ? (kind === 'side' ? 'Y' : 'Z') : 'S6C'.includes(c) ? 'C' : SHADE[c] || c; P.set(x, y, kind === 'side' || 'ZCqkKa'.includes(d) ? d : SHADE[d] || d); });
-      if (J.eyes && !away && wild === 'wolf') { out.eyes = []; q0.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] === 'e') out.eyes.push(spot(i, j)); }); }          /* they shine in the dark */
+      if (J.eyes && !away && /^(wolf|cougar|bear)$/.test(wild)) { out.eyes = []; q0.r.forEach((l, j) => { for (let i = 0; i < l.length; i++) if (l[i] === 'e') out.eyes.push(spot(i, j)); }); }          /* they shine in the dark */
       if (!J.eyes && !away) q0.r.forEach((l, j) => { const lid = /[UYEwOS1X]/.test(map.y[1]) ? 'c' : S.dark ? '4' : hr[4]; for (let i = 0; i < l.length; i++) if (l[i] === 'E' || (l[i] === 'e' && !/E/.test(q0.r[j + 1] || ''))) { const d = kind === 'us' && i > q0.ox ? 1 : kind === 'us' ? -1 : 1, p1 = spot(i, j), p2 = spot(i + d, j); P.set(p1[0], p1[1], lid).set(p2[0], p2[1], lid); } });
       if (S.star && !away) { const j = q0.r.findIndex(l => /y/.test(l)); if (j >= 0) { const p = spot(q0.r[j].indexOf('y'), j); P.set(p[0], p[1], 'w').set(p[0], p[1] + 1, 'w'); } }
       if (S.fleece && wild === 'sheep') { const p = spot(kind === 'us' ? 4 : kind === 'down' ? 4.6 : 6, 0.4), t = S.fleece; [[-2, 0], [0, -1], [2, 0], [0, 0]].forEach((c, i) => { P.set(p[0] + c[0], p[1] + c[1], t[1]).set(p[0] + c[0] + 1, p[1] + c[1], t[2]).set(p[0] + c[0], p[1] + c[1] + 1, t[2]).set(p[0] + c[0] + 1, p[1] + c[1] + 1, t[3]); }); }
@@ -821,6 +822,7 @@
     if (S.mane && side && only !== 'body') MANES[S.mane](P, S, J, at, curve, thick, view, move);
     if (tailed && tail.draw && view === 1) tail.draw(P, S, J, at, move, view);
     if (view !== 1 && only !== 'body') face();
+    if (J.then) J.then(P, S, at, move, view);
     out.seat = S.seat && at(move(S.seat[0], sway, S.seat[1])); out.P = P; out.S = S; out.J = J; out.back = at(move(S.rear * 0.9, 0, S.belly + (S.top - S.belly) * 0.45)).map(Math.round); return out;
   }
 
@@ -1037,5 +1039,5 @@
     return { k: kind, coat: c, sex: b.sex === 'm' ? 'm' : 'f', young: !b.gone && age < grown * 0.8 ? 1 : 0, bred, v: n & 3, big: g.size > 0.72 ? 1 : g.size < 0.24 ? -1 : 0, wool: g.wool === undefined ? 1 : g.wool > 0.64 ? 2 : g.wool > 0.34 ? 1 : 0, shorn: k === 'sheep' && last.shear !== undefined && last.shear !== null && !!G.since && !!G.S && G.since(last.shear) < 0.3, milk: last.calf !== undefined && last.calf !== null ? 1 : 0 };
   };
   if (G.on) G.on('loaded', () => { kept.clear(); whole.clear(); });
-  G._.beastLay = lay; G._.BEASTCOATS = COATS;
+  G._.beastLay = lay; G._.BEASTCOATS = COATS; G._.beastKit = { KIND, HEAD, head, DO, MOVES, TIMES, RAMP, OWN, YOUNG, WILD, TAILS, chain, thin, bone, wave, cosy, going, gallop };          /* for js/67-wild-art.js */
 })();

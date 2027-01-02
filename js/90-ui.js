@@ -253,7 +253,7 @@
   const TRAIT = { curious: 'Curious', hardy: 'Hardy', kind: 'Kind', playful: 'Playful', careful: 'Careful' };
   const NEEDS = [['food', 'Food', 'ui_food'], ['water', 'Water', 'ui_water'], ['rest', 'Rest', 'ui_rest'], ['warm', 'Warmth', 'ui_warmth'], ['company', 'Company', 'ui_company'], ['joy', 'Joy', 'ui_joy']];
   const ROLE = { cut: 'a sharp edge', chop: 'an axe', dig: 'a digging tool', mine: 'a pick', smoke: 'smoke, to calm the bees', fish: 'a spear, a hook or a net', hunt: 'a spear or a bow' };
-  const BEAST = { deer: 'Deer', rabbit: 'Rabbit', boar: 'Wild boar', goat: 'Wild goat', duck: 'Duck', hen: 'Hen', bird: 'Songbird', butterfly: 'Butterfly' };
+  const BEAST = { deer: 'Deer', rabbit: 'Rabbit', boar: 'Wild boar', goat: 'Wild goat', duck: 'Duck', hen: 'Hen', bird: 'Songbird', butterfly: 'Butterfly', bear: 'Bear', wolf: 'Wolf', cougar: 'Cougar', snake: 'Snake' };
   const SEASON = ['ui_spring', 'ui_summer', 'ui_autumn', 'ui_winter'];
 
   /* What an invention does for them, in one plain line. */
@@ -1783,11 +1783,14 @@
   function openAnimal(id) {
     const a = G.byId(G.S.animals, id);
     if (!a) return;
-    const src = G._.animalArt(a.k), game = G.GAME[a.k], v = { id: 'animal:' + id, name: BEAST[a.k] || G.cap(a.k), mark: { type: 'animal', id } };
+    const wild = G._.wildWords && G._.wildWords(a), src = G._.animalArt(a.k), game = G.GAME[a.k] || (wild && wild.danger > 1 && wild.gives), v = { id: 'animal:' + id, name: (wild && wild.name) || BEAST[a.k] || G.cap(a.k), mark: { type: 'animal', id } };          // js/29-wild.js
+    const now = el('p', wild && wild.danger > 1 ? '' : 'dim', wild ? wild.now : '');
+    v.tell = every(700, () => { const q = G.byId(G.S.animals, id), w = q && G._.wildWords && G._.wildWords(q); show(now, !!(w && w.now)); if (w) put(now, w.now); });
     v.title = cardTitle(v.name);
     v.node = scroller('card place', stage([scene(pic(src, fit(src, 300, 120, 6), 'thing'))]), v.title,
-      el('p', '', game ? 'Wild. They hunt it for food, and more of its kind always wander in within a few days.' : a.k === 'hen' ? 'Scratches about near the houses.' : 'It lives here too, and nobody hunts it.'),
-      game ? part('What it gives', tiles(Object.keys(game).map(k => tile(k, { n: game[k], scale: 2 })), 'small')) : null);
+      wild && wild.text ? el('p', '', wild.text) : null, now,
+      wild && wild.danger > 1 ? null : el('p', '', game ? 'Wild. They hunt it for food, and more of its kind always wander in within a few days.' : a.k === 'hen' ? 'Scratches about near the houses.' : 'It lives here too, and nobody hunts it.'),
+      game ? part('What it gives', tiles(Object.keys(game).filter(k => game[k] > 0).map(k => tile(k, { n: game[k], scale: 2 })), 'small')) : null);
     openCard(v);
   }
 

@@ -22,7 +22,7 @@ for (const [text, about] of cases) {
 /* Claude's own reading arrives before the night */
 G.newWorld({ seed: 78 }); const p = G.S.people[0]; while (G.S.tick < 200) G.tick();
 G.sendDream(p, 'make something to keep rain off'); assert(G.dreamMeans(p, { saw: 'a roof that walked wherever she walked', want: 'warmth', id: 'reed_cape' }));
-while (p.dream.state !== 'dreamt') G.tick(); for (let i = 0; i < 2800 && p.dreamIdea; i++) G.tick(); for (let i = 0; i < 60; i++) G.tick();
+while (p.dream.state !== 'dreamt') G.tick(); for (let i = 0; i < 12000 && p.dreamIdea; i++) G.tick();          /* she may have an idea of her own first */ for (let i = 0; i < 60; i++) G.tick();
 console.log('with Claude:', p.dream.saw, '->', p.dream.became); assert(p.dream.became);
 /* saving and loading in the middle of it all changes nothing */
 const text = G.pack(), before = G.S.people.map(q => q.name + q.x.toFixed(1)).join(); G.unpack(text); assert.strictEqual(G.S.people.map(q => q.name + q.x.toFixed(1)).join(), before); for (let i = 0; i < 2000; i++) G.tick();
