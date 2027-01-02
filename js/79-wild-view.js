@@ -1,7 +1,7 @@
 /* Garden of Two — people and wild animals who mean each other harm, in the picture: an animal that threatens, charges, bites, limps and falls; somebody who aims, lets go, strikes, goes down, fends it off; what flies between
    them and sticks in the ground; and a swarm of bees on the way to somebody. js/67-wild-art.js draws the animals, js/62-people-wild.js the people, js/76-wild-sounds.js makes it heard. Nothing here changes the world.
    What is read, and it may all be missing: an animal's mood ('watch', 'charge', 'bite', 'flee', 'dead'), foe (a person's id) and hurt (0 to 1); a hive's angry (until which tick) and after (a person's id); the steps
-   ['shoot' or 'stab', animal, weapon]; the event 'shot' {by, k, x0, y0, x1, y1, hit, at}, in tiles. js/70-view.js asks V.wild.beast(r) whether an animal is drawn here. */
+   ['shoot' or 'stab', animal, weapon]; the events 'shot' {by, k, x0, y0, x1, y1, hit, at} and 'clash' {by, beast, k, x, y, hit}, in tiles. js/70-view.js asks V.wild.beast(r) whether an animal is drawn here. */
 (function () {
   'use strict';
   var V = G.view, K = V && V.kit; if (!K || !V.more || !V.more.move || !G._.THREAT) return;                  // no display here
@@ -63,14 +63,12 @@
     if (p.wound && G.S.tick - p.wound < 240 && G.S.tick >= p.wound) { if (p.pose === 'sleep' && !r.bed) return 'downed'; if (p.pose === 'stand' && !p.tool && !p.carry && hash(p.id, Math.floor(clock.life / 6720), 52) < 0.7) return 'clutch'; }
     return null;
   }
-  /* Hand to hand: a flash where the blow lands, and the animal starts back. The picture in which it lands, for each movement. */
-  var LANDS = { bash: 7, thrust: 7, slash: 7, punch: 2 };
-  function blows() {
-    var i, r, s, a, b, m, q, n; for (i = 0; i < K.all.length; i++) {
-      r = K.all[i]; a = r.p.act; s = a && a.steps && a.steps[a.i]; if (!s || s[0] !== 'stab' || r.p.pose === 'walk' || !r.out) { r.wildBlow = undefined; continue; } m = G._.wildMove(r.p); q = M[m]; b = rec(s[1]); if (!q || !LANDS[m] || !b || Math.abs(b.x - r.x) + Math.abs(b.y - r.y) > 56) continue;
-      n = Math.floor(((clock.life + r.off) / q.ms - LANDS[m]) / q.seq.length); if (r.wildBlow !== undefined && n !== r.wildBlow && !prey.has(r.p.id) || r.wildBlow !== undefined && n !== r.wildBlow && hash(n, r.id, 7) < 0.6) lands(b, (b.x * 2 + r.x) / 3, b.y - (kind(b) === 'snake' ? 4 : 11), m); r.wildBlow = n;
-    }
-  }
+  /* Hand to hand: the event 'clash' {by, beast, k, x, y, hit} says when a blow lands. */
+  G.on('clash', function (e) {
+    if (!e || !e.beast || !world || e.town !== undefined && e.town !== G.focus || !clock.pace) return; var r = K.folk.get(e.by), x = e.x * T, y = e.y * T, b = e.hit ? closest(x, y) : null, m = G._.blowMove(e.k || '')[1], q = M[m];
+    if (r && q) { thrown.set(r.p.id, { at: clock.life, ms: q.once ? q.n * q.ms : 500, move: m, dir: turned(r, x, y) }); if (e.hit) lands(b, (x * 2 + r.x) / 3, y - (b && kind(b) === 'snake' ? 4 : 11), 'blow'); }
+  });
+  function closest(x, y) { var b = null, best = 34, d; [G.S.animals, G.S.beasts].forEach(function (l) { var i, q; if (l) for (i = 0; i < l.length; i++) { q = rec(l[i].id); if (q && (d = Math.abs(q.x - x) + Math.abs(q.y - y)) < best) { best = d; b = q; } } }); return b; }
   function lands(b, x, y, how) { if (b) b.struck = clock.life; if (!K.calm()) { K.flash(x, y); if (b) K.burst('dust', b.x, b.y, 1, 6); } G.emit('wild:lands', { x: x / T, y: y / T, how: how }); }
 
   /* ================================================================ what flies. Everything is counted in art pixels and in the time of things that move (clock.life) */
@@ -84,17 +82,16 @@
     flying.push({ type: 'prop', draw: drawShot, k: k, x0: x0, y0: y0, x1: x1, y1: y1, d: d, t0: clock.life + 90, ms: Math.max(90, d / FAST[k]), high: 3 + d * ARC[k], hit: !!e.hit, aim: e.at, down: 0, x: x0, y: y0, foot: y0, z: 18, v: hash(clock.frame, 3, 5) }); if (flying.length > 50) flying.shift();
   });
   function fly() {
-    var i, s, t, j, b, best, d; for (i = flying.length - 1; i >= 0; i--) {
+    var i, s, t, b; for (i = flying.length - 1; i >= 0; i--) {
       s = flying[i]; t = (clock.life - s.t0) / s.ms; if (t < 0) { if (t < -3) flying.splice(i, 1); continue; }
       if (t < 1) { s.x = s.x0 + (s.x1 - s.x0) * t; s.y = s.y0 + (s.y1 - s.y0) * t; s.z = 19 + ((s.hit ? 8 : 1) - 19) * t + Math.sin(t * Math.PI) * s.high; s.t = t; s.foot = s.y + 1; if (see(s)) K.add(s); continue; }
       if (!s.down) {
         s.down = clock.life; s.x = s.x1; s.y = s.y1; s.z = 0; s.foot = s.y; s.stuck = (s.y1 - s.y0) / s.d; if (see(s)) {
-          if (s.hit) { b = typeof s.aim !== 'object' && s.aim ? rec(s.aim) : null; if (!b) { best = 30; l().forEach(function (q) { d = Math.abs(q.x - s.x) + Math.abs(q.y - s.y); if (d < best) { best = d; b = q; } }); } lands(b, s.x, s.y - 9, s.k); } else { if (!K.calm()) K.burst('dust', s.x, s.y, s.k === 'arrow' ? 1 : 2, 3); G.emit('wild:falls', { x: s.x / T, y: s.y / T, k: s.k }); }
+          if (s.hit) { b = typeof s.aim !== 'object' && s.aim ? rec(s.aim) : null; b = b || closest(s.x, s.y); lands(b, s.x, s.y - 9, s.k); } else { if (!K.calm()) K.burst('dust', s.x, s.y, s.k === 'arrow' ? 1 : 2, 3); G.emit('wild:falls', { x: s.x / T, y: s.y / T, k: s.k }); }
         }
       }
       if (s.hit && s.k !== 'bolas' || clock.life - s.down > STAYS * (/arrow|spear|dart/.test(s.k) ? 1 : 0.4)) { flying.splice(i, 1); continue; } if (see(s)) K.add(s);
     }
-    function l() { return (G.S.animals || NONE).concat(G.S.beasts || NONE).map(function (a) { return rec(a.id); }).filter(Boolean); }
   }
   function see(s) { var v = K.see; return s.x > v.x0 - 20 && s.x < v.x1 + 20 && s.y > v.y0 - 40 && s.y < v.y1 + 30; }
   function ink(c) { K.ctx().fillStyle = G.PAL[c]; }
@@ -118,7 +115,7 @@
   /* ================================================================ bees. The swarm is a cloud that wants to be somewhere: around its hive, and then around a head */
   function stung(id) { var i; for (i = 0; i < hives.length; i++) if (hives[i].after === id && hives[i].angry > G.S.tick) return true; return false; }
   function bees(dt) {
-    var l, i, n, s, e, r, x, y, k; if (clock.now - looked > 400 || clock.now < looked) { looked = clock.now; hives.length = 0; l = G.S.nodes || NONE; for (i = 0; i < l.length; i++) if (l[i].angry && (l[i].angry > G.S.tick || swarms.has(l[i].id))) hives.push(l[i]); }
+    var i, n, s, e, r, x, y, k; if (clock.now - looked > 400 || clock.now < looked) { looked = clock.now; hives.length = 0; [G.S.nodes, G.S.builds].forEach(function (l) { var i; if (l) for (i = 0; i < l.length; i++) if (l[i].angry && (l[i].angry > G.S.tick || swarms.has(l[i].id))) hives.push(l[i]); }); }
     for (i = 0; i < hives.length; i++) {
       n = hives[i]; e = K.things.get(n.id); s = swarms.get(n.id); x = e && e.img ? e.px + e.img.width / 2 : (n.x + 0.5) * T; y = e && e.base ? e.base : (n.y + 1) * T; r = n.angry > G.S.tick && n.after ? K.folk.get(n.after) : null; if (r && !r.out) r = null;
       if (!s) { if (!(n.angry > G.S.tick)) continue; swarms.set(n.id, s = { type: 'prop', draw: drawSwarm, id: n.id, x: x, y: y, z: 20, foot: y + 1, full: 0, since: clock.life, wide: 6 }); }
@@ -140,7 +137,7 @@
   /* ================================================================ once for every picture */
   var move = V.more.move; V.more.move = function (dt) {
     move(dt); if (!G.S) return; if (world !== G.S) { world = G.S; thrown.clear(); prey.clear(); swarms.clear(); flying.length = hives.length = 0; looked = -1e9; }
-    try { gather(); blows(); fly(); bees(dt); } catch (e) { if (G.fault) G.fault(e, 'wild'); else throw e; }
+    try { gather(); fly(); bees(dt); } catch (e) { if (G.fault) G.fault(e, 'wild'); else throw e; }
   };
   var shine = V.woe && V.woe.shine; if (shine) V.woe.shine = function () { shine(); if (!eyes.length) return; ink('X'); for (var i = 0; i < eyes.length; i += 2) K.dot(eyes[i], eyes[i + 1], 1, 1); eyes.length = 0; };
   if (G.on) G.on('loaded', function () { world = null; });

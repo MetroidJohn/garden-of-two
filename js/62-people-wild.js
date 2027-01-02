@@ -50,6 +50,9 @@
     var s = view > 1, J = B.stance(view, 4, 5), q = [[4, -2, 30, 1], [2, 3, 0, 0], [-1, 7, -35, -2], [-2, 8, -55, -2.6], [4, 7, 20, 2], [8, 0, 85, 5], [7, -4, 115, 6], [6, -4, 90, 4], [5, -3, 50, 2]][f]; J.lean = s ? q[3] : 0; J.hip = [q[3] * 0.5, 0, f === 6 ? -2 : -1]; J.N = { h: s ? [q[0], 0, q[1]] : [Math.max(3, q[0]), 0.4, view && f > 4 ? 2 : q[1]], e: [-0.6, 0.9, 0.2] }; J.F = { on: 'tool', e: [-0.5, 0.8, -0.2] };
     J.tool = { id: B.slim(held(o, 'club')), deg: s ? q[2] : (view ? [10, 0, -10, -15, 5, 20, 30, 20, 10] : [10, 0, -10, -15, 60, 150, 180, 150, 60])[f], to: -2 }; J.swing = f > 3 && f < 7 ? -1 : 0; if (f === 5 || f === 6) J.last = function (P, g) { var h = g.at(g.aN[1]), m = ahead(g); whirr(P, h[0], h[1], 11 * m, 11, f === 5 ? -2 : -0.9, f === 5 ? -0.2 : 0.4); }; return J;
   });
+  /* Before the blow: wound up, a little to and fro. And the blow itself, from the picture in which it lands. */
+  function strikes(name, of, ready, lands) { move(name + '_aim', { n: ready.length, by: 'life', ms: 150, seq: [0, 0, 1, 1, 2, 1, 2, 2, 1, 0].map(function (i) { return Math.min(i, ready.length - 1); }) }, function (f, v, view, o) { var J = HOW[of](ready[f], v, view, o); J.last = null; return J; }); move(name + '_go', { n: lands.length, once: true, ms: 80 }, function (f, v, view, o) { return HOW[of](lands[f], v, view, o); }); }
+  strikes('bash', 'bash', [1, 2, 3], [5, 6, 6, 7, 8]); strikes('thrust', 'thrust', [0, 1, 2], [4, 4, 5, 6, 7]); strikes('slash', 'slash', [9, 1, 2], [4, 5, 6, 7, 8]); strikes('punch', 'punch', [0, 1, 4], [2, 2, 3, 0]);
   /* A torch between oneself and the teeth: thrust out, swept aside, and the fire behind it in the air. */
   move('ward', { n: 8, by: 'life', ms: 110, seq: [0, 1, 2, 2, 1, 0, 3, 4, 5, 4, 3, 0, 1, 2, 6, 7, 6, 2] }, function (f, v, view, o) {
     var s = view > 1, J = B.stance(view, 4, 4), q = [[4, 0, 30, 0], [6, 0.6, 55, 1.6], [8.4, 1, 75, 3], [5, 3, 20, 0], [6.4, 1, 60, 1], [7, -2, 100, 2], [8, 3, 50, 2], [8.4, -0.6, 90, 3]][f]; J.lean = s ? q[3] : 0; J.hip = [q[3] * 0.6, 0, -1]; J.N = { h: s ? [q[0], 0, q[1]] : [5, [1, 1, 0, 3, 1, -2, 2, -1][f], q[1]], e: [-0.6, 0.8, -0.2] }; J.F = { h: s ? [2.4, 0, -3] : [3, 1, -3], e: [-0.8, 0.8, -0.3] }; J.tool = { id: held(o, 'torch'), deg: s ? q[2] : q[2] * (view ? 0.5 : 0.6) }; J.mouth = f === 2 || f === 7 ? 1 : 0;
@@ -81,9 +84,14 @@
   /* ... when it has left the hand: w is the weapon. */
   G._.shotMove = function (w) { return (ARMS[w] || (/spear/.test(w || '') ? ARMS.wooden_spear : ARMS.throwing_stick))[1]; };
   G._.wildMove = function (p) {
-    var a = p.act, s = a && a.steps && a.steps[a.i], k = s && s[0], w; if (k !== 'shoot' && k !== 'stab') return null; w = weapon(p, s);
+    var a = p.act, s = a && a.steps && a.steps[a.i], k = s && s[0], w; if (k === 'wild' && s[1] === 'stand') return p.tool === 'torch' ? 'ward' : p.pose === 'dance' ? 'cheer' : p.pose === 'talk' ? 'swat' : null; if (k !== 'shoot' && k !== 'stab') return null; w = weapon(p, s); if (k === 'shoot' && p.pose !== 'work') return null;
     if (k === 'shoot') return (ARMS[w] || (/spear/.test(w) ? ARMS.wooden_spear : w ? ARMS.throwing_stick : ARMS.stone))[0];
-    return /torch|lantern/.test(w) ? 'ward' : /spear|stick$|lever|hoe/.test(w) && w !== 'throwing_stick' ? 'thrust' : /club|throwing_stick|hammer|stone$/.test(w) ? 'bash' : w ? 'slash' : 'punch';
+    if (p.pose === 'stand' || p.pose === 'talk') return /torch|lantern/.test(w) ? 'ward' : w && w !== 'fist' ? 'guard' : 'fend';          // nobody runs at a bear that only stands there
+    return G._.blowMove(w)[0];
+  };
+  /* [while they wait for their moment, when it lands] */
+  G._.blowMove = function (w) {
+    var m = /torch|lantern/.test(w) ? 'ward' : /spear|stick$|lever|hoe/.test(w) && w !== 'throwing_stick' && w !== 'stick' ? 'thrust' : /club|stick$|hammer|stone$/.test(w) ? 'bash' : w && w !== 'fist' ? 'slash' : 'punch'; return m === 'ward' ? [m, m] : [m + '_aim', m + '_go'];
   };
   /* While somebody is in the middle of it, nothing but this counts; js/79-wild-view.js knows more (who has just let go, who was bitten, who has bees after them) and puts itself in front of this. */
   var was = G._.moveOf; G._.moveOf = function (p, r, t) { var m = p.pose !== 'walk' && p.pose !== 'carry' && p.pose !== 'sleep' && (!r || r.stage !== 'baby') && G._.wildMove(p); return m && M[m] ? m : was(p, r, t); };

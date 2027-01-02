@@ -22,7 +22,7 @@
   S('warn', 'say', 1.05, 'somebody shouts a warning, twice', { many: 4, gap: 1500, max: 1, db: 4 }, function (s) { var z = s.w ? 1.17 : 1, f = (z > 1 ? 330 : 215) * s.r(0.94, 1.08); [[0, 0.3, 1], [0.44, 0.48, 1.12]].forEach(function (n, i) { s.voice([[0, f * 0.85 * n[2]], [0.25, f * 1.5 * n[2]], [0.7, f * 1.42 * n[2]], [1, f * (i ? 0.9 : 1.1)]], n[0], n[1], 1, { v: i ? 'aaao' : 'ea', size: z, rough: 0.45, breath: 0.14, tilt: 2900, h: [[0, 0.5], [0.15, 1], [0.7, 0.85], [1, 0.04]], a: 0.012, r: 0.07 }); }); });
   /* While somebody aims: js/76-life-sounds.js asks for what they do with every beat. */
   G._.aiming = function (w, beat) { return w === 'sling' || w === 'bolas' ? 'wild_whirl' : w === 'bow' ? (beat % 4 ? null : 'bowdraw') : null; };
-  if (G._.QUIET) Object.assign(G._.QUIET, { 'step:shoot': 'the sling is heard, the bow as it is drawn, and then the shot: event shot', 'step:stab': 'blows are heard when they land: event wild:lands' });
+  if (G._.QUIET) Object.assign(G._.QUIET, { 'step:shoot': 'the sling is heard, the bow as it is drawn, and then the shot: event shot', 'step:stab': 'blows are heard when they land: event clash', 'step:wild': 'their feet, and the animal', 'on:wild': 'the animal is heard by its mood; who is hurt gasps', 'type:wild': 'their feet, their weapons and the animal' });
 
   /* ================================================================ who is heard when */
   var start = G.sound && G.sound.start, place = G.sound && G.sound.place; if (!start || !place) return;
@@ -30,7 +30,8 @@
   var FLIES = { sling: 'wild_loosed', stone: 'throw', rock: 'throw', throwing_stick: 'wild_hurled', stick: 'wild_hurled', bolas: 'wild_hurled', bow: 'arrow', arrow: 'arrow', musket: 'shot' };
   function shot(e) { if (!e || typeof e.x0 !== 'number' || e.town !== undefined && e.town !== G.focus) return; var p = e.by !== undefined && G.byId ? G.byId(G.S.people, e.by) : null, k = e.k === 'stone' && p && (p.tool === 'sling') ? 'sling' : e.k; if (p && p.town !== undefined && p.town !== G.focus) return; heard(FLIES[k] || 'throw', e.x0, e.y0, 1, { more: true }); }
   if (G._.EVENT_SOUNDS) G._.EVENT_SOUNDS.shot = shot; G.on('shot', shot);
-  G.on('wild:lands', function (e) { heard(e.how === 'slash' || e.how === 'thrust' || e.how === 'arrow' ? 'wild_struck' : e.how === 'bash' ? 'whack' : 'wild_struck', e.x, e.y, 1, { more: true }); }); G.on('wild:falls', function (e) { heard(/arrow|spear|dart/.test(e.k) ? 'wild_stuck' : 'knock_stone', e.x, e.y, 0.5); });
+  G.on('wild:lands', function (e) { heard('wild_struck', e.x, e.y, 1, { more: true }); }); G.on('wild:falls', function (e) { heard(/arrow|spear|dart/.test(e.k) ? 'wild_stuck' : 'knock_stone', e.x, e.y, 0.5); });
+  G.on('wild', function (e) { if (e && /^(hurt|bruised|stung)$/.test(e.what) && (!e.town || e.town === G.focus || e.town.id === G.focus)) heard('gasp', e.x, e.y, 1, { at: 0.15, who: e.p && e.p.id }); });
   /* [while it threatens, when it comes, when it bites, when it runs away] */
   var HOOF = ['wild_snort', 'wild_gallop', 'wild_snort', 'wild_gallop'], VOICE = { bear: ['wild_growl', 'wild_roar', 'wild_roar', null], cougar: ['wild_growl', 'wild_roar', 'wild_growl', null], wolf: ['wild_growl', 'wild_growl', 'wild_growl', null], dog: ['wild_growl', 'wild_growl', 'wild_growl', null], snake: ['wild_hiss', 'wild_hiss', 'wild_hiss', null], boar: ['wild_boar', 'wild_gallop', 'wild_boar', 'wild_gallop'], pig: ['wild_boar', 'wild_gallop', 'wild_boar', null], deer: HOOF, horse: HOOF, donkey: HOOF, goat: HOOF, sheep: HOOF, cow: ['wild_bellow', 'wild_gallop', 'wild_bellow', 'wild_gallop'] }, MOOD = { watch: 0, charge: 1, bite: 2, flee: 3 };
   var moods = new Map(), next = 0, howls = 0, world = null;
