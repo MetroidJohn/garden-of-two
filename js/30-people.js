@@ -1,7 +1,8 @@
 /* Garden of Two — the people: bodies, characters, love, families, and what each of them is called.
 
-   Two people start it all. In the years after their first fire six men and six women find their way to them, all strangers to
-   each other, and so one couple in a garden slowly turns into a village of many families. G.peopleDaily() runs once a day
+   Two couples start it all (G.S.pairs, js/41-dawn.js), and nobody ever joins them from outside: their children marry each
+   other, and so a garden slowly turns into a village of many families. In worlds from before there was one couple, and six men
+   and six women found their way to them. G.peopleDaily() runs once a day
    at dawn and does all of that. The rest of this file is what it needs: names and looks, quick family lookups, callings, and
    the sentences of the story.
 
@@ -183,10 +184,23 @@
   function descends(p, from) {
     return !!p && p.born > from.born && (p.mom === from.id || p.dad === from.id || descends(G.person(p.mom), from) || descends(G.person(p.dad), from));
   }
+  /* In a world that began with two couples everybody is related in some way, so it is the family that counts and not the blood: never forebears, brothers and sisters, or aunts and uncles. Cousins stay cousins,
+     too, except for the grandchildren of the first four, who have nobody else, and in a place so small that there is no choice. */
+  function parents(p) { return [p.mom, p.dad].filter(Boolean); }
+  function shared(l, m) { return l.filter(function (id) { return m.indexOf(id) >= 0; }); }
+  function above(l) { return [].concat.apply([], l.map(function (id) { var q = G.person(id); return q ? parents(q) : []; })); }
+  function family(a, b) {
+    var pa = parents(a), pb = parents(b), ga = above(pa), gb = above(pb), both, old;
+    if (pa.concat(ga).indexOf(b.id) >= 0 || pb.concat(gb).indexOf(a.id) >= 0 || shared(pa, pb).length || shared(ga, pb).length || shared(pa, gb).length || descends(a, b) || descends(b, a)) return true;
+    both = shared(ga, gb); if (!both.length) return false;
+    old = both.every(function (id) { var q = G.person(id); return q && q.from === 'garden'; });
+    return !old && !(few(0) > 0 || (a.town === b.town && G.S.people.filter(function (q) { return q.town === a.town; }).length < 24));
+  }
   /* True for forebears, for anyone who shares a parent or a grandparent, and for whoever is as close as that some other way. */
   G.related = function (a, b) {
     a = one(a); b = one(b);
     if (!a || !b) return false;
+    if (G.S.pairs) return a.id === b.id || family(a, b);
     return a.id === b.id || related(a, b) >= CLOSE || (Math.abs(bornDay(a) - bornDay(b)) > 85 * C.YEAR && (descends(a, b) || descends(b, a)));      // a forebear five generations up
   };
 
@@ -202,12 +216,22 @@
   function promised(p) {
     return p.from === 'garden' && !G.kin(p).partner && G.S.people.some(function (q) { return q !== p && q.from === 'garden'; });
   }
+  /* 1..0: how few people there are, in the whole world or in this town (0: only the world), where nobody ever wanders in. Then families are large, births come closer together, and it evens out how many girls and boys there are.
+     Over at 60 people in the world, and in a town at 36. What a computer can carry still counts. */
+  function few(t) {
+    var S = G.S, all = S.people.length, n, i; if (!S.pairs) return 0; n = G.clamp((60 - all) / 25, 0, 1); if (n >= 1 || t === 0) return n;
+    if (t === undefined) t = G.hereTown && G.hereTown() ? G.hereTown().id : undefined; for (i = 0, all = 0; i < S.people.length; i++) if (S.people[i].town === t) all++;
+    return Math.max(n, G.clamp((36 - all) / 14, 0, 1) * G.clamp((G.CROWD * 0.85 - S.people.length) / (G.CROWD * 0.2), 0, 1));
+  }
+  G._.few = few;
   /* Would these two suit each other, leaving aside whether they are grown and free? */
   function suited(a, b) {
-    if (a === b || drawnTo(a) !== b.sex || drawnTo(b) !== a.sex || Math.abs(bornDay(a) - bornDay(b)) > 14 * C.YEAR) return false;
+    if (a === b || drawnTo(a) !== b.sex || drawnTo(b) !== a.sex || Math.abs(bornDay(a) - bornDay(b)) > (14 + 6 * few(0)) * C.YEAR) return false;
     if (a.from !== b.from && (promised(a) || promised(b))) return false;
     return !G.related(a, b);
   }
+  /* The same for two from different towns: js/49-yonder.js. */
+  G._.wouldPair = function (a, b) { return !a.mate && !b.mate && G.age(a) >= ADULT && G.age(b) >= ADULT && suited(a, b) && single(a) && single(b); };
   G.couldPair = function (a, b) {
     return a.town === b.town && !a.at && !b.at && !a.guest && !b.guest && !a.mate && !b.mate && G.age(a) >= ADULT && G.age(b) >= ADULT && suited(a, b) && single(a) && single(b);
   };
@@ -319,8 +343,8 @@
     p.px = p.x; p.py = p.y;
     if (from === 'garden') {
       p.trait.curious = Math.max(p.trait.curious, round(G.range(0.5, 0.8), 2));                      // the first two are the asking kind
-      if (first) { unlike(p.look, first.look); p.bond[first.id] = first.bond[p.id] = 20; }
-    } else if (G.chance(0.05)) p.drawn = sex;
+      if (first) { unlike(p.look, (S.people.filter(function (q) { return q.from === 'garden' && q.sex === sex; }).pop() || first).look); p.bond[first.id] = first.bond[p.id] = 20; }
+    } else if (G.chance(0.05 * (1 - few(0)))) p.drawn = sex;
     p.firstHair = p.look.hair;
     p.gift = pickGift(p, mom, dad); p.trade = p.gift; p.skill = startSkills(p, age);
     p.town = opt.town || (mom && mom.town) || (dad && dad.town) || (G.hereTown && G.hereTown() ? G.hereTown().id : undefined);
@@ -508,6 +532,11 @@
     '{m} and {d} are expecting a child, the first this garden has known.',
     'Before long there will be three. {m} is expecting a child.'
   ];
+  var PAIR_EXPECTING = [
+    '{m} and {d} came back hand in hand. They are expecting a child.',
+    '{m} and {d} had the first morning to themselves. {m} is expecting a child.',
+    'Nobody asked where {m} and {d} had been. {m} is expecting a child.'
+  ];
   var EXPECTING = [
     '{m} and {d} are expecting a child.',
     '{m} is expecting a child, and {d} keeps thinking of names.',
@@ -619,6 +648,7 @@
   ];
 
   /* A farewell is two sentences: how old they were, then what they made and whom they leave. */
+  var ENDS_LAST4 = ['{p}, the last of the first four, died at {n}.', '{p}, who remembered the garden when it was empty, died at {n}.'];
   var ENDS_LAST = ['{p}, the last of the first two, died at {n}.', '{p}, who remembered the garden when it was empty, died at {n}.'];
   var ENDS_FIRST = ['{p}, one of the two who woke in this garden, died at {n}.', '{p}, who was here before anyone else, died at {n}.'];
   var ENDS_ILL = ['{p} died of {why} at {n}.', '{p} was ill for some days and died at {n}.'];
@@ -665,6 +695,13 @@
     if (ever) return sentence('birth', S.people.length === 3 ? FIRST_BIRTH : FIRST_BIRTH.slice(0, 1), d);
     return sentence('birth', namesake ? BIRTHS_NAMED : d.round ? BIRTHS_ROUND : g && G.chance(0.6) ? BIRTHS_GRAND : BIRTHS, d);
   }
+  /* While there are few, they have nobody but each other: where girls or boys are short among the young in a family or in the town, more of them are born. */
+  function missing(mom) {
+    var n = few(mom.town), l, d, e; if (!n) return null; l = mom.kids.map(function (id) { return G.person(id); }).filter(Boolean);
+    function more(a) { return a.reduce(function (s, q) { return s + (q.sex === 'f' ? 1 : -1); }, 0); }
+    e = more(l); d = more(G.S.people.filter(function (q) { return q.town === mom.town && G.age(q) < 30 && q.from !== 'garden' && !q.mate; }));
+    if (Math.abs(e) > 1 && l.length === Math.abs(e)) return e > 0 ? 'm' : 'f'; return d && G.chance(Math.min(0.85, Math.abs(d) * 0.35) * n) ? (d > 0 ? 'm' : 'f') : null;
+  }
   /* The child is born where its mother is. Returns the child, the first of the two if they are twins, or null. */
   G.birth = function (mom) {
     mom = one(mom);
@@ -672,7 +709,7 @@
     if (!mom || !dad || mom.died !== undefined || mom.sex !== 'f' || dad.sex !== 'm' || G.age(mom) < ADULT || G.age(dad) < ADULT) return null;
     n = mom.preg && mom.preg.n || (G.chance(PACE.twins) ? 2 : 1); same = n > 1 && G.chance(PACE.alike); mom.preg = null; mom.lastBirth = S.tick;
     for (i = 0; i < n; i++) {
-      sex = same && i ? kids[0].sex : G.chance(0.5) ? 'f' : 'm'; named = forGrandparent(mom, dad, sex);
+      sex = same && i ? kids[0].sex : missing(mom) || (G.chance(0.5) ? 'f' : 'm'); named = forGrandparent(mom, dad, sex);
       child = G.newPerson({ name: named ? named.name : (G.oldName && G.oldName(G.townOf(mom), sex)) || undefined, sex: sex, age: 0, mom: mom, dad: dad, x: G.wrapX(mom.x + (i ? 0.4 : 0)), y: mom.y, from: 'born' });
       child.home = mom.home; child.in = mom.in || null; child.pose = mom.pose === 'sleep' ? 'sleep' : 'sit';
       kids.push(child); if (i === 0) namesake = named; else { if (same) { child.look = JSON.parse(JSON.stringify(kids[0].look)); child.same = kids[0].same = 1; } child.twin = kids[0].id; kids[0].twin = child.id; child.bond[kids[0].id] = kids[0].bond[child.id] = Math.max(74, child.bond[kids[0].id] || 0); }
@@ -713,7 +750,7 @@
   function farewell(p, why) {
     var S = G.S, firstTwo = p.from === 'garden', alone = !S.people.some(function (q) { return q !== p && q.from === 'garden'; }), made = firsts(p), left = leftBehind(p), start, life;
     var job = low(G.calling(p)), d = words(p, { p: p.name, n: Math.floor(G.age(p)), why: why, things: made, left: left, a_job: an(job), year: G.date(p.arrived || 0).year, stayed: Math.floor(G.since(p.arrived || 0)) });
-    start = firstTwo ? (alone ? ENDS_LAST : ENDS_FIRST) : why === 'old age' ? ENDS_OLD : /^the fighting/.test(why) ? ENDS_WAR : ENDS_ILL;
+    start = firstTwo ? (alone ? (G.S.pairs ? ENDS_LAST4 : ENDS_LAST) : ENDS_FIRST) : why === 'old age' ? ENDS_OLD : /^the fighting/.test(why) ? ENDS_WAR : ENDS_ILL;
     if (G.woeEnds && !firstTwo && G.woeEnds(why)) start = G.woeEnds(why);        // js/23-disaster-words.js
     life = made ? (left ? LIFE_MADE : LIFE_MADE_ALONE) : !left ? LIFE_ALONE : p.from === 'traveler' && d.stayed > 4 ? LIFE_TRAVELER : LIFE;
     return sentence('death', start, d) + ' ' + sentence('death', life, d) + (G.goalBye ? G.goalBye(p) : '');
@@ -839,6 +876,7 @@
   /* Nobody stays where there is not enough to eat. */
   function hungry() { var c = G.comfort && G.comfort(); return !!c && c.food < 35; }
   function travelers() {
+    if (G.S.pairs) return;                                                       // nobody comes from nowhere
     var S = G.S, last = -1e9, grownHere = false, space, waiting;
     if (S.people.length >= G.CROWD || hungry() || ((!G.hereTown || G.hereTown() === S.towns[0]) && newcomers())) return;
     here().forEach(function (p) {
@@ -926,7 +964,7 @@
       singles.forEach(function (b) { var s; if (G.couldPair(a, b) && (s = (a.bond[b.id] || 0) + harmony(a, b) * 25) > top) { top = s; best = b; } });
       return best;
     });
-    singles.forEach(function (a, i) { var b = eye[i]; if (b && a.id < b.id && eye[singles.indexOf(b)] === a) G.bond(a, b, 1.6); });
+    singles.forEach(function (a, i) { var b = eye[i]; if (b && a.id < b.id && eye[singles.indexOf(b)] === a) G.bond(a, b, 1.6 * (1 + few())); });
   }
   /* One couple a day at most, the closest two first: each gets a morning of its own. */
   function love() {
@@ -969,15 +1007,16 @@
   function fresh(n) { var t = G.hereTown && G.hereTown(), S = G.S, left; if (!t || !S.towns.length) return 0; left = t.sent === undefined ? 0 : PACE.again * G.clamp(1.6 - (G.cal() - t.sent) / C.DAY / C.YEAR / 14, 0, 1) * G.clamp((24 - n) / 8, 0, 1); if (t === S.towns[0]) return left; return Math.max(left, PACE.fresh * G.clamp((PACE.first30 + 20 - G.since(t.founded || 0)) / 20, 0, 1) * G.clamp((26 - n) / 8, 0, 1)); }
   /* Couples who might have a child: she is 18 to 43, the last birth is far enough back, and they still wish for one. */
   function expecting() {
-    var S = G.S, space = room(), village = wishes(space) * (!G.law ? 1 : G.law('many') ? 1.35 : G.law('few') ? 0.45 : 1);
+    var S = G.S, n = few(), space = Math.max(room(), (hungry() ? 0.3 : 0.5) * n), village = Math.max(wishes(space), n) * (!G.law ? 1 : G.law('many') ? 1.35 : G.law('few') ? 0.45 : 1);
     here().forEach(function (w) {
       var m = w.sex === 'f' && w.mate && !w.preg ? G.person(w.mate) : null, a = G.age(w), kids, chance;
       if (!m || m.sex !== 'm' || a < ADULT || a > LAST_CHILD || G.age(m) < ADULT) return;
-      if (typeof w.lastBirth === 'number' && G.since(w.lastBirth) < 1.75) return;
+      if (typeof w.lastBirth === 'number' && G.since(w.lastBirth) < 1.75 - 0.6 * n) return;
       kids = Math.max(w.kids.length, m.kids.length);
-      if (kids >= Math.round(((w.wish || 4) + (m.wish || 4)) / 2)) return;
+      if (kids >= Math.max(Math.round(((w.wish || 4) + (m.wish || 4)) / 2), Math.round(8 * n))) return;
       chance = w.from !== 'garden' ? 1.08 * PACE.child * (PACE.turn[kids] || 0.3) * G.clamp((a - 16) / 7, 0.3, 1) :      // most young couples take their time
         kids ? PACE.first / 2 : PACE.first;                                            // the garden was waiting for this one
+      if (n) chance = Math.max(chance, 0.15 * n);                                                                          // so much room, and so few voices in it
       if (w.hope > G.cal() || m.hope > G.cal()) { chance *= 5; space = Math.max(space, 0.7); }                             // they have talked about it: js/44-hints.js
       if (G.rare(Math.min(0.3, chance * space * village * content(w) * content(m)))) begin(w, m);
     });
@@ -985,10 +1024,11 @@
   function begin(w, m) {
     var S = G.S, s = littleOne(w, []), due = G.inYears(0.75), ever = !everyone().some(function (p) { return origin(p) === 'born'; });
     w.preg = { due: due, dad: m.id }; if (G.chance(PACE.twins)) w.preg.n = 2; else w.preg.n = 1;
-    tell('note', sentence('note', ever && S.people.length === 2 ? FIRST_EXPECTING : EXPECTING, { m: w.name, d: m.name, s: s && s.name, sibling: s && (s.sex === 'f' ? 'sister' : 'brother'), due: SEASON[G.dateAt(due).season], people: S.people.length }), [w.id, m.id]);
+    tell('note', sentence('note', ever && S.people.length === 2 ? FIRST_EXPECTING : ever && S.pairs ? PAIR_EXPECTING : EXPECTING, { m: w.name, d: m.name, s: s && s.name, sibling: s && (s.sex === 'f' ? 'sister' : 'brother'), due: SEASON[G.dateAt(due).season], people: S.people.length }), [w.id, m.id]);
     hearts(w); say(w, 'ui_heart');
   }
 
+  G._.begin = begin;                                                        // js/41-dawn.js
   G._.people = { pace: PACE, related: related, folk: folk };                // for tests and tuning
 
   G.peopleDaily = function () {

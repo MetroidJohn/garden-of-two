@@ -40,7 +40,7 @@
 
   /* ================================================================ how many there can be, and how much people feel like it */
   function going() { return G.S.trips.filter(function (t) { return t.why === 'settle'; }).length; }
-  function full() { return G.S.towns.length + going() >= G.MOST_TOWNS || G.S.people.length > G.CROWD * 0.95; }
+  function full() { if (G.S.pairs && G.S.people.length < 22 + 18 * (G.S.towns.filter(function (t) { return !t.over; }).length + going())) return true; return G.S.towns.length + going() >= G.MOST_TOWNS || G.S.people.length > G.CROWD * 0.95; }
   function ease() { return G.clamp((G.MOST_TOWNS - G.S.towns.length - going()) / (G.MOST_TOWNS * 0.25), 0, 1) * G.clamp((G.CROWD * 0.95 - G.S.people.length) / (G.CROWD * 0.12), 0, 1); }
   /* Some worlds are full of people who cannot sit still, and in all of them there are decades of leaving and decades of staying. */
   function mood() {
@@ -249,7 +249,7 @@
 
   /* ================================================================ once a day, in every town */
   G.partings = function (t) {
-    var S = G.S, l = S.partings || (S.partings = []), q, n, v, w = {}, sum = 0, k, r, f; if (t.over) { closing(t); return; } if (care(t)) return;
+    var S = G.S, l = S.partings || (S.partings = []), q, n, v, w = {}, sum = 0, k, r, f; if (t === S.towns[0]) { suitors(); G.enterTown(t); } if (t.over) { closing(t); return; } if (care(t)) return;
     q = l.filter(function (q) { return q.town === t.id; })[0]; if (q) { talk(t, q); return; }
     n = folk(t).length; if (n < 15 || full()) return; f = t.sent !== undefined ? years(t.sent) : G.since(t.founded) - (t === S.towns[0] ? 13 : 6);          // a village has to have grown up itself first
     r = 0.21 * mood() * ease() * G.clamp((n - 12) / 11, 0, 1.4) * G.clamp((f - 1.5) / 8, 0, 1) * (1 + 0.08 * Math.max(0, G.eraOf(t).id - 3)); if (!yearly(r * 2.4)) return;
@@ -378,9 +378,22 @@
       var s = G.rnd() * 0.6; u.two.forEach(function (p) { there.forEach(function (q) { s += (p.bond[q.id] || 0) / 160 + (kin(p, q) ? 0.35 : 0); if (!p.mate && !q.mate && G.age(q) >= 17 && G.couldPair(p, q)) s += 0.5; }); s += p.trait.curious * 0.3 + (p.home ? 0 : 0.3); }); return [s / u.two.length, u];
     }).sort(function (a, b) { return b[0] - a[0]; }); u = all[0]; if (!u || u[0] < 0.5) return; crew = u[1].all; road = G.roadTo(o, t); if (!road) return; trip = V.start({ why: 'move', town: o, to: t.id, crew: crew, road: road, cargo: {} }); trip.part = { k: 'join' }; G.emit('parting', { what: 'joins', town: o, to: t, trip: trip });
   }
+  /* In a world where nobody comes from nowhere (js/41-dawn.js), whoever finds nobody at home to marry looks around in the other towns. The one from the larger town goes to live in the smaller one, and that evens them out, too. */
+  var WEDS = ['{p} from {h} has been coming through {x} rather often lately. Now {p} has come to stay. {q} says that it is a coincidence.', '{p} has moved from {h} to {x}. Everybody asks why, except for {q}.', 'There was nobody in {h} for {p}, and nobody in {x} for {q}. {p} has packed a bundle.'];
+  function suitors() {
+    var S = G.S, free, out = [], i; if (!S.pairs || S.towns.length < 2) return;
+    free = S.people.filter(function (p) { var a = G.age(p); return a >= 19 && a < 42 && !p.mate && !p.at && !p.guest && !p.leaving && !p.sick && p.from !== 'garden' && !p.kids.some(function (id) { var k = person(id); return k && k.died === undefined && G.age(k) < 16; }); });
+    for (i = 0; i < free.length; i++) if (!free.some(function (q) { return q !== free[i] && G.couldPair(free[i], q); })) out.push(free[i]);
+    out.forEach(function (p) {
+      var q, a, b, c, l, o, road, trip; if (p.leaving || !yearly(0.9)) return;
+      q = free.filter(function (x) { var z; if (x.town === p.town || x.leaving || !G._.wouldPair(p, x)) return false; z = tie(town(p.town), town(x.town)); return z && !z.war && !z.closed; }).sort(function (x, y) { return away(town(p.town), town(x.town)) - away(town(p.town), town(y.town)); })[0]; if (!q) return;
+      a = town(p.town); b = town(q.town); if (a.over || b.over) return; l = p; if (folk(a).length < folk(b).length) { c = a; a = b; b = c; l = q; } o = l === p ? q : p; if (a.rule && a.rule.head === l.id) return;
+      road = G.roadTo(a, b); if (!road) return; trip = V.start({ why: 'move', town: a, to: b.id, crew: [l], road: road, cargo: {} }); if (!trip) return; trip.part = { k: 'join', for: o.id }; G.bond(l, o, 40);
+    });
+  }
   var movedIn = G.movedIn; G.movedIn = function (t, at, crew) {
     var q = t.part, h = G.town(t.home), l = q && (q.k === 'join' ? COMES : q.k === 'quit' ? (q.back ? BACKHOME : INSTEAD) : null), o; if (!l) return movedIn ? movedIn.apply(this, arguments) : undefined;
-    o = he(crew[0], { names: names(grownOf(crew).length ? grownOf(crew) : crew), h: q.from || low(h), x: low(at) }); tell(q.k === 'join' ? 'leave' : 'town', fill(one(l), o).replace('Four more hands', G.cap(count(crew.length * 2)) + ' more hands'), crew, q.k === 'quit');
+    o = he(crew[0], { names: names(grownOf(crew).length ? grownOf(crew) : crew), h: q.from || low(h), x: low(at) }); if (q.for && person(q.for)) { l = WEDS; o.p = crew[0].name; o.q = person(q.for).name; } tell(q.k === 'join' ? 'leave' : 'town', fill(one(l), o).replace('Four more hands', G.cap(count(crew.length * 2)) + ' more hands'), crew, q.k === 'quit');
     folk(at).forEach(function (a) { if (crew.indexOf(a) < 0) crew.forEach(function (c) { if (G.chance(0.4)) G.bond(a, c, 5); }); }); if (at.care) doubt(at, -10);
   };
 

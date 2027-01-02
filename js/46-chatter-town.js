@@ -353,7 +353,7 @@
 
   /* ---------------------------------------------------------------- back then, down there, out there */
   G.chat('history', {
-    early: ["Grandpa fight bear. Bear grow.", "Grandma say once no fire. Brr.", "First two. Then many. Now you.", "Old ones eat bark. Good bark.", "Me small once. Tree too.", "Grandma one tooth. Strong one."],
+    early: ["Grandpa fight bear. Bear grow.", "Grandma say once no fire. Brr.", "First few. Then many. Now you.", "Old ones eat bark. Good bark.", "Me small once. Tree too.", "Grandma one tooth. Strong one."],
     old: ["The old ones still duck where the branch was.", "She was the first to say no. We have her chin.", "My grandfather slept where the well is now.", "What did they laugh about back then?", "Two people and a tree. That was the town.",
       "They had one pot, and they lent it out.", "The river ran over there once. It got bored.", "In the hungry winter they boiled the belts.", "There is a name under this moss."],
     late: ["Her name's in the ledger. Owed: one hen.", "My family lost this hill in a card game.", "It was all worse, the old man says, and grins.", "The date's in the book. The smell isn't.", "Great-grandma came here with one shoe.",

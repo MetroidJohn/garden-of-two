@@ -50,7 +50,8 @@ It begins with "Garden of Two, update N" and comes from the menu, "Behind the sc
 - Nobody is born knowing which trees feed them. The first two, and any child with an axe, may cut down a fruit tree or the old tree, and learn from it.
 - Wild animals can hurt and kill people who go unprepared. Wounds heal a little every day, and the lightly hurt go on helping.
 - Buildings wear out and are mended only when hardly anything is left, at about 15 in a hundred, and then altogether.
-- To the first two people the player is like a god, and a dream moves them strongly. With time and every generation that grows weaker.
+- A world begins with two couples (`S.pairs`), and the first thing each of them does on day 1 is to slip away together: both women come back expecting (js/41-dawn.js). Nobody ever wanders in. While there are few people, families are large and girls and boys even out (`G._.few`). Worlds from before keep their strangers.
+- To the first people the player is like a god, and a dream moves them strongly. With time and every generation that grows weaker.
 - Boats and planes explore, settle and trade. Ports on connected water trade with each other.
 - A tool helps only whoever holds or wears it. Who has none can wait, make one, ask, trade, negotiate, steal or fight for it.
 - The player influences people through dreams, whenever somebody sleeps or rests. They may act on them over time, in their own way, and one can see what became of it.

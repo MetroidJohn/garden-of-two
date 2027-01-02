@@ -689,7 +689,7 @@
   });
   seed('hand', 'birth stars tree dream winter', { from: 'garden' }, {
     story: "{f} wanted to ask somebody where {he} had come from, and there was nobody older to ask.",
-    about: "They believe that somebody set the first two down here, gently, and would like to know how it went.",
+    about: "They believe that somebody set the first people down here, gently, and would like to know how it went.",
     name: "the Ones Set Down|the First Two|the Gentle Hand",
     say: "Somebody put us down gently and remembers where.|If nobody came before you, be a good before.|Somebody would like to know how it went. Tell it well.",
     rite: ["the Handing Down", 'sit', 'fire', 'e', 5, 9, "The oldest tells the smallest one true thing, and the smallest tells it back until it is right."]
@@ -1213,7 +1213,7 @@
   function fits(s, p, x) {
     var f = s.fits, d = G.date();
     if (s.causes.indexOf(p.awe.k) < 0 || (f.cause && f.cause !== p.awe.k)) return false;
-    return (!f.knows || (G.knows ? G.knows(G.townOf(p), f.knows) : known(f.knows))) && (!f.made || p.made.indexOf(f.made) >= 0) && (!f.dead || (!!x.d && (x.d.made || []).indexOf(f.dead) >= 0)) && (!f.from || p.from === f.from) && (f.season === undefined || d.season === f.season) &&
+    return (!f.knows || (G.knows ? G.knows(G.townOf(p), f.knows) : known(f.knows))) && (!f.made || p.made.indexOf(f.made) >= 0) && (!f.dead || (!!x.d && (x.d.made || []).indexOf(f.dead) >= 0)) && (!f.from || p.from === f.from || f.from === 'traveler' && G.S.pairs && p.from === 'born' && p.town !== G.S.towns[0].id) && (f.season === undefined || d.season === f.season) &&
       (!f.mate || !!x.m) && (!f.own || !!p.awe.own) && (!f.heard || (p.awe.k === 'dream' && !p.awe.own)) && (!f.few || G.S.people.length < 6) && (!f.many || G.S.people.length >= 20) && (!f.year || d.year >= f.year);
   }
   /* The moment that moved them most, and everything that could have grown out of it: one of them did. */

@@ -10,7 +10,7 @@ function part(name, fn) { if (want && want.indexOf(name) < 0) return; const a = 
 /* ---- a world that has been lived in: two towns, nobody on the road, and nothing on wheels yet ---- */
 const text = f => texts[f] || (texts[f] = fs.readFileSync(path.join(__dirname, 'worlds', f), 'utf8'));
 function world(steps, f, keep) {
-  const s = text(f || 'w5.txt'), q = JSON.parse(s); G.newWorld({ seed: 1 }); G.unpack(typeof q === 'string' ? q : s); const S = G.S; S.flow = 1; C.STEPS = steps || 1; S.noWar = 1; S.towns.forEach(t => { t.nextMore = 1e15; }); if (keep) return S; S.trips.length = 0; S.herds.out.length = 0;
+  const s = text(f || 'w5.txt'), q = JSON.parse(s); G.newWorld({ seed: 1 }); G.unpack(typeof q === 'string' ? q : s); const S = G.S; S.flow = 1; C.STEPS = steps || 1; S.noWar = 1;S.rng = (S.rng ^ 7919) >>> 0; /* one day out of many */ S.towns.forEach(t => { t.nextMore = 1e15; }); if (keep) return S; S.trips.length = 0; S.herds.out.length = 0;
   S.people.forEach(p => { if (p.at) { p.at = null; p.act = null; p.town = S.towns[0].id; } p.leaving = null; p.guest = null; p.sick = 0; p.dream = null; p.hint = null; }); G.folkChanged(); return S;
 }
 function know(t, ids) { ids.forEach(id => { t.known[id] = t.known[id] || { tick: 0, by: G.S.people[0].id, byName: 'Wren', n: 1, how: 'made' }; }); G.enterTown(t); G.knowledgeChanged(); }
