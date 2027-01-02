@@ -194,7 +194,7 @@
     if (pa.concat(ga).indexOf(b.id) >= 0 || pb.concat(gb).indexOf(a.id) >= 0 || shared(pa, pb).length || shared(ga, pb).length || shared(pa, gb).length || descends(a, b) || descends(b, a)) return true;
     both = shared(ga, gb); if (!both.length) return false;
     old = both.every(function (id) { var q = G.person(id); return q && q.from === 'garden'; });
-    return !old && !(a.town === b.town && G.S.people.filter(function (q) { return q.town === a.town; }).length < 24);
+    return !old && !(few() > 0 || (a.town === b.town && G.S.people.filter(function (q) { return q.town === a.town; }).length < 24));
   }
   /* True for forebears, for anyone who shares a parent or a grandparent, and for whoever is as close as that some other way. */
   G.related = function (a, b) {
@@ -216,12 +216,12 @@
   function promised(p) {
     return p.from === 'garden' && !G.kin(p).partner && G.S.people.some(function (q) { return q !== p && q.from === 'garden'; });
   }
-  /* 1..0: how few people there are in a world that nobody wanders into. While it is young, families are large, births come closer together, and it evens out how many girls and boys there are. Over at about 44 people. */
-  function few() { return G.S.pairs ? G.clamp((44 - G.S.people.length) / 14, 0, 1) : 0; }
+  /* 1..0: how few people there are in a world that nobody wanders into. While it is young, families are large, births come closer together, and it evens out how many girls and boys there are. Over at 60 people. */
+  function few() { return G.S.pairs ? G.clamp((60 - G.S.people.length) / 25, 0, 1) : 0; }
   G._.few = few;
   /* Would these two suit each other, leaving aside whether they are grown and free? */
   function suited(a, b) {
-    if (a === b || drawnTo(a) !== b.sex || drawnTo(b) !== a.sex || Math.abs(bornDay(a) - bornDay(b)) > 14 * C.YEAR) return false;
+    if (a === b || drawnTo(a) !== b.sex || drawnTo(b) !== a.sex || Math.abs(bornDay(a) - bornDay(b)) > (14 + 6 * few()) * C.YEAR) return false;
     if (a.from !== b.from && (promised(a) || promised(b))) return false;
     return !G.related(a, b);
   }
@@ -337,7 +337,7 @@
     if (from === 'garden') {
       p.trait.curious = Math.max(p.trait.curious, round(G.range(0.5, 0.8), 2));                      // the first two are the asking kind
       if (first) { unlike(p.look, (S.people.filter(function (q) { return q.from === 'garden' && q.sex === sex; }).pop() || first).look); p.bond[first.id] = first.bond[p.id] = 20; }
-    } else if (G.chance(0.05)) p.drawn = sex;
+    } else if (G.chance(0.05 * (1 - few()))) p.drawn = sex;
     p.firstHair = p.look.hair;
     p.gift = pickGift(p, mom, dad); p.trade = p.gift; p.skill = startSkills(p, age);
     p.town = opt.town || (mom && mom.town) || (dad && dad.town) || (G.hereTown && G.hereTown() ? G.hereTown().id : undefined);
@@ -1000,7 +1000,7 @@
   function fresh(n) { var t = G.hereTown && G.hereTown(), S = G.S, left; if (!t || !S.towns.length) return 0; left = t.sent === undefined ? 0 : PACE.again * G.clamp(1.6 - (G.cal() - t.sent) / C.DAY / C.YEAR / 14, 0, 1) * G.clamp((24 - n) / 8, 0, 1); if (t === S.towns[0]) return left; return Math.max(left, PACE.fresh * G.clamp((PACE.first30 + 20 - G.since(t.founded || 0)) / 20, 0, 1) * G.clamp((26 - n) / 8, 0, 1)); }
   /* Couples who might have a child: she is 18 to 43, the last birth is far enough back, and they still wish for one. */
   function expecting() {
-    var S = G.S, n = few(), space = Math.max(room(), hungry() ? 0 : 0.5 * n), village = Math.max(wishes(space), n) * (!G.law ? 1 : G.law('many') ? 1.35 : G.law('few') ? 0.45 : 1);
+    var S = G.S, n = few(), space = Math.max(room(), (hungry() ? 0.3 : 0.5) * n), village = Math.max(wishes(space), n) * (!G.law ? 1 : G.law('many') ? 1.35 : G.law('few') ? 0.45 : 1);
     here().forEach(function (w) {
       var m = w.sex === 'f' && w.mate && !w.preg ? G.person(w.mate) : null, a = G.age(w), kids, chance;
       if (!m || m.sex !== 'm' || a < ADULT || a > LAST_CHILD || G.age(m) < ADULT) return;

@@ -123,8 +123,9 @@
   function owned(id) { return has(id) + (G.inUse && T ? G.inUse(T)[id] || 0 : 0); }          // in the stores or in somebody's hands
   G.owned = owned;
   /* Do they have this tool, or a better one that does the same work? */
+  var HARD = ['quern', 'hand_axe', 'stone_axe', 'stone_pick'];          // where the last loose stone has been built into something, one bakes and knocks with these
   function haveTool(id) {
-    if (owned(id) >= 1) return true;
+    if (owned(id) >= 1 || id === 'stone' && HARD.some(function (k) { return owned(k) >= 1; })) return true;
     var it = G.item(id), r;
     if (it && it.tool) for (r in it.tool) if (G.townTool(r).power >= it.tool[r]) return true;
     return false;
@@ -331,7 +332,7 @@
 
     /* 3. food: cook what can be cooked, gather the rest, lay in more for winter */
     var food = 0;
-    for (l = G.sorts().food, i = 0; i < l.length; i++) if ((n = stock[l[i]])) food += G.item(l[i]).food * n;
+    for (l = G.sorts().food, i = 0; i < l.length; i++) if ((n = stock[l[i]]) && l[i] !== 'grain') food += G.item(l[i]).food * n;          // nobody gets full on raw grain
     for (id in soon) { it = G.item(id); if (it && it.food) food += it.food * soon[id]; }
     var target = pop * 58 * (G.larder ? G.larder() : [2.2, 2.4, 4.5, 3][season]) * (1 + 0.04 * G.level('store'));
     var hunger = G.clamp(1 - food / target, 0, 1), fu = 26 + 52 * hunger, dish = [];
@@ -364,11 +365,12 @@
     var sells = G.forTrade ? G.forTrade(T) : {}; for (id in sells) need(id, sells[id], 18, 0, null);                      // what others have none of: js/49-scarce.js
 
     /* 7. fields and animals */
+    var lean = has('grain') < pop * 8 ? 16 : 0;          // little in the store: then the field comes before the berries. Berries fill today, and a field the whole winter
     for (l = G.built('field'), i = 0; i < l.length; i++) {
       b = l[i]; var all = b.state === 3 && G.custom && G.custom('hands', T, 'reap'); if ((at.get(b.id) || 0) >= (b.state === 3 && b.left > 3 ? (all ? 6 : 3) : 1)) continue;       // a great harvest takes many hands
-      if (b.state === 3) jobs.push({ k: 'reap', build: b.id, u: 70, many: !!all });
+      if (b.state === 3) jobs.push({ k: 'reap', build: b.id, u: 70 + lean / 2, many: !!all });
       /* in years of plenty some fields lie fallow */
-      else if (b.state === 0 && season < 2 && !(G.share() < 0.5 && has('grain') > pop * 260)) { if (real('grain') >= 1) { used.set('grain', real('grain') - 1); jobs.push({ k: 'sow', build: b.id, u: 60 }); } else need('grain', 1, 58, 0, 'field'); }
+      else if (b.state === 0 && season < 2 && !(G.share() < 0.5 && has('grain') > pop * 260)) { if (real('grain') >= 1) { used.set('grain', real('grain') - 1); jobs.push({ k: 'sow', build: b.id, u: 60 + lean }); } else need('grain', 1, 58, 0, 'field'); }
     }
     if (G.herdJobs) jobs.push.apply(jobs, G.herdJobs(T));                      // milk, wool, hay: js/29-herds.js
     for (w = G.herdJobs ? TRAPS : PENS, k = 0; k < w.length; k++) for (l = G.built(w[k]), i = 0; i < l.length; i++) if ((l[i].tended || 0) < G.date().days && !busy(l[i].id)) jobs.push({ k: 'tend', build: l[i].id, u: 44 });
@@ -458,6 +460,7 @@
     if (n.water < 72) opt((100 - n.water) * 0.8 + (n.water < 25 ? 45 : 0), actDrink);
     if (G.custom && (G.custom('enough') || G.law('share')) && a >= 14 && !(n.food < 30) && holdsBack(n.food, t < 60 || evening)) { /* they leave it for somebody else */ }
     else if (n.food < 70 || (n.food < 84 && (t < 60 || evening))) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + (evening || t < 60 ? 8 : 0), actEat);
+    if (n.food < 60 && n.water > 14 && a >= 12 && !p.sick && !night) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + 14, actField);          // a ripe field waits, or an empty one in spring, and there is next to nothing in the store
     if (night) opt(74 + (100 - n.rest) * 0.4, actSleep); else if (n.rest < 16) opt(92 - n.rest, actSleep);
     var up = upAgain(p); if (p.sick && !night) opt(up ? (n.rest < 50 ? 40 : 18) : 70, actSleep);
     var wish = p.hint && G.hintAct ? weigh(G.hintAct, p, night) : null; if (wish) opt(wish.u, function () { return wish.act; });      // what they were told in a dream: js/44-hints.js
@@ -698,6 +701,16 @@
   /* ---- work ---- */
   var LIGHT = { berry: 1, fruit: 1, stick: 1, leaf: 1, flower: 1, shell: 1, reed: 1, fiber: 1, mushroom: 1, egg: 1, herb: 1, nut: 1, feather: 1, flint: 1 };
   var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build', fire: 'gather' };
+  /* Something to eat that only has to be made: everything for it is here. */
+  function bakes(p, j) { var it = j.k === 'make' && G.age(p) >= 14 && G.item(j.id); return !!it && (!!it.food || j.id === 'flour') && (!it.at || !!G.built(it.at).length) && able(p, j) && Object.keys(it.uses || {}).every(function (k) { return G.either(k).some(function (id) { return has(id) >= it.uses[k]; }); }); }
+  /* Or that only lacks a fire under it. */
+  function kindles(p, j) { return (j.k === 'gather' && j.id === 'stick' || j.k === 'fire' && j.what === 'feed') && known('campfire') && has('stick') < 8 && (known('flatbread') ? has('grain') + has('flour') : 0) + has('meat') + has('fish') + has('root') > 10; }
+  function order(j) { return j.k === 'reap' ? 4 : j.k === 'make' ? 3 : j.k === 'sow' ? 2 : 1; }
+  /* Hunger sends them to the field, and not only to the berries: the harvest first, then the seed. */
+  function actField(p) {
+    for (var jobs = board(), i = 0, j, best = null, act; i < jobs.length; i++) { j = jobs[i]; if (j.done || !(j.k === 'reap' && j.u > 70 || j.k === 'sow' && j.u > 70 || bakes(p, j) || kindles(p, j))) continue; if (!best || order(j) > order(best)) best = j; }
+    act = best && JOB[best.k](p, best); return act || null;
+  }
   function actWork(p) {
     var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45, sore = !!p.sick;
     for (i = 0; i < jobs.length; i++) {
@@ -1348,6 +1361,7 @@
      history (the thing itself, or a first step toward it), ideas Claude has sent, and forms in materials they have (a reed
      hat) that nobody wrote down. Worked out once in a while for the whole village; what each person makes of it is up to
      their own mind. */
+  var BAKES = { quern: 1, flatbread: 1 };                  // a store full of grain that nobody can eat makes one think
   function openThoughts(want) {
     var S = G.S, list, seen, key, f, sum = 0, own = 0, made;
     if (S.tick - (R.thoughtsAt || -999) > 240) { R.thoughts = {}; R.thoughtsAt = S.tick; }
@@ -1364,7 +1378,7 @@
       if (it.from === 'claude' && S.asks.some(function (q) { var o = q.answer === it.id && person(q.who); return o && o.town !== T.id; })) return;          // made for somebody in another town, who is still at it
       var gap = missing(it.id), steps = gap.map(G.item).filter(feasible).filter(function (q) { return q === it || !G.timeFor || G.timeFor(q) > 0; }), w;
       if (!steps.length) return;
-      w = (it.from === 'claude' ? 2.6 : 1) / Math.pow(gap.length, 1.5) / (1 + 0.3 * it.era) * (G.timeFor && it.old !== undefined ? G.timeFor(it) * (1 + 4 * G.longDue(it)) : ripe(it.era)) * (1 + 0.7 * Math.max(0, now - it.era)) * (G.herdPush ? G.herdPush(it.id) : 1);
+      w = (it.from === 'claude' ? 2.6 : 1) / Math.pow(gap.length, 1.5) / (1 + 0.3 * it.era) * (G.timeFor && it.old !== undefined ? G.timeFor(it) * (1 + 4 * G.longDue(it)) : ripe(it.era)) * (1 + 0.7 * Math.max(0, now - it.era)) * (G.herdPush ? G.herdPush(it.id) : 1) * (BAKES[it.id] && has('grain') + has('flour') > 14 ? 9 : 1);
       if (gap.length === 1) list.push({ it: it, id: it.id, far: 1, w: w, toward: null });
       else steps.sort(function (a, b) { return a.era - b.era; }).slice(0, 2).forEach(function (st) { list.push({ it: it, id: st.id, far: gap.length, w: w * 0.6, toward: it.id }); });
     });

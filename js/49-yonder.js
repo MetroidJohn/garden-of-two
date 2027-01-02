@@ -40,7 +40,7 @@
 
   /* ================================================================ how many there can be, and how much people feel like it */
   function going() { return G.S.trips.filter(function (t) { return t.why === 'settle'; }).length; }
-  function full() { if (G.S.pairs && G.S.people.length < 30) return true; return G.S.towns.length + going() >= G.MOST_TOWNS || G.S.people.length > G.CROWD * 0.95; }
+  function full() { if (G.S.pairs && G.S.people.length < 40) return true; return G.S.towns.length + going() >= G.MOST_TOWNS || G.S.people.length > G.CROWD * 0.95; }
   function ease() { return G.clamp((G.MOST_TOWNS - G.S.towns.length - going()) / (G.MOST_TOWNS * 0.25), 0, 1) * G.clamp((G.CROWD * 0.95 - G.S.people.length) / (G.CROWD * 0.12), 0, 1); }
   /* Some worlds are full of people who cannot sit still, and in all of them there are decades of leaving and decades of staying. */
   function mood() {
