@@ -194,7 +194,7 @@
     if (pa.concat(ga).indexOf(b.id) >= 0 || pb.concat(gb).indexOf(a.id) >= 0 || shared(pa, pb).length || shared(ga, pb).length || shared(pa, gb).length || descends(a, b) || descends(b, a)) return true;
     both = shared(ga, gb); if (!both.length) return false;
     old = both.every(function (id) { var q = G.person(id); return q && q.from === 'garden'; });
-    return !old && !(few() > 0 || (a.town === b.town && G.S.people.filter(function (q) { return q.town === a.town; }).length < 24));
+    return !old && !(few(0) > 0 || (a.town === b.town && G.S.people.filter(function (q) { return q.town === a.town; }).length < 24));
   }
   /* True for forebears, for anyone who shares a parent or a grandparent, and for whoever is as close as that some other way. */
   G.related = function (a, b) {
@@ -216,15 +216,22 @@
   function promised(p) {
     return p.from === 'garden' && !G.kin(p).partner && G.S.people.some(function (q) { return q !== p && q.from === 'garden'; });
   }
-  /* 1..0: how few people there are in a world that nobody wanders into. While it is young, families are large, births come closer together, and it evens out how many girls and boys there are. Over at 60 people. */
-  function few() { return G.S.pairs ? G.clamp((60 - G.S.people.length) / 25, 0, 1) : 0; }
+  /* 1..0: how few people there are, in the whole world or in this town (0: only the world), where nobody ever wanders in. Then families are large, births come closer together, and it evens out how many girls and boys there are.
+     Over at 60 people in the world, and in a town at 36. What a computer can carry still counts. */
+  function few(t) {
+    var S = G.S, all = S.people.length, n, i; if (!S.pairs) return 0; n = G.clamp((60 - all) / 25, 0, 1); if (n >= 1 || t === 0) return n;
+    if (t === undefined) t = G.hereTown && G.hereTown() ? G.hereTown().id : undefined; for (i = 0, all = 0; i < S.people.length; i++) if (S.people[i].town === t) all++;
+    return Math.max(n, G.clamp((36 - all) / 14, 0, 1) * G.clamp((G.CROWD * 0.85 - S.people.length) / (G.CROWD * 0.2), 0, 1));
+  }
   G._.few = few;
   /* Would these two suit each other, leaving aside whether they are grown and free? */
   function suited(a, b) {
-    if (a === b || drawnTo(a) !== b.sex || drawnTo(b) !== a.sex || Math.abs(bornDay(a) - bornDay(b)) > (14 + 6 * few()) * C.YEAR) return false;
+    if (a === b || drawnTo(a) !== b.sex || drawnTo(b) !== a.sex || Math.abs(bornDay(a) - bornDay(b)) > (14 + 6 * few(0)) * C.YEAR) return false;
     if (a.from !== b.from && (promised(a) || promised(b))) return false;
     return !G.related(a, b);
   }
+  /* The same for two from different towns: js/49-yonder.js. */
+  G._.wouldPair = function (a, b) { return !a.mate && !b.mate && G.age(a) >= ADULT && G.age(b) >= ADULT && suited(a, b) && single(a) && single(b); };
   G.couldPair = function (a, b) {
     return a.town === b.town && !a.at && !b.at && !a.guest && !b.guest && !a.mate && !b.mate && G.age(a) >= ADULT && G.age(b) >= ADULT && suited(a, b) && single(a) && single(b);
   };
@@ -337,7 +344,7 @@
     if (from === 'garden') {
       p.trait.curious = Math.max(p.trait.curious, round(G.range(0.5, 0.8), 2));                      // the first two are the asking kind
       if (first) { unlike(p.look, (S.people.filter(function (q) { return q.from === 'garden' && q.sex === sex; }).pop() || first).look); p.bond[first.id] = first.bond[p.id] = 20; }
-    } else if (G.chance(0.05 * (1 - few()))) p.drawn = sex;
+    } else if (G.chance(0.05 * (1 - few(0)))) p.drawn = sex;
     p.firstHair = p.look.hair;
     p.gift = pickGift(p, mom, dad); p.trade = p.gift; p.skill = startSkills(p, age);
     p.town = opt.town || (mom && mom.town) || (dad && dad.town) || (G.hereTown && G.hereTown() ? G.hereTown().id : undefined);
@@ -690,7 +697,7 @@
   }
   /* While there are few, they have nobody but each other: where girls or boys are short among the young in a family or in the town, more of them are born. */
   function missing(mom) {
-    var n = few(), l, d, e; if (!n) return null; l = mom.kids.map(function (id) { return G.person(id); }).filter(Boolean);
+    var n = few(mom.town), l, d, e; if (!n) return null; l = mom.kids.map(function (id) { return G.person(id); }).filter(Boolean);
     function more(a) { return a.reduce(function (s, q) { return s + (q.sex === 'f' ? 1 : -1); }, 0); }
     e = more(l); d = more(G.S.people.filter(function (q) { return q.town === mom.town && G.age(q) < 30 && q.from !== 'garden' && !q.mate; }));
     if (Math.abs(e) > 1 && l.length === Math.abs(e)) return e > 0 ? 'm' : 'f'; return d && G.chance(Math.min(0.85, Math.abs(d) * 0.35) * n) ? (d > 0 ? 'm' : 'f') : null;
