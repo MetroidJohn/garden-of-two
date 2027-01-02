@@ -483,7 +483,7 @@
   function pack(stock, cargo) { var k, it; for (k in stock) { it = G.item(k); if (!it || it.kind === 'raw' || it.kind === 'food' || !(stock[k] >= 2)) continue; cargo[k] = Math.min(2, Math.floor(stock[k] / 2)); stock[k] -= cargo[k]; } }
   function leave(town) {                                                       // without js/49-yonder.js
     var S = G.S, crew, i, s, q, road, cargo = {}, k, it, stock = town.stock, pop = inTown(town, function () { return G.ownFolk().length; });
-    if (pop < 17 || (S.pairs && S.people.length < 16 + 24 * S.towns.filter(function (t) { return !t.over; }).length) || /* nobody comes to fill up what is left behind */ S.towns.length >= G.MOST_TOWNS || S.people.length > G.CROWD * 0.9 || G.since(S.founding || 0) < 1.5 || away(town, 'settle').length) return;
+    if (pop < 17 || (S.pairs && S.people.length < 22 + 18 * S.towns.filter(function (t) { return !t.over; }).length) || /* nobody comes to fill up what is left behind */ S.towns.length >= G.MOST_TOWNS || S.people.length > G.CROWD * 0.9 || G.since(S.founding || 0) < 1.5 || away(town, 'settle').length) return;
     if (G.oreFirst && G.oreFirst(town)) return;                                  // they are looking for something, and have not found it yet
     for (i = 0; i < (S.sites || []).length && i < 4; i++) {
       s = S.sites[i]; q = { x: P.wrap(s.cx * P.CW + s.x), y: s.cy * P.CH + s.y }; road = route(town, q.x, q.y, 0, { n: 9 }); if (road) break;
