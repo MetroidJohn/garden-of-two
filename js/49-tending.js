@@ -282,7 +282,7 @@
     if (G.customs('leave', t).length < 2 && (l = own('leave', LEAVE))) return l; if (d.stage >= 3 && !G.customs('back', t).length && (l = own('back', BACK))) return l;
     id = t.woods && t.woods.worry > 0.3 && K.open('trees', t) ? 'trees' : K.open('spring', t) && G.chance(0.5) ? 'spring' : null; return id && { id: id };
   }
-  G.on('day', function () { if (!G.WAYS || G.WAYS.leave) return; G.WAYS.leave = LEAVE; G.WAYS.back = BACK; });
+  function ways() { if (!G.WAYS || G.WAYS.leave) return; G.WAYS.leave = LEAVE; G.WAYS.back = BACK; } G.on('loaded', ways); G.on('day', ways);          // before the first day, or the same world goes another way the second time
   var spiritOf = G.spiritOf, SPIRIT = { leave: { earth: 0.8, own: -0.4 }, back: { earth: 0.9, new: 0.2 } }; if (spiritOf) G.spiritOf = function (l) { return (l && l.own && SPIRIT[l.own]) || spiritOf(l); };
 
   /* ================================================================ from town to town

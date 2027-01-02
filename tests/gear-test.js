@@ -15,6 +15,7 @@ function world(n, stock, ...knows) {
 }
 const inTown = fn => { G.enterTown(G.S.towns[0]); return fn(); }, count = (t, id) => (t.stock[id] || 0) + G.S.people.reduce((n, p) => n + X_all(p).filter(k => k === id).length, 0);
 function X_all(p) { const l = G.gearOf(p).map(g => g.id); for (const k in p.own || {}) for (let i = 0; i < p.own[k]; i++) l.push(k); if (p.loot && !p.loot.out) l.push(p.loot.id); return l; }
+G._.wrongTree = null;          // in here everybody knows which trees are for wood: tests/orchard-test.js is about the others
 const choose = (p, fn) => inTown(() => X.acting(p, fn));
 
 if (does('tools')) {

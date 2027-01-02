@@ -81,7 +81,7 @@ function look() {
   });
   if (S.tick % 240 < 8) S.towns.forEach(t => {
     const m = may(t); for (const id in t.stock) if (!G.RAW[id] && !m.has(id)) oops('in the stores of ' + t.name + ' for no reason', id);
-    S.builds.forEach(b => { if (b.town === t.id && b.k !== 'site' && b.k !== 'stock' && !(b.k === 'lamp' ? m.has('lantern') || m.has('light_bulb') : b.k === 'pole' ? m.has('telegraph') : m.has(b.k) || !G.item(b.k))) oops('stands where nobody could build it', t.name + ' ' + b.k); if (b.town === t.id && b.k === 'lamp' && b.state && !m.has('light_bulb')) oops('electric light where nobody knows it', t.name); });
+    S.builds.forEach(b => { if (b.town === t.id && !(G.PART && G.PART[b.k]) && b.k !== 'site' && b.k !== 'stock' && !(b.k === 'lamp' ? m.has('lantern') || m.has('light_bulb') : b.k === 'pole' ? m.has('telegraph') : m.has(b.k) || !G.item(b.k))) oops('stands where nobody could build it', t.name + ' ' + b.k); if (b.town === t.id && b.k === 'lamp' && b.state && !m.has('light_bulb')) oops('electric light where nobody knows it', t.name); });
     for (const id in t.known) {
       const e = t.known[id], f = S.firsts[id]; if (!f || !G.item(id) || !HOW[e.how] || !(e.tick <= S.tick) || typeof e.byName !== 'string' || !(e.n >= 0) || (e.how !== 'made' && !G.byId(S.towns, e.from))) oops('a page of the book cannot be read', t.name + ' ' + id + ' ' + JSON.stringify(e)); else if (f.tick > e.tick) oops('known before anybody was first', t.name + ' ' + id);
       if (e.who && (!e.who.length || e.who.some((k, i) => e.who.indexOf(k) !== i))) oops('nobody can do it, or somebody twice', t.name + ' ' + id);

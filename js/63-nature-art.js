@@ -547,6 +547,11 @@ owl: [rows(`.Z...4.
       const h = at(53) - 3; px.oval(h + 3, 78.5, 5.6, 7.4, 'b').oval(h + 3, 79, 4.6, 6.4, 'k'); [[-3, 77], [-3, 76], [-2, 74], [-1, 73], [0, 72], [1, 71], [2, 71], [3, 71]].forEach(([u, v], i) => px.set(h + u, v, i % 3 ? 'e' : 'd')); px.stamp(h, 78, OLD.owl[w > 1 ? 1 : 0]);      /* it opens its eyes when the wind blows */
       if (se < 3) for (let i = 0; i < 30; i++) { const u = Math.round(28 + hash(i, k, 1) * 48), v = Math.round(81 + hash(i, k, 2) * 20); if ('bcd'.includes(px.get(u, v)) && !'k.'.includes(px.get(u, v - 1))) px.set(u, v, 'h').set(u, v + 1, 'g').set(u - 1, v, i % 3 ? 'h' : 'i'); }
     };
+    if (o.cut) {                                                       // somebody has taken it down: the roots still hold on to the ground, and one could count the rings until evening
+      px.oval(X, 95, 16, 5, 'a'); wood(px, m(OLD.roots), 'abcde', 4); for (let y = 80; y < 97; y++) for (let x = X - 15; x <= X + 15; x++) { const u = (x - X) / 15, low = 92 + 4 * Math.sqrt(Math.max(0, 1 - u * u)); if (y <= low) px.set(x, y, 'eddccbba'[Math.min(7, Math.floor((u + 1) * 3.4 + (hash(x, k, 9) < 0.3 ? 1 : 0)))]); }
+      px.oval(X, 80, 15, 5, 'b').oval(X, 80, 14, 4.3, 'E').oval(X, 80, 11, 3.3, 'e').oval(X, 80, 10, 2.9, 'E').oval(X, 80, 7, 2, 'e').oval(X, 80, 6, 1.6, 'E').oval(X, 80, 2.4, 0.8, 'd'); if (se === 3) px.oval(X, 79.6, 13, 3.6, 'w'); px.contour();
+      turf(px, [[14, 100], [29, 103, 1], [42, 104], [61, 104, 1], [75, 103], [90, 100, 1]], se); return;
+    }
     if (se === 3) {
       foot(); bare(px, m(OLD.boughs.concat(OLD.bare)), 'abcde', ['b', 'T', 'Z', 'c'], 40 + k, { long: 13, each: 9, up: 0.014, waver: 0.34, snow: 0.6, floor: 69, deep: 2, forks: [0.34, 0.58, 0.82], less: 0.62, within: (x, y) => Math.pow((x - X) / 47, 2) + Math.pow((y - 41) / 36, 2) < 1, lean });
       [[6, 26, 100], [32, 48, 104], [56, 72, 104], [76, 97, 100]].forEach(([a, b, y]) => heap(px, a, b, y, 2.6)); return;
@@ -676,6 +681,7 @@ owl: [rows(`.Z...4.
       rrrq
       .qp.`) }, 2, 3);
   G.defNode('appletree', plant(46, 47, (px, k, se, o, w) => {
+    if (o.cut) { stump(px, APPLE.mid - 6, APPLE.base - 9, OAK.stump, se, k); return; }
     const T = tree(px, k, se, w, APPLE), hang = y => T.lean(y) + (w > 1 ? 1 : 0), spots = T.spots(9, se === 3 ? 6 : 6.6, 0.7);
     if (se === 0) T.spots(20, 3.6, 0.95, 50).forEach(([x, y], i) => px.stamp(Math.round(x + T.lean(y)), y, i % 2 ? ['.i', 'h.'] : ['hi']));
     hangs(px, some(se === 3 ? spots.slice(0, 6) : spots, o.full), APPLE.fruit, ['q', 'f', 'b'][se], hang, se);
@@ -694,6 +700,7 @@ owl: [rows(`.Z...4.
       .zyy
       ..y.`) }, 2, 3);
   G.defNode('figtree', plant(48, 45, (px, k, se, o, w) => {
+    if (o.cut) { stump(px, FIG.mid - 6, FIG.base - 9, OAK.stump, se, k); return; }
     const T = tree(px, k, se, w, FIG), hang = y => T.lean(y) + (w > 1 ? 1 : 0), spots = T.spots(9, se === 3 ? 6 : 6.8, 0.7);
     hangs(px, some(se === 3 ? spots.slice(0, 6) : spots, o.full), FIG.fruit, 'ffb'[se], hang, se); if (se < 3) turf(px, [[FIG.mid - 8, FIG.base + 2, 1], [FIG.mid + 8, FIG.base + 2]], se); if (se === 2) litter(px, FIG.mid, FIG.base + 1, 16, 9, 'vudx', k, w);
   }));
@@ -709,6 +716,7 @@ owl: [rows(`.Z...4.
       .dcb.
       ..b..`) }, 2, 3);
   G.defNode('hazel', plant(44, 44, (px, k, se, o, w) => {
+    if (o.cut) { stump(px, HAZEL.mid - 6, HAZEL.base - 9, OAK.stump, se, k); return; }
     const T = tree(px, k, se, w, HAZEL), hang = y => T.lean(y) + (w > 1 ? 1 : 0), spots = T.spots(8, se === 3 ? 6 : 6.4, 0.7);
     if (se === 0 || se === 3) T.spots(se ? 9 : 7, 5, 0.85, 70).forEach(([x, y], i) => { const u = Math.round(x + hang(y)), n = 4 + (i & 1); for (let j = 0; j < n; j++) px.set(u + (j > 2 && w > 1 ? 1 : 0), y + j, j < 1 ? 'c' : j % 2 ? 'X' : 'x').set(u + 1 + (j > 2 && w > 1 ? 1 : 0), y + j, j < 1 || j > n - 2 ? px.get(u + 1, y + j) : 'v'); });
     hangs(px, some(se === 3 ? spots.slice(0, 5) : spots, o.full), se < 3 ? HAZEL.fruit : HAZEL.fruit.map(r => r.replace(/[jiLhg]/g, c => ({ j: 'E', i: 'e', L: 'E', h: 'd', g: 'c' })[c])), 'ffa'[se], hang, se); if (se < 3) turf(px, [[HAZEL.mid - 7, HAZEL.base + 2, 1], [HAZEL.mid + 8, HAZEL.base + 2]], se); if (se === 2) litter(px, HAZEL.mid, HAZEL.base + 1, 15, 9, 'xvux', k, w);
@@ -750,6 +758,7 @@ owl: [rows(`.Z...4.
     trunk: [[2.4, 1, [15, 51], [12, 53], [9, 54]], [2.4, 1, [21, 51], [24, 53], [27.5, 54]], [2.4, 1.4, [18, 51], [18.5, 54.6]], [2.4, 1.4, [18, 27], [13, 21], [9, 16]], [2.4, 1.4, [18, 26], [23, 20], [27, 15]], [5, 3.6, [18, 53], [17.4, 42], [18.4, 31], [18, 20]]],
     crown: [[18, 12, 12, 8.5, -0.34], [13, 6.5, 6.4, 4.4, 0.06], [23, 6, 6.4, 4.4, 0.03], [29, 11.5, 4.8, 4.6, -0.05], [7, 11.5, 5, 4.6, 0.04], [18, 11, 6.4, 4.2, 0.04], [11, 17, 6, 4, 0.01], [25, 17, 6, 4, -0.05], [18, 20, 6, 3.4, -0.06]], ramps: ['fghij', 'fghiL', 'fghiL', 'fghOw'] }, 2, 4);
   G.defNode('rubbertree', plant(40, 61, (px, k, se, o, w) => {
+    if (o.cut) { stump(px, 13, 49, PINE.stump, se, k); return; }
     tree(px, k, se, w, RUBBER); const f = k & 1, x = f ? 17 : 18, y0 = 41, milk = o.full > 0.3; [[-1, 34], [1, 39], [-1, 51], [1, 54]].forEach(([u, y], i) => px.set(19 + u, y, i & 1 ? '4' : '3').set(20 + u, y, '4'));
     for (let i = 0; i < 6; i++) { const y = y0 + (i >> 1) + (i > 3 ? 1 : 0); px.set(x + i, y, 'c').set(x + i, y + 1, milk ? 'w' : 'b').set(x + i, y + 2, '3'); } if (milk) px.set(x + 5, y0 + 5, 'w').set(x + 5, y0 + 6, 'w');
     px.blit(new G.Px(40, 61).stamp(x + 3, y0 + 7, [o.full > 0.6 ? 'dwwwb' : milk ? 'dw1ab' : 'daaab', 'edccb', '.dcb.']).contour(), 0, 0); px.set(x + 2, y0 + 8, 'I').set(x + 8, y0 + 8, 'I');

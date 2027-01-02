@@ -105,6 +105,8 @@ pieces-of-day|node tests/pieces-of-day-test.js
 sandbox|node tests/sandbox-page.js
 pieces|node tests/pieces-test.js
 twice|node tests/twice-test.js
+orchard|node tests/orchard-test.js
+heal|node tests/heal-test.js
 walls|node tests/walls-test.js
 wild-art|node tests/wild-art-test.js
 weeks|node tests/weeks-test.js

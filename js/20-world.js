@@ -22,7 +22,7 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
   });
   /* What is asked hundreds of times in every tick goes there without looking it up first. */
   var stand, sides, pace, tread, reveal, tile, wear, node, path, nearest, any, water, byNumber, animals, coast, steps, over;
-  function point() { over = here.across; stand = here.canStand; sides = here.sides; pace = here.paceAt; tread = here.tread; reveal = here.reveal; tile = here.tileAt; wear = here.wearAt; node = here.nodeAt; path = here.path; nearest = here.nearestNode; any = here.anyNode; water = here.waterNear; byNumber = here.nodeById; animals = here.animalsTick; coast = here.coast; steps = here.stepsTo; }
+  function point() { over = here.across; stand = here.canStand; sides = here.sides; pace = here.paceAt; tread = here.tread; reveal = here.reveal; tile = here.tileAt; wear = here.wearAt; node = here.nodeAt; path = here.path; nearest = here.nearestNode; any = here.anyNode; water = here.waterNear; byNumber = here.nodeById; animals = here.animalsTick; coast = here.coast; steps = here.stepsTo; G._.beasts = here.beastLegs(); }
   G.canStand = function (x, y) { return stand(x, y); }; G.sides = function (x, y) { return sides(x, y); }; G.paceAt = function (x, y) { return pace(x, y); }; G.tread = function (x, y) { return tread(x, y); };
   G.reveal = function (x, y, r) { return reveal(x, y, r); }; G.tileAt = function (x, y) { return tile(x, y); }; G.wearAt = function (x, y) { return wear(x, y); }; G.nodeAt = function (x, y) { return node(x, y); };
   G.path = function (x, y, goal, opt) { return path(x, y, goal, opt); }; G.nearestNode = function (item, x, y, opt) { return nearest(item, x, y, opt); }; G.anyNode = function (item, x, y) { return any(item, x, y); }; G.waterNear = function (x, y, opt) { return water(x, y, opt); };
@@ -1112,10 +1112,10 @@ G.T = { GRASS: 0, MEADOW: 1, WOODS: 2, SAND: 3, GRAVEL: 4, SHALLOW: 5, DEEP: 6, 
     return a;
   }
   /* For js/29-wild.js: one more of a kind, out of sight and on its way to a place that suits it, or right beside where its mother lives; and how it walks. */
-  G._.beasts = {
+  var legs = {          // one for every land: point() hands out those of the land one is on
     come: function (k, by) { ready(); label(); var h = by ? at(by.hx, by.hy) : pickHome(k, 2, false); return h === null || h === N ? null : newAnimal(k, by ? at(by.x, by.y) : outOfSight(k, h), h); },
     bolt: function (a) { bolt(a, BEASTS[a.k], BEASTS[a.k].swims ? 3 : 7); }, stride: function (a) { stride(a, BEASTS[a.k]); }, rest: halt, near: nearestPerson, kinds: BEASTS
-  };
+  }; G.beastLegs = function () { return legs; };
   function populate() {
     label();
     for (var k in BEASTS) for (var far = 0; far < 2; far++) for (var i = 0, p; i < herdSize(k, !!far); i++) if ((p = pickHome(k, far ? 2 : i % 2 ? 1 : 5, !!far)) !== null) newAnimal(k, p, p);

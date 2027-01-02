@@ -60,7 +60,7 @@
     return out;
   }
   var book = new WeakMap();                                                  // counted once in a while and kept at hand, never saved
-  G.on('loaded', function () { book = new WeakMap(); });
+  G.on('loaded', function () { book = new WeakMap(); if (G.WAYS && !G.WAYS.frugal) G.WAYS.frugal = FRUGAL; });          // js/49-ways.js comes later in the alphabet. It has to be there before the first day, or the same world goes another way the second time
   function left(t) {
     var b = book.get(t), S = G.S, o; if (b && b.at <= S.tick && S.tick - b.at < DAY && b.S === S) return b.left; o = open(t); b = { at: S.tick, S: S, left: {} };
     ITEMS.forEach(function (k) { if (!real(k)) return; var q = G.leftFor ? G.leftFor(t, k) : null; b.left[k] = q ? { open: q.open || 0, below: q.below || 0 } : { open: o[k] || 0, below: 0 }; });
@@ -498,7 +498,7 @@
 
   /* ================================================================ once a day, at dawn */
   G.on('day', G._.inPieces(function* () {                                       // in pieces: js/05-faults.js
-    var S = G.S, k, now, i, l; if (!S || !S.ties) return; now = G.cal(); if (G.WAYS && !G.WAYS.frugal) G.WAYS.frugal = FRUGAL;
+    var S = G.S, k, now, i, l; if (!S || !S.ties) return; now = G.cal();
     for (l = S.towns, i = 0; i < l.length; i++) if (!(now < (l[i].lackAt || 0))) { l[i].lackAt = Math.round(now + DAY * 14); look(l[i]); yield; }
     for (i = 0; i < l.length; i++) { thinks(l[i]); yield; }
     if (S.towns.length > 1) { nights(); for (k in S.ties) daily(S.ties[k]); blocs(); thaw(); } yield; survey();

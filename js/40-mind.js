@@ -228,8 +228,9 @@
     }
     if (n.warm < 48) bother(p, 'warmth', (48 - n.warm) * 0.026);
     if (n.food < 30) bother(p, 'food', 0.35);
-    var top = a > 60 ? 100 - (a - 60) * 1.2 : 100, hurt = (n.food < 5 ? 0.4 : 0) + (n.water < 5 ? 0.5 : 0) + (n.warm < 10 ? 0.15 : 0) + (p.sick ? 0.12 : 0);
-    p.health = G.clamp(p.health + (hurt ? -hurt : 0.18), 4, top);
+    var top = a > 60 ? 100 - (a - 60) * 1.2 : 100, hurt = (n.food < 5 ? 0.4 : 0) + (n.water < 5 ? 0.5 : 0) + (n.warm < 10 ? 0.15 : 0);
+    p.health = G.clamp(p.health + (hurt ? -hurt : heals(p)), 4, top);
+    if (p.sick && p.health >= 72 && wounded(p) && S.tick - p.wound > C.DAY * 0.4) { p.sick = 0; p.helped = false; }          // well enough
   };
 
   /* ------------------------------------------------------------ the job board: what the village needs doing now
@@ -458,7 +459,7 @@
     if (G.custom && (G.custom('enough') || G.law('share')) && a >= 14 && !(n.food < 30) && holdsBack(n.food, t < 60 || evening)) { /* they leave it for somebody else */ }
     else if (n.food < 70 || (n.food < 84 && (t < 60 || evening))) opt((100 - n.food) * 0.85 + (n.food < 25 ? 45 : 0) + (evening || t < 60 ? 8 : 0), actEat);
     if (night) opt(74 + (100 - n.rest) * 0.4, actSleep); else if (n.rest < 16) opt(92 - n.rest, actSleep);
-    if (p.sick && !night) opt(70, actSleep);
+    var up = upAgain(p); if (p.sick && !night) opt(up ? (n.rest < 50 ? 40 : 18) : 70, actSleep);
     var wish = p.hint && G.hintAct ? weigh(G.hintAct, p, night) : null; if (wish) opt(wish.u, function () { return wish.act; });      // what they were told in a dream: js/44-hints.js
     var doze = night ? 0 : napPull(p, t, a); if (doze > 0) opt(doze, actNap);
     var pull = G.skyPull && (evening || night) && a >= 4 && S.sky.kind === 'clear' ? weigh(G.skyPull, p) : 0; if (pull) opt(pull, actStars);      // a night to stay up for
@@ -467,7 +468,7 @@
     if (a < 14 && !night) opt(st === 'child' ? 44 : 22, actPlay);
     opt((100 - n.company) * 0.66 + (evening ? 18 : 0), evening && fire(1) && G.chance(0.6) ? actFireside : actTalk);
     opt((100 - n.joy) * 0.6 + (evening ? 12 : -8), actFun);
-    if (!p.sick && a >= 7) opt(evening ? 14 : night ? -30 : a < 12 ? 32 : a < 18 ? 46 : a < 60 ? 56 : a > 70 && G.law && G.law('old') ? 18 : 42, G.law && G.law('day') && t > 60 && G.date().days % 7 === 6 ? actFun : actWork);
+    if (up && a >= 7 && !evening && !night) opt(44, actWork); else if (!p.sick && a >= 7) opt(evening ? 14 : night ? -30 : a < 12 ? 32 : a < 18 ? 46 : a < 60 ? 56 : a > 70 && G.law && G.law('old') ? 18 : 42, G.law && G.law('day') && t > 60 && G.date().days % 7 === 6 ? actFun : actWork);
     if (a >= 18 && !night) {
       for (var near = folk(), k = 0; k < near.length; k++) if (near[k] !== p && (near[k].need.food < 60 || near[k].sick)) helping(near[k]);
     }
@@ -632,6 +633,7 @@
     s = spotNear(c.x, c.y, 6); return s && A('rest', 'Taking a rest', [goSpot(s), ['pose', 'sit', 50], ['do', 'enjoyed', 16]]);
   }
   function actPlay(p) {
+    var wood = G._.woodGame ? G._.woodGame(p) : null; if (wood) return wood;
     var c = camp(), a = spotNear(c.x, c.y, 7), b = spotNear(c.x, c.y, 7), friends = folk().filter(function (q) { return q !== p && G.age(q) < 14 && G.age(q) >= 2 && !q.in && near(q, p.x, p.y, 14); }), f = friends.length ? G.pick(friends) : null;
     if (!a || !b) return null;
     return A('play', f ? 'Playing with ' + f.name : has('toy') ? 'Playing with a carved toy' : 'Playing', f ? [['meet', f.id], ['pose', 'dance', 30], goSpot(a), goSpot(b), ['do', 'enjoyed', 30], ['do', 'talked', f.id]] : [goSpot(a), ['pose', 'dance', 26], goSpot(b), ['do', 'enjoyed', 24]]);
@@ -697,11 +699,12 @@
   var LIGHT = { berry: 1, fruit: 1, stick: 1, leaf: 1, flower: 1, shell: 1, reed: 1, fiber: 1, mushroom: 1, egg: 1, herb: 1, nut: 1, feather: 1, flint: 1 };
   var SKILL = { mend: 'build', water: 'farm', plant: 'farm', gather: 'gather', make: 'craft', build: 'build', start: 'build', finish: 'craft', sow: 'farm', reap: 'farm', tend: 'farm', herd: 'farm', explore: 'study', repair: 'build', fire: 'gather' };
   function actWork(p) {
-    var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45;
+    var S = G.S, jobs = board(), a = G.age(p), list = [], i, j, k, s, pr, act, late = G.date().t > C.DUSK - 45, sore = !!p.sick;
     for (i = 0; i < jobs.length; i++) {
       j = jobs[i];
       if (j.done || !able(p, j)) continue;
       if (a < 12 && !(j.k === 'gather' && LIGHT[j.id]) && !(j.k === 'fire' && j.what === 'feed' && a >= 9)) continue;
+      if (sore && !GENTLE[j.k] && !(j.k === 'gather' && LIGHT[j.id])) continue;          // nothing heavy, and not far from home
       if (late && (j.k === 'explore' || (j.k === 'gather' && !LIGHT[j.id]))) continue;
       s = j.u + (p.skill[skillFor(j)] || 0) * 0.16 + G.rnd() * 10;
       if (j.project || j.goal) for (k = 0; k < S.projects.length; k++) { pr = S.projects[k]; if (pr.id === j.project || pr.what === j.goal) { if (pr.by === p.id) s += pr.first ? 44 : 22; break; } }
@@ -754,6 +757,7 @@
       if (j.id === 'ash') return null;                                      // the fire leaves it by itself
       var node = G.nearestNode(j.id, p.x, p.y, { skip: passBy(p, j.id) });
       if (!node && (j.id === 'log' || G._.takesLast && G._.takesLast(p, j.id))) node = G.nearestNode(j.id, p.x, p.y, { skip: R.busyNode });          // the last ones are left standing as long as there are others
+      var tree = j.id === 'log' && G._.wrongTree ? G._.wrongTree(p, node) : null; if (tree) { j.done = true; return tree; }          // an apple tree is a tree as well: js/28-orchard.js
       var far = G.boats ? G.boats.far(p, j.id, R.busyNode, node) : null; if (far) node = far;          // nothing within a sensible distance: is there some on the other side of the water, and a boat? js/42-boats.js
       if (!node) return null;
       var n = Math.min(G.carryCap(p), Math.max(1, Math.ceil(j.n))), g = gives(j.id, node), tool = g.role ? G.toolFor(g.role).id : G.RAW[j.id].food ? null : (j.id === 'reed' || j.id === 'grain' || j.id === 'fiber' || j.id === 'flax') ? (G.toolFor('reap').id || G.toolFor('cut').id) : j.id === 'clay' ? G.toolFor('dig').id : j.id === 'stone' ? G.toolFor('mine').id : null;
@@ -933,7 +937,7 @@
       if (a.n === 0) a.label = p.sick ? 'Resting, not well' : 'Asleep'; a.n += 1 / G.steps(); if (G.S.tick % 1) return 0;          // a night is as long as the clock says, however many steps fit into it
       p.need.rest = Math.min(100, p.need.rest + 0.62 + bed * 0.07 + G.level('rest') * 0.02 + (G.law && G.law('quiet') ? 0.1 : 0) + (G.custom && G.custom('wake') ? 0.08 : 0));
       if (p.need.food < 6 || p.need.water < 6) { wake(p, bed); return 1; }
-      if ((day && (p.need.rest > 62 || t > 74 + (p.id * 13 + G.date().days * 7) % 64)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN + (p.id * 5 + G.date().days * 3) % 23 * 2)) { if (p.sick && a.n < 260) return 0; wake(p, bed); return 1; }
+      if ((day && (p.need.rest > 62 || t > 74 + (p.id * 13 + G.date().days * 7) % 64)) || (p.need.rest >= 99 && t < C.DUSK && t > C.DAWN + (p.id * 5 + G.date().days * 3) % 23 * 2)) { if (p.sick && a.n < 260 && !upAgain(p)) return 0; wake(p, bed); return 1; }
       return 0;
     },
     /* Take things one by one from a tree, bush or rock; move on to the next if it runs out. */
@@ -1014,6 +1018,14 @@
     if ((S.worn[id] = Math.round(((S.worn[id] || 0) + Math.max(0.025, G.share())) * 1000) / 1000) > 70) { S.worn[id] = 0; if (owned(id) > 1) { if (!(G.breaks && G.breaks(p, id))) add(id, -1); } else if (!known(id) && owned(id)) { if (!(G.breaks && G.breaks(p, id))) add(id, -1); if (G.brokeLast) G.brokeLast(id); } }          // nobody here can make another
   }
   G.useTool = useTool;
+  /* Health, eight ticks at a time. A wound closes by itself, slowly, and sooner for whoever rests, and whom somebody has looked after. A fever first takes something away, until somebody helps. */
+  function wounded(p) { return !!p.wound && G.S.tick - p.wound < C.DAY * 9; }
+  function heals(p) { var rest = p.pose === 'sleep' ? 0.08 : p.pose === 'sit' ? 0.03 : 0; return !p.sick ? 0.18 : wounded(p) ? 0.1 + rest + (p.helped ? 0.07 : 0) : (p.helped ? 0.05 : -0.07) + rest * 0.5; }
+  /* Well enough to lend a hand, although not for everything: nobody lies in bed all day because of a scratch, and least of all when there are only two of them. */
+  function upAgain(p) { var few; if (!p.sick || !wounded(p)) return false; few = folk().filter(function (q) { return G.age(q) >= 14; }).length < 4; return p.health >= (few ? 24 : 38); }
+  var GENTLE = { make: 1, finish: 1, fire: 1, tend: 1, water: 1, reap: 1, sow: 1, bees: 1 };
+  /* For the card: how much it is in a day. */
+  G._.mending = function (p) { var n = p.need, bad = n.food < 5 ? 'hungry' : n.water < 5 ? 'thirsty' : n.warm < 10 ? 'cold' : '', top = G.age(p) > 60 ? 100 - (G.age(p) - 60) * 1.2 : 100; return { day: bad ? -20 : (!p.sick ? 0.18 : wounded(p) ? 0.13 + (p.helped ? 0.07 : 0) : p.helped ? 0.07 : -0.05) * C.DAY / 8, bad: bad, top: top, wound: !!p.sick && wounded(p), up: upAgain(p) }; };
   function wake(p, bed) {
     p.in = null; p.pose = 'stand';
     bother(p, 'rest', Math.max(0, 24 - 7 * bed - G.level('rest')));
@@ -1212,6 +1224,7 @@
     mended: function (p, a, s) { var b = buildById(s[2]); if (p.carry && p.carry.parts) p.carry = null; if (b) { G._.mended(b, s[3]); G.fx('chip', b.x + b.w / 2, b.y + b.h - 0.4); } skillUp(p, 'build', 2); took(p, 'joy', 4); return 1; },
     forMending: function (p, a, s) { return G._.forMending(p, s[2]); },
     watered: function (p, a, s) { var b = buildById(s[2]); if (b) { if (!b.wet || G.share() > 0.5) b.grow = (b.grow || 0) + 0.3 * G.share(); b.wet = true; G.fx('splash', b.x + 1, b.y + 1); } skillUp(p, 'farm'); return 1; },
+    fellfruit: function (p, a, s) { return G._.fellFruit(p, s[2]); },          // js/28-orchard.js
     replanted: function (p, a, s) { if (G.replanted && G.replanted(p, s[2], s[3], s[4])) { skillUp(p, 'farm', 2); took(p, 'joy', 8); } return 1; },
     planted: function (p, a) {                          // the village slowly fills with flowers and trees of its own
       var x = Math.floor(p.x), y = Math.floor(p.y), tree = /tree/.test(a.label), k = tree ? G.pick(['appletree', 'figtree', 'hazel', 'oak']) : G.pick(['flowers', 'flowers', 'herbs', 'berrybush']), solid = G.NODE[k].solid, g = G.tileAt(x, y), i, j, r = tree ? 1 : 0;

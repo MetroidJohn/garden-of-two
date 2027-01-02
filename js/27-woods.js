@@ -19,9 +19,9 @@
 
   /* ================================================================ a stump is a stump */
   var springs = G.springsUp;
-  G.springsUp = function (n) { var d = G.NODE[n.k]; return !(d && d.fells) && (!springs || springs(n)); };
+  G.springsUp = function (n) { var d = G.NODE[n.k]; return !(d && d.fells) && !(n.cut && !n.burnt && G._.orchard && G._.orchard.bears[n.k]) && (!springs || springs(n)); };
   /* In years: how long one can still see where a tree has stood. */
-  G.stumpYears = function (n) { var d = G.NODE[n.k]; return n.down ? 7 : d && d.fells ? 26 : 6; };
+  G.stumpYears = function (n) { var d = G.NODE[n.k]; return n.down ? 7 : d && d.fells || n.cut && !n.burnt && G._.orchard && G._.orchard.bears[n.k] ? 26 : 6; };
 
   /* ================================================================ whoever fells, plants. Sooner or later. */
   var RING = 34;
