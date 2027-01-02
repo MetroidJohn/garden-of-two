@@ -690,7 +690,7 @@
   G.doing = function (p) { var w = (G.boats && G.boats.words(p)) || (G.wayWords && G.wayWords(p)); return w ? w : p.act ? p.act.label : p.pose === 'sleep' ? 'Asleep' : 'Looking around'; };
   G.feeling = function (p) {
     var n = p.need, S = G.S, a = G.age(p);
-    if (p.sick) return p.wound && S.tick - p.wound < C.DAY * 6 ? 'Wounded' : 'Ill'; if (p.pose === 'sleep') return p.dream && p.dream.state === 'dreaming' ? 'Dreaming' : 'Asleep';
+    if (p.sick) return p.wound && S.tick - p.wound < C.DAY * 9 ? 'Wounded, getting better' : 'Ill'; if (p.pose === 'sleep') return p.dream && p.dream.state === 'dreaming' ? 'Dreaming' : 'Asleep';
     if (p.grief && p.grief > S.tick) return 'Grieving'; if (n.water < 22) return 'Thirsty'; if (n.food < 22) return 'Hungry'; if (n.warm < 28) return 'Cold'; if (n.rest < 16) return 'Worn out';
     if (S.projects.some(function (q) { return q.first && q.by === p.id; })) return 'Inspired'; if (G.stuck(p)) return 'Stuck';
     if (n.company < 20) return 'Lonely'; if (n.joy < 22) return a < 14 ? 'Bored' : 'Restless'; if (p.mate && (p.bond[p.mate] || 0) < 85 && n.joy > 50) return 'In love';

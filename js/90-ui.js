@@ -1572,13 +1572,13 @@
   function personCard(p) {
     const v = { id: 'person:' + p.id, name: p.name, follow: p.id, mark: { type: 'person', id: p.id } }, w = she(p), age = () => G.stage(p);
     const portrait = face(p, 5), title = v.title = cardTitle(p.name), sub = el('p', 'dim'), mood = el('p', 'mood'), act = el('p', 'doing'), child = attr(el('p', 'child-line'), 'role', 'note'), childText = el('span'), think = thought(null, ''), ask = askPart(p), dream = dreamPart(p), mind = mindPart(p), right = UI.rightPart ? UI.rightPart(p) : null;
-    const idea = el('section', 'part idea-now'), health = row('Health', icon('ui_health', 2)), needs = NEEDS.map(n => row(n[1], icon(n[2], 2))), bothers = el('ul', 'bothers'), bothersHead = el('h3', '', 'What wears on ' + w.them);
+    const idea = el('section', 'part idea-now'), health = row('Health', icon('ui_health', 2)), healSay = el('p', 'dim heal-say'), needs = NEEDS.map(n => row(n[1], icon(n[2], 2))), bothers = el('ul', 'bothers'), bothersHead = el('h3', '', 'What wears on ' + w.them);
     const wish = wishPart(p), lives = goalPart(p);
     const traits = Object.keys(TRAIT).map(k => ({ k, r: row(TRAIT[k]) })), skills = el('div', 'bars'), skillsNone = el('p', 'dim', 'Too young to be good at anything but growing.'), best = el('p', 'dim');
     const worn = el('div', 'tiles worn'), home = el('div', 'home'), life = el('p', ''), belief = el('p', 'belief'), talkPart = part('Last talk'), heads = el('ul', 'minds'), headsPart = part('Thoughts', heads, button('quiet-key', () => { openTab('story'); tabView('story').go('thoughts', p.id); }, 'All of ' + w.her + ' thoughts')), close = tiles([], 'small'), closePart = part('Close to', close), family = el('div'), made = el('div');
     v.node = scroller('card person-card',
       el('header', 'portrait album', el('span', 'frame photo', portrait), el('div', '', title, sub, mood, act)), child, think.node, ask.node, dream.node, lives.node, wish.node, idea, talkPart,
-      part('How ' + p.name + ' is', health.node, el('div', 'needs', needs.map(n => n.node)), bothersHead, bothers),
+      part('How ' + p.name + ' is', health.node, healSay, el('div', 'needs', needs.map(n => n.node)), bothersHead, bothers),
       mind.node, right ? right.node : null,
       part('Character', el('div', 'bars', traits.map(t => t.r.node))),
       part('Skills', best, skills, skillsNone),
@@ -1596,7 +1596,7 @@
       paintFace(portrait, p, 5);
       put(sub, about(p));
       put(mood, G.feeling ? G.feeling(p) : ''); put(childText, childLine(p)); show(child, !!p.preg);
-      health.set(p.health, true);
+      health.set(p.health, true); const heal = healText(p); put(healSay, heal); show(healSay, !!heal);
       NEEDS.forEach((n, i) => needs[i].set(p.need[n[0]], true));
       const b = (G.bothers ? G.bothers(p) : []).slice(0, 2);
       keep(bothers, b.length ? b : [{ want: '', text: 'Nothing much, just now.' }], (q => q.want), () => el('li'), (n, q) => put(n, q.text));
@@ -1665,6 +1665,12 @@
     };
     v.draw = step => mind.draw(step);
     return v;
+  }
+  /* Is it getting better? How much in a day, and for how long. */
+  function healText(p) {
+    const m = G._.mending && G._.mending(p), h = Math.round(p.health); if (!m || (h >= Math.round(m.top) - 2 && !p.sick)) return ''; const d = Math.round(m.day), left = Math.ceil((Math.min(m.top, p.sick ? 72 : 100) - p.health) / Math.max(1, m.day));
+    if (m.bad) return h + ' of 100, and getting weaker: too ' + m.bad + '.'; if (d < 0) return h + ' of 100, ' + d + ' a day. A fever. It turns when somebody looks after ' + (p.sex === 'f' ? 'her' : 'him') + ', or when it has passed.';
+    return h + ' of 100, +' + d + ' a day.' + (left > 0 ? ' ' + (p.sick ? 'Well again' : 'As good as new') + ' in about ' + plural(left, 'day', 'days') + '.' : ' Nearly well.') + (p.sick && m.wound ? m.up ? ' Helps with what is not heavy.' : ' Has to lie still for now.' : '');
   }
   /* What they wanted from life, and whether they got there. */
   function wantedPart(p) { const l = G.goalsOf ? G.goalsOf(p) : []; return l.length ? part('What ' + she(p).she + ' wanted', el('ul', 'laws', l.map(q => el('li', '', q.text)))) : null; }
